@@ -26,7 +26,7 @@ describe('list data contracts', () => {
         throw new Error('Built-in list transforms must finish before rendering')
       }
       expect(result.items.map(item => item.id)).toEqual(ids)
-      expect(result.items.map(item => item.ref)).toEqual(items)
+      expect(result.items.map(item => 'ref' in item ? item.ref : undefined)).toEqual(items)
       expect(items).toEqual(ids.map(id => ({ id, label: `Record ${id}` })))
     }))
   })

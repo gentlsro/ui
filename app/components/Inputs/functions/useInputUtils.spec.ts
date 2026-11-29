@@ -37,7 +37,7 @@ function inputFixture(initialValue: any = null, maskOptions: FactoryOpts = { mas
     props: Object.keys(props),
     emits: ['update:modelValue', 'focus', 'blur', 'clear'],
     setup(ownerProps, { emit }) {
-      input = useInputUtils({ props: ownerProps, emit, maskRef })
+      input = useInputUtils({ props: ownerProps as never, emit, maskRef })
 
       return () => visible.value ? h('input', { ref: input.el, value: input.masked.value }) : null
     },

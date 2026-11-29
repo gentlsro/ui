@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
+import type { Component } from 'vue'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { useFormStore } from '../components/Form/stores/form.store'
 import { useListStore } from '../components/List/stores/list.store'
@@ -26,7 +27,8 @@ describe('store-owned models', () => {
 
         return () => h('span')
       },
-    })
+    // (the props come from the case, so the wrapper takes any of them)
+    }) as Component
     const update = vi.fn()
     const controlled = await mountSuspended(owner, {
       props: { [entry.key]: entry.initial, [`onUpdate:${entry.key}`]: update },

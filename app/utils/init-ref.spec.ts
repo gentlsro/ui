@@ -23,7 +23,7 @@ function mountModel(options: {
         initWith: options.initWith,
       })
 
-      return () => h('span', model.value)
+      return () => h('span', model.value ?? '')
     },
   }), { props: options.props })
 

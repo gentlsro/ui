@@ -36,22 +36,22 @@ describe('parent-owned store configuration', () => {
     const wrapper = await mountSuspended(owner)
     try {
       const keys = Object.entries(entry.keys) as Array<[string, string]>
-      const defaults = keys.map(([, field]) => store![field].value)
+      const defaults = keys.map(([, field]) => store![field]!.value)
       for (const [, field] of keys) {
         expect(isReadonly(store![field]), field).toBe(true)
       }
-      await wrapper.setProps(entry.changed)
+      await wrapper.setProps(entry.changed as Record<string, unknown>)
       for (const [prop, field] of keys) {
-        expect(store![field].value).toEqual(Reflect.get(entry.changed, prop))
+        expect(store![field]!.value).toEqual(Reflect.get(entry.changed, prop))
       }
       if (entry.name === 'TreeDms') {
-        expect(store!.hasNodeIcon.value).toEqual({ file: false, folder: true })
+        expect(store!.hasNodeIcon!.value).toEqual({ file: false, folder: true })
       }
       if (entry.name === 'Menu') {
-        expect(store!.isVirtual.value).toBe(true)
+        expect(store!.isVirtual!.value).toBe(true)
       }
       await wrapper.setProps(Object.fromEntries(Object.keys(entry.changed).map(key => [key, undefined])))
-      expect(keys.map(([, field]) => store![field].value)).toEqual(defaults)
+      expect(keys.map(([, field]) => store![field]!.value)).toEqual(defaults)
       // Tree also publishes derived metadata; only configuration remains parent-owned.
       const configurationEvents = Object.keys(entry.changed).map(key => `update:${key}`)
       expect(Object.keys(wrapper.emitted()).filter(event => configurationEvents.includes(event))).toEqual([])

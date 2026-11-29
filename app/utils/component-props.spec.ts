@@ -52,7 +52,7 @@ describe('configured props and store models', () => {
     try {
       expect(first.store.addedItems.value).toEqual([])
       expect(first.store.isLoading.value).toBe(false)
-      first.store.addedItems.value!.push({ id: 1, label: 'Local option' })
+      first.store.addedItems.value!.push({ ref: { id: 1 }, id: '1', label: 'Local option', path: '0', index: 0, _isNew: true })
       expect(second.store.addedItems.value).toEqual([])
       expect(getComponentProps('selector').addedItems()).toEqual([])
     } finally {
@@ -66,11 +66,11 @@ describe('configured props and store models', () => {
     const input = reactive<ISelectorProps>({ ui: { labelClass: callback } })
     const props = computed(() => getComponentMergedProps('selector', input))
     const configuredUI = getComponentProps('selector').ui()
-    expect(props.value.ui.labelClass).toBe(callback)
-    expect(props.value.ui.inputClass).toBe(configuredUI.inputClass)
+    expect(props.value.ui?.labelClass).toBe(callback)
+    expect(props.value.ui?.inputClass).toBe(configuredUI.inputClass)
     expect(input.ui).toEqual({ labelClass: callback })
     input.ui = { borderRadius: '2rem' }
-    expect(props.value.ui.borderRadius).toBe('2rem')
-    expect(props.value.ui.labelClass).toBe(configuredUI.labelClass)
+    expect(props.value.ui?.borderRadius).toBe('2rem')
+    expect(props.value.ui?.labelClass).toBe(configuredUI.labelClass)
   })
 })

@@ -337,7 +337,7 @@ describe('native date picker views', () => {
     expect(owner.container.querySelector('[data-picker-month-grid]')).toBeNull()
     expect(owner.update).not.toHaveBeenCalled()
     await owner.click('[data-date="2027-06-20"]')
-    const value = owner.update.mock.calls[0][0] as Dayjs
+    const value = owner.update.mock.calls[0]![0] as Dayjs
     expect(value.format('YYYY-MM-DD')).toBe('2027-06-20')
   })
 

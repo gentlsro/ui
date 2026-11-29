@@ -36,15 +36,15 @@ describe('file input callbacks', () => {
       const second = new File(['second'], 'second.txt', { type: 'text/plain' })
       input.handleAddFile([first])
       input.handleAddFile([second])
-      expect(model.value!.map(item => item.name)).toEqual(multi ? ['first.txt', 'second.txt'] : ['second.txt'])
-      const added = emit.mock.calls[1][1][0]
+      expect(model.value!.map((item: { name: string }) => item.name)).toEqual(multi ? ['first.txt', 'second.txt'] : ['second.txt'])
+      const added = emit.mock.calls[1]![1][0]
       expect(added).toBeInstanceOf(FileModel)
       expect(added.file).toBe(second)
       expect(emit.mock.calls.map(([event]) => event)).toEqual(['filesAdded', 'filesAdded'])
       const removed = model.value![0]
       input.handleRemoveFile('0')
       expect(emit).toHaveBeenLastCalledWith('filesRemoved', [removed])
-      expect(model.value!.map(item => item.name)).toEqual(multi ? ['second.txt'] : [])
+      expect(model.value!.map((item: { name: string }) => item.name)).toEqual(multi ? ['second.txt'] : [])
       input.handleAddFile(null)
       expect(emit).toHaveBeenCalledTimes(3)
     } finally {
@@ -64,7 +64,7 @@ describe('file input callbacks', () => {
       dialog.files = transfer.files
       expect(dialog.value).not.toBe('')
       dialog.dispatchEvent(new Event('change'))
-      expect(model.value!.map(item => item.name)).toEqual(['chosen.txt'])
+      expect(model.value!.map((item: { name: string }) => item.name)).toEqual(['chosen.txt'])
       expect(emit).toHaveBeenCalledExactlyOnceWith('filesAdded', model.value)
       expect(dialog.value).toBe('')
       input.openFileDialog()
@@ -89,7 +89,7 @@ describe('file input callbacks', () => {
       expect(model.value).toEqual([])
       expect(emit).not.toHaveBeenCalled()
       await wrapper.get('[data-drop-zone]').trigger('drop', { dataTransfer: transfer })
-      expect(model.value!.map(item => item.name)).toEqual(['dropped.txt'])
+      expect(model.value!.map((item: { name: string }) => item.name)).toEqual(['dropped.txt'])
       expect(emit).toHaveBeenCalledExactlyOnceWith('filesAdded', model.value)
     } finally {
       wrapper.unmount()
