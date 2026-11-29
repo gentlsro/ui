@@ -182,9 +182,16 @@ watch([visibleColumns, () => visibleColumns.value.map(store.getColumnWidth)], ([
 })
 
 // Skeleton rows need the columns (and a header to align with); a card view or columns
-// that come with the metadata fall back to the loading overlay
+// that come with the metadata fall back to the loading overlay. They start after mount:
+// the server may already have the first page, and a skeleton the client hydrates in its
+// place would mismatch the server's rows
+const isMounted = ref(false)
+
 const hasSkeleton = computed(() => {
-  return !props.noHeader && !store.isCardView.value && visibleColumns.value.some(col => !col.isHelperCol)
+  return isMounted.value
+    && !props.noHeader
+    && !store.isCardView.value
+    && visibleColumns.value.some(col => !col.isHelperCol)
 })
 
 const hasTop = computed(() => {
@@ -220,6 +227,8 @@ defineExpose(tableGetExposed())
 
 // On mount, we get the column' real widths
 onMounted(() => {
+  isMounted.value = true
+
   nextTick(() => {
     visibleColumns.value.forEach(col => col._width = col.getWidth(tableEl.value ?? document))
   })

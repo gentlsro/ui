@@ -31,9 +31,6 @@ const HOLD_DELAY = 400
 const { pause, resume } = useIntervalFn(() => handleStep(), 120, { immediate: false, immediateCallback: true })
 let holdTimer: ReturnType<typeof setTimeout> | undefined
 
-// (a hold that outlives the field, closed while pressed, stops with it)
-onScopeDispose(stopStep)
-
 function handleStep() {
   let currentValue = model.value
 
@@ -91,6 +88,7 @@ function stopStep() {
   window.removeEventListener('touchmove', stopStep)
   window.removeEventListener('touchcancel', stopStep)
 }
+
 // A held button can disappear before a release event reaches the window.
 onScopeDispose(stopStep)
 </script>
