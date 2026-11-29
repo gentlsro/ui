@@ -19,6 +19,7 @@ const props = defineProps<
 const classes = computed(() => {
   return {
     [`is-${props.size}`]: true,
+    'has-label': props.hasLabel,
     'has-border': !props.noBorder,
     'has-errors': props.hasErrors,
     'is-readonly': props.readonly,
@@ -130,6 +131,8 @@ const inputInnerContainerStyle = computed(() => {
   grid-template-columns: auto 1fr auto auto;
   grid-template-rows: 18px 1fr auto;
 
+  // (an extra small field has no room for a label above its value: it takes the small field's height)
+  &.is-xs,
   &.is-sm {
     @apply min-h-9;
 
@@ -144,8 +147,10 @@ const inputInnerContainerStyle = computed(() => {
     @apply min-h-13;
   }
 
+  // (positioned: the label, absolute, starts where the value does, after a prepend. Over the value's rows, it lets a
+  // tap through to the input; its hint takes pointer events of its own: InputLabel)
   .input-wrapper__inside-label {
-    @apply fit;
+    @apply fit relative pointer-events-none;
     grid-column: 2 / 3;
     grid-row: 1 / 3;
   }
@@ -215,6 +220,10 @@ const inputInnerContainerStyle = computed(() => {
 
 // Height of input based on size
 .input-wrapper__inside {
+  &.is-xs > .input-wrapper__inside-input {
+    @apply min-h-36px;
+  }
+
   &.is-sm > .input-wrapper__inside-input {
     @apply min-h-40px;
   }
@@ -225,6 +234,24 @@ const inputInnerContainerStyle = computed(() => {
 
   &.is-lg > .input-wrapper__inside-input {
     @apply min-h-48px;
+  }
+}
+
+// With a label above the value, a prepend and the append's text (a unit, a suffix: a span or a labelled button, in the
+// append or its wrapper) sit on the value's line, half the label's offset below the middle; icons (clear, step, a dropdown or
+// picker icon) and buttons stay in the middle of the field
+.input-wrapper__inside.has-label {
+  --valueLineOffset: 7px;
+
+  &.is-xs,
+  &.is-sm {
+    --valueLineOffset: 6px;
+  }
+
+  > .input-wrapper__inside-prepend,
+  > .input-wrapper__inside-append :deep(> :is(span, .btn.has-label)),
+  > .input-wrapper__inside-append :deep(> div > :is(span, .btn.has-label)) {
+    transform: translateY(var(--valueLineOffset));
   }
 }
 

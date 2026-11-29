@@ -97,7 +97,9 @@
     "label": "Tabs"
   },
   "general": {
-    "moveAndResizeAvailable": "You can move and resize this element"
+    "moveAndResizeAvailable": "You can move and resize this element",
+    "increase": "Increase",
+    "decrease": "Decrease"
   },
   "pivot": {
     "rawData": "Raw data",
