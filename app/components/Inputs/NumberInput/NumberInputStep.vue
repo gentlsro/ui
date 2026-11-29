@@ -94,11 +94,11 @@ onScopeDispose(stopStep)
 </script>
 
 <template>
-  <!-- (on a touch screen the step is − and + side by side, each a finger wide: a media query, so the server's HTML matches) -->
   <div
     class="number-input__step"
     :class="`is--${size}`"
   >
+    <!-- (on a touch screen the step is − and + side by side, each a finger wide: a media query, so the server's HTML matches) -->
     <Btn
       tabindex="-1"
       size="auto"

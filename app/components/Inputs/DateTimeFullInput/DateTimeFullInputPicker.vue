@@ -78,11 +78,11 @@ defineExpose({
 </script>
 
 <template>
-  <!-- The picker is a dialog on a narrow viewport, so the panes become tabs -->
   <div
     v-if="isCompact"
     class="datetime-full-picker__compact"
   >
+    <!-- The picker is a dialog on a narrow viewport, so the panes become tabs -->
     <!-- The dialog is closed explicitly – unlike on a desktop the picking continues in the other pane -->
     <Btn
       class="datetime-full-picker__apply bg-primary color-on-primary"
@@ -159,11 +159,11 @@ defineExpose({
     </div>
   </div>
 
-  <!-- Desktop: both panes next to each other -->
   <div
     v-else
     class="datetime-full-picker"
   >
+    <!-- Desktop: both panes next to each other -->
     <section class="datetime-full-picker__pane">
       <div class="datetime-full-picker__title">
         {{ $t('dataType.date') }}

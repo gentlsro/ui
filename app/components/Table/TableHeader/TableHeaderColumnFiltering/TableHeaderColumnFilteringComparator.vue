@@ -132,7 +132,6 @@ function handleComparatorChange(comparator: ComparatorEnum) {
 </script>
 
 <template>
-  <!-- Comparator selector -->
   <Selector
     ref="comparatorInputEl"
     :model-value="item.comparator"

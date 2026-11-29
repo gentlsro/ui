@@ -323,13 +323,13 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
 </script>
 
 <template>
-  <!-- Card view -->
   <div
     v-if="isCardView"
     class="tr-split"
     :class="{ 'is-card-editing': cellEdit.length > 0 }"
     :style="{ '--cols': rowsColumnCount }"
   >
+    <!-- Card view -->
     <div
       v-for="(rowData, idx) in rowDataArray"
       :key="idx"
@@ -538,7 +538,6 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
     </div>
   </div>
 
-  <!-- Regular view -->
   <div
     v-else-if="rowDataArray[0]"
     v-bind="$attrs"
@@ -551,6 +550,7 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
     @click="handleRowClick({ row: rowDataArray[0].row, ev: $event })"
     @keydown="handleRowEditKeydown(rowDataArray[0].row, $event)"
   >
+    <!-- Regular view -->
     <UILink
       v-if="rowTargets[0]"
       v-bind="toLinkProps"

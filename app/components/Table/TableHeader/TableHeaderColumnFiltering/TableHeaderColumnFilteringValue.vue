@@ -166,13 +166,15 @@ const filterComponentProps = computed(() => {
 
   return props
 })
+
+// Template branches: no value for non-value comparators, then the column's custom filter
+// component, a text input for simple `IN`/`NOT_IN`, a selector of distinct values, the
+// boolean input and the primitive value input. (Root comments would make the Vapor
+// template a fragment, which then cannot inherit `class` and `validation`.)
 </script>
 
 <template>
-  <!-- Non-value comparators have no value -->
   <span v-if="isNonValueComparator" />
-
-  <!-- Custom filter component -->
   <Component
     :is="customFilterComponent.component"
     v-else-if="customFilterComponent"
@@ -184,8 +186,6 @@ const filterComponentProps = computed(() => {
     :placeholder="`${$t('table.filterValue')}...`"
     data-cy="qb-item__content-value"
   />
-
-  <!-- Selector for `Comparator.IN` and `Comparator.NOT_IN` for simple cases -->
   <TextInput
     v-else-if="isInValueSimple"
     ref="valueInputEl"
@@ -197,8 +197,6 @@ const filterComponentProps = computed(() => {
     :readonly="!editable"
     data-cy="qb-item__content-value"
   />
-
-  <!-- Selector of distinct values -->
   <Selector
     v-else-if="isDistinctDataSelector"
     v-bind="filterComponentProps"
@@ -212,16 +210,12 @@ const filterComponentProps = computed(() => {
     :readonly="!editable"
     data-cy="qb-item__content-value"
   />
-
-  <!-- $Empty/Boolean value -->
   <QueryBuilderBooleanInput
     v-else-if="isBooleanishComparator"
     v-model="filterValue"
     no-delete
     :readonly="!editable"
   />
-
-  <!-- Primitive value -->
   <Component
     :is="component.component"
     v-else-if="component?.component"

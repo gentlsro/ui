@@ -56,10 +56,12 @@ const collapseBtnClass = computed(() => {
 function handleToggleCollapse() {
   toggleNodeCollapse({ node: props.node, getStore: () => store })
 }
+
+// Hidden leaves keep the configured button geometry without an unused runtime icon
+// (in the script: a comment before the root makes the Vapor template a fragment)
 </script>
 
 <template>
-  <!-- Hidden leaves keep the configured button geometry without an unused runtime icon. -->
   <Btn
     v-bind="collapseConfig?.btnProps"
     :icon="collapseBtnClass === 'visible' || !collapseBtnClass
