@@ -1575,7 +1575,7 @@ export const defaultComponentsConfig = {
   // Tooltip
   tooltip: {
     props: {
-      delay: () => [300, 0],
+      delay: [300, 0] as [number, number],
       mode: 'hover',
       noArrow: undefined,
       noInheritFontStyle: true,
