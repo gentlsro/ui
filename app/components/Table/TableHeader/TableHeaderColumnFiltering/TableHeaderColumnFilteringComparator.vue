@@ -67,7 +67,10 @@ const usedComparators = computed(() => {
     return []
   }
 
-  return column.value.filters.map(filter => filter.comparator)
+  // The filter being edited keeps its own comparator in the list
+  return column.value.filters
+    .filter(filter => filter.id !== item.value.id)
+    .map(filter => filter.comparator)
 })
 
 function handleComparatorChange(comparator: ComparatorEnum) {
