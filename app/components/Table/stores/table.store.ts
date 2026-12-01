@@ -536,17 +536,18 @@ const [
     // Set the extended columns
     internalColumns.value = cols
 
-    // Set the query builder
+    // Set the query builder: the URL / schema, then the state, then the `queryBuilder` prop, then an empty root group
+    const queryBuilderDefault = tableProps?.queryBuilder?.length ? tableProps.queryBuilder : queryBuilderInitializeItems()
+
     if (isSchemaUsed || isUrlUsed) {
-      queryBuilder.value = qb.length ? qb : queryBuilderInitializeItems()
+      queryBuilder.value = qb.length ? qb : queryBuilderDefault
       search.value = searchResult ?? ''
 
       if (!noState.value) {
         state.value.queryBuilder = queryBuilder.value
       }
     } else {
-      // The state starts with no items, which would leave the query builder without its root group
-      queryBuilder.value = state.value.queryBuilder?.length ? state.value.queryBuilder : queryBuilderInitializeItems()
+      queryBuilder.value = state.value.queryBuilder?.length ? state.value.queryBuilder : queryBuilderDefault
     }
 
     // Set the pagination
