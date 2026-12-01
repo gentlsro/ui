@@ -53,9 +53,6 @@ const isNonValueComparator = computed(() => {
   return NON_VALUE_COMPARATORS.includes(itemLocal.value.comparator)
 })
 
-// Root conditions are not wrapped in brackets, the table top already groups them
-const isRootLevel = computed(() => props.level <= 1)
-
 const levelColor = computed(() => {
   const color = QUERY_BUILDER_LEVEL_COLORS[props.level % QUERY_BUILDER_LEVEL_COLORS.length] as string
 
@@ -135,7 +132,7 @@ const { validation } = useArk({ scope: '_qb' })
 <template>
   <li
     class="qb-row qb-item"
-    :class="{ 'is-first-child': isFirstChild, 'is-root': isRootLevel }"
+    :class="{ 'is-first-child': isFirstChild }"
     :style="{
       '--bracketColor': levelColor,
       ...(highlightColor && { borderColor: highlightColor }),
@@ -239,8 +236,8 @@ const { validation } = useArk({ scope: '_qb' })
     size="xs"
     preset="ADD"
     class="close-bracket"
-    :class="{ 'is-last-child': isLastChild, 'is-root': isRootLevel }"
-    :style="{ '--bracketColor': levelColor, 'color': isRootLevel ? undefined : levelColor }"
+    :class="{ 'is-last-child': isLastChild }"
+    :style="{ '--bracketColor': levelColor, 'color': levelColor }"
     @click="$emit('add:row')"
   />
 
@@ -248,7 +245,7 @@ const { validation } = useArk({ scope: '_qb' })
   <div
     v-else-if="isLastChild"
     class="close-bracket"
-    :class="{ 'is-last-child': isLastChild, 'is-root': isRootLevel }"
+    :class="{ 'is-last-child': isLastChild }"
     :style="{ '--bracketColor': levelColor, 'color': levelColor }"
   >
     &ZeroWidthSpace;
@@ -298,10 +295,6 @@ const { validation } = useArk({ scope: '_qb' })
     @apply m-r-3;
   }
 
-  &.is-root {
-    @apply m-x-0;
-  }
-
   &__remove {
     @include subtle-remove-btn;
   }
@@ -321,7 +314,7 @@ const { validation } = useArk({ scope: '_qb' })
   @apply bg-primary/40 color-white;
 }
 
-.qb-item.is-first-child:not(.is-root) {
+.qb-item.is-first-child {
   &::before {
     @apply absolute -left-2.5 text-6 leading-none;
 
@@ -331,7 +324,7 @@ const { validation } = useArk({ scope: '_qb' })
 }
 
 // (`::before`: a Btn's `::after` is its ripple)
-.is-last-child:not(.is-root) {
+.is-last-child {
   @apply relative;
 
   &::before {
@@ -344,9 +337,5 @@ const { validation } = useArk({ scope: '_qb' })
 
 .close-bracket {
   @apply m-r-2 self-center;
-
-  &.is-root {
-    @apply m-x-0 color-true-gray-500 dark:color-true-gray-400 rounded-lg;
-  }
 }
 </style>
