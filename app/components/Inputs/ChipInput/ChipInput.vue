@@ -15,7 +15,10 @@ const model = defineModel<Array<string | number>>()
 // Utils
 const { getInputWrapperProps } = useInputWrapperUtils()
 const { path } = useInputValidationUtils(props)
-const { parseNumber, formatNumber } = useNumber()
+const { currentLocaleCode } = useLocale()
+
+// (`useNumber()` keeps the locale it was called in, so a locale switch would not reach it)
+const numberUtils = computed(() => useNumber({ localeIso: currentLocaleCode.value }))
 
 const mergedProps = computed(() => {
   return getComponentMergedProps('field', props)
@@ -48,7 +51,7 @@ function parseValues(text: string) {
       }
 
       // A value without a digit is not a number (`parseNumber` would make it 0)
-      return /\d/.test(part) ? [parseNumber(part)] : []
+      return /\d/.test(part) ? [numberUtils.value.parseNumber(part)] : []
     })
 }
 
@@ -119,7 +122,7 @@ defineExpose({
         <Chip
           v-for="(value, idx) in model"
           :key="`${idx}-${value}`"
-          :label="isNumber ? formatNumber(value) : value"
+          :label="isNumber ? numberUtils.formatNumber(value) : value"
           :has-remove="isEditable"
           @remove="removeValue(idx)"
         />
