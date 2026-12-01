@@ -18,6 +18,7 @@ const props = defineProps<IProps>()
 // Store
 const {
   treeEl,
+  idKey,
   nodeById,
   nodeMetaById,
   dragMeta,
@@ -37,7 +38,9 @@ function handleStructureItemCreated(payload: {
 }) {
   const { item, parentItem } = payload
 
-  const parent = parentItem?.type === props.folderKey ? parentItem : undefined
+  const parent = parentItem && parentItem.type === props.folderKey
+    ? (nodeById.value?.[get(parentItem, idKey.value)]?.ref as T | undefined) ?? parentItem
+    : undefined
 
   if (parent) {
     // @ts-expect-error
@@ -171,6 +174,7 @@ function handleExternalDragOver(e: DragEvent) {
   }) ?? true
 
   if (!isDropAllowed) {
+    clearHoverExpandTimer()
     dragMeta.value = { dropAllowed: false }
 
     return
@@ -228,10 +232,6 @@ function handleExternalDragLeave(e: DragEvent) {
   }
 }
 
-function handleExternalDrop() {
-  clearExternalDragMeta()
-}
-
 function bindExternalDropHandlers() {
   const el = unrefElement(treeEl) as HTMLElement | undefined
 
@@ -241,7 +241,6 @@ function bindExternalDropHandlers() {
 
   el.addEventListener('dragover', handleExternalDragOver)
   el.addEventListener('dragleave', handleExternalDragLeave)
-  el.addEventListener('drop', handleExternalDrop)
 }
 
 function unbindExternalDropHandlers() {
@@ -253,7 +252,6 @@ function unbindExternalDropHandlers() {
 
   el.removeEventListener('dragover', handleExternalDragOver)
   el.removeEventListener('dragleave', handleExternalDragLeave)
-  el.removeEventListener('drop', handleExternalDrop)
 }
 
 onMounted(() => {
@@ -269,11 +267,18 @@ const { isOverDropZone: _isOverDropZone } = useDropZone(
   {
     multiple: true,
     onDrop: async (_, e) => {
+      handleExternalDragOver(e)
+      const allowed = dragMeta.value.dropAllowed
       // Resolve parent from dragMeta (same as internal DnD)
       const targetParent = dragMeta.value.targetParent
       const treeParent: T | null | undefined = targetParent && 'ref' in targetParent
         ? targetParent.ref as T
         : null
+
+      clearExternalDragMeta()
+      if (allowed === false) {
+        return
+      }
 
       const items = (e.dataTransfer?.items ?? []) as DataTransferItemList
 
@@ -302,10 +307,7 @@ const { isOverDropZone: _isOverDropZone } = useDropZone(
           }) as T
 
           handleStructureItemCreated({ item: res, parentItem: resolvedParent })
-        }
-
-        // Directory
-        else {
+        } else {
           const res = await fnc({
             item,
             parent: resolvedParent,
