@@ -112,7 +112,7 @@ defineExpose({
 
     <template #default="{ inputClass, inputStyle, ariaProps }">
       <div
-        class="chip-input"
+        class="chip-input control"
         :class="inputClass"
         :style="inputStyle"
       >
