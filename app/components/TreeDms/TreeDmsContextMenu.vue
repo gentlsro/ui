@@ -155,14 +155,20 @@ whenever(nodeContextMenu, () => {
   }
 })
 
+// Each time the menu hides or shows another node, its question goes, and an answer for an earlier showing is ignored
+let showing = 0
+
 function handleHide() {
+  showing++
   isDelete.value = false
   deleteQuestion.value = undefined
 }
 
+watch(nodeContextMenu, handleHide)
+
 async function handleDelete(confirmed?: boolean) {
-  // The menu may show another node by the time the answer comes
   const node = nodeContextMenu.value
+  const asked = showing
 
   if (!node) {
     return
@@ -173,7 +179,7 @@ async function handleDelete(confirmed?: boolean) {
       const answer = await modifiers.value.onItemDelete({ item: node.ref, ...(confirmed && { confirmed }) })
 
       if (answer?.confirm) {
-        if (nodeContextMenu.value === node) {
+        if (asked === showing) {
           deleteQuestion.value = answer.confirm
           isDelete.value = true
         }
@@ -227,6 +233,7 @@ async function handleDelete(confirmed?: boolean) {
         preset="BACK"
         size="sm"
         class="!absolute top-0 left-0"
+        data-cy="tree-dms-delete-back"
         @click="handleHide"
       />
 
@@ -237,6 +244,7 @@ async function handleDelete(confirmed?: boolean) {
       <span
         text="caption center"
         font="rem-12"
+        data-cy="tree-dms-delete-question"
       >
         {{ deleteQuestion ?? $t('general.deleteItemConfirmation') }}
       </span>
