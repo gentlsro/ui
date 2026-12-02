@@ -190,4 +190,58 @@ describe('tooltip host', () => {
     expect(bubbles[0]!.textContent).toContain('Help 2')
     wrapper.unmount()
   })
+
+  const Pair = defineComponent({
+    components: { Tooltip, TooltipHost },
+    template: `
+      <div>
+        <TooltipHost />
+        <button type="button">A<Tooltip :content="{ title: 'Help A' }" /></button>
+        <button type="button">B<Tooltip :content="{ title: 'Help B' }" /></button>
+      </div>
+    `,
+  })
+
+  async function openFirstThenCross(gapMs: number) {
+    vi.useFakeTimers()
+    const wrapper = mount(Pair, mountOptions)
+    const [a, b] = wrapper.findAll('button')
+
+    await nextTick()
+    await nextTick()
+
+    await a!.trigger('pointerenter', { pointerType: 'mouse' })
+    vi.advanceTimersByTime(300)
+    await nextTick()
+    expect(document.body.querySelector('[role="tooltip"]')?.textContent).toContain('Help A')
+
+    // Crossing the gap: the bubble closes at once (no hide delay)
+    await a!.trigger('pointerleave', { pointerType: 'mouse' })
+    vi.advanceTimersByTime(0)
+    await nextTick()
+    expect(document.body.querySelector('[role="tooltip"]')).toBeNull()
+
+    vi.advanceTimersByTime(gapMs)
+    await b!.trigger('pointerenter', { pointerType: 'mouse' })
+    await nextTick()
+
+    return wrapper
+  }
+
+  it('opens the next tooltip at once when the pointer crosses a gap quickly', async () => {
+    const wrapper = await openFirstThenCross(200)
+
+    expect(document.body.querySelector('[role="tooltip"]')?.textContent).toContain('Help B')
+    wrapper.unmount()
+  })
+
+  it('waits for the open delay again after the pointer rests outside', async () => {
+    const wrapper = await openFirstThenCross(400)
+
+    expect(document.body.querySelector('[role="tooltip"]')).toBeNull()
+    vi.advanceTimersByTime(300)
+    await nextTick()
+    expect(document.body.querySelector('[role="tooltip"]')?.textContent).toContain('Help B')
+    wrapper.unmount()
+  })
 })
