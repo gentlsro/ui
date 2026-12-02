@@ -43,7 +43,7 @@ describe('tooltip', () => {
     document.body.innerHTML = ''
   })
 
-  it('keeps a hover tooltip open through a pointer click and closes on pointer leave', async () => {
+  it('hides a hover tooltip on press and keeps it hidden until the pointer leaves', async () => {
     vi.useFakeTimers()
     const wrapper = mount(Fixture, mountOptions)
     const button = wrapper.get('button')
@@ -51,7 +51,7 @@ describe('tooltip', () => {
     await nextTick()
     await nextTick()
 
-    await button.trigger('mouseenter')
+    await button.trigger('pointerenter', { pointerType: 'mouse' })
     // Default open delay is 300ms
     vi.advanceTimersByTime(299)
     await nextTick()
@@ -60,16 +60,40 @@ describe('tooltip', () => {
     await nextTick()
     expect(document.body.querySelector('[role="tooltip"]')).not.toBeNull()
 
-    await button.trigger('pointerdown')
+    // A press (e.g. opening a menu) must not leave the bubble covering what it opened
+    await button.trigger('pointerdown', { pointerType: 'mouse' })
     await button.trigger('focus')
-    await button.trigger('pointerup')
+    await button.trigger('pointerup', { pointerType: 'mouse' })
     await button.trigger('click', { detail: 1 })
+    vi.advanceTimersByTime(1000)
+    await nextTick()
+    expect(document.body.querySelector('[role="tooltip"]')).toBeNull()
+
+    await button.trigger('pointerleave', { pointerType: 'mouse' })
+    await button.trigger('pointerenter', { pointerType: 'mouse' })
+    vi.advanceTimersByTime(300)
+    await nextTick()
+    expect(document.body.querySelector('[role="tooltip"]')).not.toBeNull()
+    wrapper.unmount()
+  })
+
+  it('never opens a hover tooltip from a tap', async () => {
+    vi.useFakeTimers()
+    const wrapper = mount(Fixture, mountOptions)
+    const button = wrapper.get('button')
+
+    await nextTick()
     await nextTick()
 
-    expect(document.body.querySelector('[role="tooltip"]')).not.toBeNull()
-
-    await button.trigger('mouseleave')
-    vi.advanceTimersByTime(0)
+    // Browser order for a tap: pointer events, leave on lift, then compat mouse events, focus, click
+    await button.trigger('pointerenter', { pointerType: 'touch' })
+    await button.trigger('pointerdown', { pointerType: 'touch' })
+    await button.trigger('pointerup', { pointerType: 'touch' })
+    await button.trigger('pointerleave', { pointerType: 'touch' })
+    await button.trigger('mouseenter')
+    await button.trigger('focus')
+    await button.trigger('click', { detail: 1 })
+    vi.advanceTimersByTime(1000)
     await nextTick()
 
     expect(document.body.querySelector('[role="tooltip"]')).toBeNull()
@@ -150,15 +174,15 @@ describe('tooltip host', () => {
 
     expect(document.body.querySelectorAll('[role="tooltip"]')).toHaveLength(0)
 
-    await buttons[0]!.trigger('mouseenter')
+    await buttons[0]!.trigger('pointerenter', { pointerType: 'mouse' })
     // Default open delay is 300ms
     vi.advanceTimersByTime(299)
     await nextTick()
     expect(document.body.querySelector('[role="tooltip"]')).toBeNull()
     vi.advanceTimersByTime(1)
     await nextTick()
-    await buttons[0]!.trigger('mouseleave')
-    await buttons[1]!.trigger('mouseenter')
+    await buttons[0]!.trigger('pointerleave', { pointerType: 'mouse' })
+    await buttons[1]!.trigger('pointerenter', { pointerType: 'mouse' })
     await nextTick()
 
     const bubbles = document.body.querySelectorAll('[role="tooltip"]')
