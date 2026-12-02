@@ -50,7 +50,12 @@ export function useForm(props: IFormProps) {
 
   // Keyboard shortcuts
   onKeyStroke(['e', 'E'], ev => {
-  // When using CTRL or META, we return back to readonly mode
+    // A form without an edit mode stays editing (`Form` starts it so): there is no readonly mode to go back to
+    if (props.noControls || props.noEditControls || !props.editControls) {
+      return
+    }
+
+    // When using CTRL or META, we return back to readonly mode
     const isControlKey = ev.ctrlKey || ev.metaKey
 
     if (isControlKey) {
