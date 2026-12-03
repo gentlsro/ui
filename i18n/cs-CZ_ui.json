@@ -95,7 +95,8 @@
   "general": {
     "moveAndResizeAvailable": "Tento element lze přesouvat a měnit jeho velikost",
     "increase": "Zvýšit",
-    "decrease": "Snížit"
+    "decrease": "Snížit",
+    "name": "Název"
   },
   "pivot": {
     "rawData": "Zdrojová data",

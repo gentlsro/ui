@@ -95,7 +95,8 @@
   "general": {
     "moveAndResizeAvailable": "You can move and resize this element",
     "increase": "Increase",
-    "decrease": "Decrease"
+    "decrease": "Decrease",
+    "name": "Name"
   },
   "pivot": {
     "rawData": "Raw data",
