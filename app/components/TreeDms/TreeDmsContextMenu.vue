@@ -38,6 +38,7 @@ const {
 // Layout
 const menuEl = useTemplateRef('menuEl')
 const isDelete = ref(false)
+const deleteQuestion = ref<string>()
 
 async function createItem(type: string, parent?: ITreeNode) {
   if (isCurrentlyAddingItem.value) {
@@ -107,7 +108,11 @@ const menuItems = computed<Array<IBtnContextMenuOption>>(() => {
     preset: 'TRASH',
     class: 'color-negative',
     onClick: () => {
-      isDelete.value = true
+      if (contextMenuConfig.value?.deleteConfirmation === 'on-request') {
+        handleDelete()
+      } else {
+        isDelete.value = true
+      }
     },
     style: `order: ${order};`,
   })
@@ -150,39 +155,59 @@ whenever(nodeContextMenu, () => {
   }
 })
 
+// Each time the menu hides or shows another node, its question goes, and an answer for an earlier showing is ignored
+let showing = 0
+
 function handleHide() {
+  showing++
   isDelete.value = false
+  deleteQuestion.value = undefined
 }
 
-async function handleDelete() {
-  if (!nodeContextMenu.value) {
+watch(nodeContextMenu, handleHide)
+
+async function handleDelete(confirmed?: boolean) {
+  const node = nodeContextMenu.value
+  const asked = showing
+
+  if (!node) {
     return
   }
 
   if (modifiers.value?.onItemDelete) {
     try {
-      await modifiers.value?.onItemDelete?.({ item: nodeContextMenu.value?.ref })
+      const answer = await modifiers.value.onItemDelete({ item: node.ref, ...(confirmed && { confirmed }) })
+
+      if (answer?.confirm) {
+        if (asked === showing) {
+          deleteQuestion.value = answer.confirm
+          isDelete.value = true
+        }
+
+        return
+      }
     } catch {
       return
     }
   }
 
   const isSelected = isNodeSelected({
-    node: nodeContextMenu.value,
+    node,
     selection: selection.value,
     idKey: 'id',
     selectionConfig: selectionConfig.value,
   })
 
-  removeNode(nodeContextMenu.value)
-  isDelete.value = false
-  nodeContextMenu.value = undefined
+  removeNode(node)
 
   if (isSelected) {
     selection.value = undefined
   }
 
-  $hide()
+  if (nodeContextMenu.value === node) {
+    nodeContextMenu.value = undefined
+    $hide()
+  }
 }
 </script>
 
@@ -208,7 +233,8 @@ async function handleDelete() {
         preset="BACK"
         size="sm"
         class="!absolute top-0 left-0"
-        @click="isDelete = false"
+        data-cy="tree-dms-delete-back"
+        @click="handleHide"
       />
 
       <div flex="~ center">
@@ -218,8 +244,9 @@ async function handleDelete() {
       <span
         text="caption center"
         font="rem-12"
+        data-cy="tree-dms-delete-question"
       >
-        {{ $t('general.deleteItemConfirmation') }}
+        {{ deleteQuestion ?? $t('general.deleteItemConfirmation') }}
       </span>
 
       <Btn
@@ -227,7 +254,8 @@ async function handleDelete() {
         bg="negative"
         color="white"
         size="sm"
-        @click="handleDelete"
+        data-cy="tree-dms-delete-confirm"
+        @click="handleDelete(contextMenuConfig?.deleteConfirmation === 'on-request')"
       />
     </div>
     <!-- Selected -->
