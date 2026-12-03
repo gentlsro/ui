@@ -37,7 +37,7 @@ export function useTreeKeyboard() {
   }
 
   onKeyStroke(
-    ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'Tab'],
+    ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter'],
     handleKey,
   )
 
@@ -54,15 +54,15 @@ export function useTreeKeyboard() {
       return
     }
 
+    // A focused button or link outside the nodes (the header's actions) answers Enter itself
+    if (ev.key === 'Enter' && activeElement.value?.closest('button, a[href]') && !activeElement.value.closest('.tree-node')) {
+      return
+    }
+
     const nodeMeta = nodeMetaById.value[nodeFocused.value?.id ?? '__empty__']
     const focusedNodeIdx = nodesVisible.value.findIndex(n => n.id === nodeFocused.value?.id) ?? -1
 
     switch (ev.key) {
-      // Just prevent Tab
-      case 'Tab':
-        ev.preventDefault()
-        break
-
       // Move to the previous node
       case 'ArrowUp':
         ev.preventDefault()
