@@ -64,6 +64,12 @@ export type ITreeDmsProps<T extends IItem = IItem> = {
       type: string
       parent?: T
     }) => Partial<T>
+
+    /**
+     * When the delete asks before deleting: `always` (default), or `on-request`, when `onItemDelete` answers
+     * `{ confirm }` with the question; the question's button then calls it again with `confirmed: true`
+     */
+    deleteConfirmation?: 'always' | 'on-request'
   }
 
   /**
@@ -95,13 +101,15 @@ export type ITreeDmsProps<T extends IItem = IItem> = {
     /**
      * A function that gets called after a item is deleted
      *
-     * Return the (adjusted) item or throw an error to prevent the delete
+     * Throw an error to prevent the delete. With `deleteConfirmation: 'on-request'`, return `{ confirm }` to ask
+     * the question first
      *
      */
     onItemDelete?: (payload: {
       item: T
       parent?: T | null
-    }) => void | Promise<void>
+      confirmed?: boolean
+    }) => void | { confirm: string } | Promise<void | { confirm: string }>
 
     /**
      * A function that gets called after a item is moved
