@@ -146,6 +146,10 @@ const getParentNode: NonUndefined<ITreeProps<T>['dndConfig']>['getParentNode'] =
           <template #label>
             <slot name="label" />
           </template>
+
+          <template #actions>
+            <slot name="actions" />
+          </template>
         </TreeDmsSearch>
 
         <slot name="search-below" />
