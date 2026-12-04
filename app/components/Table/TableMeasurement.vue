@@ -2,6 +2,7 @@
 import type { ITableProps } from './types/table-props.type'
 import type { TableMeasurementRequest } from './composables/useRenderTemporaryTableCell'
 import { getTableClasses } from './table.theme'
+import { tableIsNumericColumn } from './functions/table-is-numeric-column'
 import Checkbox from '../Checkbox/Checkbox.vue'
 import { isBooleanDataType, parseBool } from '#imports'
 
@@ -95,6 +96,7 @@ onMounted(() => {
     class="table-measurement"
     :class="[cellClass, { 'table-measurement--header': isHeader }]"
     :style="cellStyle"
+    :data-numeric="tableIsNumericColumn(column) || undefined"
   >
     <template v-if="isHeader">
       <span
@@ -146,13 +148,10 @@ onMounted(() => {
   pointer-events: none;
 }
 
-.table-measurement--header {
-  gap: 8px;
-}
-
 .table-measurement__filter {
+  /* (the header's real xs filter button: a wider guess left every header ~12px too wide) */
   flex-shrink: 0;
-  width: 32px;
-  height: 32px;
+  width: 24px;
+  height: 24px;
 }
 </style>

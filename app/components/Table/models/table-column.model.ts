@@ -147,6 +147,12 @@ export class TableColumn<T = IItem> {
   originalWidth: string
 
   /**
+   * Whether the column was given no width, so a `fill` autofit may size it to its content
+   * (a column with a width keeps it: px as given, a percentage as its share of the table)
+   */
+  autoWidth: boolean
+
+  /**
    * When true, the column will always be included in the `select` query
    *
    * Does not mean that it needs to be visible in the table!
@@ -513,6 +519,72 @@ export class TableColumn<T = IItem> {
     this.comparator = defaultComparator ?? getDefaultComparatorByDataType(dataType)
   }
 
+  /**
+   * Measures the width (px) the column's content and its header need, borders included (`undefined` when the
+   * measurement host is gone, e.g. on the server or after the table unmounted)
+   */
+  async measure(payload: {
+    rows: any[]
+    measurements?: TableMeasurements
+    /** VDOM slot from the 2.3 API. */
+    slotRenderFnc?: LegacyTableCellSlot
+    ui?: ITableProps['ui']
+    rowsLimit?: number
+  }) {
+    const { rows, measurements, slotRenderFnc, ui, rowsLimit = 80 } = payload
+    const host = measurements ?? tryUseNuxtApp()?.$legacyTableMeasurements
+
+    if (!host) {
+      return
+    }
+
+    const { getCellWidth, getHeaderWidth } = host
+    const sample = (rows || []).slice(0, rowsLimit).map((row, index) => ({ row, index }))
+    let content = 0
+
+    // The few rows with the longest text as shown: in a proportional font the longest by characters is not always
+    // the widest ("41,140.25" against "18,150.4"). With `autofitLongestText = false`, every row of the sample
+    const measured = this.autofitLongestText
+      ? sample
+          .map(item => ({ ...item, chars: String(this.formatForWidth(item.row) ?? '').length }))
+          .sort((a, b) => b.chars - a.chars)
+          .slice(0, 3)
+      : sample
+
+    for (const { row, index } of measured) {
+      const width = await getCellWidth({ row, col: this, index, slotRenderFnc, ui })
+
+      if (width === undefined) {
+        return
+      }
+
+      content = Math.max(content, width)
+    }
+
+    // (a little tolerance for the longest-text guess)
+    if (this.autofitLongestText && sample.length) {
+      content += 4
+    }
+
+    const header = await getHeaderWidth(this, ui)
+
+    if (header === undefined) {
+      return
+    }
+
+    return {
+      content: content + 1, // + 1 for the border
+      header: header + 1, // + 1 for the border
+    }
+  }
+
+  /**
+   * The cell's text as the table shows it
+   */
+  formatForWidth(row: T, localeIso?: string) {
+    return formatValue(this.valueGetter(row), row, { format: this.format, dataType: this.dataType, comparator: this.comparator, localeIso })
+  }
+
   async autoFit(payload: {
     rows: any[]
     measurements?: TableMeasurements
@@ -522,7 +594,7 @@ export class TableColumn<T = IItem> {
     autofitConfig?: ITableProps['autoFit']
     ui?: ITableProps['ui']
   }) {
-    const { rows, measurements, tableMinColWidth = 80, autofitConfig, ui } = payload
+    const { rows, measurements, slotRenderFnc, tableMinColWidth = 80, autofitConfig, ui } = payload
 
     if (!this.resizable) {
       return
@@ -533,91 +605,22 @@ export class TableColumn<T = IItem> {
       rowsLimit = 80,
       mode = 'fit-with-header',
     } = autofitConfig ?? getComponentProps('table').autoFit()
-    const host = measurements ?? tryUseNuxtApp()?.$legacyTableMeasurements
-    if (!host) {
-      return
-    }
-    const { getCellWidth, getHeaderWidth } = host
 
     const considerHeader = mode === 'fit-with-header'
-    let maxContentWidth = 0
+    const measuredSizes = await this.measure({ rows, measurements, slotRenderFnc, ui, rowsLimit })
 
-    // Use the row with the longest text when rows are available.
-    if (this.autofitLongestText && rows?.length) {
-      // We get the row with the maximum content
-      const maxContentRow = (rows || [])
-        .slice(0, rowsLimit)
-        .reduce(
-          (agg, row, index) => {
-            const cellValue = this.valueGetter(row)
-            const cellFormattedValue = Array.isArray(cellValue)
-              ? cellValue.map(val => this.format?.(row, val) || val).join(', ')
-              : this.format?.(row, cellValue) || cellValue
-
-            const labelChars = String(cellFormattedValue || '').length
-
-            if (labelChars > agg.labelChars || !agg.labelChars) {
-              agg.labelChars = labelChars
-              agg.row = row
-              agg.index = index
-            }
-
-            return agg
-          },
-          { labelChars: 0, row: undefined, index: 0 } as { labelChars: number, row: any, index: number },
-        )
-
-      const width = await getCellWidth({
-        row: maxContentRow.row,
-        col: this,
-        index: maxContentRow.index,
-        slotRenderFnc: payload.slotRenderFnc,
-        ui,
-      })
-
-      if (width === undefined) {
-        return
-      }
-
-      // Preserve the existing content tolerance.
-      maxContentWidth = width + 4
-    }
-
-    // When necessary, we can put `autofitLongestText = false` to calculate the
-    // autofit width based on all the rows
-    else {
-      const _rows = (rows || []).slice(0, rowsLimit)
-
-      for (const [index, row] of _rows.entries()) {
-        const width = await getCellWidth({
-          row,
-          col: this,
-          index,
-          slotRenderFnc: payload.slotRenderFnc,
-          ui,
-        })
-
-        if (width === undefined) {
-          return
-        }
-
-        maxContentWidth = Math.max(maxContentWidth, width)
-      }
-    }
-
-    const measuredHeader = await getHeaderWidth(this, ui)
-    if (measuredHeader === undefined) {
+    if (!measuredSizes) {
       return
     }
 
-    const headerWidth = measuredHeader + 1 // +1 for the border
+    const { content, header } = measuredSizes
 
     const colMinWidth = Math.min(
       Math.max(
         tableMinColWidth,
         this.minWidth || 0,
-        considerHeader ? headerWidth : 0,
-        maxContentWidth + 1, // + 1 for the border
+        considerHeader ? header : 0,
+        rows?.length ? content : 0,
       ),
 
       // When autofitting, we don't want to go over some predefined (arbitrary) value
@@ -657,6 +660,7 @@ export class TableColumn<T = IItem> {
     this.filterField = col.filterField || this.field
     this.width = normalizeColumnWidth(col.width)
     this.originalWidth = normalizeColumnWidth(col.originalWidth ?? this.width)
+    this.autoWidth = col.autoWidth ?? !col.width
     this.minWidth = col.minWidth
     this.align = col.align
     this.hideLabel = col.hideLabel

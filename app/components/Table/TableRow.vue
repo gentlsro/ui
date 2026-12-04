@@ -255,6 +255,21 @@ function getRowLinkLabel(row: typeof rowDataArray.value[number]) {
   return row.columns.map(column => column.valueFormatted).filter(value => !isNil(value) && value !== '').join(' ') || String(row.rowKey)
 }
 
+// A value cut off by its column shows in full on hover
+function handleCellHover(ev: MouseEvent) {
+  const el = (ev.target as HTMLElement).closest?.('.td > span:not(.td-label), .td-value > span, .td .link')
+
+  if (!(el instanceof HTMLElement)) {
+    return
+  }
+
+  if (el.scrollWidth > el.clientWidth) {
+    el.title = el.textContent?.trim() ?? ''
+  } else {
+    el.removeAttribute('title')
+  }
+}
+
 function handleSelectToggle(row: IItem, ev?: MouseEvent) {
   const isCtrl = ev && !(ev.ctrlKey || ev.metaKey)
   const isLink = ev && ev.target instanceof HTMLAnchorElement
@@ -622,6 +637,7 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
     :aria-selected="isGrid && selectionConfig?.enabled ? (isSelected(rowDataArray[0].row) ? 'true' : 'false') : undefined"
     @click="handleRowClick({ row: rowDataArray[0].row, ev: $event })"
     @keydown="handleRowEditKeydown(rowDataArray[0].row, $event)"
+    @mouseover="handleCellHover"
   >
     <!-- Regular view -->
     <UILink
