@@ -197,6 +197,8 @@ export function useTableColumnResizing() {
     // Set the width of the column we're resizing to the new width.
     // Frozen offsets follow it on their own (see `frozenOffsets` in the store)
     col.width = `${activeSplitter.value!.adjustedWidth}px`
+    // A width the user chose is kept when the columns are fitted again
+    col.autoWidth = false
 
     // Reset the active splitter
     const width = activeSplitter.value!.adjustedWidth
