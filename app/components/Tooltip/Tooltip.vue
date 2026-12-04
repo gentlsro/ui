@@ -73,9 +73,12 @@ watchEffect(onCleanup => {
   target.classList.add('has-tooltip')
   const manual = props.manual
   let wasOpenOnPointerDown = false
+  // A press hides a hover tooltip until the pointer leaves, so it never covers what the press opened
+  let isPressed = false
 
-  const enter = () => {
-    if (props.mode !== 'hover') {
+  const enter = (event: Event) => {
+    // Touch has no hover: a tap would leave the bubble open until the next tap elsewhere
+    if (props.mode !== 'hover' || isPressed || (event as PointerEvent).pointerType === 'touch') {
       return
     }
 
@@ -83,12 +86,17 @@ watchEffect(onCleanup => {
     shared.enter(owner)
   }
 
-  const leave = () => {
+  const leave = (event: Event) => {
     if (props.mode !== 'hover') {
       return
     }
 
     target.classList.remove('tooltip-hovered')
+
+    // Touch leaves on lift, before the focus that follows a tap
+    if ((event as PointerEvent).pointerType !== 'touch') {
+      isPressed = false
+    }
 
     if (!target.matches(':focus-visible')) {
       shared.leave(owner)
@@ -97,9 +105,19 @@ watchEffect(onCleanup => {
 
   const pointerDown = () => {
     wasOpenOnPointerDown = model.value
+
+    if (props.mode === 'hover') {
+      isPressed = true
+      target.classList.remove('tooltip-hovered')
+      shared.release(owner)
+    }
   }
 
-  const focus = () => shared.show(owner)
+  const focus = () => {
+    if (!isPressed) {
+      shared.show(owner)
+    }
+  }
   const click = (event: Event) => {
     if (!(event instanceof MouseEvent) || props.mode !== 'click' || event.detail === 0) {
       return
@@ -111,7 +129,10 @@ watchEffect(onCleanup => {
       shared.show(owner)
     }
   }
-  const blur = () => shared.release(owner)
+  const blur = () => {
+    isPressed = false
+    shared.release(owner)
+  }
   const keydown = (event: Event) => {
     if (!(event instanceof KeyboardEvent)) {
       return
@@ -134,9 +155,10 @@ watchEffect(onCleanup => {
   }
 
   if (!manual) {
-    target.addEventListener('mouseenter', enter)
-    target.addEventListener('mouseleave', leave)
-    target.addEventListener('pointerdown', pointerDown)
+    target.addEventListener('pointerenter', enter)
+    target.addEventListener('pointerleave', leave)
+    // Capture: a child that stops propagation must not keep the bubble open
+    target.addEventListener('pointerdown', pointerDown, true)
     target.addEventListener('focus', focus)
     target.addEventListener('click', click)
     target.addEventListener('blur', blur)
@@ -145,9 +167,9 @@ watchEffect(onCleanup => {
   }
 
   onCleanup(() => {
-    target.removeEventListener('mouseenter', enter)
-    target.removeEventListener('mouseleave', leave)
-    target.removeEventListener('pointerdown', pointerDown)
+    target.removeEventListener('pointerenter', enter)
+    target.removeEventListener('pointerleave', leave)
+    target.removeEventListener('pointerdown', pointerDown, true)
     target.removeEventListener('focus', focus)
     target.removeEventListener('click', click)
     target.removeEventListener('blur', blur)
