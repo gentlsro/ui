@@ -14,12 +14,16 @@ type TooltipOwner = {
   setModel: (value: boolean) => void
 }
 
+// Moving from one tooltip target to another within this time skips the open delay
+const SKIP_DELAY_MS = 300
+
 export function createTooltipHost() {
   const active = shallowRef<TooltipOwner>()
   const contentTarget = shallowRef<HTMLElement>()
 
   let pending: TooltipOwner | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
+  let closedAt = Number.NEGATIVE_INFINITY
 
   function cancel() {
     clearTimeout(timer)
@@ -55,14 +59,15 @@ export function createTooltipHost() {
 
     if (active.value === owner) {
       active.value = undefined
+      closedAt = Date.now()
       owner.setModel(false)
     }
   }
 
   function enter(owner: TooltipOwner) {
-    // Once visible, transfer ownership without unmounting the bubble or waiting
-    // for another opening delay. Old leave timers cannot dismiss the new owner.
-    if (active.value) {
+    // Once visible (or just closed), transfer ownership without waiting for another
+    // opening delay. Old leave timers cannot dismiss the new owner.
+    if (active.value || Date.now() - closedAt < SKIP_DELAY_MS) {
       show(owner)
 
       return

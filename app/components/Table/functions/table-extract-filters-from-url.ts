@@ -180,12 +180,12 @@ function parseItemSegment(
 
   const _value
     = value?.startsWith('(') && value?.endsWith(')') && isSelectorComparator
-      ? value.slice(1, -1).split(',')
+      ? value.slice(1, -1).split(/(?<!\\),/).map(val => val.replaceAll('\\,', ','))
       : value
 
-	  const parsedValue = Array.isArray(_value)
-	    ? _value.map(val => parseValue(val, col?.dataType))
-	    : parseValue(value, col?.dataType)
+  const parsedValue = Array.isArray(_value)
+    ? _value.map(val => parseValue(val, col?.dataType))
+    : parseValue(value, col?.dataType)
 
   const item: IQueryBuilderItem = {
     id: generateUUID(),

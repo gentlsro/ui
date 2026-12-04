@@ -24,6 +24,11 @@ These only affect deeper integrations. None of them are used by the apps in this
 
 ### Added
 
+- **`ChipInput`**: free values as chips inside the field. Enter, Tab or leaving the field adds what was typed,
+  Backspace in an empty field removes the last chip, and a pasted list splits on new lines, tabs and `;` (texts also
+  on `,`). With a number `dataType`, each value is parsed by the locale and a comma never splits. The Table filter
+  and the query builder use it for `in` / `not in` values when the column has no `getDistinctData`; a comma inside a
+  value is escaped in the URL, so it stays one value after a reload.
 - **`TableColumn.filterLabelFormat`**: formats a filter's value in its labels (the filter chip, the query
   builder and the header filter tooltip) without changing the cell, for example a date-time filter that shows
   only the day. Called like `format`, falls back to it. The filter chip no longer calls `filterFormat`, which
