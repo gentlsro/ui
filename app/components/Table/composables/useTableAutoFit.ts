@@ -178,9 +178,11 @@ export function useTableAutoFit() {
         ? Number.parseFloat(col.originalWidth) / 100
         : undefined
 
-      // An author's px width is kept as it is
+      // An author's width is kept as it is (12rem stays 12rem: only its rendered px count here)
       if (!col.autoWidth && share === undefined) {
-        sized.push({ col, width: Math.max(Number.parseFloat(col.width) || col.getWidth(scope), col.minWidth || 0), floor: 0, isText: false, isFixed: true })
+        const width = col.width.trim().endsWith('px') ? Number.parseFloat(col.width) : col.getWidth(scope)
+
+        sized.push({ col, width: Math.max(width, col.minWidth || 0), floor: 0, isText: false, isFixed: true, keep: true })
         continue
       }
 
@@ -198,7 +200,7 @@ export function useTableAutoFit() {
       const floor = isText ? Math.max(least, Math.min(natural, FREE_TEXT_FLOOR)) : natural
       const width = share === undefined ? natural : Math.max(floor, Math.floor(share * availableWidth))
 
-      sized.push({ col, width, floor, isText, isFixed: share !== undefined })
+      sized.push({ col, width, floor, isText, isFixed: share !== undefined, keep: false })
     }
 
     const flexible = sized.filter(item => !item.isFixed)
@@ -227,7 +229,7 @@ export function useTableAutoFit() {
       })
     }
 
-    sized.forEach(item => {
+    sized.filter(item => !item.keep).forEach(item => {
       item.col.width = `${item.width}px`
     })
   }
