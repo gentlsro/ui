@@ -11,7 +11,9 @@
     "remove": "Odebrat soubor",
     "uploading": "Nahrávání souboru",
     "uploaded": "Soubor úspěšně nahrán",
-    "uploadFailed": "Nahrání souboru se nezdařilo"
+    "uploadFailed": "Nahrání souboru se nezdařilo",
+    "fileName": "Název souboru",
+    "folderName": "Název složky"
   },
   "table": {
     "noSavedLayouts": "Zatím žádná uložená rozložení",

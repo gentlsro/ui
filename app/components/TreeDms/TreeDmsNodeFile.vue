@@ -133,13 +133,15 @@ defineExpose({ focus, select })
       ref="inputEl"
       class="file__name"
       :contenteditable="nodeEditing?.id === node.id"
-      :data-placeholder="$t('general.name')"
       autocomplete="off"
       autocorrect="off"
       autocapitalize="off"
       spellcheck="false"
       tabindex="0"
-      :class="{ truncate: nodeEditing?.id !== node.id }"
+      :class="{ 'truncate': nodeEditing?.id !== node.id, 'is-editing': nodeEditing?.id === node.id }"
+      :role="nodeEditing?.id === node.id ? 'textbox' : undefined"
+      :aria-label="nodeEditing?.id === node.id ? $t('file.fileName') : undefined"
+      :aria-placeholder="nodeEditing?.id === node.id ? $t('file.fileName') : undefined"
       @blur="handleBlur"
       @keydown="handleKeyPress"
     >
@@ -171,10 +173,18 @@ defineExpose({ focus, select })
     @apply relative font-rem-14 outline-none rounded-custom p-x-1
     overflow-hidden;
 
-    &[contenteditable='true']:empty::before {
-      @apply color-true-gray-500 pointer-events-none;
+    // Named or renamed in place, it shows as a text box with its placeholder (empty, it would be a blank gap)
+    &.is-editing {
+      @apply grow min-w-0 p-x-1.5 cursor-text
+        bg-white dark:bg-black
+        outline-1 outline-solid outline-primary outline-offset--1;
 
-      content: attr(data-placeholder);
+      &:empty::before {
+        @apply pointer-events-none;
+
+        content: attr(aria-placeholder);
+        color: var(--placeholderColor, #9ca3af);
+      }
     }
   }
 
