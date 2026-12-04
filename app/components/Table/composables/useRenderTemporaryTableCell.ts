@@ -5,6 +5,9 @@ import type { ITableProps } from '../types/table-props.type'
 // Models
 import type { TableColumn } from '../models/table-column.model'
 
+// Functions
+import { tableIsNumericColumn } from '../functions/table-is-numeric-column'
+
 // Constants
 import { TABLE_DEFAULT_PROPS } from '../constants/table-default-props.constant'
 
@@ -53,8 +56,9 @@ export function useRenderTemporaryTableCell() {
     col: TableColumn<any>
     slotRenderFnc?: Function
     ui?: ITableProps['ui']
+    localeIso?: string
   }) {
-    const { row, col, slotRenderFnc, ui } = payload
+    const { row, col, slotRenderFnc, ui, localeIso } = payload
 
     let maxContentWidth = 0
     let cleanup: () => void = () => {}
@@ -63,6 +67,8 @@ export function useRenderTemporaryTableCell() {
     const formattedValue = formatValue(value, row, {
       format: col.format,
       dataType: col.dataType,
+      comparator: col.comparator,
+      localeIso,
     })
 
     // Resolved the way `TableRow` does, so the measured cell has the real cell's padding and font
@@ -71,7 +77,14 @@ export function useRenderTemporaryTableCell() {
       _ui?.cellClass?.({ row, column: col, defaults: TABLE_DEFAULT_PROPS.ui.cellClass() }),
       typeof col.cellClass === 'function' ? col.cellClass(row) : col.cellClass,
     ]
-    const cellStyle = { ..._ui?.cellStyle?.({ row, column: col }), width: 'max-content' }
+    // (with the column's own style too: a bold chip is wider than plain text)
+    const cellStyle = {
+      ..._ui?.cellStyle?.({ row, column: col }),
+      ...(typeof col.cellStyle === 'function' ? col.cellStyle(row) : col.cellStyle),
+      // (numeric cells use tabular digits, wider than proportional ones)
+      ...(tableIsNumericColumn(col) && { fontVariantNumeric: 'tabular-nums' }),
+      width: 'max-content',
+    }
     const cellInnerClass = _ui?.cellInnerClass?.({ row, column: col, defaults: TABLE_DEFAULT_PROPS.ui.cellInnerClass() })
     const cellInnerStyle = _ui?.cellInnerStyle?.({ row, column: col })
 
@@ -144,7 +157,8 @@ export function useRenderTemporaryTableCell() {
 
     // UI
     const _headerCellClass = [
-      'flex items-center gap-2',
+      // (the gap and the 24px filter button of `TableHeaderCell`: a wider guess left every header ~12px too wide)
+      'flex items-center gap-1',
       _ui?.headerCellClass?.({ column: col, defaults: TABLE_DEFAULT_PROPS.ui.headerCellClass() }),
       col.headerClass,
     ]
@@ -162,7 +176,7 @@ export function useRenderTemporaryTableCell() {
         { class: _headerCellClass, style: _headerCellStyle },
         [
           h('span', { class: _headerCellInnerClass, style: _headerCellInnerStyle }, [longerPart]),
-          ...(hasFilterBtn ? [h('div', { style: { flexShrink: 0, width: '32px', height: '32px' } })] : []),
+          ...(hasFilterBtn ? [h('div', { style: { flexShrink: 0, width: '24px', height: '24px' } })] : []),
         ],
       )
     },

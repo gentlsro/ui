@@ -623,10 +623,12 @@ const [
    * The column width with percentages resolved to px (see `relativeWidthBasis`)
    */
   function getColumnWidth(column: TableColumn) {
+    const { minWidth } = column
+
     // Checked before reading the basis: fixed widths then do not depend on it, so resizing
     // the table does not re-render (and re-format) every row
     if (!column.width.includes('%')) {
-      return column.width
+      return minWidth && Number.parseFloat(column.width) < minWidth ? `${minWidth}px` : column.width
     }
 
     const basis = relativeWidthBasis.value
@@ -635,7 +637,10 @@ const [
       return column.width
     }
 
-    return column.width.replace(/(-?[\d.]+)%/g, (_, value) => `${(basis * Number(value)) / 100}px`)
+    const width = column.width.replace(/(-?[\d.]+)%/g, (_, value) => `${(basis * Number(value)) / 100}px`)
+
+    // (a column's minimum width holds against its share too)
+    return minWidth ? `max(${width}, ${minWidth}px)` : width
   }
   // !SECTION
 

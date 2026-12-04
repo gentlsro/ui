@@ -1,3 +1,4 @@
+import type { ITableProps } from '../types/table-props.type'
 import { useTableAutoFit } from '../composables/useTableAutoFit'
 import { useTableStore } from '../stores/table.store'
 
@@ -16,7 +17,7 @@ export function tableInitialize() {
   const isImmediate = loadData.value?.immediate || !rows.value.length
 
   function autoFit() {
-    let mode: 'fit' | 'stretch' | 'justify' | 'fit-with-header' | null | undefined
+    let mode: NonNullable<ITableProps['autoFit']>['mode']
 
     if (autofitConfig.value?.onInit === 'forced') {
       mode = autofitConfig.value.mode

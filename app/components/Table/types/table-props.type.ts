@@ -154,8 +154,11 @@ export type ITableProps<
 
     /**
      * The mode to use for the autofit
+     *
+     * `fill`: each column as wide as its content and header need, free text columns take the rest and give way first
+     * when the columns do not fit (then the table scrolls); columns given a width keep it
      */
-    mode?: 'justify' | 'stretch' | 'fit' | 'fit-with-header' | null
+    mode?: 'justify' | 'stretch' | 'fit' | 'fit-with-header' | 'fill' | null
 
     /**
      * The number of rows to consider when calculating the autofit
