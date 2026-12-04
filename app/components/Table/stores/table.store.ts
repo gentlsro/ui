@@ -628,7 +628,13 @@ const [
     // Checked before reading the basis: fixed widths then do not depend on it, so resizing
     // the table does not re-render (and re-format) every row
     if (!column.width.includes('%')) {
-      return minWidth && Number.parseFloat(column.width) < minWidth ? `${minWidth}px` : column.width
+      if (!minWidth) {
+        return column.width
+      }
+
+      return column.width.trim().endsWith('px')
+        ? `${Math.max(Number.parseFloat(column.width), minWidth)}px`
+        : `max(${column.width}, ${minWidth}px)`
     }
 
     const basis = relativeWidthBasis.value
