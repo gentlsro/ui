@@ -335,6 +335,21 @@ const rowStyleArray = computed(() => {
   ])
 })
 
+// A value cut off by its column shows in full on hover
+function handleCellHover(ev: MouseEvent) {
+  const el = (ev.target as HTMLElement).closest?.('.td > span:not(.td-label), .td-value > span, .td .link')
+
+  if (!(el instanceof HTMLElement)) {
+    return
+  }
+
+  if (el.scrollWidth > el.clientWidth) {
+    el.title = el.textContent?.trim() ?? ''
+  } else {
+    el.removeAttribute('title')
+  }
+}
+
 // Row selection and clicks
 function handleSelectToggle(row: IItem, ev?: MouseEvent) {
   const isCtrl = ev && !(ev.ctrlKey || ev.metaKey)
@@ -690,6 +705,7 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
     :to="to?.(rowDataArray[0].row, { rowKey })"
     @click="handleRowClick({ row: rowDataArray[0].row, ev: $event })"
     @keydown="handleRowEditKeydown(rowDataArray[0].row, $event)"
+    @mouseover="handleCellHover"
   >
     <div
       v-for="column in rowDataArray[0].columns"

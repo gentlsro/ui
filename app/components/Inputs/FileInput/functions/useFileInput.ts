@@ -15,11 +15,14 @@ export function useFileInput(payload: {
 
   // Layout
   const fileFieldEl = ref<InstanceType<typeof Field>>()
+  // The field's own file input (in the page, so a file can be set on it, like on any file input)
+  const fileInputEl = ref<HTMLInputElement>()
 
   // File dialog
   const { open, onChange, reset } = useFileDialog({
     accept: props.accept,
     multiple: props.multi,
+    input: fileInputEl,
   })
 
   const { isOverDropZone } = useDropZone(
@@ -58,6 +61,7 @@ export function useFileInput(payload: {
 
   return {
     fileFieldEl,
+    fileInputEl,
     model,
     isOverDropZone,
     handleAddFile,

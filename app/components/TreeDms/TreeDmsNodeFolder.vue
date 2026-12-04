@@ -84,6 +84,7 @@ function focus() {
 
 function select() {
   nextTick(() => {
+    inputEl.value?.focus()
     const range = document.createRange()
     range.selectNodeContents(inputEl.value!)
 
@@ -123,6 +124,7 @@ defineExpose({ focus, select })
       ref="inputEl"
       class="folder__name"
       :contenteditable="nodeEditing?.id === node.id"
+      :data-placeholder="$t('general.name')"
       autocomplete="off"
       autocorrect="off"
       autocapitalize="off"
@@ -159,6 +161,12 @@ defineExpose({ focus, select })
   &__name {
     @apply relative font-rem-14 outline-none rounded-custom p-x-1
     overflow-hidden;
+
+    &[contenteditable='true']:empty::before {
+      @apply color-true-gray-500 pointer-events-none;
+
+      content: attr(data-placeholder);
+    }
   }
 
   .cancel-btn {

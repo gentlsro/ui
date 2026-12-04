@@ -110,6 +110,8 @@ async function handleCreateItem(type: string) {
               :tooltip="{ label: $t('misc.createFolder') }"
               @click="handleCreateItem(folderKey)"
             />
+
+            <slot name="actions" />
           </template>
         </TreeActions>
       </div>
