@@ -1,6 +1,5 @@
 <script setup lang="ts">
 // Types
-import type { IInputProps } from '../../../Inputs/types/input-props.type'
 import type { ITableFilterItem } from '../../types/table-filter-item.type'
 
 // Models
@@ -101,44 +100,10 @@ const filterValue = computed({
   },
 })
 
-// Comparators `ComparatorEnum.IN` and `ComparatorEnum.NOT_IN` should be handled
-// as a simple string but must return an array
-// NOTE: Having `getDstinctData` means we don't need to use `inValueSimple` as
-// we have the values to use in the `Selector`
+// Comparators `ComparatorEnum.IN` and `ComparatorEnum.NOT_IN` take the values as chips,
+// unless the column has `getDistinctData` (then the `Selector` offers them)
 const isInValueSimple = computed(() => {
   return !column.value?.getDistinctData && canUseSelectorComparator(item.value.comparator, column.value)
-})
-
-const inInputProps = computed(() => {
-  const isNumberType = isNumberDataType(column.value.dataType)
-
-  // Allow only numbers, commas, spaces and dots
-  if (isNumberType) {
-    return {
-      mask: {
-        mask: /^[0-9,.\s]+$/,
-      },
-    } as IInputProps
-  }
-
-  return {}
-})
-
-const inValueSimple = computed({
-  get() {
-    return item.value.value?.join(',')
-  },
-  set(value: string) {
-    if (value === '') {
-      item.value.value = undefined
-
-      return
-    }
-
-    const cleanedInput = value.replace(/,\s*$/, '').trim()
-
-    item.value.value = cleanedInput.split(',').map(s => s.trim())
-  },
 })
 
 // A selector for distinct data should be used
@@ -185,17 +150,17 @@ const filterComponentProps = computed(() => {
     data-cy="qb-item__content-value"
   />
 
-  <!-- Selector for `Comparator.IN` and `Comparator.NOT_IN` for simple cases -->
-  <TextInput
+  <!-- Values for `Comparator.IN` and `Comparator.NOT_IN` without distinct data, one chip each -->
+  <ChipInput
     v-else-if="isInValueSimple"
     ref="valueInputEl"
-    v-model="inValueSimple"
-    v-bind="inInputProps"
+    :model-value="item.value"
+    :data-type="column.dataType"
     size="sm"
     :placeholder="`${$t('table.filterValue')}...`"
-    empty-value=""
     :readonly="!editable"
     data-cy="qb-item__content-value"
+    @update:model-value="item.value = $event?.length ? $event : undefined"
   />
 
   <!-- Selector of distinct values -->
