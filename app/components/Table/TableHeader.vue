@@ -22,6 +22,7 @@ const {
   visibleColumns,
   isCardView,
   frozenOffsets,
+  getColumnWidth,
 } = useTableStore()
 
 // Utils
@@ -38,8 +39,15 @@ const headerClass = computed(() => {
   })
 })
 
+// The left scroll arrow starts after the frozen columns instead of covering them
+const frozenWidth = computed(() => {
+  const frozen = visibleColumns.value.filter(col => col.field in frozenOffsets.value)
+
+  return frozen.length ? `calc(${frozen.map(col => getColumnWidth(col)).join(' + ')})` : undefined
+})
+
 const headerStyle = computed(() => {
-  return props.ui?.headerStyle?.()
+  return [props.ui?.headerStyle?.(), frozenWidth.value && { '--table-frozen-width': frozenWidth.value }]
 })
 
 const rowActionsHeaderClass = computed(() => {
@@ -132,6 +140,10 @@ function getSplitterLeft(splitter: ITableSplitter) {
 
 <style scoped lang="scss">
 @use './styles/frozen-edge-shadow' as *;
+
+.table-header.arrows--inside :deep(.arrow--left) {
+  left: var(--table-frozen-width, 0px);
+}
 
 .can-scroll-right .row-actions-header.is-frozen {
   border-left-width: 1px;
