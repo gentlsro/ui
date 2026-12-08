@@ -2,15 +2,16 @@
 // Types
 import type { ICheckboxProps } from './types/checkbox-props.type'
 
-// Constants
-import { CHECKBOX_DEFAULT_PROPS } from './constants/checkbox-default-props.constant'
+// Theme
+import { colorStyle, colorVariant } from '../../theme/control'
+import { checkboxTheme } from './checkbox.theme'
 
 const props = withDefaults(defineProps<ICheckboxProps>(), {
   ...getComponentProps('checkbox'),
 })
 
 defineExpose({
-  focus: () => labelEl.value?.focus(),
+  focus: () => rootEl.value?.focus(),
 })
 
 // Utils
@@ -20,7 +21,7 @@ const mergedProps = computed(() => {
 
 // Layout
 const model = defineModel()
-const labelEl = useTemplateRef<HTMLElement>('labelEl')
+const rootEl = useTemplateRef<HTMLElement>('rootEl')
 
 const label = computed(() => {
   if (typeof props.label === 'function') {
@@ -55,20 +56,18 @@ const isIndeterminate = computed(() => {
   return model.value === props.indeterminateValue
 })
 
-const classes = computed(() => {
-  return [
-    `is-${props.size}`,
-    {
-      'is-checked': isChecked.value,
-      'is-indeterminate': isIndeterminate.value,
-      'is-readonly': props.readonly,
-      'is-disabled': props.disabled,
-    },
-  ]
+const state = computed(() => {
+  if (isChecked.value) {
+    return 'checked'
+  }
+
+  return isIndeterminate.value ? 'indeterminate' : 'unchecked'
 })
 
+const isEditable = computed(() => !props.readonly && !props.disabled)
+
 function handleStateChange() {
-  if (props.readonly || props.disabled) {
+  if (!isEditable.value) {
     return
   }
 
@@ -96,7 +95,7 @@ function handleStateChange() {
 }
 
 function handleKey(ev: KeyboardEvent) {
-  if (props.readonly || props.disabled) {
+  if (!isEditable.value) {
     return
   }
 
@@ -110,125 +109,92 @@ function handleKey(ev: KeyboardEvent) {
   props.inputProps?.onKeydown?.(ev)
 }
 
-// Styles - container
-const containerClass = computed(() => {
-  return mergedProps.value?.ui?.containerClass?.({
-    defaults: CHECKBOX_DEFAULT_PROPS.ui.containerClass({
-      size: props.size ?? 'md',
-    }),
+// Styles
+const theme = computed(() => {
+  return checkboxTheme({
+    size: props.size,
+    color: colorVariant(props.color),
+    filled: state.value !== 'unchecked',
+    hover: !props.noHoverEffect && isEditable.value,
+    disabled: props.disabled,
+    readonly: props.readonly,
   })
 })
 
-const containerStyle = computed(() => {
-  return mergedProps.value?.ui?.containerStyle?.()
-})
+const ui = computed(() => {
+  const own = mergedProps.value?.ui
 
-// Styles - checkbox
-const checkboxClass = computed(() => {
-  return mergedProps.value?.ui?.checkboxClass?.({
-    defaults: CHECKBOX_DEFAULT_PROPS.ui.checkboxClass({
-      size: props.size ?? 'md',
-      color: props.color ?? 'primary',
-    }),
-  })
-})
-
-const checkboxStyle = computed(() => {
-  return mergedProps.value?.ui?.checkboxStyle?.()
-})
-
-// Styles - label
-const labelClassComputed = computed(() => {
-  return mergedProps.value?.ui?.labelClass?.({
-    defaults: CHECKBOX_DEFAULT_PROPS.ui.labelClass({
-      size: props.size ?? 'md',
-    }),
-  })
-})
-
-const labelStyle = computed(() => {
-  return mergedProps.value?.ui?.labelStyle?.()
-})
-
-// Styles - focus helper
-const focusHelperClass = computed(() => {
-  return mergedProps.value?.ui?.focusHelperClass?.({
-    defaults: CHECKBOX_DEFAULT_PROPS.ui.focusHelperClass(),
-  })
-})
-
-const focusHelperStyle = computed(() => {
-  return mergedProps.value?.ui?.focusHelperStyle?.()
+  return {
+    base: theme.value.base({ class: own?.base }),
+    box: theme.value.box({ class: own?.box }),
+    input: theme.value.input({ class: own?.input }),
+    check: theme.value.check({ class: own?.check }),
+    dash: theme.value.dash({ class: own?.dash }),
+    label: theme.value.label({ class: [own?.label, props.labelClass] }),
+  }
 })
 </script>
 
 <template>
   <div
-    ref="labelEl"
+    ref="rootEl"
     role="checkbox"
     :aria-checked="isIndeterminate ? 'mixed' : isChecked"
     :aria-disabled="disabled || undefined"
     :aria-readonly="readonly || undefined"
     :tabindex="disabled ? -1 : 0"
-    class="checkbox__container group/checkbox"
-    :class="[classes, containerClass]"
-    :style="containerStyle"
+    data-slot="checkbox"
+    :data-state="state"
+    :data-disabled="disabled || undefined"
+    :data-readonly="readonly || undefined"
+    :class="ui.base"
+    :style="colorStyle(color)"
     @keydown="handleKey"
     @click.stop.prevent="handleStateChange"
   >
-    <!-- Carries the value for native forms; the container is the control people and assistive tech use -->
+    <!-- Carries the value for native forms; the root is the control people and assistive tech use -->
     <input
       type="checkbox"
-      hidden
       tabindex="-1"
+      data-slot="input"
+      :class="ui.input"
       :name="name"
       .checked="isChecked"
       .indeterminate="isIndeterminate"
       :disabled="disabled"
     >
 
-    <div
-      class="checkbox"
-      :class="[`is-${color}`, checkboxClass]"
-      :style="checkboxStyle"
+    <span
+      data-slot="box"
+      :class="ui.box"
     >
-      <Checkmark
-        :class="{ hidden: !isChecked }"
-        h="auto"
-        w="auto"
-        m="1px"
-        stroke-color="stroke-white"
-      />
+      <svg
+        v-if="state === 'checked'"
+        data-slot="check"
+        :class="ui.check"
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+      >
+        <path d="M4.1 12.7L9 17.6 20.3 6.3" />
+      </svg>
 
-      <Indeterminate
-        :class="{ hidden: !isIndeterminate }"
-        h="auto"
-        w="auto"
-        m="1px"
-        stroke-color="stroke-white"
+      <span
+        v-else-if="state === 'indeterminate'"
+        data-slot="dash"
+        :class="ui.dash"
       />
-    </div>
+    </span>
 
     <slot>
       <span
         v-if="label"
-        class="checkbox-label"
-        :class="[labelClassComputed, props.labelClass]"
-        :style="labelStyle"
+        data-slot="label"
+        :class="ui.label"
       >
         {{ label }}
       </span>
     </slot>
 
     <slot name="append" />
-
-    <!-- Hover focus helper -->
-    <span
-      v-if="!noHoverEffect && !disabled && !readonly"
-      class="checkbox-focus-helper"
-      :class="focusHelperClass"
-      :style="focusHelperStyle"
-      tabindex="-1"
-    />
   </div>
 </template>

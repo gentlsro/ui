@@ -146,16 +146,7 @@ export const defaultComponentsConfig = {
       name: undefined,
       size: 'sm',
       uncheckValue: false,
-      ui: {
-        containerClass: ({ defaults }) => `${defaults.all} [&.is-disabled]:!op-70`,
-        checkboxClass: ({ defaults }) => [
-          defaults.all,
-          'group-[.is-disabled.is-checked]/checkbox:(bg-primary border-primary)',
-          'group-[.is-disabled.is-indeterminate]/checkbox:(bg-primary border-primary)',
-        ],
-        labelClass: ({ defaults }) => defaults.all,
-        focusHelperClass: ({ defaults }) => defaults.all,
-      },
+      ui: {},
     },
     merge: ['ui'],
   },

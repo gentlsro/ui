@@ -1,0 +1,39 @@
+// @unocss-include
+import { controlColors } from '../../theme/control'
+import { tv } from '../../theme/tv'
+
+/**
+ * The Checkbox look. The `ui` prop merges over these slots: a class that conflicts with a default replaces it
+ * (`:ui="{ box: 'rounded-full' }"` drops `rounded`), the rest stays. State reaches the classes as variants here and as
+ * `data-state` on the root for selectors outside the component
+ */
+export const checkboxTheme = tv({
+  slots: {
+    base: 'relative flex cursor-pointer items-start gap-2 rounded-custom outline-none select-none focus-visible:focus-ring',
+    box: 'flex shrink-0 items-center justify-center self-start border-2 border-(--control) text-[color:var(--control-on,white)]',
+    // (the hidden native input that carries the value for forms)
+    input: 'hidden',
+    // (drawn once when checked: the stroke's dash runs from its full length to 0)
+    check: 'size-full p-px fill-none stroke-current stroke-3 [stroke-dasharray:23] [stroke-dashoffset:23] [stroke-linecap:round] [stroke-linejoin:round] animate-[g-draw_350ms_linear_forwards]',
+    dash: 'h-0.5 w-2/3 rounded bg-current',
+    label: 'leading-tight',
+  },
+  variants: {
+    size: {
+      xs: { base: 'min-h-7 px-1', box: 'my-1.5 size-4 rounded', label: 'py-[5.5px] text-[0.8125rem]' },
+      sm: { base: 'min-h-8 px-1.5', box: 'my-[7px] size-[18px] rounded', label: 'py-1.5 text-sm' },
+      md: { base: 'min-h-9 px-[7px]', box: 'my-2 size-5 rounded-md', label: 'py-[7px]' },
+      lg: { base: 'min-h-10 px-2', box: 'my-2 size-6 rounded-md', label: 'py-2 text-lg' },
+    },
+    color: controlColors,
+    filled: { true: { box: 'bg-(--control)' } },
+    hover: { true: { base: 'hover:bg-current/5' } },
+    disabled: { true: { base: 'cursor-not-allowed opacity-50' } },
+    readonly: { true: { base: 'cursor-default', box: 'border-dotted opacity-70' } },
+  },
+  compoundVariants: [{ disabled: true, filled: false, class: { box: 'border-faint' } }],
+  defaultVariants: { size: 'sm', color: 'primary', filled: false },
+})
+
+/** Classes for the Checkbox's parts, merged over `checkboxTheme` */
+export type ICheckboxUi = Partial<Record<keyof typeof checkboxTheme.slots, string>>

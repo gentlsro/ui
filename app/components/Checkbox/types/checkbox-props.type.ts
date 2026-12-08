@@ -1,7 +1,6 @@
-import type { CSSProperties } from 'vue'
-
-// Constants
-import type { CHECKBOX_DEFAULT_PROPS } from '../constants/checkbox-default-props.constant'
+// Types
+import type { ControlColor, ControlSize } from '../../../theme/control'
+import type { ICheckboxUi } from '../checkbox.theme'
 
 export type ICheckboxProps = {
   /**
@@ -10,18 +9,10 @@ export type ICheckboxProps = {
   checkValue?: any
 
   /**
-   * Color of the checkbox
+   * Color of the checkbox: a preset (`primary`, `secondary`, `positive`, `warning`, `negative`, `info`, `light`,
+   * `dark`, `darker`, `neutral`) or any CSS colour (`var(--brand)`)
    */
-  color?:
-    | 'primary'
-    | 'secondary'
-    | 'positive'
-    | 'warning'
-    | 'negative'
-    | 'info'
-    | 'light'
-    | 'dark'
-    | 'darker'
+  color?: ControlColor
 
   /**
    * A function that can be provided to compare the `val` with `model`
@@ -51,9 +42,9 @@ export type ICheckboxProps = {
   label?: string | (() => string) | null
 
   /**
-   * Class of the label
+   * Class of the label, added to `ui.label`
    */
-  labelClass?: ClassType
+  labelClass?: string
 
   /**
    * Checkbox value
@@ -78,7 +69,7 @@ export type ICheckboxProps = {
   /**
    * Size of the checkbox
    */
-  size?: 'xs' | 'sm' | 'md' | 'lg'
+  size?: ControlSize
 
   /**
    * Value for the `uncheck` state
@@ -86,57 +77,11 @@ export type ICheckboxProps = {
   uncheckValue?: any
 
   /**
-   * Visual configuration
+   * Classes for the parts, merged over `checkboxTheme`: `base` (the root), `box`, `input`, `check`, `dash`, `label`.
+   * One that conflicts with a default replaces it (`{ box: 'rounded-full' }` drops `rounded`). A part given here
+   * replaces that part's class from the app config (`checkbox.props.ui`)
    */
-  ui?: {
-    /**
-     * Class for the container (label element)
-     */
-    containerClass?: (payload: {
-      defaults: ReturnType<typeof CHECKBOX_DEFAULT_PROPS['ui']['containerClass']>
-    }) => ClassType
-
-    /**
-     * Style for the container
-     */
-    containerStyle?: () => CSSProperties
-
-    /**
-     * Class of the checkbox
-     */
-    checkboxClass?: (payload: {
-      defaults: ReturnType<typeof CHECKBOX_DEFAULT_PROPS['ui']['checkboxClass']>
-    }) => ClassType
-
-    /**
-     * Style of the checkbox
-     */
-    checkboxStyle?: () => CSSProperties
-
-    /**
-     * Class applied to the label text
-     */
-    labelClass?: (payload: {
-      defaults: ReturnType<typeof CHECKBOX_DEFAULT_PROPS['ui']['labelClass']>
-    }) => ClassType
-
-    /**
-     * Style applied to the label text
-     */
-    labelStyle?: () => CSSProperties
-
-    /**
-     * Class for the focus/hover helper overlay
-     */
-    focusHelperClass?: (payload: {
-      defaults: ReturnType<typeof CHECKBOX_DEFAULT_PROPS['ui']['focusHelperClass']>
-    }) => ClassType
-
-    /**
-     * Style for the focus/hover helper overlay
-     */
-    focusHelperStyle?: () => CSSProperties
-  }
+  ui?: ICheckboxUi
 
   /**
    * The props that should be passed to the input tag (<input>)

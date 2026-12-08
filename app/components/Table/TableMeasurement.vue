@@ -144,7 +144,7 @@ onMounted(() => {
         size="sm"
         readonly
         no-hover-effect
-        :ui="{ labelClass: ({ defaults }) => `${defaults.all} font-rem-13` }"
+        :ui="{ label: 'text-[0.8125rem]' }"
       />
       <span
         v-else

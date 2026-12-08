@@ -500,7 +500,7 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
               size="sm"
               :readonly="!rowData.isSelectable"
               no-hover-effect
-              :ui="{ labelClass: ({ defaults }) => `${defaults.all} font-rem-13` }"
+              :ui="{ label: 'text-[0.8125rem]' }"
               @update:model-value="handleSelectToggle(rowData.row)"
             />
             <Checkbox
@@ -511,10 +511,7 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
               :readonly="isFullRowEdit || !column.isEditable || !isTableBooleanCheckbox(column.column)"
               tabindex="-1"
               :no-hover-effect="isFullRowEdit || !column.isEditable || !isTableBooleanCheckbox(column.column)"
-              :ui="{
-                labelClass: ({ defaults }) => `${defaults.all} font-rem-13`,
-                checkboxClass: ({ defaults }) => `${defaults.all} !border-primary !border-solid`,
-              }"
+              :ui="{ label: 'text-[0.8125rem]', box: 'border-solid' }"
               @update:model-value="handleToggleBoolean(rowData.row, column)"
               @dblclick.stop
             />
@@ -618,7 +615,7 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
           size="sm"
           :readonly="!rowDataArray[0].isSelectable"
           no-hover-effect
-          :ui="{ labelClass: ({ defaults }) => `${defaults.all} font-rem-13` }"
+          :ui="{ label: 'text-[0.8125rem]' }"
           @update:model-value="handleSelectToggle(rowDataArray[0].row)"
         />
         <Checkbox
@@ -629,10 +626,7 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
           :readonly="isFullRowEdit || !column.isEditable || !isTableBooleanCheckbox(column.column)"
           tabindex="-1"
           :no-hover-effect="isFullRowEdit || !column.isEditable || !isTableBooleanCheckbox(column.column)"
-          :ui="{
-            labelClass: ({ defaults }) => `${defaults.all} font-rem-13`,
-            checkboxClass: ({ defaults }) => `${defaults.all} !border-primary !border-solid`,
-          }"
+          :ui="{ label: 'text-[0.8125rem]', box: 'border-solid' }"
           @update:model-value="handleToggleBoolean(rowDataArray[0].row, column)"
           @dblclick.stop
         />
@@ -794,7 +788,7 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
   border-bottom-width: 1px;
 }
 
-.tr-split .active-edit-cell.checkbox__container {
+.tr-split .active-edit-cell[data-slot="checkbox"] {
   flex-grow: 0;
 }
 
