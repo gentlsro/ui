@@ -6,6 +6,9 @@ import type { ICrudBtnProps } from './types/crud-btn-props.type'
 
 import type { IMenuConfirmationProps } from '../MenuConfirmation/types/menu-confirmation-props.type'
 
+// Theme
+import { cn } from '../../theme/tv'
+
 // Functions
 import { getCrudBtnNameAttrs } from './functions/get-crud-btn-name-attrs'
 
@@ -50,41 +53,59 @@ const label = computed(() => {
     : props.label
 })
 
-const btnEl = useTemplateRef<{ element?: HTMLElement }>('btnEl')
-const menuTarget = () => btnEl.value?.element
+// The confirmation grows with its content (a Dialog on small screens has a fixed height)
+const menuUi = computed(() => {
+  return { ...props.menuProps?.ui, base: cn('h-auto', props.menuProps?.ui?.base) }
+})
+
+const btnProps = computed(() => {
+  return {
+    icon: 'i-iconamoon:trash',
+    label: label.value,
+    loading: props.loading,
+    disabled: props.disabled,
+    ...nameAttrs.value,
+    ...mergedProps.value.btnProps,
+  }
+})
 </script>
 
 <template>
+  <!-- (kept out of the keyboard order with tabindex -1, as before) -->
   <Btn
-    ref="btnEl"
-    icon="i-iconamoon:trash"
-    :label
-    :loading
-    :disabled
-    v-bind="{ ...nameAttrs, ...mergedProps.btnProps }"
+    v-if="noConfirm"
+    v-bind="btnProps"
     tabindex="-1"
     data-cy="delete-button"
-    @click="noConfirm && $emit('delete')"
+    @click="$emit('delete')"
   >
     <slot />
   </Btn>
 
   <MenuConfirmation
-    v-if="!noConfirm"
-    :target="menuTarget"
-    :reference-target="menuTarget"
+    v-else
     :title="$t('general.delete')"
     placement="bottom-start"
     focus-confirm-button
     :confirmation-text
-    h="auto"
     v-bind="menuProps"
+    :ui="menuUi"
     @show="$emit('show')"
     @before-show="$emit('before-show')"
     @hide="$emit('hide')"
     @before-hide="$emit('before-hide')"
     @ok="$emit('delete')"
   >
+    <template #trigger="{ props: triggerProps }">
+      <Btn
+        v-bind="{ ...btnProps, ...triggerProps }"
+        tabindex="-1"
+        data-cy="delete-button"
+      >
+        <slot />
+      </Btn>
+    </template>
+
     <slot name="confirmation" />
   </MenuConfirmation>
 </template>

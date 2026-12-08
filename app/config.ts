@@ -224,9 +224,7 @@ export const defaultComponentsConfig = {
       labels: undefined,
       loading: undefined,
       btnConfirmationPosition: 'bottom',
-      ui: {
-        containerClass: ({ defaults }) => defaults.all,
-      },
+      ui: {},
     },
     merge: ['ui', 'btnProps'],
   },
@@ -237,10 +235,7 @@ export const defaultComponentsConfig = {
       disabled: undefined,
       editing: undefined,
       btnProps: {},
-      ui: {
-        wrapperClass: ({ defaults }) => defaults.all,
-        btnClass: ({ defaults }) => defaults.all,
-      },
+      ui: {},
     },
     merge: ['ui', 'btnProps'],
   },

@@ -5,7 +5,9 @@ import type { ICrudBtnProps, ICrudBtnsProps } from './types/crud-btn-props.type'
 
 // Constants
 import { $bp } from '../../constants/breakpoints'
-import { CRUD_BTNS_DEFAULT_PROPS } from './constants/crud-btns-default-props.constant'
+
+// Theme
+import { crudBtnsTheme } from './crud.theme'
 
 const props = withDefaults(defineProps<ICrudBtnsProps>(), {
   ...getComponentProps('crudBtns'),
@@ -78,15 +80,11 @@ const hasAnyAction = computed(() => {
   return Object.values(availableActions.value).some(Boolean)
 })
 
-// Styles - container
-const containerClass = computed(() => {
-  return mergedProps.value?.ui?.containerClass?.({
-    defaults: CRUD_BTNS_DEFAULT_PROPS.ui.containerClass(),
-  })
-})
-
-const containerStyle = computed(() => {
-  return mergedProps.value?.ui?.containerStyle?.()
+// Styles
+const ui = computed(() => {
+  return {
+    base: crudBtnsTheme({ labels: !!props.labels }).base({ class: mergedProps.value?.ui?.base }),
+  }
 })
 
 defineExpose({
@@ -98,9 +96,9 @@ defineExpose({
 <template>
   <div
     v-if="hasAnyAction || !!actions"
-    class="crud-btns"
-    :class="[{ 'has-labels': !!labels }, containerClass]"
-    :style="containerStyle"
+    data-slot="crud-btns"
+    :data-labels="labels || undefined"
+    :class="ui.base"
   >
     <slot
       name="prepend"

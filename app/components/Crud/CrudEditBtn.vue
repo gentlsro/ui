@@ -1,11 +1,9 @@
 <script setup lang="ts" vapor>
-import type { TransitionProps } from 'vue'
-
 // Types
 import type { ICrudEditBtnProps } from './types/crud-btn-props.type'
 
-// Constants
-import { CRUD_EDIT_BTN_DEFAULT_PROPS } from './constants/crud-btns-default-props.constant'
+// Theme
+import { crudEditBtnTheme } from './crud.theme'
 
 // Store
 import { useFormStore } from '../Form/stores/form.store'
@@ -15,10 +13,13 @@ const props = withDefaults(defineProps<ICrudEditBtnProps>(), {
 })
 
 // Constants
+// The cover zooms in when the form leaves editing and fades out upwards when it enters editing
 const transitionProps = {
-  enterActiveClass: 'animate-zoom-in animate-duration-250',
-  leaveActiveClass: 'animate-fade-out-up animate-duration-350',
-} as TransitionProps
+  enterActiveClass: 'transition-[opacity,scale] duration-250 ease-out motion-reduce:transition-none',
+  enterFromClass: 'scale-50 opacity-0',
+  leaveActiveClass: 'transition-[opacity,translate] duration-350 ease-in motion-reduce:transition-none',
+  leaveToClass: '-translate-y-4 opacity-0',
+}
 
 // Utils
 const mergedProps = computed(() => {
@@ -37,26 +38,16 @@ if (props.editing === undefined) {
 
 syncRef(isEditing, isEditingStore)
 
-// Styles - wrapper
-const wrapperClass = computed(() => {
-  return mergedProps.value?.ui?.wrapperClass?.({
-    defaults: CRUD_EDIT_BTN_DEFAULT_PROPS.ui.wrapperClass(),
-  })
-})
+// Styles
+const ui = computed(() => {
+  const own = mergedProps.value?.ui
+  const theme = crudEditBtnTheme()
 
-const wrapperStyle = computed(() => {
-  return mergedProps.value?.ui?.wrapperStyle?.()
-})
-
-// Styles - button
-const btnClass = computed(() => {
-  return mergedProps.value?.ui?.btnClass?.({
-    defaults: CRUD_EDIT_BTN_DEFAULT_PROPS.ui.btnClass(),
-  })
-})
-
-const btnStyle = computed(() => {
-  return mergedProps.value?.ui?.btnStyle?.()
+  return {
+    base: theme.base({ class: own?.base }),
+    btn: theme.btn({ class: own?.btn }),
+    icon: `i-material-symbols:edit-rounded ${theme.icon({ class: own?.icon })}`,
+  }
 })
 </script>
 
@@ -64,18 +55,15 @@ const btnStyle = computed(() => {
   <Transition v-bind="transitionProps">
     <div
       v-if="!isEditing"
-      class="crud-edit-btn__wrapper"
-      :class="wrapperClass"
-      :style="wrapperStyle"
+      data-slot="edit-wrapper"
+      :class="ui.base"
     >
       <Btn
         no-dim
         :disabled
-        class="crud-edit-btn"
-        :class="btnClass"
-        :style="btnStyle"
+        :class="ui.btn"
         :label="$t('general.edit')"
-        icon="i-material-symbols:edit-rounded !w-4 !h-4 m-r-2"
+        :icon="ui.icon"
         data-cy="crud-edit-button"
         aria-keyshortcuts="E"
         v-bind="btnProps"

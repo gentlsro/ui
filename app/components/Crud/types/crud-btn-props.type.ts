@@ -1,11 +1,11 @@
-import type { AllowedComponentProps, CSSProperties } from 'vue'
+import type { AllowedComponentProps } from 'vue'
 
 // Types
 import type { IBtnProps } from '../../Button/types/btn-props.type'
 import type { CrudAction } from './crud-action.type'
 
-// Constants
-import type { CRUD_BTNS_DEFAULT_PROPS, CRUD_EDIT_BTN_DEFAULT_PROPS } from '../constants/crud-btns-default-props.constant'
+// Theme
+import type { ICrudBtnsUi, ICrudEditBtnUi } from '../crud.theme'
 
 export type ICrudBtnProps = {
   /**
@@ -67,21 +67,9 @@ export type ICrudBtnsProps = {
   btnConfirmationPosition?: 'left' | 'right' | 'top' | 'bottom'
 
   /**
-   * Visual configuration
+   * Classes for the parts (`base`), merged over the theme: a class that conflicts with a default replaces it
    */
-  ui?: {
-    /**
-     * Class to apply to the container
-     */
-    containerClass?: (payload: {
-      defaults: ReturnType<typeof CRUD_BTNS_DEFAULT_PROPS['ui']['containerClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the container
-     */
-    containerStyle?: () => CSSProperties
-  }
+  ui?: ICrudBtnsUi
 }
 
 export type ICrudEditBtnProps = {
@@ -101,31 +89,7 @@ export type ICrudEditBtnProps = {
   btnProps?: IBtnProps & AllowedComponentProps
 
   /**
-   * Visual configuration
+   * Classes for the parts (`base`: the cover, `btn`: the Edit button, `icon`), merged over the theme
    */
-  ui?: {
-    /**
-     * Class to apply to the wrapper
-     */
-    wrapperClass?: (payload: {
-      defaults: ReturnType<typeof CRUD_EDIT_BTN_DEFAULT_PROPS['ui']['wrapperClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the wrapper
-     */
-    wrapperStyle?: () => CSSProperties
-
-    /**
-     * Class to apply to the button
-     */
-    btnClass?: (payload: {
-      defaults: ReturnType<typeof CRUD_EDIT_BTN_DEFAULT_PROPS['ui']['btnClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the button
-     */
-    btnStyle?: () => CSSProperties
-  }
+  ui?: ICrudEditBtnUi
 }

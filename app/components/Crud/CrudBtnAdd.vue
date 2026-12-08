@@ -42,8 +42,7 @@ const label = computed(() => {
 <template>
   <Btn
     preset="ADD"
-    bg="primary"
-    color="!white"
+    class="bg-primary text-on-primary!"
     :label
     :loading
     :disabled

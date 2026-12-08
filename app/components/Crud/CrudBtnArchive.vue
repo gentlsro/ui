@@ -41,28 +41,24 @@ const label = computed(() => {
     ? $t('general.restore')
     : $t('general.archive')
 })
-
-const btnEl = useTemplateRef<{ element?: HTMLElement }>('btnEl')
-const menuTarget = () => btnEl.value?.element
 </script>
 
 <template>
-  <Btn
-    ref="btnEl"
-    :preset="isArchived ? 'RESTORE' : 'ARCHIVE'"
-    :label
-    :loading
-    :disabled
-    v-bind="{ ...nameAttrs, ...mergedProps.btnProps }"
-  />
-
   <MenuConfirmation
-    :target="menuTarget"
-    :reference-target="menuTarget"
     placement="bottom"
     :title="label"
     @ok="$emit('archive')"
   >
+    <template #trigger="{ props: triggerProps }">
+      <Btn
+        :preset="isArchived ? 'RESTORE' : 'ARCHIVE'"
+        :label
+        :loading
+        :disabled
+        v-bind="{ ...nameAttrs, ...mergedProps.btnProps, ...triggerProps }"
+      />
+    </template>
+
     <slot name="confirmation" />
   </MenuConfirmation>
 </template>
