@@ -18,10 +18,7 @@ withDefaults(defineProps<IProps>(), {
     :model-value="!!errors?.length"
     :floating="!errorTakesSpace"
     class="z-(--zMenu)"
-    :ui="{
-      contentClass: ({ defaults }) => `${defaults.base} ${defaults.floating}`,
-      contentInnerClass: () => 'px-1',
-    }"
+    :ui="{ content: errorTakesSpace ? 'border-0 bg-transparent' : 'border-0', contentInner: 'block p-0 px-1' }"
   >
     <!-- Text, not HTML: a message can quote what was typed or what a server sent -->
     <div

@@ -2,8 +2,8 @@
 // Types
 import type { ICollapseProps } from './types/collapse-props.type'
 
-// Constants
-import { COLLAPSE_DEFAULT_PROPS } from './constants/collapse-default-props.constant'
+// Theme
+import { collapseTheme } from './collapse.theme'
 
 type IProps = Pick<ICollapseProps, 'ui' | 'floating' | 'noTransition' | 'noHeightCalculation' | 'contentHeight' | 'maxContentHeight' | 'autoAdjustHeight'>
   & { isOpen: boolean, contentId?: string }
@@ -164,33 +164,20 @@ watch(() => props.noHeightCalculation, disabled => {
   }
 })
 
-const contentClass = computed(() => {
-  return props.ui?.contentClass?.({
-    defaults: COLLAPSE_DEFAULT_PROPS.ui.contentClass(),
-  })
-})
+// Styles
+const ui = computed(() => {
+  const theme = collapseTheme({ open: props.isOpen, floating: !!props.floating })
 
-const contentStyle = computed(() => {
   return {
-    ...props.ui?.contentStyle?.(),
-    maxHeight: props.maxContentHeight !== undefined ? `${props.maxContentHeight}px` : undefined,
+    content: theme.content({ class: props.ui?.content }),
+    contentInner: theme.contentInner({ class: props.ui?.contentInner }),
   }
-})
-
-const contentInnerClass = computed(() => {
-  return props.ui?.contentInnerClass?.({
-    defaults: COLLAPSE_DEFAULT_PROPS.ui.contentInnerClass(),
-  })
 })
 
 // The panel's own height is animated imperatively: a binding re-run would overwrite it,
 // so `contentHeight` lives on the inner box (also in server HTML and when starting open)
 const contentInnerStyle = computed(() => {
-  const style = props.ui?.contentInnerStyle?.()
-
-  return props.contentHeight !== undefined
-    ? { ...style, height: `${props.contentHeight}px` }
-    : style
+  return props.contentHeight !== undefined ? { height: `${props.contentHeight}px` } : undefined
 })
 </script>
 
@@ -202,24 +189,26 @@ const contentInnerStyle = computed(() => {
     @after-enter="handleTransition('after')"
     @after-leave="handleTransition('after')"
   >
+    <!-- `collapse__content` and `collapse__content-inner` are hooks (tests, consumers): no style of their own -->
     <div
       v-show="isOpen"
       :id="contentId"
       ref="contentEl"
+      data-slot="content"
       class="collapse__content"
-      :class="[contentClass, {
-        'is-floating': floating,
-        'in-transition': inTransition,
-        'auto-adjust-height': autoAdjustHeight && !noTransition && !noHeightCalculation,
-      }]"
+      :class="ui.content"
       :data-state="isOpen ? 'open' : 'closed'"
-      :style="contentStyle"
+      :data-floating="floating || undefined"
+      :data-transitioning="inTransition || undefined"
+      :data-auto-height="(autoAdjustHeight && !noTransition && !noHeightCalculation) || undefined"
+      :style="{ maxHeight: maxContentHeight !== undefined ? `${maxContentHeight}px` : undefined }"
       @transitionend="onTransitionEnd"
     >
       <div
         ref="contentInnerEl"
+        data-slot="content-inner"
         class="collapse__content-inner"
-        :class="contentInnerClass"
+        :class="ui.contentInner"
         :style="contentInnerStyle"
       >
         <slot />
@@ -228,37 +217,27 @@ const contentInnerStyle = computed(() => {
   </Transition>
 </template>
 
-<style lang="scss" scoped>
-.collapse__content {
-  &.auto-adjust-height {
-    transition: height var(--transitionDuration) var(--transitionTimingFunction);
-  }
-  &.in-transition {
-    @apply overflow-hidden;
-  }
-
-  &.is-floating {
-    @apply absolute top-0 left-0 right-0 bg-white dark:bg-dark-950 z-100;
-  }
+<style scoped>
+.collapse__content[data-auto-height] {
+  transition: height var(--transitionDuration) var(--transitionTimingFunction);
 }
 
-.collapse__content-inner {
-  // Measure intrinsic content, rather than a flex child shrinking to its parent.
-  flex-shrink: 0;
+.collapse__content[data-transitioning] {
+  overflow: hidden;
 }
 
-// Transition
+/* Transition */
 .v-enter-active,
 .v-leave-active {
+  overflow: hidden;
   transition-duration: var(--transitionDuration);
-  transition-timing-function: var(--transitionTimingFunction);
   transition-property: height, opacity;
-
-  @apply overflow-hidden;
+  transition-timing-function: var(--transitionTimingFunction);
 }
 
 .v-enter-from,
 .v-leave-to {
-  @apply opacity-0 overflow-hidden;
+  overflow: hidden;
+  opacity: 0;
 }
 </style>

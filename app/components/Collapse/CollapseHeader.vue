@@ -2,8 +2,8 @@
 // Types
 import type { ICollapseProps } from './types/collapse-props.type'
 
-// Constants
-import { COLLAPSE_DEFAULT_PROPS } from './constants/collapse-default-props.constant'
+// Theme
+import { collapseTheme } from './collapse.theme'
 
 type IProps = Pick<ICollapseProps, 'title' | 'subtitle' | 'icon' | 'loading' | 'ui' | 'noExpandIcon'>
   & {
@@ -46,54 +46,29 @@ function handleKeydown(event: KeyboardEvent) {
   }
 }
 
-// Styles - Header
-const headerClass = computed(() => props.ui?.headerClass?.({
-  defaults: COLLAPSE_DEFAULT_PROPS.ui.headerClass(),
-}))
+// Styles
+const ui = computed(() => {
+  const theme = collapseTheme({ open: props.isOpen })
+  const own = props.ui
 
-const headerStyle = computed(() => props.ui?.headerStyle?.())
-
-// Styles - Title
-const titleClass = computed(() => props.ui?.titleClass?.({
-  defaults: COLLAPSE_DEFAULT_PROPS.ui.titleClass(),
-}))
-
-const titleStyle = computed(() => props.ui?.titleStyle?.())
-
-// Styles - Subtitle
-const subtitleClass = computed(() => props.ui?.subtitleClass?.({
-  defaults: COLLAPSE_DEFAULT_PROPS.ui.subtitleClass(),
-}))
-
-const subtitleStyle = computed(() => props.ui?.subtitleStyle?.())
-
-// Styles - Expand icon
-const expandIconClass = computed(() => props.ui?.expandIconClass?.({
-  defaults: COLLAPSE_DEFAULT_PROPS.ui.expandIconClass(),
-}))
-
-const expandIconStyle = computed(() => props.ui?.expandIconStyle?.())
-
-// Styles - Header right
-const headerRightClass = computed(() => props.ui?.headerRightClass?.({
-  defaults: COLLAPSE_DEFAULT_PROPS.ui.headerRightClass(),
-}))
-
-const headerRightStyle = computed(() => props.ui?.headerRightStyle?.())
-
-// Styles - Text
-const textClass = computed(() => props.ui?.textClass?.({
-  defaults: COLLAPSE_DEFAULT_PROPS.ui.textClass(),
-}))
-
-const textStyle = computed(() => props.ui?.textStyle?.())
+  return {
+    header: theme.header({ class: own?.header }),
+    icon: theme.icon({ class: own?.icon }),
+    text: theme.text({ class: own?.text }),
+    title: theme.title({ class: own?.title }),
+    subtitle: theme.subtitle({ class: own?.subtitle }),
+    right: theme.right({ class: own?.right }),
+    expandIcon: theme.expandIcon({ class: own?.expandIcon }),
+  }
+})
 </script>
 
 <template>
+  <!-- `collapse__header` is a hook (tests, consumers): it carries no style of its own -->
   <div
+    data-slot="header"
     class="collapse__header"
-    :class="headerClass"
-    :style="headerStyle"
+    :class="ui.header"
     :data-state="isOpen ? 'open' : 'closed'"
     :role="onClick ? 'button' : undefined"
     :tabindex="onClick ? 0 : undefined"
@@ -108,23 +83,22 @@ const textStyle = computed(() => props.ui?.textStyle?.())
     <slot name="icon">
       <div
         v-if="icon"
-        :class="icon"
-        class="collapse__header-icon"
+        data-slot="icon"
+        :class="[ui.icon, icon]"
+        aria-hidden="true"
       />
     </slot>
 
     <!-- Header title & subtitle -->
     <div
-      class="collapse__header-text"
-      :class="textClass"
-      :style="textStyle"
+      data-slot="text"
+      :class="ui.text"
     >
       <!-- Header title -->
       <slot name="title">
         <span
-          class="collapse__header-title"
-          :class="titleClass"
-          :style="titleStyle"
+          data-slot="title"
+          :class="ui.title"
         >
           {{ title }}
         </span>
@@ -134,9 +108,8 @@ const textStyle = computed(() => props.ui?.textStyle?.())
       <slot name="subtitle">
         <span
           v-if="subtitle"
-          class="collapse__header-subtitle"
-          :class="subtitleClass"
-          :style="subtitleStyle"
+          data-slot="subtitle"
+          :class="ui.subtitle"
         >
           {{ subtitle }}
         </span>
@@ -151,9 +124,8 @@ const textStyle = computed(() => props.ui?.textStyle?.())
       :loading
     >
       <div
-        class="collapse__header-right"
-        :class="headerRightClass"
-        :style="headerRightStyle"
+        data-slot="right"
+        :class="ui.right"
       >
         <!-- Loader -->
         <LoaderBlock
@@ -165,28 +137,12 @@ const textStyle = computed(() => props.ui?.textStyle?.())
         <slot name="expandIcon">
           <div
             v-if="!noExpandIcon"
-            class="expand-icon"
-            :class="expandIconClass"
-            :style="expandIconStyle"
+            data-slot="expand-icon"
+            :class="ui.expandIcon"
+            aria-hidden="true"
           />
         </slot>
       </div>
     </slot>
   </div>
 </template>
-
-<style lang="scss" scoped>
-.collapse__header {
-  transition-duration: var(--transitionDuration);
-  transition-timing-function: var(--transitionTimingFunction);
-  transition-property: border-radius;
-
-  &-icon {
-    @apply shrink-0;
-  }
-
-  .expand-icon {
-    @apply transition-transform;
-  }
-}
-</style>

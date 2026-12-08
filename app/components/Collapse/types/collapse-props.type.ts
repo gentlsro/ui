@@ -1,7 +1,5 @@
-import type { CSSProperties } from 'vue'
-
-// Constants
-import type { COLLAPSE_DEFAULT_PROPS } from '../constants/collapse-default-props.constant'
+// Theme
+import type { ICollapseUi } from '../collapse.theme'
 
 export type ICollapseProps = {
   /**
@@ -69,117 +67,12 @@ export type ICollapseProps = {
   title?: string | (() => string)
 
   /**
-   * Visual configuration of the `Collapse`
+   * Classes for the parts, merged over `collapseTheme`: `base` (the root), `header`, `icon`, `text`, `title`,
+   * `subtitle`, `right` (loader and expand icon), `expandIcon`, `content` (the panel) and `contentInner` (the padded
+   * box around the slot). One that conflicts with a default replaces it (`{ contentInner: 'p-0' }` drops `p-2`). A
+   * part given here replaces that part's class from the app config (`collapse.props.ui`)
    */
-  ui?: {
-    /**
-     * Class for the container of the `Collapse`
-     */
-    containerClass?: (payload: {
-      defaults: ReturnType<typeof COLLAPSE_DEFAULT_PROPS['ui']['containerClass']>
-    }) => ClassType
-
-    /**
-     * Style for the container of the `Collapse`
-     */
-    containerStyle?: () => CSSProperties
-
-    /**
-     * Class for the content of the `Collapse`
-     */
-    contentClass?: (payload: {
-      defaults: ReturnType<typeof COLLAPSE_DEFAULT_PROPS['ui']['contentClass']>
-    }) => ClassType
-
-    /**
-     * Style for the content of the `Collapse`
-     */
-    contentStyle?: () => CSSProperties
-
-    /**
-     * Class for the inner content wrapper of the `Collapse` (the padded area around the slot)
-     */
-    contentInnerClass?: (payload: {
-      defaults: ReturnType<typeof COLLAPSE_DEFAULT_PROPS['ui']['contentInnerClass']>
-    }) => ClassType
-
-    /**
-     * Style for the inner content wrapper of the `Collapse`
-     */
-    contentInnerStyle?: () => CSSProperties
-
-    /**
-     * Class for the header of the `Collapse`
-     */
-    headerClass?: (payload: {
-      defaults: ReturnType<typeof COLLAPSE_DEFAULT_PROPS['ui']['headerClass']>
-    }) => ClassType
-
-    /**
-     * Style for the header of the `Collapse`
-     */
-    headerStyle?: () => CSSProperties
-
-    /**
-     * Class that will be applied to the title
-     */
-    titleClass?: (payload: {
-      defaults: ReturnType<typeof COLLAPSE_DEFAULT_PROPS['ui']['titleClass']>
-    }) => ClassType
-
-    /**
-     * Style that will be applied to the title
-     */
-    titleStyle?: () => CSSProperties
-
-    /**
-     * Class that will be applied to the right side of the header (where `loader` and `expand icon` are placed)
-     */
-    headerRightClass?: (payload: {
-      defaults: ReturnType<typeof COLLAPSE_DEFAULT_PROPS['ui']['headerRightClass']>
-    }) => ClassType
-
-    /**
-     * Style that will be applied to the right side of the header (where `loader` and `expand icon` are placed)
-     */
-    headerRightStyle?: () => CSSProperties
-
-    /**
-     * Class that will be applied to the subtitle
-     */
-    subtitleClass?: (payload: {
-      defaults: ReturnType<typeof COLLAPSE_DEFAULT_PROPS['ui']['subtitleClass']>
-    }) => ClassType
-
-    /**
-     * Style that will be applied to the subtitle
-     */
-    subtitleStyle?: () => CSSProperties
-
-    /**
-     * Class that will be applied to the expand icon
-     */
-    expandIconClass?: (payload: {
-      defaults: ReturnType<typeof COLLAPSE_DEFAULT_PROPS['ui']['expandIconClass']>
-    }) => ClassType
-
-    /**
-     * Style that will be applied to the expand icon
-     */
-    expandIconStyle?: () => CSSProperties
-
-    /**
-     * Class that will be applied to the text part of the header (where `title` and `subtitle` are placed)
-     */
-    textClass?: (payload: {
-      defaults: ReturnType<typeof COLLAPSE_DEFAULT_PROPS['ui']['textClass']>
-    }) => ClassType
-
-    /**
-     * Style that will be applied to the text part of the header (where `title` and `subtitle` are placed)
-     */
-    textStyle?: () => CSSProperties
-  }
+  ui?: ICollapseUi
 
   /**
    * Functions that gets called before the collapse is shown

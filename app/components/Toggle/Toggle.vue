@@ -2,8 +2,8 @@
 // Types
 import type { IToggleProps } from './types/toggle-props.type'
 
-// Constants
-import { TOGGLE_DEFAULT_PROPS } from './constants/toggle-default-props.constant'
+// Theme
+import { toggleTheme } from './toggle.theme'
 
 const props = withDefaults(defineProps<IToggleProps>(), {
   ...getComponentProps('toggle'),
@@ -92,7 +92,9 @@ const label = computed(() => {
   return props.label
 })
 
-// Keyboard navigation
+const isEditable = computed(() => !props.readonly && !props.disabled)
+
+// Keyboard: Space and Enter flip it (Enter too, as before: a switch is often used like a button)
 function handleKeyDown(e: KeyboardEvent) {
   if (e.key === 'Enter' || e.key === ' ') {
     e.preventDefault?.()
@@ -102,120 +104,68 @@ function handleKeyDown(e: KeyboardEvent) {
   }
 }
 
-// Styles - container
-const containerClass = computed(() => {
-  return mergedProps.value?.ui?.containerClass?.({
-    defaults: TOGGLE_DEFAULT_PROPS.ui.containerClass(),
+// Styles
+const theme = computed(() => {
+  return toggleTheme({
+    size: props.size,
+    contained: !!props.contained,
+    state: model.value,
+    hover: !props.noHoverEffect && isEditable.value,
+    readonly: !!props.readonly,
+    disabled: !!props.disabled,
   })
 })
 
-const containerStyle = computed(() => {
-  return mergedProps.value?.ui?.containerStyle?.()
-})
+const ui = computed(() => {
+  const own = mergedProps.value?.ui
 
-// Styles - toggle
-const toggleClass = computed(() => {
-  return mergedProps.value?.ui?.toggleClass?.({
-    defaults: TOGGLE_DEFAULT_PROPS.ui.toggleClass({
-      size: props.size ?? 'sm',
-      contained: props.contained ?? false,
-    }),
-  })
-})
-
-const toggleStyle = computed(() => {
-  return mergedProps.value?.ui?.toggleStyle?.()
-})
-
-// Styles - bullet
-const bulletClass = computed(() => {
-  return mergedProps.value?.ui?.bulletClass?.({
-    defaults: TOGGLE_DEFAULT_PROPS.ui.bulletClass({
-      size: props.size ?? 'sm',
-      contained: props.contained ?? false,
-    }),
-  })
-})
-
-const bulletStyle = computed(() => {
-  return mergedProps.value?.ui?.bulletStyle?.()
-})
-
-// Styles - label
-const labelClass = computed(() => {
-  return mergedProps.value?.ui?.labelClass?.({
-    defaults: TOGGLE_DEFAULT_PROPS.ui.labelClass({
-      size: props.size ?? 'sm',
-    }),
-  })
-})
-
-const labelStyle = computed(() => {
-  return mergedProps.value?.ui?.labelStyle?.()
-})
-
-// Styles - icon
-const iconClass = computed(() => {
-  return mergedProps.value?.ui?.iconClass?.({
-    defaults: TOGGLE_DEFAULT_PROPS.ui.iconClass(),
-  })
-})
-
-const iconStyle = computed(() => {
-  return mergedProps.value?.ui?.iconStyle?.()
-})
-
-// Styles - focus helper
-const focusHelperClass = computed(() => {
-  return mergedProps.value?.ui?.focusHelperClass?.({
-    defaults: TOGGLE_DEFAULT_PROPS.ui.focusHelperClass(),
-  })
-})
-
-const focusHelperStyle = computed(() => {
-  return mergedProps.value?.ui?.focusHelperStyle?.()
+  return {
+    base: theme.value.base({ class: own?.base }),
+    track: theme.value.track({ class: own?.track }),
+    bullet: theme.value.bullet({ class: own?.bullet }),
+    icon: theme.value.icon({ class: own?.icon }),
+    label: theme.value.label({ class: own?.label }),
+    hover: theme.value.hover({ class: own?.hover }),
+  }
 })
 </script>
 
 <template>
-  <label
+  <!-- A switch, or a checkbox while it can be (or is) indeterminate: a switch has no mixed state -->
+  <div
     ref="containerEl"
     :role="allowIndeterminate || model === 'indeterminate' ? 'checkbox' : 'switch'"
     :tabindex="disabled ? -1 : 0"
     :aria-checked="model === 'indeterminate' ? 'mixed' : model === 'checked'"
     :aria-readonly="readonly || undefined"
     :aria-disabled="disabled || undefined"
-    class="toggle__container group"
-    :class="[
-      `is-${model}`,
-      { 'is-hoverable': !noHoverEffect, 'is-readonly': readonly, 'is-disabled': disabled },
-      containerClass,
-    ]"
-    :style="containerStyle"
+    data-slot="toggle"
+    :data-state="model"
+    :data-size="size"
+    :data-disabled="disabled || undefined"
+    :data-readonly="readonly || undefined"
+    :class="ui.base"
     @keydown="handleKeyDown"
     @click.stop.prevent="handleStateChange"
   >
     <slot
       name="prepend"
-      :label-style
-      :label-class
+      :label-class="ui.label"
     />
 
     <div
-      class="toggle"
-      :class="toggleClass"
-      :style="toggleStyle"
+      data-slot="track"
+      :class="ui.track"
     >
       <div
-        class="bullet"
-        :class="bulletClass"
-        :style="bulletStyle"
+        data-slot="bullet"
+        :class="ui.bullet"
       >
         <slot name="bullet">
           <div
-            v-if="iconClass"
-            :class="iconClass"
-            :style="iconStyle"
+            v-if="ui.icon"
+            data-slot="icon"
+            :class="ui.icon"
           />
         </slot>
       </div>
@@ -223,9 +173,8 @@ const focusHelperStyle = computed(() => {
 
     <slot v-if="label ?? $slots.default">
       <span
-        class="toggle-label"
-        :class="labelClass"
-        :style="labelStyle"
+        data-slot="label"
+        :class="ui.label"
       >
         {{ label }}
       </span>
@@ -233,23 +182,11 @@ const focusHelperStyle = computed(() => {
 
     <slot name="append" />
 
-    <!-- Hover focus helper -->
     <span
-      v-if="!noHoverEffect && !disabled && !readonly"
-      class="toggle-focus-helper"
-      :class="focusHelperClass"
-      :style="focusHelperStyle"
-      tabindex="-1"
+      v-if="!noHoverEffect && isEditable"
+      data-slot="hover"
+      :class="ui.hover"
+      aria-hidden="true"
     />
-  </label>
+  </div>
 </template>
-
-<style lang="scss" scoped>
-.toggle {
-  .bullet {
-    transition:
-      transform 0.25s,
-      box-shadow 0.15s;
-  }
-}
-</style>

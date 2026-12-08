@@ -1,22 +1,14 @@
-import type { CSSProperties } from 'vue'
+// Types
+import type { ControlColor, ControlSize } from '../../../theme/control'
 
-// Constants
-import type { RADIO_DEFAULT_PROPS } from '../constants/radio-default-props.constant'
+// Theme
+import type { IRadioUi } from '../radio.theme'
 
 export type IRadioProps = {
   /**
-   * The color of the radio
+   * The colour of the ring and dot: a preset (`primary`, `positive`, …) or any CSS colour (`var(--brand)`, `#e11d48`)
    */
-  color?:
-    | 'primary'
-    | 'secondary'
-    | 'positive'
-    | 'warning'
-    | 'negative'
-    | 'info'
-    | 'light'
-    | 'dark'
-    | 'darker'
+  color?: ControlColor
 
   /**
    * A function that can be provided to compare the `val` with `model`
@@ -34,12 +26,13 @@ export type IRadioProps = {
   label?: string
 
   /**
-   * Model value
+   * Model value: the radio is checked when it matches `val`. Inside a RadioGroup the group's value is used instead
    */
-  modelValue: any
+  modelValue?: any
 
   /**
-   * The name of the radio (this is not MDN-spec compliant)
+   * The name of the hidden input; radios of the same name are one group for the arrow keys. Inside a RadioGroup the
+   * group's name is used when this is not given
    */
   name?: string
 
@@ -51,7 +44,7 @@ export type IRadioProps = {
   /**
    * The size of the radio
    */
-  size?: 'xs' | 'sm' | 'md' | 'lg'
+  size?: ControlSize
 
   /**
    * The value of the radio
@@ -59,55 +52,9 @@ export type IRadioProps = {
   val: any
 
   /**
-   * Visual configuration
+   * Classes for the parts, merged over `radioTheme`: `base` (the root), `input`, `control` (the svg), `ring`, `dot`,
+   * `label` and `hover` (the tint over the control on hover). One that conflicts with a default replaces it. A part
+   * given here replaces that part's class from the app config (`radio.props.ui`)
    */
-  ui?: {
-    /**
-     * Class to apply to the container (label element)
-     */
-    containerClass?: (payload: {
-      defaults: ReturnType<typeof RADIO_DEFAULT_PROPS['ui']['containerClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the container
-     */
-    containerStyle?: () => CSSProperties
-
-    /**
-     * Class to apply to the radio button element
-     */
-    radioClass?: (payload: {
-      defaults: ReturnType<typeof RADIO_DEFAULT_PROPS['ui']['radioClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the radio button element
-     */
-    radioStyle?: () => CSSProperties
-
-    /**
-     * Class to apply to the radio label
-     */
-    labelClass?: (payload: {
-      defaults: ReturnType<typeof RADIO_DEFAULT_PROPS['ui']['labelClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the radio label
-     */
-    labelStyle?: () => CSSProperties
-
-    /**
-     * Class for the focus/hover helper overlay
-     */
-    focusHelperClass?: (payload: {
-      defaults: ReturnType<typeof RADIO_DEFAULT_PROPS['ui']['focusHelperClass']>
-    }) => ClassType
-
-    /**
-     * Style for the focus/hover helper overlay
-     */
-    focusHelperStyle?: () => CSSProperties
-  }
+  ui?: IRadioUi
 }

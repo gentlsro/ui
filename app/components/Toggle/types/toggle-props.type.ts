@@ -1,7 +1,5 @@
-import type { CSSProperties } from 'vue'
-
-// Constants
-import type { TOGGLE_DEFAULT_PROPS } from '../constants/toggle-default-props.constant'
+// Theme
+import type { IToggleUi } from '../toggle.theme'
 
 export type ToggleState = 'checked' | 'unchecked' | 'indeterminate'
 
@@ -73,79 +71,10 @@ export type IToggleProps = {
   uncheckValue?: any
 
   /**
-   * Visual configuration
+   * Classes for the parts, merged over `toggleTheme`: `base` (the root), `track`, `bullet`, `icon`, `label` and
+   * `hover` (the tint over the control on hover). One that conflicts with a default replaces it
+   * (`{ track: 'rounded-md' }` drops `rounded-full`). A part given here replaces that part's class from the app
+   * config (`toggle.props.ui`)
    */
-  ui?: {
-    /**
-     * Class to apply to the container (label element)
-     */
-    containerClass?: (payload: {
-      defaults: ReturnType<typeof TOGGLE_DEFAULT_PROPS['ui']['containerClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the container
-     */
-    containerStyle?: () => CSSProperties
-
-    /**
-     * Class to apply to the toggle itself
-     */
-    toggleClass?: (payload: {
-      defaults: ReturnType<typeof TOGGLE_DEFAULT_PROPS['ui']['toggleClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the toggle itself
-     */
-    toggleStyle?: () => CSSProperties
-
-    /**
-     * Class to apply to the toggle bullet (the circle)
-     */
-    bulletClass?: (payload: {
-      defaults: ReturnType<typeof TOGGLE_DEFAULT_PROPS['ui']['bulletClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the toggle bullet (the circle)
-     */
-    bulletStyle?: () => CSSProperties
-
-    /**
-     * Class to apply to the toggle label
-     */
-    labelClass?: (payload: {
-      defaults: ReturnType<typeof TOGGLE_DEFAULT_PROPS['ui']['labelClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the toggle label
-     */
-    labelStyle?: () => CSSProperties
-
-    /**
-     * Class for the icon inside the bullet
-     */
-    iconClass?: (payload: {
-      defaults: ReturnType<typeof TOGGLE_DEFAULT_PROPS['ui']['iconClass']>
-    }) => ClassType
-
-    /**
-     * Style for the icon inside the bullet
-     */
-    iconStyle?: () => CSSProperties
-
-    /**
-     * Class for the focus/hover helper overlay
-     */
-    focusHelperClass?: (payload: {
-      defaults: ReturnType<typeof TOGGLE_DEFAULT_PROPS['ui']['focusHelperClass']>
-    }) => ClassType
-
-    /**
-     * Style for the focus/hover helper overlay
-     */
-    focusHelperStyle?: () => CSSProperties
-  }
+  ui?: IToggleUi
 }

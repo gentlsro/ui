@@ -2,8 +2,8 @@
 // Types
 import type { ICollapseProps } from './types/collapse-props.type'
 
-// Constants
-import { COLLAPSE_DEFAULT_PROPS } from './constants/collapse-default-props.constant'
+// Theme
+import { collapseTheme } from './collapse.theme'
 
 const props = withDefaults(defineProps<ICollapseProps>(), {
   ...getComponentProps('collapse'),
@@ -53,28 +53,16 @@ async function handleToggle() {
   }
 }
 
-// Styles - Container
-const containerClass = computed(() => {
-  return mergedProps.value.ui?.containerClass?.({
-    defaults: COLLAPSE_DEFAULT_PROPS.ui.containerClass(),
-  })
-})
-
-const containerStyle = computed(() => {
-  return mergedProps.value.ui?.containerStyle?.()
-})
+// Styles
+const baseClass = computed(() => collapseTheme().base({ class: mergedProps.value.ui?.base }))
 </script>
 
 <template>
   <div
-    class="collapse group/collapse"
-    :class="[
-      isOpen ? 'is-open' : 'is-closed',
-      containerClass,
-    ]"
+    data-slot="collapse"
     :data-state="isOpen ? 'open' : 'closed'"
+    :class="baseClass"
     :style="{
-      ...containerStyle,
       '--transitionTimingFunction': 'cubic-bezier(0.4, 0, 0.2, 1)',
       '--transitionDuration': '200ms',
     }"
@@ -93,6 +81,7 @@ const containerStyle = computed(() => {
         :loading
         :subtitle
         :title
+        :no-expand-icon
         :ui="mergedProps.ui"
         :aria-controls="$slots.content ? undefined : contentId"
         @click="handleToggle"
