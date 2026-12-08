@@ -273,7 +273,8 @@ export function useListDragAndDrop(config: IConfig) {
 
         cancelActiveDrag?.()
         cancelActiveDrag = drag.cancel
-        dragMeta.value.isVirtualScroll = !!listEl.value?.element?.classList.contains('is-virtual')
+        // The VirtualScroller marks a virtualizing root with `data-virtual`
+        dragMeta.value.isVirtualScroll = !!listEl.value?.element?.hasAttribute('data-virtual')
         onDragStart()
         lastY = point.y
         const item = listItems.value.find(item => item.id === itemId) as IListItem
