@@ -143,7 +143,7 @@ const ui = computed(() => {
     :data-editing="isEditing || undefined"
     :data-label-forced-visible="labelForcedVisibility || undefined"
     :aria-busy="isLoading || undefined"
-    :aria-describedby="hasErrors ? errorsId : undefined"
+    :aria-describedby="hasErrors && !$slots.errors ? errorsId : undefined"
     :class="ui.base"
     autocomplete="off"
     novalidate

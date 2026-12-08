@@ -183,7 +183,7 @@ const { validation } = useArk({
     <Form
       :ui="{
         content: 'static grid grow-0 p-0 md:grid-cols-2',
-        controls: 'mt-3 px-0 pb-0',
+        controls: 'mt-3 px-0 pb-0!',
       }"
       :submit-btn-props="{ size: 'sm' }"
       no-shortcuts
