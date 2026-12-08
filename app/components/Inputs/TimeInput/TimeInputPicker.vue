@@ -13,6 +13,7 @@ const emits = defineEmits<{
   (e: 'update:used-touch', val: boolean): void
   (e: 'update:is-am', val: boolean): void
   (e: 'update:prevent-next-is-am-change', val: boolean): void
+  (e: 'hide'): void
 }>()
 
 // Utils
@@ -109,6 +110,7 @@ const localizedTimeParts = computed(() => {
 
 function handlePickerHide() {
   isPickerActive.value = false
+  emits('hide')
 }
 
 function setValue(val: string | undefined | null, type: 'h' | 'm' | 'both') {
@@ -182,6 +184,7 @@ defineExpose({
     position="top"
     placement="bottom-start"
     :reference-target
+    :ignore-click-outside
     no-uplift
     @hide="handlePickerHide"
   >

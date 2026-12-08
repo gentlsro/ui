@@ -21,6 +21,12 @@ const btnProps = computed(() => {
     : { icon: 'i-lucide:lock-open' }
 })
 
+// An icon-only toggle: a static name, with the state in aria-pressed
+const a11yAttrs = computed(() => ({
+  'aria-label': $t('table.freezeColumn', { column: props.column._label }),
+  'aria-pressed': String(!!props.column.frozen),
+}))
+
 function handleFreezeColumn() {
   props.column.freeze(internalColumns.value)
 }
@@ -28,7 +34,7 @@ function handleFreezeColumn() {
 
 <template>
   <Btn
-    v-bind="btnProps"
+    v-bind="{ ...a11yAttrs, ...btnProps }"
     class="column-lock"
     size="xs"
     no-dim

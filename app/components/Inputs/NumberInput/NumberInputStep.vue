@@ -2,6 +2,9 @@
 // Types
 import type { INumberInputProps } from './types/number-input-props.type'
 
+// Functions
+import { getSteppedValue } from './functions/number-step'
+
 const props = defineProps<INumberInputProps>()
 
 // Layout
@@ -43,12 +46,12 @@ function handleStep() {
     currentValue = 0
   }
 
-  const nextValue = +currentValue! + stepAdjusted.value * modifier.value
-
-  // Round to avoid floating point precision issues with decimal steps
-  const stepDecimalPlaces = stepAdjusted.value.toString().split('.')[1]?.length ?? 0
-  const precision = 10 ** stepDecimalPlaces
-  model.value = Math.round(nextValue * precision) / precision
+  model.value = getSteppedValue({
+    value: +currentValue!,
+    step: stepAdjusted.value * modifier.value,
+    min: props.min,
+    max: props.max,
+  })
 }
 
 function startStep(_: PointerEvent, increment = true) {
@@ -108,6 +111,7 @@ onScopeDispose(stopStep)
       class="number-input__step-btn is--increment"
       data-testid="number-input-increment"
       :name="$t('general.increase')"
+      :aria-label="$t('general.increase')"
       @pointerdown="startStep($event, true)"
       @mousedown.stop.prevent
       @click.stop.prevent="handleClick($event, true)"
@@ -126,6 +130,7 @@ onScopeDispose(stopStep)
       class="number-input__step-btn is--decrement"
       data-testid="number-input-decrement"
       :name="$t('general.decrease')"
+      :aria-label="$t('general.decrease')"
       @pointerdown="startStep($event, false)"
       @mousedown.stop.prevent
       @click.stop.prevent="handleClick($event, false)"

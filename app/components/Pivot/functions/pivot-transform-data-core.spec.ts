@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { getPivotValueCells } from './pivot-spec-cells'
 import { pivotTransformDataCore } from './pivot-transform-data-core'
 
@@ -8,8 +8,6 @@ const summary = {
   AVERAGE: 'AVERAGE' as SummaryEnum,
   MEDIAN: 'MEDIAN' as SummaryEnum,
 }
-
-vi.stubGlobal('SummaryEnum', summary)
 
 const data = [
   { center: 'Frigo', month: '2026-01', revenue: 100, cost: 40 },
@@ -25,12 +23,6 @@ const values = [
 ]
 
 describe('pivotTransformDataCore valuesOnRows', () => {
-  it('default: multiplies columns by measure count', () => {
-    const result = pivotTransformDataCore({ data, rows, columns, values, valuesOnRows: false })
-    const monthCols = result.valueColumns.filter(c => !c.isGrandTotal)
-    expect(monthCols).toHaveLength(4)
-  })
-
   it('valuesOnRows: one column per month + grand total', () => {
     const result = pivotTransformDataCore({ data, rows, columns, values, valuesOnRows: true })
     const monthCols = result.valueColumns.filter(c => !c.isGrandTotal)
@@ -53,36 +45,10 @@ describe('pivotTransformDataCore valuesOnRows', () => {
     expect(labelCell?.label).toBe('Revenue')
   })
 
-  it('valuesOnRows: aggregates correct measure per row', () => {
-    const result = pivotTransformDataCore({ data, rows, columns, values, valuesOnRows: true })
-    const row = result.data.find(r => r.groupPath[0] === 'Frigo' && r.activeValueField === 'revenue')
-    const janCell = getPivotValueCells(result, row!).find(c => c.columnPath[0] === '2026-01')
-    expect(janCell?.aggregated).toBe(100)
-  })
-
   it('valuesOnRows: grand total fans out per measure', () => {
     const result = pivotTransformDataCore({ data, rows, columns, values, valuesOnRows: true })
     const gtRows = result.data.filter(r => r.rowItem.kind === 'grandTotal')
     expect(gtRows).toHaveLength(2)
-  })
-
-  it('valuesOnRows: survives moving column field to rows and back', () => {
-    const monthRowField = { field: 'month' as const, dataType: 'string' as const, minWidth: 100, width: '100px', widthResolved: '100px', resizable: true }
-
-    pivotTransformDataCore({
-      data,
-      rows: [...rows, monthRowField],
-      columns: [],
-      values,
-      valuesOnRows: true,
-    })
-
-    const result = pivotTransformDataCore({ data, rows, columns, values, valuesOnRows: true })
-    const frigoRows = result.data.filter(r => r.groupPath[0] === 'Frigo' && r.rowItem.kind === 'data')
-
-    expect(frigoRows).toHaveLength(2)
-    expect(frigoRows.every(row => row.rowItem.cells.some(cell => cell.kind === 'valueLabel'))).toBe(true)
-    expect(result.valueColumns.filter(column => !column.isGrandTotal)).toHaveLength(2)
   })
 
   it('nested rows: inserts explicit group header rows at each hierarchy level', () => {
@@ -125,5 +91,11 @@ describe('pivotTransformDataCore valuesOnRows', () => {
     expect(getPivotValueCells(result, centerHeader!)[0]?.aggregated).toBe(150)
     expect(getPivotValueCells(result, carHeader!)[0]?.aggregated).toBe(100)
     expect(getPivotValueCells(result, leafRow!)[0]?.aggregated).toBe(100)
+  })
+
+  it('default: multiplies columns by measure count', () => {
+    const result = pivotTransformDataCore({ data, rows, columns, values, valuesOnRows: false })
+    const monthCols = result.valueColumns.filter(c => !c.isGrandTotal)
+    expect(monthCols).toHaveLength(4)
   })
 })

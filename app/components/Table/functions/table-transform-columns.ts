@@ -200,9 +200,10 @@ export function tableTransformColumns(payload: {
 
         // Helper columns carry their position, so `isHelperCol` wins over `nonInteractive`
         col.hidden = col.nonInteractive ? col.hidden : !isVisible
+        // A hidden column has no position, so it sorts last, as in the session and the saved state
         col._internalSort = col.nonInteractive && !col.isHelperCol
           ? (col._internalSort ?? Number.MAX_SAFE_INTEGER)
-          : orderIdx
+          : (isVisible ? orderIdx : undefined)
       }
 
       // Sorting

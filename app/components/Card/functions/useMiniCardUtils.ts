@@ -12,6 +12,7 @@ export function useMiniCardUtils() {
       'emptyValue',
       'to',
       'icon',
+      'noBold',
       'row',
       'toPreviousValue',
       'previousValue',

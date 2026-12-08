@@ -75,7 +75,7 @@ const options = computed(() => {
       size="auto"
       icon="i-majesticons:chevron-left w-5 h-5"
       :ui="{ containerClass: ({ defaults }) => `${defaults.all} w-8 h-8 shrink-0 self-center p-0` }"
-      :aria-label="`${$t('general.previous')} ${$t('general.year', 2)}`"
+      :aria-label="$t('dateSelectors.earlierYears')"
       data-picker-previous-years
       @click="$emit('navigate', -1)"
     />
@@ -116,7 +116,7 @@ const options = computed(() => {
       size="auto"
       icon="i-majesticons:chevron-right w-5 h-5"
       :ui="{ containerClass: ({ defaults }) => `${defaults.all} w-8 h-8 shrink-0 self-center p-0` }"
-      :aria-label="`${$t('general.next')} ${$t('general.year', 2)}`"
+      :aria-label="$t('dateSelectors.laterYears')"
       data-picker-next-years
       @click="$emit('navigate', 1)"
     />

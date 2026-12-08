@@ -56,7 +56,8 @@ export function menuUplift(payload: {
 
   const _referenceEl = referenceEl.value
 
-  if (!(_referenceEl instanceof HTMLElement)) {
+  // A menu open at the first render runs this on the server, where `HTMLElement` does not exist
+  if (!import.meta.client || !(_referenceEl instanceof HTMLElement)) {
     return
   }
 

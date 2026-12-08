@@ -136,7 +136,11 @@ const wrapperClass = computed(() => {
 })
 
 function handleSelectorClick(ev: MouseEvent) {
-  if (ev.target instanceof Element && ev.target.closest('.control')) {
+  // With the menu open, a click on the control closes it like a click anywhere else in the field;
+  // `handleClickWrapper` still skips the click that finishes the opening gesture
+  const isControlClick = ev.target instanceof Element && !!ev.target.closest('.control')
+
+  if (isControlClick && !isPickerActive.value) {
     handleFocusOrClick(ev)
 
     return
@@ -320,6 +324,8 @@ if (props.immediateFetch && mergedProps.value.loadData?.fnc) {
         :empty-value
         :multi
         :to
+        :no-items-remove
+        :no-truncate
         :emits
         :name="name || path || placeholder"
         :chip-props="mergedProps.chipProps"
@@ -355,7 +361,10 @@ if (props.immediateFetch && mergedProps.value.loadData?.fnc) {
           @clear="handleClear"
         />
 
-        <slot name="append" />
+        <slot
+          v-if="!noAppend"
+          name="append"
+        />
 
         <slot
           v-if="isEditable && !noDropdownIcon"

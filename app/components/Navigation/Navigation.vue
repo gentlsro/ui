@@ -47,10 +47,10 @@ watchEffect(() => {
 const lastScrollDirection = ref<'up' | 'down'>('down')
 const diff = ref(0)
 
-const { arrivedState, y } = useScroll(
-  () => import.meta.client ? window : null,
-  { throttle: 10 },
-)
+// No `throttle`: VueUse throttles the scroll handler without its leading call,
+// and so drops every scroll event that comes more than the delay after the
+// previous one (each frame at 60Hz), and the header never hid
+const { arrivedState, y } = useScroll(() => import.meta.client ? window : null)
 
 const isScrolled = computed(() => !arrivedState.top)
 

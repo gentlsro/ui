@@ -1,8 +1,20 @@
+// The autoimported mergeWith is a Utilities list helper with another signature.
+import { mergeWith } from 'lodash-es'
+
 // Types
 import type { ITableStateColumn } from '../types/table-state-column.type'
 
 // Models
 import { TableColumn } from '../models/table-column.model'
+
+// A component is a value, not configuration. Deep merging would clone its
+// definition and drop markRaw, so the reactive column store would hand Vue a
+// reactive component. Keep the latest source's component itself.
+function keepComponentRaw(_value: unknown, source: unknown, key: string) {
+  if (key === 'component' && isObject(source)) {
+    return markRaw(toRaw(source))
+  }
+}
 
 export function tableMergeColumns(payload: {
   propsColumns?: TableColumn<any>[]
@@ -40,7 +52,7 @@ export function tableMergeColumns(payload: {
     }
 
     // Merge the column objects, with given priority: state > props > api
-    const col = merge({}, apiCol, propsCol, stateCol) as TableColumn<any>
+    const col = mergeWith({}, apiCol, propsCol, stateCol, keepComponentRaw) as TableColumn<any>
 
     col.misc = {
       ...col.misc,

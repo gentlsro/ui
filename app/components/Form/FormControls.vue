@@ -12,6 +12,7 @@ type IProps = {}
     IFormProps,
     | 'label' | 'ui' | 'noSubmit' | 'submitBtnProps' | 'noEditControls' | 'cancelBtnProps' | 'editDisabled'
     | 'submitConfirmationText' | 'icon' | 'editControls' | 'labelForcedVisibility' | 'editBtnProps'
+    | 'noEnter'
   >
   & { hasKeyboardShortcuts: boolean, hasConfirmation: boolean, submit?: Function }
 
@@ -24,6 +25,7 @@ const {
   isLoading,
   isSubmitDisabled,
   handleSubmit,
+  cancel,
 } = useFormStore()
 
 // Layout
@@ -37,6 +39,11 @@ const editControls = computed(() => {
     edit: props.editControls === true || props.editControls?.edit,
   }
 })
+
+// The confirmation anchors on the submit button: its own host is the
+// `display: contents` slot wrapper, which has no box to position against
+const submitBtnEl = useTemplateRef<{ element?: HTMLElement }>('submitBtnEl')
+const confirmationTarget = () => submitBtnEl.value?.element
 
 // Styles - submit wrapper
 const submitWrapperClass = computed(() => {
@@ -85,12 +92,15 @@ const cancelStyle = computed(() => {
       v-model:is-editing="isEditing"
       :class="[cancelClass, { invisible: !isEditing }]"
       :style="cancelStyle"
+      aria-keyshortcuts="Control+E Meta+E"
       data-onboarding="form-cancel-btn"
+      @cancel="cancel"
     >
       <KeyboardShortcut
         v-if="hasKeyboardShortcuts"
         char="E"
         with-ctrl
+        aria-hidden="true"
         class="!absolute top--1 right-1"
       />
     </CrudBtnCancel>
@@ -100,6 +110,7 @@ const cancelStyle = computed(() => {
     <!-- Submit button -->
     <Btn
       v-if="!noSubmit"
+      ref="submitBtnEl"
       :class="[submitClass, { invisible: !isEditing && !!editControls }]"
       :style="submitStyle"
       :disabled="isSubmitDisabled"
@@ -107,6 +118,7 @@ const cancelStyle = computed(() => {
       :label="label ?? $t('general.submit')"
       v-bind="submitBtnProps"
       :icon
+      :aria-keyshortcuts="noEnter ? undefined : 'Control+Enter Meta+Enter'"
       type="submit"
       data-cy="save-button"
       data-onboarding="form-save-btn"
@@ -116,6 +128,8 @@ const cancelStyle = computed(() => {
           v-if="hasConfirmation"
           ref="confirmationEl"
           manual
+          :target="confirmationTarget"
+          :reference-target="confirmationTarget"
           :confirmation-text="submitConfirmationText"
           placement="top"
           @ok="handleSubmit(true, $event)"
@@ -127,6 +141,7 @@ const cancelStyle = computed(() => {
           v-if="hasKeyboardShortcuts"
           with-ctrl
           char="&#9166;"
+          aria-hidden="true"
           class="!absolute top--1 right-1"
         />
       </span>
@@ -144,6 +159,7 @@ const cancelStyle = computed(() => {
       <KeyboardShortcut
         v-if="hasKeyboardShortcuts"
         char="E"
+        aria-hidden="true"
         class="!absolute top--1 right-1"
       />
     </CrudEditBtn>

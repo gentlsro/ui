@@ -2,6 +2,9 @@
 // Types
 import type { ICrudBtnProps } from './types/crud-btn-props.type'
 
+// Functions
+import { getCrudBtnNameAttrs } from './functions/get-crud-btn-name-attrs'
+
 const props = withDefaults(defineProps<ICrudBtnProps>(), {
   ...getComponentProps('crudBtns', ['btnProps', 'loading']),
 })
@@ -16,6 +19,13 @@ const mergedProps = computed(() => {
 })
 
 // Layout
+const nameAttrs = computed(() => {
+  return getCrudBtnNameAttrs(
+    { noLabel: props.noLabel, btnProps: mergedProps.value.btnProps },
+    $t('general.save'),
+  )
+})
+
 const label = computed(() => {
   if (props.noLabel) {
     return
@@ -33,7 +43,7 @@ const label = computed(() => {
     :label
     :loading
     :disabled
-    v-bind="mergedProps.btnProps"
+    v-bind="{ ...nameAttrs, ...mergedProps.btnProps }"
     @click="$emit('save')"
   />
 </template>

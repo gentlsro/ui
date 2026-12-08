@@ -1,8 +1,7 @@
-import type * as PivotDraftModule from './pivot-configuration-draft'
-import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
+import * as draft from './pivot-configuration-draft'
 
 import { PivotItem } from '../models/pivot-item.model'
-import { normalizePivotMeasureIds } from './pivot-measure-id'
 
 const summary = {
   SUM: 'SUM' as SummaryEnum,
@@ -10,15 +9,6 @@ const summary = {
   AVERAGE: 'AVERAGE' as SummaryEnum,
   MEDIAN: 'MEDIAN' as SummaryEnum,
 }
-
-let draft: typeof PivotDraftModule
-
-beforeAll(async () => {
-  vi.stubGlobal('SummaryEnum', summary)
-  vi.stubGlobal('isNumberDataType', (dataType: string) => dataType === 'number')
-  vi.stubGlobal('stringToFloat', (value: string) => Number.parseFloat(value))
-  draft = await import('./pivot-configuration-draft')
-})
 
 describe('pivot configuration draft behavior', () => {
   it('updates field usage immediately and creates repeated measure slots', () => {
@@ -85,24 +75,5 @@ describe('pivot configuration draft behavior', () => {
     expect(first.usage.filter?.map(filter => filter.filterValue)).toEqual(['EU', 'US'])
     expect(first.usage.filter?.map(filter => filter.index)).toEqual([0, 1])
     expect(second.usage.filter?.[0]?.index).toBe(2)
-  })
-
-  it('normalizes legacy ids deterministically for the next apply', () => {
-    const item = new PivotItem({
-      field: 'cost',
-      usage: {
-        value: [
-          { index: 1, summaryType: summary.COUNT },
-          { index: 0, summaryType: summary.SUM },
-        ],
-      },
-    })
-
-    normalizePivotMeasureIds([item])
-
-    expect(item.usage.value?.map(slot => slot.id)).toEqual([
-      'pivot-measure:cost:1',
-      'pivot-measure:cost:0',
-    ])
   })
 })

@@ -11,6 +11,7 @@ const { fitColumns } = useTableAutoFit()
     size="sm"
     no-uppercase
     icon="i-lucide:move-horizontal"
+    :aria-label="$t('table.fitColumns')"
     p="!x-2"
     class="table-toolbar-btn"
     @click="fitColumns"

@@ -122,6 +122,7 @@ const {
   initialSchemaConfig,
   uiConfig,
   rowEditConfig,
+  displayTimeZone,
 } = store
 
 // Set emits
@@ -155,7 +156,13 @@ syncRefs(toRef(props, 'minimumColumnWidth'), minimumColumnWidth)
 syncRefs(autofitConfigRef, autofitConfig)
 syncRefs(toRef(() => mergedProps.value.paginationConfig ?? {}), paginationConfig)
 syncRef(queryBuilder, queryBuilderStore, { direction: 'both', immediate: false, deep: true })
-syncRef(search, searchStore, { direction: 'both' })
+// The store may already hold a search restored from the URL or a schema, which the
+// model (the parent's value or its default) must not overwrite, in the server HTML too
+syncRef(search, searchStore, { direction: 'both', immediate: false })
+
+if (searchStore.value !== search.value) {
+  search.value = searchStore.value
+}
 syncRefs(toRef(props, 'features'), features)
 syncRef(selection, selectionStore, { direction: 'both' })
 syncRefs(selectionConfigRef, selectionConfig)
@@ -250,7 +257,7 @@ onMounted(() => {
     >
       <TableTop
         v-if="hasTop"
-        v-model:search="search"
+        v-model:search="searchStore"
         v-model:query-builder="queryBuilderStore"
         :query-builder-props="mergedProps.queryBuilderProps"
         :features
@@ -425,6 +432,7 @@ onMounted(() => {
       :key="request.id"
       :request
       :custom-data
+      :time-zone="displayTimeZone"
       @ready="element => measurements.setElement(request.id, element)"
     >
       <template

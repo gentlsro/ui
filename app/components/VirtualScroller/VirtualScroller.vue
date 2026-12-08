@@ -1,7 +1,7 @@
 <script setup lang="ts" vapor generic="T, C extends IVirtualScrollerColumn = TableColumn<T>">
 import type { CSSProperties } from 'vue'
 import { defaultRangeExtractor, useVirtualizer } from '@tanstack/vue-virtual'
-import type { Range, VirtualItem } from '@tanstack/vue-virtual'
+import type { Range, ScrollToOptions, VirtualItem } from '@tanstack/vue-virtual'
 import type { IVirtualScrollEvent } from './types/virtual-scroll-event.type'
 import type { IVirtualScrollerColumn, IVirtualScrollerProps } from './types/virtual-scroller-props.type'
 import { getElementSize } from '#layers/utilities/app/functions/get-element-size'
@@ -112,6 +112,13 @@ const rowOverscan = computed(() => {
   return Math.ceil(pixels / props.rowHeight)
 })
 
+// Rows start below the viewport's top padding, which TanStack does not measure.
+// Reserve it at the end so `align: 'auto' | 'end'` scrolls a row fully into view.
+const rowScrollPaddingEnd = ref(0)
+watch(viewport.height, () => {
+  const el = virtualScrollEl.value
+  rowScrollPaddingEnd.value = el ? Number.parseFloat(getComputedStyle(el).paddingTop) || 0 : 0
+})
 const rowVirtualizer = useVirtualizer<HTMLDivElement, HTMLDivElement>(computed(() => ({
   count: rows.value.length,
   getScrollElement: () => virtualScrollEl.value,
@@ -120,6 +127,7 @@ const rowVirtualizer = useVirtualizer<HTMLDivElement, HTMLDivElement>(computed((
   rangeExtractor: rowRangeExtractor.value,
   initialRect: { width: 0, height: needsServerEstimate ? initialCount * props.rowHeight : 0 },
   overscan: rowOverscan.value,
+  scrollPaddingEnd: rowScrollPaddingEnd.value,
   // Row measurement changes rendered geometry; defer it out of ResizeObserver delivery.
   useAnimationFrameWithResizeObserver: true,
 })))
@@ -288,9 +296,9 @@ function scrollToColumn(index: number) {
   columnVirtualizer.value.scrollToIndex(index, { align: 'auto' })
 }
 
-function scrollTo(index: number) {
+function scrollTo(index: number, options?: Pick<ScrollToOptions, 'align'>) {
   rangeOverride.value = undefined
-  rowVirtualizer.value.scrollToIndex(index, { align: 'start' })
+  rowVirtualizer.value.scrollToIndex(index, { align: options?.align ?? 'start' })
 }
 
 function scrollToBottom(_payload?: { makeSure?: boolean }) {
@@ -313,6 +321,8 @@ function renderOnlyVisible(alsoRerender?: boolean, options: VisibleRangeOptions 
     : range?.endIndex ?? first
   const last = options.lastIdx ?? visibleEnd
 
+  // A cleared scroller renders nothing; the returned rows must be rendered
+  cleared.value = false
   rangeOverride.value = { first, last }
 
   if (alsoRerender) {

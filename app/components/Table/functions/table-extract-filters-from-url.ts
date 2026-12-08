@@ -16,6 +16,21 @@ const AND_CONDITION = 'AND'
 const OR_CONDITION = 'OR'
 const NOT_AND_CONDITION = 'NOT_AND'
 const NOT_OR_CONDITION = 'NOT_OR'
+const GROUP_CONDITIONS = [
+  NOT_AND_CONDITION,
+  NOT_OR_CONDITION,
+  AND_CONDITION,
+  OR_CONDITION,
+] as const
+
+/**
+ * Groups nested deeper than this are dropped. The parse is recursive and runs
+ * on URLs during SSR, so a crafted URL must not exhaust the stack
+ */
+const MAX_GROUP_DEPTH = 32
+
+/** Characters after which a `]` closes a bracket, see `findBracketEnd` */
+const BRACKET_END_FOLLOWERS = new Set(['.', ',', ')', '['])
 
 // Temporary variables
 let columnsByField: Record<string, TableColumn<any>> = {}
@@ -29,18 +44,59 @@ function generatePath(parentPath: string, idx: number): string {
   return parentPath ? `${parentPath}.children.${idx}` : `${idx}`
 }
 
-function extractBracketContents(input: string): string[] {
-  const pattern = /\[([^\]]+)\]/g
-  const results: string[] = []
-  let match: RegExpExecArray | null
+/**
+ * The index of the `]` that closes the bracket opened at `idx`, or -1 when it
+ * is not closed. Values are written into brackets unescaped, so `,`, `(` and
+ * `)` inside a bracket belong to the value, and a `]` closes the bracket only
+ * where a delimiter or the end of the string follows it
+ */
+function findBracketEnd(filterStr: string, idx: number): number {
+  for (let i = idx + 1; i < filterStr.length; i++) {
+    const isLast = i === filterStr.length - 1
 
-  // Using a separate assignment and check loop
-  match = pattern.exec(input)
-  while (match !== null) {
-    if (match[1]) {
-      results.push(match[1])
+    if (filterStr[i] === ']' && (isLast || BRACKET_END_FOLLOWERS.has(filterStr[i + 1]!))) {
+      return i
     }
-    match = pattern.exec(input) // Re-assign in the body of the loop
+  }
+
+  return -1
+}
+
+/**
+ * For a bracket that opens at `idx`, the index of its closing `]`, so a scan
+ * that steps forward from it skips the whole bracket. An unclosed bracket
+ * takes the rest of the string. Any other character keeps `idx`
+ */
+function skipBracket(filterStr: string, idx: number): number {
+  if (filterStr[idx] !== '[') {
+    return idx
+  }
+
+  const endIdx = findBracketEnd(filterStr, idx)
+
+  return endIdx === -1 ? filterStr.length : endIdx
+}
+
+function extractBracketContents(input: string): string[] {
+  const results: string[] = []
+
+  for (let i = 0; i < input.length; i++) {
+    if (input[i] !== '[') {
+      continue
+    }
+
+    const endIdx = findBracketEnd(input, i)
+
+    if (endIdx === -1) {
+      break
+    }
+
+    // An empty bracket carries no value
+    if (endIdx > i + 1) {
+      results.push(input.slice(i + 1, endIdx))
+    }
+
+    i = endIdx
   }
 
   return results
@@ -66,15 +122,17 @@ function extractFilterFromSearchParams(
 }
 
 /**
- * Check if the filter string at the curr\ent index represents a group condition.
+ * The group condition (`not_and(`, `not_or(`, `and(`, `or(`) that starts at the
+ * given index. The keyword must be followed by `(`, so a value such as `or`
+ * is not mistaken for a group
  */
-function isGroupCondition(filterStr: string, idx: number): boolean {
-  return (
-    filterStr.startsWith(NOT_AND_CONDITION.toLowerCase(), idx)
-    || filterStr.startsWith(NOT_OR_CONDITION.toLowerCase(), idx)
-    || filterStr.startsWith(AND_CONDITION.toLowerCase(), idx)
-    || filterStr.startsWith(OR_CONDITION.toLowerCase(), idx)
-  )
+function getGroupCondition(
+  filterStr: string,
+  idx: number,
+): typeof GROUP_CONDITIONS[number] | undefined {
+  return GROUP_CONDITIONS.find(condition => {
+    return filterStr.startsWith(`${condition.toLowerCase()}(`, idx)
+  })
 }
 
 /**
@@ -86,13 +144,16 @@ function parseGroupSegment(
   results: IQueryBuilderRow[],
   parentPath = '',
 ): number {
-  const condition = filterStr[idx] === 'a' ? AND_CONDITION : OR_CONDITION
-  const conditionEndIdx = idx + condition.length
+  const condition = getGroupCondition(filterStr, idx) ?? AND_CONDITION
+  const contentStartIdx = idx + condition.length + 1
 
   let openBrackets = 1
-  let closeIdx = conditionEndIdx + 1
+  let closeIdx = contentStartIdx
 
-  while (openBrackets !== 0) {
+  // An unclosed group ends with the string and takes the rest as its content
+  while (openBrackets !== 0 && closeIdx < filterStr.length) {
+    closeIdx = skipBracket(filterStr, closeIdx)
+
     if (filterStr[closeIdx] === '(') {
       openBrackets++
     } else if (filterStr[closeIdx] === ')') {
@@ -102,7 +163,14 @@ function parseGroupSegment(
     closeIdx++
   }
 
-  const groupContent = filterStr.slice(conditionEndIdx + 1, closeIdx - 1)
+  const contentEndIdx = openBrackets ? closeIdx : closeIdx - 1
+  const groupContent = filterStr.slice(contentStartIdx, contentEndIdx)
+  const depth = parentPath ? parentPath.split('.children.').length : 0
+
+  if (depth >= MAX_GROUP_DEPTH) {
+    return closeIdx
+  }
+
   const path = generatePath(parentPath, results.length)
   const group: IQueryBuilderGroup = {
     id: generateUUID(),
@@ -112,23 +180,8 @@ function parseGroupSegment(
     isGroup: true,
   }
 
-  // We insert the group into the parent group if there is any parent
-  if (parentPath) {
-    const segments = path.split('.')
-    const lastSegment = segments.pop()
-    const parentGroup: any = get(results, segments.join('.'))
-
-    if (lastSegment === 'children') {
-      parentGroup.children.push(group)
-    } else {
-      results.push(group)
-    }
-  }
-
-  // Otherwise, we insert the group into the results
-  else {
-    results.push(group)
-  }
+  // For a nested group, the recursion passes the parent's `children` as `results`
+  results.push(group)
 
   parseFilterString(groupContent, group.children, path)
 
@@ -144,12 +197,15 @@ function parseItemSegment(
   results: IQueryBuilderRow[],
   parentPath = '',
 ): number {
-  // Arrays are inserted into parentheses, therefore, we need to be aware
-  // of the parentheses depth to know when the segment ends
+  // Values (arrays included) sit in brackets, which may hold commas and
+  // parentheses. Outside brackets, we need to be aware of the parentheses
+  // depth to know when the segment ends
   let parenthesesDepth = 0
   let endIdx = -1
 
   for (let i = idx; i < filterStr.length; i++) {
+    i = skipBracket(filterStr, i)
+
     if (filterStr[i] === '(') {
       parenthesesDepth++
     } else if (filterStr[i] === ')') {
@@ -172,20 +228,29 @@ function parseItemSegment(
   const isComparator = Object.values(ComparatorEnum).includes(comparator)
   const isSelectorComparator = SELECTOR_COMPARATORS.includes(comparator)
 
+  const nextIdx = endIdx === -1 ? filterStr.length : endIdx + 1
+
+  // A hand-edited URL or a stale saved state must not break the table setup,
+  // so a segment without a known comparator is skipped
   if (!isComparator) {
-    throw new Error(`Invalid comparator: ${comparator}`)
+    return nextIdx
   }
 
   const path = generatePath(parentPath, results.length)
 
-  const _value
-    = value?.startsWith('(') && value?.endsWith(')') && isSelectorComparator
-      ? value.slice(1, -1).split(',')
-      : value
+  // A selector comparator always holds a list, even when the URL has a single
+  // value without parentheses
+  let _value: string | string[] | undefined = value
 
-	  const parsedValue = Array.isArray(_value)
-	    ? _value.map(val => parseValue(val, col?.dataType))
-	    : parseValue(value, col?.dataType)
+  if (isSelectorComparator && !isNil(value)) {
+    _value = value.startsWith('(') && value.endsWith(')')
+      ? value.slice(1, -1).split(',')
+      : [value]
+  }
+
+  const parsedValue = Array.isArray(_value)
+    ? _value.map(val => parseValue(val, col?.dataType))
+    : parseValue(value, col?.dataType)
 
   const item: IQueryBuilderItem = {
     id: generateUUID(),
@@ -199,7 +264,7 @@ function parseItemSegment(
 
   results.push(item)
 
-  return endIdx === -1 ? filterStr.length : endIdx + 1
+  return nextIdx
 }
 
 /**
@@ -213,7 +278,7 @@ function parseFilterString(
   let idx = 0
 
   while (idx < filterStr.length) {
-    if (isGroupCondition(filterStr, idx)) {
+    if (getGroupCondition(filterStr, idx)) {
       idx = parseGroupSegment(filterStr, idx, results, parentPath)
       // If next character is not '(' or end of string, assume it's a new segment.
       if (
@@ -235,6 +300,7 @@ function parseFilterString(
       idx++
     }
   }
+
   return results
 }
 

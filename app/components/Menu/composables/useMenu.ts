@@ -96,6 +96,9 @@ export function useMenu(payload: {
   const debouncedModel = ref(model.value)
   const isChangeForced = ref(false)
 
+  // Escape returns the focus to the trigger once the menu has left
+  let isFocusReturnPending = false
+
   // Modle handling
   const modelHandler = computed({
     get: () => model.value,
@@ -109,6 +112,7 @@ export function useMenu(payload: {
       if (shouldContinue) {
         model.value = val
       } else {
+        isFocusReturnPending = false
         bounce()
       }
 
@@ -123,7 +127,8 @@ export function useMenu(payload: {
       ev?.preventDefault()
     }
 
-    model.value = !model.value
+    // Through the guarded setter: closing from the trigger runs `beforeHideFnc` and respects `persistent`
+    modelHandler.value = !model.value
   }
 
   function hide(force?: boolean) {
@@ -131,7 +136,34 @@ export function useMenu(payload: {
     modelHandler.value = false
   }
 
+  /**
+   * Escape forces the close only for a persistent menu; any other menu still runs `beforeHideFnc`.
+   * `hide(force)` keeps its meaning for `$hide({ force })`.
+   */
+  function hideOnEscape(force?: boolean) {
+    isFocusReturnPending = true
+    hide(!!force && !!menuProps.persistent)
+  }
+
+  /**
+   * Focuses the element that toggles the menu, unless the focus moved elsewhere meanwhile
+   * (the consumer focused its own control, or the user tabbed on)
+   */
+  function returnFocusToTrigger() {
+    const trigger = triggerEl.value
+    const activeEl = document.activeElement
+    const isFocusLost = !activeEl || activeEl === document.body
+
+    // Only a trigger the menu listens to; a manual menu's host element is not necessarily what opened it
+    if (isFocusLost && removeTriggerListener && trigger instanceof HTMLElement && trigger.isConnected) {
+      trigger.focus({ preventScroll: true })
+    }
+  }
+
   function commitHide() {
+    const shouldReturnFocus = isFocusReturnPending
+    isFocusReturnPending = false
+
     if (model.value) {
       return
     }
@@ -141,6 +173,10 @@ export function useMenu(payload: {
     menuResetUplift({ referenceEl: referenceEl.value })
 
     onHide()
+
+    if (shouldReturnFocus) {
+      returnFocusToTrigger()
+    }
   }
 
   // Create a virtual element on show
@@ -248,6 +284,18 @@ export function useMenu(payload: {
         transform: false,
       })
 
+  // floating-ui starts at `left: 0; top: 0`. Inside `<Transition appear>` the hydrated style is compared after the
+  // browser re-serialized it (`0px`), so a menu open at the first render renders the unit itself
+  const floatingStyles = computed(() => {
+    const styles = floatingUI.floatingStyles.value
+
+    return {
+      ...styles,
+      left: styles.left === '0' ? '0px' : styles.left,
+      top: styles.top === '0' ? '0px' : styles.top,
+    }
+  })
+
   const arrowStyles = computed(() => {
     const { x, y } = floatingUI.middlewareData.value?.arrow ?? {}
 
@@ -256,6 +304,10 @@ export function useMenu(payload: {
 
   // Template
   const transitionClass = computed(() => {
+    if (menuProps.transitionClass) {
+      return menuProps.transitionClass
+    }
+
     switch (floatingUI.placement.value) {
       case 'top':
       case 'top-end':
@@ -374,10 +426,11 @@ export function useMenu(payload: {
     modelHandler,
     calculateVirtualElement,
     hide,
+    hideOnEscape,
     commitHide,
 
     // Floating UI
-    floatingStyles: floatingUI.floatingStyles,
+    floatingStyles,
     middlewareData: floatingUI.middlewareData,
     menuPlacement: floatingUI.placement,
     update: floatingUI.update,

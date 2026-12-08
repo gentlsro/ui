@@ -12,6 +12,7 @@ import type {
   IPivotPreparedAggregation,
   IPivotTransformValueField,
 } from '../functions/pivot-transform-data-core'
+import type { IPivotGroupKeyOptions } from '../functions/pivot-group-key'
 
 // Functions
 import {
@@ -28,6 +29,7 @@ import { shouldUsePivotTransformWorker } from '../functions/pivot-transform-comp
 import { serializePivotTransformWorkerPayload } from '../functions/pivot-transform-worker-payload'
 import { pivotTransformData } from '../functions/pivot-transform-data'
 import { applyPivotDataFilters } from '../functions/pivot-apply-data-filters'
+import { resolvePivotGroupKeyTypes } from '../functions/pivot-group-key-types'
 
 // Models
 import type { PivotItem } from '../models/pivot-item.model'
@@ -50,6 +52,8 @@ export type IPivotTransformPayload<T extends IItem = IItem> = {
   performance?: IPivotPerformanceConfig
   onPerformanceWarning?: (estimate: IPivotTransformEstimate) => void
   aggregationKey?: string
+  /** Date and number types (default: the Utilities config) and the grouping zone */
+  groupKeys?: IPivotGroupKeyOptions
 }
 
 type IActiveWorkerJob<T extends IItem = IItem> = {
@@ -68,11 +72,30 @@ function createPivotAbortError(message = 'Pivot transform was superseded.') {
   return new DOMException(message, 'AbortError')
 }
 
-function isPivotDataCloneError(error: unknown) {
+const PIVOT_WORKER_UNAVAILABLE_ERROR = 'PivotWorkerUnavailableError'
+
+/** The worker could not be created or failed while loading, before it answered anything */
+function createPivotWorkerUnavailableError(cause: unknown) {
+  const error = new Error('Pivot transform worker is unavailable.', { cause })
+
+  error.name = PIVOT_WORKER_UNAVAILABLE_ERROR
+
+  return error
+}
+
+function hasErrorName(error: unknown, name: string) {
   return !!error
     && typeof error === 'object'
     && 'name' in error
-    && error.name === 'DataCloneError'
+    && error.name === name
+}
+
+/**
+ * Errors the main thread recovers from by transforming itself: a payload the
+ * worker cannot receive, or a worker that never started
+ */
+function isPivotWorkerFallbackError(error: unknown) {
+  return hasErrorName(error, 'DataCloneError') || hasErrorName(error, PIVOT_WORKER_UNAVAILABLE_ERROR)
 }
 
 function applyPivotTransformState<T extends IItem>(
@@ -105,6 +128,9 @@ function applyPivotTransformState<T extends IItem>(
 export function usePivotTransform() {
   let worker: Worker | undefined
   let workerData: IItem[] | undefined
+  let hasWorkerResponded = false
+  // Set once the worker fails to start, so later transforms stay on the main thread
+  let isWorkerUnavailable = false
   let dataVersion = 0
   let jobSequence = 0
   let activeWorkerJob: IActiveWorkerJob | undefined
@@ -192,11 +218,20 @@ export function usePivotTransform() {
       return worker
     }
 
-    worker = new PivotTransformWorker()
+    try {
+      worker = new PivotTransformWorker()
+    } catch (error) {
+      isWorkerUnavailable = true
+      throw createPivotWorkerUnavailableError(error)
+    }
+
+    hasWorkerResponded = false
 
     worker.onmessage = (event: MessageEvent<IPivotTransformWorkerResponse>) => {
       const response = event.data
       const activeJob = activeWorkerJob
+
+      hasWorkerResponded = true
 
       if (!activeJob || response.jobId !== activeJob.id) {
         return
@@ -227,7 +262,18 @@ export function usePivotTransform() {
 
     worker.onerror = event => {
       event.preventDefault()
-      workerTerminate(event.error ?? new Error('Pivot transform worker failed.'))
+
+      const error = event.error ?? new Error(event.message || 'Pivot transform worker failed.')
+
+      // A worker that fails before its first answer did not load (e.g. its bundle throws while evaluating)
+      if (!hasWorkerResponded) {
+        isWorkerUnavailable = true
+        workerTerminate(createPivotWorkerUnavailableError(error))
+
+        return
+      }
+
+      workerTerminate(error)
     }
 
     return worker
@@ -281,7 +327,9 @@ export function usePivotTransform() {
         dataVersion,
         aggregationKey: payload.aggregationKey,
         payload: workerPayload,
-        performance: payload.performance,
+        // The store keeps the config in a deep ref; its reactive proxy cannot be
+        // structured-cloned and would push every transform back to the main thread
+        performance: payload.performance && toRaw(payload.performance),
       }
 
       try {
@@ -314,7 +362,7 @@ export function usePivotTransform() {
     const preparedAggregation = cached ?? preparePivotAggregationData({
       ...payload,
       data: payload.items?.length
-        ? applyPivotDataFilters(sourceData, payload.items)
+        ? applyPivotDataFilters(sourceData, payload.items, { timeZone: payload.groupKeys?.timeZone })
         : sourceData,
       sourceRowCount: sourceData.length,
     })
@@ -344,17 +392,22 @@ export function usePivotTransform() {
   }
 
   const transformPivotDataImmediate = <T extends IItem>(
-    payload: IPivotTransformPayload<T>,
+    sourcePayload: IPivotTransformPayload<T>,
   ): IPivotTransformResult<T> | Promise<IPivotTransformResult<T>> => {
     cancelTransform('Pivot transform was superseded.')
 
-    const useWorker = payload.useWorker ?? shouldUsePivotTransformWorker({
+    // Resolved here, on the main thread, for both paths: the worker cannot read the Utilities config
+    const payload: IPivotTransformPayload<T> = {
+      ...sourcePayload,
+      groupKeys: sourcePayload.groupKeys ?? resolvePivotGroupKeyTypes(),
+    }
+    const useWorker = !isWorkerUnavailable && (payload.useWorker ?? shouldUsePivotTransformWorker({
       dataCount: payload.data.length,
       rowCount: payload.rows.length,
       columnCount: payload.columns.length,
       valueCount: payload.values.length,
       hasSummaryFormat: payload.values.some(value => !!value.summaryFormat),
-    })
+    }))
 
     if (useWorker) {
       try {
@@ -364,7 +417,7 @@ export function usePivotTransform() {
       }
 
       function fallback(error: unknown) {
-        if (!isPivotDataCloneError(error)) {
+        if (!isPivotWorkerFallbackError(error)) {
           throw error
         }
 

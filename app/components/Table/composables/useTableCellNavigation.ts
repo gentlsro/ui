@@ -195,13 +195,16 @@ export function useTableCellNavigation(
   // Starting an edit
   function replaceFocusedInput(text: string) {
     void nextTick(() => {
-      const input = document.activeElement
+      // The editor is mounted by now, but `useTableRowEditing` focuses it one
+      // tick later, so the control cannot be looked up through `activeElement`
       const editor = findSelectedCell()?.querySelector('.active-edit-cell')
+      const input = editor?.matches('.control')
+        ? editor
+        : editor?.querySelector('.control')
 
       if (
         (input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement)
         && input.matches('.control:not([disabled]):not([readonly])')
-        && editor?.contains(input)
       ) {
         input.value = text
         input.dispatchEvent(new Event('input', { bubbles: true }))

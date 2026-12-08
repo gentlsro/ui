@@ -46,14 +46,16 @@ export function useInputUtils(options: IInputUtilsOptions) {
   // A cell always commits on blur (or Enter): its edits often rewrite a whole document
   const isEmitOnBlur = () => !!props.emitOnBlur || props.variant === 'cell'
 
+  // `null` and `undefined` are both empty: an owner's `null` the mask reads back as the default
+  // `emptyValue` (`undefined`) is no change to emit
+  const isSameValue = (a: unknown, b: unknown) => isEqual(a, b) || (isNil(a) && isNil(b))
+
   const debouncedChange = useDebounceFn((val: any) => {
     if (disposed) {
       return
     }
     if (!isEmitOnBlur()) {
-      const isSame = isEqual(val, originalModel.value)
-
-      if (!isSame) {
+      if (!isSameValue(val, originalModel.value)) {
         originalModel.value = val
       }
     }
@@ -240,7 +242,7 @@ export function useInputUtils(options: IInputUtilsOptions) {
   const getCommittedValue = () => pendingCommit ? pendingCommit.value : originalModel.value
 
   function commit() {
-    if (isEqual(model.value, getCommittedValue())) {
+    if (isSameValue(model.value, getCommittedValue())) {
       return
     }
 
@@ -445,9 +447,12 @@ export function useInputUtils(options: IInputUtilsOptions) {
   // IMask handles equality, formatting, and empty numeric values.
   watch(model, setTypedValue)
 
-  // We also need to sync the `model` when the `originalModel` changes
+  // We also need to sync the `model` when the `originalModel` changes. The
+  // bound value is the last valid one too: a value with the same text never
+  // reaches the mask's accept, so a blur would restore the previous value
   watch(originalModel, val => {
     model.value = val
+    lastValidValue.value = val
   })
 
   // Initialize
@@ -486,6 +491,8 @@ export function useInputUtils(options: IInputUtilsOptions) {
 
     handleBlur,
     handleKeydown,
+    isEmitOnBlur,
+    commit,
     clear,
     focus,
     select,

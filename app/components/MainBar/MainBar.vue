@@ -12,6 +12,8 @@ const props = withDefaults(defineProps<IMainBarProps>(), {
 defineEmits<{
   (e: 'save'): void
   (e: 'delete'): void
+  (e: 'archive'): void
+  (e: 'restore'): void
 }>()
 
 defineSlots<{
@@ -171,6 +173,8 @@ const actionsStyle = computed(() => {
             :actions="actions"
             @save="$emit('save')"
             @delete="$emit('delete')"
+            @archive="$emit('archive')"
+            @restore="$emit('restore')"
           >
             <template #prepend="{ loaderType, labels }">
               <slot
@@ -208,6 +212,6 @@ aside.drawer--left.is-open + header .main-bar {
 }
 
 aside.drawer--right.is-open + header .main-bar {
-  @apply lg:p-r-$drawerLeftWidth;
+  @apply lg:p-r-$drawerRightWidth;
 }
 </style>

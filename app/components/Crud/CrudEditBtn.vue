@@ -77,6 +77,7 @@ const btnStyle = computed(() => {
         :label="$t('general.edit')"
         icon="i-material-symbols:edit-rounded !w-4 !h-4 m-r-2"
         data-cy="crud-edit-button"
+        aria-keyshortcuts="E"
         v-bind="btnProps"
         @click="isEditing = true"
       >

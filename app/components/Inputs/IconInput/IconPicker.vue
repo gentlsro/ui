@@ -34,24 +34,25 @@ const search = defineModel<string>('search')
 const icons = ref<string[]>([])
 
 // Data fetching
+/** The search without its collection prefix, `mdi:arrow` → `arrow` */
+function getSearchQuery() {
+  const searchStr = search.value ?? ''
+
+  return searchStr.includes(':')
+    ? searchStr.split(':').slice(1).join(':')
+    : searchStr
+}
+
 function getIcons() {
-  let searchStr = search.value ?? ''
-
-  if (searchStr.includes(':')) {
-    searchStr = searchStr.split(':').slice(1).join(':')
-  }
-
-  if (!searchStr) {
-    throw new Error('Search string is empty')
-  }
-
+  // `$fetch` encodes the query itself
   return $fetch<{ icons: string[] }>('https://api.iconify.design/search', {
-    query: { query: encodeURIComponent(searchStr) },
+    query: { query: getSearchQuery() },
   })
 }
 
 async function fetchAndSetIcons() {
-  if (!search.value || search.value.length < props.minSearchLength) {
+  // A bare prefix such as `mdi:` has nothing to search for
+  if (!search.value || search.value.length < props.minSearchLength || !getSearchQuery()) {
     icons.value = []
 
     return

@@ -136,7 +136,7 @@ defineExpose({
         no-dim
         no-hover-effect
         icon="i-majesticons:chevron-left"
-        @pointerdown.stop.prevent="handleScrollViaBtn(false, 'x')"
+        @pointerdown.stop.prevent="handleScrollViaBtn(false, 'x', $event)"
         @click="handleKeyboardClick($event, false)"
       />
     </div>
@@ -168,7 +168,7 @@ defineExpose({
         no-dim
         no-hover-effect
         icon="i-majesticons:chevron-right"
-        @pointerdown.stop.prevent="handleScrollViaBtn(true, 'x')"
+        @pointerdown.stop.prevent="handleScrollViaBtn(true, 'x', $event)"
         @click="handleKeyboardClick($event, true)"
       />
     </div>

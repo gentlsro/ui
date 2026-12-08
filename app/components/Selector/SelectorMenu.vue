@@ -172,6 +172,9 @@ whenever(isPickerActive, () => {
         <ListContent
           :ui
           :scroller-config
+          :disabled-fnc="listProps.disabledFnc"
+          :no-hover="listProps.noHover"
+          :dense="listProps.dense"
           @change:content-size="handleHeightChange($event.height)"
         >
           <template #item="{ row, index, isAdded }">

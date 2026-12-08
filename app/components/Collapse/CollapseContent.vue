@@ -6,7 +6,7 @@ import type { ICollapseProps } from './types/collapse-props.type'
 import { COLLAPSE_DEFAULT_PROPS } from './constants/collapse-default-props.constant'
 
 type IProps = Pick<ICollapseProps, 'ui' | 'floating' | 'noTransition' | 'noHeightCalculation' | 'contentHeight' | 'maxContentHeight' | 'autoAdjustHeight'>
-  & { isOpen: boolean }
+  & { isOpen: boolean, contentId?: string }
 
 const props = defineProps<IProps>()
 const emits = defineEmits<{
@@ -20,10 +20,12 @@ const emits = defineEmits<{
 const contentEl = useTemplateRef<HTMLDivElement>('contentEl')
 const contentInnerEl = useTemplateRef<HTMLDivElement>('contentInnerEl')
 const inTransition = ref(false)
-const heightTask = useRafTask((height: number) => {
+// Measures when the frame runs: on open, v-show reveals the element only after the
+// pre-flush watcher, and the forced layout of the read is the 0px start of the animation
+const heightTask = useRafTask((measure: () => number) => {
   const el = contentEl.value
   if (el?.isConnected && props.isOpen && !props.noHeightCalculation) {
-    el.style.height = `${height}px`
+    el.style.height = `${measure()}px`
   }
 })
 
@@ -40,8 +42,10 @@ function handleTransition(when: 'before' | 'after') {
     return
   }
 
-  if (when === 'before' && props.isOpen) {
+  if (when === 'before' && props.isOpen && !props.noTransition) {
     inTransition.value = true
+  } else if (when === 'after') {
+    finishTransition()
   }
 }
 
@@ -62,10 +66,17 @@ watch(
       return
     }
 
+    // Without the CSS transition, nothing animates the height or ends a transition
+    if (props.noTransition) {
+      el.style.height = ''
+
+      return
+    }
+
     if (isOpen) {
       el.style.height = '0px'
 
-      heightTask.schedule(getContentHeight(el.scrollHeight))
+      heightTask.schedule(() => getContentHeight(el.scrollHeight))
     } else {
       el.style.height = `${getContentHeight(el.scrollHeight)}px`
 
@@ -77,9 +88,22 @@ watch(
   },
 )
 
+function getFrameHeight(el: HTMLElement) {
+  const style = getComputedStyle(el)
+
+  return style.boxSizing === 'border-box'
+    ? Number.parseFloat(style.borderTopWidth) + Number.parseFloat(style.borderBottomWidth)
+    + Number.parseFloat(style.paddingTop) + Number.parseFloat(style.paddingBottom)
+    : 0
+}
+
+// `contentHeight` sizes the inner box: target that box, not content overflowing it
 function getContentHeight(actualContentHeight: number) {
   const maxContentHeight = props.maxContentHeight ?? Number.MAX_SAFE_INTEGER
-  const contentHeight = props.contentHeight ?? actualContentHeight
+  const el = contentEl.value
+  const contentHeight = props.contentHeight !== undefined && el
+    ? props.contentHeight + getFrameHeight(el)
+    : actualContentHeight
 
   return Math.min(maxContentHeight, contentHeight)
 }
@@ -90,21 +114,16 @@ function getAutoContentHeight() {
   if (!el || !inner) {
     return 0
   }
-  const style = getComputedStyle(el)
-  const frame = style.boxSizing === 'border-box'
-    ? Number.parseFloat(style.borderTopWidth) + Number.parseFloat(style.borderBottomWidth)
-    + Number.parseFloat(style.paddingTop) + Number.parseFloat(style.paddingBottom)
-    : 0
 
-  return getContentHeight(inner.scrollHeight + frame)
+  return getContentHeight(inner.scrollHeight + getFrameHeight(el))
 }
 
-function onTransitionEnd() {
+function finishTransition() {
   if (props.noHeightCalculation) {
     return
   }
 
-  const el = contentEl.value as HTMLDivElement
+  const el = contentEl.value
   inTransition.value = false
 
   if (el) {
@@ -115,17 +134,25 @@ function onTransitionEnd() {
   }
 }
 
+// Ends the height animation of an open panel (also its auto-adjust resizes); after-leave
+// finishes closing. Transitions of descendants bubble here and are not ours.
+function onTransitionEnd(event: TransitionEvent) {
+  if (event.target === event.currentTarget && props.isOpen) {
+    finishTransition()
+  }
+}
+
 const resizeTarget = computed(() => props.autoAdjustHeight && props.isOpen && !props.noHeightCalculation
   ? contentInnerEl.value
   : undefined)
 useResizeObserver(resizeTarget, () => {
   if (contentInnerEl.value) {
-    heightTask.schedule(getAutoContentHeight())
+    heightTask.schedule(getAutoContentHeight)
   }
 })
 watch([() => props.contentHeight, () => props.maxContentHeight, () => props.autoAdjustHeight], () => {
   if (props.autoAdjustHeight && contentInnerEl.value && props.isOpen) {
-    heightTask.schedule(getAutoContentHeight())
+    heightTask.schedule(getAutoContentHeight)
   } else if (contentEl.value && !props.autoAdjustHeight) {
     contentEl.value.style.height = ''
   }
@@ -156,8 +183,14 @@ const contentInnerClass = computed(() => {
   })
 })
 
+// The panel's own height is animated imperatively: a binding re-run would overwrite it,
+// so `contentHeight` lives on the inner box (also in server HTML and when starting open)
 const contentInnerStyle = computed(() => {
-  return props.ui?.contentInnerStyle?.()
+  const style = props.ui?.contentInnerStyle?.()
+
+  return props.contentHeight !== undefined
+    ? { ...style, height: `${props.contentHeight}px` }
+    : style
 })
 </script>
 
@@ -171,6 +204,7 @@ const contentInnerStyle = computed(() => {
   >
     <div
       v-show="isOpen"
+      :id="contentId"
       ref="contentEl"
       class="collapse__content"
       :class="[contentClass, {

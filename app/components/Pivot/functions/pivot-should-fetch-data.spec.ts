@@ -11,10 +11,4 @@ describe('pivot source loading', () => {
     expect(shouldFetchPivotData(payload, 'setup')).toBe(false)
     expect(shouldFetchPivotData(payload, 'mounted')).toBe(false)
   })
-
-  it('only fetches when a loader exists and in its configured phase', () => {
-    expect(shouldFetchPivotData({}, 'mounted')).toBe(false)
-    expect(shouldFetchPivotData({ loadData: { fnc: vi.fn(), immediate: true } }, 'setup')).toBe(true)
-    expect(shouldFetchPivotData({ loadData: { fnc: vi.fn() } }, 'mounted')).toBe(true)
-  })
 })

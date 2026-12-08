@@ -4,7 +4,6 @@ import type { ITreeNode } from '../../Tree/types/tree-node.type'
 // Functions
 import { getDirectParent } from '../../Tree/functions/get-direct-parent'
 import { isNodeSelected } from '../../Tree/functions/is-node-selected'
-import { selectNode } from '../../Tree/functions/select-node'
 
 // Store
 import type { useTreeDmsStore } from '../stores/tree-dms.store'
@@ -27,10 +26,12 @@ export async function handleItemBlur<T extends IItem>(payload: {
     removeNode,
     insertNode,
     nodeById,
+    nodesFlattened,
     nodeMetaById,
     labelKey,
     childrenKey,
     selectionConfig,
+    idKey,
   } = treeStore
 
   if (!isActive() || !inputEl || isLoadingByNodeId.value[node.value.id] || nodeEditing.value?.id !== node.value.id) {
@@ -104,30 +105,39 @@ export async function handleItemBlur<T extends IItem>(payload: {
     childrenKey: childrenKey.value,
   })
 
-  // We need to replace the current node with the one we got from the modifier
+  // We need to replace the current node with the one we got from the modifier,
+  // keeping its position among its siblings
+  const position = nodesFlattened.value.findIndex(n => n.id === node.value.id)
   const newNodes = removeNode(node.value, { commit: false })
-  const addedNode = await insertNode(item, { parent, nodes: newNodes })
+  const addedNode = await insertNode(item, {
+    parent,
+    nodes: newNodes,
+    position: position === -1 ? undefined : position,
+  })
   if (!isActive()) {
     return
   }
 
-  // Update the selection
-  const isSelected = isNodeSelected({
-    node: addedNode,
+  // The selection still holds the replaced node: swap in the new one directly,
+  // a deselect/select toggle does nothing for a single non-clearable selection
+  const wasSelected = isNodeSelected({
+    node: editedNode,
     selection: selection.value,
-    idKey: 'id',
+    idKey: idKey.value,
     selectionConfig: selectionConfig.value,
   })
 
-  if (isSelected) {
-    selectNode({ node: addedNode, getStore: () => treeStore })
+  if (wasSelected) {
+    const nextValue = selectionConfig.value?.emitKey ? addedNode.id : addedNode.ref
+    const isEditedEntry = (entry: unknown) => entry === editedNode.ref
+      || (typeof entry === 'object' && !isNil(entry) ? get(entry, idKey.value) : entry) === editedNode.id
 
-    // We need to wait for the deselect first to select the new object
-    nextTick(() => {
-      if (isActive()) {
-        selectNode({ node: addedNode, getStore: () => treeStore })
-      }
-    })
+    if (Array.isArray(selection.value)) {
+      selection.value = selection.value
+        .map(entry => isEditedEntry(entry) ? nextValue : entry) as typeof selection.value
+    } else if (isEditedEntry(selection.value)) {
+      selection.value = nextValue as typeof selection.value
+    }
   }
 
   nodeEditing.value = undefined

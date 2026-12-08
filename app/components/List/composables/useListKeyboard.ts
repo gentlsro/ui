@@ -19,13 +19,14 @@ export function useListKeyboard(config: { onSubmit: () => void, registerKeyStrok
     itemFocusedIdx,
     isFocusedWithin,
     handleSelect,
+    isItemDisabled,
   } = useListStore()
 
   // Layout
   const itemFocusedEl = shallowRef<HTMLElement | null>(null)
 
   function handleMouseEnter(item: any, index: number) {
-    if (!('isGroup' in item) && !preventNextHoverEvent.value) {
+    if (!('isGroup' in item) && !isItemDisabled(item) && !preventNextHoverEvent.value) {
       itemFocusedIdx.value = index
     }
   }
@@ -59,20 +60,28 @@ export function useListKeyboard(config: { onSubmit: () => void, registerKeyStrok
   const firstNonGroupItemIndex = computed(() => {
     const items = toValue(listItems) ?? []
 
-    return items.findIndex(item => !('isGroup' in item))
+    return items.findIndex(item => !('isGroup' in item) && !isItemDisabled(item))
   })
 
   function handleKey(
     ev: KeyboardEvent,
-    options?: { force?: boolean, repeated?: boolean },
+    options?: { force?: boolean, repeated?: boolean, skipped?: number },
   ) {
     // NOTE: When we get a `repeated` event, it means the user got under or above the list
     // In that case, we need to adjust situations that would lead to stack overflow,
     // for example when PageDown is pressed while there are only few items in the list
-    const { force = false, repeated } = options ?? {}
+    const { force = false, repeated, skipped = 0 } = options ?? {}
 
     const isUnfocused = !isFocusedWithin.value && !force
     if (!listItems.value || isUnfocused) {
+      return
+    }
+
+    // Each skipped row (group or disabled) moves one step, so after a full lap
+    // there is no row to land on (every row is a group or disabled)
+    if (skipped > listItems.value.length + 1) {
+      itemFocusedIdx.value = -1
+
       return
     }
 
@@ -150,18 +159,20 @@ export function useListKeyboard(config: { onSubmit: () => void, registerKeyStrok
       }
 
       if (items.length) {
-        handleKey(ev, { force: options?.force, repeated: true })
+        handleKey(ev, { force: options?.force, repeated: true, skipped: skipped + 1 })
       }
     }
 
-    // Got to a group
-    else if ('isGroup' in itemSelected) {
+    // Got to a group or a disabled row ~ move on to the next one
+    else if ('isGroup' in itemSelected || isItemDisabled(itemSelected)) {
+      const skipOptions = { force: true, skipped: skipped + 1 }
+
       if (ev.key === 'PageUp') {
-        handleKey({ ...ev, key: 'ArrowUp' }, { force: true })
+        handleKey({ ...ev, key: 'ArrowUp' }, skipOptions)
       } else if (ev.key === 'PageDown') {
-        handleKey({ ...ev, key: 'ArrowDown' }, { force: true })
+        handleKey({ ...ev, key: 'ArrowDown' }, skipOptions)
       } else {
-        handleKey(ev, { force: true })
+        handleKey(ev, skipOptions)
       }
     }
 

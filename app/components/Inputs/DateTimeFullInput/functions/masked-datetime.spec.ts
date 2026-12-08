@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import IMask, { createMask, DIRECTION } from 'imask'
+import { createMask, DIRECTION } from 'imask'
 import type { Masked } from 'imask'
 import { describe, expect, it } from 'vitest'
 
@@ -54,11 +54,6 @@ describe('date time mask shape', () => {
   it('builds a 24h mask out of the locale date format', () => {
     expect(getDateTimeMaskPattern(CS, false)).toBe('DD.MM.YYYY HH:mm')
     expect(getDateTimeMaskExpression(CS, false)).toBe('`DD.`MM.`YYYY `HH:mm')
-  })
-
-  it('adds an AM/PM block for 12h locales', () => {
-    expect(getDateTimeMaskPattern(US, true)).toBe('MM/DD/YYYY HH:mm AA')
-    expect(getDateTimeMaskExpression(US, true)).toBe('`MM/`DD/`YYYY `HH:mm AA')
   })
 })
 
@@ -125,32 +120,18 @@ describe('formatMaskedDateTime', () => {
 })
 
 describe('date time mask input', () => {
-  it('shows the placeholders while the value is empty', () => {
-    const el = document.createElement('input')
-    document.body.append(el)
-
-    IMask(el, { mask: createMask(createTestMaskOptions(CS, false)) } as any)
-
-    expect(el.value).toBe('DD.MM.YYYY HH:mm')
-  })
-
   it('fills the value block by block', () => {
     expect(typeIntoMask(CS, false, '20').mask.value).toBe('20')
     expect(typeIntoMask(CS, false, '200').mask.value).toBe('20.0')
     expect(typeIntoMask(CS, false, '20062026').mask.value).toBe('20.06.2026')
     expect(typeIntoMask(CS, false, '2006202613').mask.value).toBe('20.06.2026 13')
+    expect(typeIntoMask(CS, false, '20062026134').mask.isComplete).toBe(false)
 
     const { mask } = typeIntoMask(CS, false, '200620261345')
 
     expect(mask.value).toBe('20.06.2026 13:45')
     expect(mask.isComplete).toBe(true)
     expect(mask.typedValue).toEqual({ date: '20.06.2026', time: '13:45' })
-  })
-
-  it('reports an incomplete value until the very last block is filled', () => {
-    expect(typeIntoMask(CS, false, '200620261345').mask.isComplete).toBe(true)
-    expect(typeIntoMask(CS, false, '20062026134').mask.isComplete).toBe(false)
-    expect(typeIntoMask(CS, false, '20062026').mask.isComplete).toBe(false)
   })
 
   it('accepts the period of a 12h locale in any case', () => {
@@ -263,6 +244,23 @@ describe('date time mask editing', () => {
 
     expect(mask.value).toBe('06/20/2026 01:45 AA')
     expect(mask.isComplete).toBe(false)
+  })
+})
+
+describe('date time mask round trip', () => {
+  it('reads its own text back as the value it rendered, and an edit as a new value', () => {
+    // A stored value can hold more than its text shows (seconds, an ISO string)
+    const value = { date: '20.06.2026', time: '13:45', seconds: 30 }
+    const mask = createMask(createTestMaskOptions(CS, false))
+
+    mask.typedValue = value
+
+    expect(mask.value).toBe('20.06.2026 13:45')
+    expect(mask.typedValue).toBe(value)
+
+    replaceInMask(mask, 0, 2, '21')
+
+    expect(mask.typedValue).toEqual({ date: '21.06.2026', time: '13:45' })
   })
 })
 

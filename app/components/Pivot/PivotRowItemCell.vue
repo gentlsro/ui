@@ -24,6 +24,7 @@ const {
   showMeasureColumn,
   state,
   currentLocaleCode,
+  displayTimeZone,
   labels,
   rowItemCellUiClass,
   rowItemCellUiStyle,
@@ -45,6 +46,8 @@ const resolved = computed(() => {
         dataType,
         format,
         localeIso,
+        // The zone its date group was keyed in
+        timeZone: displayTimeZone.value,
         source: { type: 'component', name: 'PivotRowItemCell' },
       })
     },

@@ -19,7 +19,7 @@ type IProps = {
 
 const props = defineProps<IProps>()
 
-const { columns, ui, state, currentLocaleCode } = usePivotStore()
+const { columns, ui, state, currentLocaleCode, displayTimeZone, groupKeyTypes } = usePivotStore()
 
 const columnField = computed(() => {
   const index = props.cell.columnFieldIndex
@@ -53,11 +53,13 @@ const formattedLabel = computed(() => {
     return props.cell.label
   }
 
-  // Group keys are raw (dates are day timestamps); format via the column field for Table-like display.
-  return formatValue(getPivotGroupKeyValue(props.cell.label, field.dataType), undefined, {
+  // Group keys are raw (dates are day timestamps); format via the column field for Table-like display,
+  // in the zone the keys were grouped in
+  return formatValue(getPivotGroupKeyValue(props.cell.label, field.dataType, groupKeyTypes), undefined, {
     dataType: field.dataType,
     format: field.format,
     localeIso: currentLocaleCode.value,
+    timeZone: displayTimeZone.value,
     source: { type: 'component', name: 'PivotValueHeaderCell' },
   })
 })

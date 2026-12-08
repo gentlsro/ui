@@ -15,13 +15,18 @@ export const useNotificationStore = defineStore('notification', () => {
     }, {} as Record<string | number, number>)
   })
 
+  /** Equal notifications share a key: callers often build a new subtitle array on each call */
+  function getNotificationKey(notification: Omit<INotification, 'id'>) {
+    const subtitle = notification.subtitle ?? []
+    const lines = (Array.isArray(subtitle) ? subtitle : [subtitle]).filter(Boolean)
+
+    return JSON.stringify([notification.type, notification.title, lines])
+  }
+
   function addNotification(notification: Omit<INotification, 'id'>) {
+    const key = getNotificationKey(notification)
     const sameNotification = notifications.value.find(notif => {
-      return (
-        notif.title === notification.title
-        && notif.subtitle === notification.subtitle
-        && notif.type === notification.type
-      )
+      return getNotificationKey(notif) === key
     })
 
     if (sameNotification?.counter !== undefined) {

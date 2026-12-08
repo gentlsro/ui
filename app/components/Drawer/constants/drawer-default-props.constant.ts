@@ -3,7 +3,7 @@
 export const DRAWER_DEFAULT_PROPS = {
   ui: {
     containerClass() {
-      const base = 'flex flex-col gap-1 top-0 bg-white/85 dark:bg-dark-950/95 z-$zDrawer max-w-full overflow-auto'
+      const base = 'flex flex-col gap-1 top-0 bg-white/85 dark:bg-dark-950/95 z-$zDrawer max-w-full'
 
       // Side positioning (overlay modes only ~ in the `relative` mode the drawer sits in the document flow)
       const right = '[&.drawer--right:not(.is-relative)]:(right-0 translate-x-100%)'
@@ -16,7 +16,7 @@ export const DRAWER_DEFAULT_PROPS = {
       // Positioning modes
       const fixed = '[&:not(.is-absolute):not(.is-relative)]:(fixed h-full)'
       const absolute = '[&.is-absolute]:(absolute bottom-0)'
-      const relative = '[&.is-relative]:(relative shrink-0 overflow-x-hidden)'
+      const relative = '[&.is-relative]:(relative shrink-0) [&.is-relative:not(.is-open)]:overflow-x-hidden'
       const notFullHeightFixed = '[&:not(.is-full-height):not(.is-absolute):not(.is-relative)]:(m-t-$navHeight)'
 
       return {

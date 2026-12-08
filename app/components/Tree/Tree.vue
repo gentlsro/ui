@@ -9,6 +9,7 @@ import { useTreeKeyboard } from './composables/useTreeKeyboard'
 
 // Functions
 import { treeGetExposed } from './functions/tree-get-exposed'
+import { onVaporServerPrefetch } from '../../functions/on-vapor-server-prefetch'
 
 // Store
 import { useTreeStore } from './stores/tree.store'
@@ -98,7 +99,7 @@ watch(searchError, error => {
 // Keep setup synchronous for consumers without Suspense. Built-in operations
 // finish immediately; async custom searches retain a deterministic pending view.
 const initialization = init()
-onServerPrefetch(() => initialization)
+onVaporServerPrefetch(() => initialization)
 onMounted(() => initialization)
 
 // Styles - Container
@@ -204,10 +205,11 @@ const contentStyle = computed(() => {
     </VirtualScroller>
 
     <slot
+      v-if="loading || isInitializing"
       name="loading"
       :loading="loading || isInitializing"
     >
-      <TreeLoading v-if="loading || isInitializing" />
+      <TreeLoading />
     </slot>
 
     <slot

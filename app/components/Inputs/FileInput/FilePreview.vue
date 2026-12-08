@@ -69,6 +69,7 @@ const imageUrl = computed(() => {
         v-if="editable"
         size="xs"
         preset="CLOSE"
+        :aria-label="$t('file.remove')"
         self-start
         @click.stop.prevent="$emit('remove')"
       />

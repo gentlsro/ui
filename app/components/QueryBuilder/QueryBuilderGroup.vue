@@ -158,6 +158,7 @@ const collapseProps = computed(() => {
           class="qb-group-negation"
           :class="{ 'is-negated': isNegated }"
           no-dim
+          :disabled="!editable"
           :tooltip="{ label: $t('queryBuilder.negation2') }"
           @click="handleSetNegation"
         />
@@ -223,6 +224,7 @@ const collapseProps = computed(() => {
           no-uppercase
           :icon="collapseProps.icon"
           class="qb-group-actions__btn"
+          :aria-label="collapseProps.label"
           @click="collapsedById[item.id] = !collapsedById[item.id]"
         >
           <Tooltip>
@@ -236,6 +238,7 @@ const collapseProps = computed(() => {
           class="on-hover qb-group-actions__btn qb-group-actions__remove"
           icon="i-lucide:trash-2"
           size="xs"
+          :aria-label="$t('queryBuilder.removeGroup')"
           :disabled="!level"
           @click="handleRemoveGroup"
         />

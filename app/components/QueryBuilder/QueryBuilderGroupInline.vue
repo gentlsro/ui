@@ -239,6 +239,7 @@ function handleRemoveGroup() {
     v-if="isLastChild && !noAdd && editable"
     size="xs"
     preset="ADD"
+    :aria-label="$t('queryBuilder.addCondition')"
     self-center
     :style="{
       '--bracketColor': levelColor,

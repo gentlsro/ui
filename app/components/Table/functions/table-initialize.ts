@@ -9,11 +9,14 @@ export function tableInitialize() {
     isInitialLoad,
     rows,
     loadData,
+    loadMetaData,
     autofitConfig,
     visibleColumns,
   } = tableStore
 
   const isImmediate = loadData.value?.immediate || !rows.value.length
+  const isMetaFetched = !!loadMetaData.value?.fnc
+  const isDataFetched = !!loadData.value?.fnc && isImmediate
 
   function autoFit() {
     let mode: 'fit' | 'stretch' | 'justify' | 'fit-with-header' | null | undefined
@@ -31,7 +34,31 @@ export function tableInitialize() {
     nextTick(() => fitColumns(undefined, { mode }))
   }
 
-  tableStore.fetchAndSetMetaData()
+  // Nothing to load: the table is ready during setup, so the server renders its
+  // rows instead of the loading overlay, and the client hydrates the same state
+  if (!isMetaFetched && !isDataFetched) {
+    // Without `loadMetaData.fnc`, this sets the empty API columns synchronously
+    tableStore.fetchAndSetMetaData()
+    isInitialLoad.value = false
+    autoFit()
+
+    return
+  }
+
+  // The server renders the loading state, the client loads the data once after
+  // hydration (the server's result would be discarded, and it has no client auth)
+  if (import.meta.server) {
+    return
+  }
+
+  // A saved state set aside while hydrating is restored once mounted: the first
+  // requests wait for it instead of loading the default state
+  const { stateRestored } = tableStore
+  const metaRequest = stateRestored
+    ? stateRestored.then(() => tableStore.fetchAndSetMetaData())
+    : tableStore.fetchAndSetMetaData()
+
+  metaRequest
     .then(res => {
       // We may have returned a special property `_preventFetchData`, in which case
       // we do not fetch the data (for example in case we already got the data in the meta fetch)

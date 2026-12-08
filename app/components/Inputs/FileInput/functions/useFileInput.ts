@@ -21,17 +21,35 @@ export function useFileInput(payload: {
     multiple: props.multi,
   })
 
-  const { isOverDropZone } = useDropZone(
+  // A readonly or disabled input rejects drags, so neither the drop nor the
+  // drag-over state happens. `preventDefaultForUnhandled` keeps the browser
+  // from opening the rejected file instead. This `checkValidity` replaces
+  // VueUse's own `dataTypes`/`multiple` checks, so those belong here too.
+  const isEditable = () => !props.readonly && !props.disabled
+
+  const dropZone = useDropZone(
     () => fileFieldEl.value?.element,
-    handleAddFile,
+    {
+      onDrop: handleAddFile,
+      checkValidity: isEditable,
+      preventDefaultForUnhandled: true,
+    },
   )
+
+  // Safari still reports rejected drags as over the zone.
+  const isOverDropZone = computed(() => {
+    return dropZone.isOverDropZone.value && isEditable()
+  })
 
   function handleAddFile(files: FileList | File[] | null) {
     if (!files) {
       return
     }
 
-    const filesArray = Array.from(files).map(file => new FileModel({ file }))
+    // A single-mode input keeps only the first file, also from a drop of
+    // several; the custom `checkValidity` bypasses VueUse's `multiple` check.
+    const accepted = props.multi ? Array.from(files) : Array.from(files).slice(0, 1)
+    const filesArray = accepted.map(file => new FileModel({ file }))
 
     if (props.multi) {
       model.value = [...(model.value || []), ...filesArray]

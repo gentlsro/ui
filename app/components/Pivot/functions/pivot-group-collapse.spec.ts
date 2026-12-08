@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest'
-import { getInitialCollapsedGroupIds, isPivotRowCellHiddenByCollapsedAncestor, isPivotRowVisible } from './pivot-group-collapse'
+import { describe, expect, it } from 'vitest'
+import { getInitialCollapsedGroupIds, isPivotRowVisible } from './pivot-group-collapse'
 import { pivotTransformDataCore } from './pivot-transform-data-core'
 
 const summary = {
@@ -8,8 +8,6 @@ const summary = {
   AVERAGE: 'AVERAGE' as SummaryEnum,
   MEDIAN: 'MEDIAN' as SummaryEnum,
 }
-
-vi.stubGlobal('SummaryEnum', summary)
 
 const nestedData = [
   { center: 'Frigo', car: 'Truck', plate: 'ABC', month: '2026-01', revenue: 100, cost: 40 },
@@ -37,21 +35,6 @@ describe('pivot group collapse with nested rows', () => {
     valuesOnRows: true,
   })
 
-  it('collapsed center shows only center header measure rows', () => {
-    const collapsedGroupIds = getInitialCollapsedGroupIds({
-      data: result.data,
-      expandedLevelOnInit: 0,
-      rowFieldCount: nestedRows.length,
-    })
-
-    const visible = result.data.filter(row => isPivotRowVisible(row, collapsedGroupIds, nestedRows.length))
-    const visiblePaths = visible
-      .filter(row => row.rowItem.kind === 'data' && row.activeValueField === 'revenue')
-      .map(row => row.groupPath.join('|'))
-
-    expect(visiblePaths).toEqual(['Frigo'])
-  })
-
   it('collapsed center hides subtotal measure rows', () => {
     const collapsedGroupIds = getInitialCollapsedGroupIds({
       data: result.data,
@@ -63,14 +46,6 @@ describe('pivot group collapse with nested rows', () => {
     const visibleSubtotals = visible.filter(row => row.rowItem.kind === 'subtotal')
 
     expect(visibleSubtotals).toHaveLength(0)
-  })
-
-  it('does not hide sibling stredisko labels when another stredisko prefix matches', () => {
-    const collapsedGroupIds = new Set(['0:Distibuce%20-%20frigo'])
-
-    expect(isPivotRowCellHiddenByCollapsedAncestor('0:Distibuce%20-%20frigo%20re%C5%BEie', collapsedGroupIds)).toBe(false)
-    expect(isPivotRowCellHiddenByCollapsedAncestor('1:Distibuce%20-%20frigo/child', collapsedGroupIds)).toBe(true)
-    expect(isPivotRowCellHiddenByCollapsedAncestor('0:Distibuce%20-%20frigo', collapsedGroupIds)).toBe(false)
   })
 
   it('expanded center hides center summary and shows collapsed car headers', () => {

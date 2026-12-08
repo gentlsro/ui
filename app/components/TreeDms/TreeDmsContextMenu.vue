@@ -155,33 +155,41 @@ function handleHide() {
 }
 
 async function handleDelete() {
-  if (!nodeContextMenu.value) {
+  // Another right-click can change the menu's node while the delete is pending
+  const node = nodeContextMenu.value
+
+  if (!node) {
     return
   }
 
   if (modifiers.value?.onItemDelete) {
     try {
-      await modifiers.value?.onItemDelete?.({ item: nodeContextMenu.value?.ref })
+      await modifiers.value?.onItemDelete?.({ item: node.ref })
     } catch {
       return
     }
   }
 
   const isSelected = isNodeSelected({
-    node: nodeContextMenu.value,
+    node,
     selection: selection.value,
-    idKey: 'id',
+    idKey: idKey.value,
     selectionConfig: selectionConfig.value,
   })
 
-  removeNode(nodeContextMenu.value)
-  isDelete.value = false
-  nodeContextMenu.value = undefined
+  removeNode(node)
 
   if (isSelected) {
     selection.value = undefined
   }
 
+  // Leave the menu of a node opened in the meantime as it is
+  if (nodeContextMenu.value?.id !== node.id) {
+    return
+  }
+
+  isDelete.value = false
+  nodeContextMenu.value = undefined
   $hide()
 }
 </script>
@@ -206,6 +214,7 @@ async function handleDelete() {
     >
       <Btn
         preset="BACK"
+        :aria-label="$t('general.back')"
         size="sm"
         class="!absolute top-0 left-0"
         @click="isDelete = false"

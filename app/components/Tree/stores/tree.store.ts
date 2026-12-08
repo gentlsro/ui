@@ -460,11 +460,25 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
         parent?: ITreeNode<T>
         commit?: boolean
         nodes?: ITreeNode<T>[]
+        /**
+         * Flattened position the node takes, e.g. to put a replaced node back
+         * where it was. By default it becomes the first of its siblings.
+         */
+        position?: number
       },
     ) {
-      const index = parent
-        ? nodesFlattened.value.findIndex(n => n.id === options?.parent?.id)
-        : nodesFlattened.value.length + 1
+      const nodes = options?.nodes ?? nodesFlattened.value
+      const parentId = options?.parent?.id
+      const position = options?.position
+
+      // `insertNodes` inserts right after `index`
+      let index = -1
+
+      if (!isNil(position)) {
+        index = position - 1
+      } else if (!isNil(parentId)) {
+        index = nodes.findIndex(n => n.id === parentId)
+      }
 
       const { added } = await insertNodes<T>({
         items: [node],

@@ -101,16 +101,54 @@ function isZodFieldRequired(payload: { path: string, schema: z.ZodType }): boole
 // ArkType helpers
 // ============================================================================
 
+// The parts of ArkType's internal node graph the path walk reads
+type ArkNode = { structure?: ArkStructure }
+
+type ArkStructure = {
+  propsByKey?: Record<string, { required: boolean, value: ArkNode } | undefined>
+  sequence?: { prefix?: ArkNode[], variadic?: ArkNode }
+}
+
+/**
+ * Walks the path one segment at a time: a key reads the object's prop, a numeric
+ * segment reads the array/tuple element. The last key's prop says if it is required.
+ * A path the schema cannot resolve (unions, morphs, unknown keys) counts as required.
+ */
 function isArkTypeFieldRequired(payload: { path: string, schema: Type }): boolean {
   const { path, schema } = payload
-  const rawSchema = toRaw(schema)
-  const internal = rawSchema.internal
+  const segments = path.split('.')
+  let node: ArkNode | undefined = toRaw(schema).internal as ArkNode
 
-  // For object types, check if path is in optionalKeys
-  if ('structure' in internal && internal.structure) {
-    const structure = internal.structure as { optionalKeys?: string[] }
+  for (const [index, segment] of segments.entries()) {
+    const structure: ArkStructure | undefined = node?.structure
 
-    return !structure.optionalKeys?.includes(path)
+    if (!structure) {
+      return true
+    }
+
+    const isLast = index === segments.length - 1
+    const elementIndex = Number(segment)
+
+    if (structure.sequence && Number.isInteger(elementIndex)) {
+      if (isLast) {
+        return true
+      }
+
+      node = structure.sequence.prefix?.[elementIndex] ?? structure.sequence.variadic
+      continue
+    }
+
+    const prop = structure.propsByKey?.[segment]
+
+    if (!prop) {
+      return true
+    }
+
+    if (isLast) {
+      return prop.required
+    }
+
+    node = prop.value
   }
 
   return true

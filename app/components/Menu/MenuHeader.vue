@@ -74,6 +74,7 @@ const titleStyle = computed(() => {
     <Btn
       v-if="!noClose"
       preset="CLOSE"
+      :aria-label="$t('general.close')"
       size="sm"
       self="start"
       @click="hide(true)"

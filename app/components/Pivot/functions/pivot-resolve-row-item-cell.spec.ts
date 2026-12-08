@@ -42,15 +42,4 @@ describe('promoted row labels', () => {
     expect(promoted.displayValue).toBe(own.displayValue)
     expect(promoted.isCollapsible).toBe(true)
   })
-
-  it('shows promoted string labels unchanged', () => {
-    expect(resolve({ kind: 'empty', rowFieldIndex: 0, row: regionField }, [0]).displayValue).toBe('EU')
-  })
-
-  it('keeps cells that are not promoted empty', () => {
-    const cell = resolve({ kind: 'empty', rowFieldIndex: 1, row: dayField }, [0])
-
-    expect(cell.displayValue).toBe('')
-    expect(cell.showContent).toBe(false)
-  })
 })

@@ -27,6 +27,31 @@ describe('table column sort key', () => {
       .toEqual(['ordinalNumber', 'id', 'name'])
   })
 
+  it('sorts a hidden column last, also with a position saved before it was hidden', () => {
+    // A layout saved while `city` was visible keeps its old `_internalSort`
+    const columns = [
+      { field: 'city', isHelperCol: false, hidden: true, _internalSort: 0 },
+      { field: 'qty', isHelperCol: false, hidden: false, _internalSort: 2 },
+      { field: 'id', isHelperCol: false, hidden: false, _internalSort: 1 },
+      { field: 'selection', isHelperCol: true, hidden: true },
+    ]
+
+    expect(tableColumnSortKey(columns[0]!)).toBe(Number.MAX_SAFE_INTEGER)
+    expect(columns.toSorted(tableCompareColumnsBySort).map(col => col.field))
+      .toEqual(['selection', 'id', 'qty', 'city'])
+  })
+
+  it('keeps the current order of hidden columns among themselves', () => {
+    const columns = [
+      { field: 'b', isHelperCol: false, hidden: true, _internalSort: 5 },
+      { field: 'name', isHelperCol: false, hidden: false, _internalSort: 9 },
+      { field: 'a', isHelperCol: false, hidden: true, _internalSort: 1 },
+    ]
+
+    expect(columns.toSorted(tableCompareColumnsBySort).map(col => col.field))
+      .toEqual(['name', 'b', 'a'])
+  })
+
   it('keeps the declaration order of multiple helper columns', () => {
     const columns = [
       { field: 'name', isHelperCol: false, _internalSort: 0 },

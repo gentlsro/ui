@@ -77,6 +77,7 @@ const { validation } = useArk({ name: 'TableQueryBuilderBtn', scope: '_qb' })
     class="qb-dialog-btn"
     :class="{ 'is-active': queryBuilderHasChildren }"
     icon="i-lucide:list-filter"
+    :aria-label="$t('queryBuilder.self')"
   >
     <Tooltip
       placement="top"

@@ -94,15 +94,18 @@ export function useElementMovement(payload: {
         restoreSelection = disableDocumentSelection()
         const pos = drag.startEvent
         if (resizing && corner) {
+          // The model describes the box; the reference rect (the handle layer,
+          // inside any border) only fills values the model does not set yet,
+          // such as a Menu's size before its first measurement (0 or unset).
           const rect = toValue(referenceEl)?.getBoundingClientRect()
           resizeStart.value = {
             corner,
             startMouse: { x: pos.x, y: pos.y },
             original: {
-              x: rect?.x ?? dimensions.value.x ?? 0,
-              y: rect?.y ?? dimensions.value.y ?? 0,
-              w: rect?.width ?? dimensions.value.w ?? 0,
-              h: rect?.height ?? dimensions.value.h ?? 0,
+              x: dimensions.value.x ?? rect?.x ?? 0,
+              y: dimensions.value.y ?? rect?.y ?? 0,
+              w: dimensions.value.w || rect?.width || 0,
+              h: dimensions.value.h || rect?.height || 0,
             },
           }
           isResizing.value = true
@@ -179,6 +182,19 @@ export function useElementMovement(payload: {
   )
   onScopeDispose(disposeSlotMove)
 
+  // Visible viewport without scrollbars; the moved/resized boxes are fixed
+  // and measured with getBoundingClientRect
+  function getPageBox() {
+    if (typeof window === 'undefined') {
+      return { width: Number.POSITIVE_INFINITY, height: Number.POSITIVE_INFINITY }
+    }
+
+    return {
+      width: document.documentElement.clientWidth || window.innerWidth,
+      height: document.documentElement.clientHeight || window.innerHeight,
+    }
+  }
+
   function updateMove(pos: { x: number, y: number }) {
     if (!isMoving.value) {
       return
@@ -193,11 +209,9 @@ export function useElementMovement(payload: {
     const width = dimensions.value.w ?? 0
     const height = dimensions.value.h ?? 0
 
-    const winWidth = typeof window !== 'undefined' ? window.innerWidth : width
-    const winHeight = typeof window !== 'undefined' ? window.innerHeight : height
-
-    const maxX = Math.max(0, winWidth - width)
-    const maxY = Math.max(0, winHeight - height)
+    const page = getPageBox()
+    const maxX = Math.max(0, page.width - width)
+    const maxY = Math.max(0, page.height - height)
 
     dimensions.value.x = Math.min(Math.max(0, proposedX), maxX)
     dimensions.value.y = Math.min(Math.max(0, proposedY), maxY)
@@ -291,34 +305,26 @@ export function useElementMovement(payload: {
       newHeight = maxH
     }
 
-    // Also clamp by page (document/body) width so the box never extends past page bounds
-    const pageWidth = typeof document !== 'undefined'
-      ? (document.body?.clientWidth || document.documentElement?.clientWidth || window.innerWidth)
-      : Number.POSITIVE_INFINITY
+    // Then keep the box inside the page (viewport) on both axes; the opposite
+    // edge stays anchored and a box that starts off screen gets a size of 0
+    if (constrainToPage) {
+      const page = getPageBox()
+      const right = original.x + original.w
+      const bottom = original.y + original.h
 
-    if (constrainToPage && Number.isFinite(pageWidth)) {
-      // East-side resizing: right edge cannot exceed pageWidth
       if (corner === 'e' || corner === 'ne' || corner === 'se') {
-        const maxWidthByPage = Math.max(0, pageWidth - original.x)
-        if (newWidth > maxWidthByPage) {
-          newWidth = maxWidthByPage
-        }
+        newWidth = Math.min(newWidth, Math.max(0, page.width - original.x))
       }
-
-      // West-side resizing: left edge cannot go below 0
-      if (corner === 'w' || corner === 'nw' || corner === 'sw') {
-        const maxWidthByPage = Math.max(0, original.w + original.x)
-        if (newWidth > maxWidthByPage) {
-          newWidth = maxWidthByPage
-          // Recompute newX to keep the right edge anchored
-          newX = original.x + (original.w - newWidth)
-        }
-        // Ensure left edge stays within 0 after other clamps
-        if (newX < 0) {
-          const shift = -newX
-          newX = 0
-          newWidth = Math.min(newWidth + shift, maxWidthByPage)
-        }
+      if (isWest) {
+        newWidth = Math.min(newWidth, Math.max(0, right))
+        newX = right - newWidth
+      }
+      if (corner === 's' || corner === 'sw' || corner === 'se') {
+        newHeight = Math.min(newHeight, Math.max(0, page.height - original.y))
+      }
+      if (isNorth) {
+        newHeight = Math.min(newHeight, Math.max(0, bottom))
+        newY = bottom - newHeight
       }
     }
 

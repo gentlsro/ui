@@ -17,8 +17,12 @@ const emits = defineEmits<{
 const mergedProps = computed(() => getComponentMergedProps('notificationRow', props))
 
 const STEP = 25
-const DEFAULT_TIMEOUT = 2500
+const DEFAULT_TIMEOUT = 3000
 const TIMEOUT = (props.notification.timeout ?? DEFAULT_TIMEOUT) / STEP
+
+// A timeout of 0 (or less) keeps the notification until it is closed
+const hasTimeout = TIMEOUT > 0
+const canCountDown = !props.noClose && hasTimeout
 
 // Layout
 const notificationEl = useTemplateRef<HTMLDivElement>('notificationEl')
@@ -51,9 +55,9 @@ const subtitleArr = computed(() => {
 
 const { reset, pause, resume, counter } = useInterval(STEP, {
   controls: true,
-  immediate: !props.noClose,
+  immediate: canCountDown,
   callback(count) {
-    if (count >= TIMEOUT && TIMEOUT) {
+    if (count >= TIMEOUT) {
       if (!notificationEl.value) {
         handleHide()
 
@@ -68,7 +72,7 @@ const { reset, pause, resume, counter } = useInterval(STEP, {
 })
 
 function handleResume() {
-  if (!isPausedByForce.value) {
+  if (canCountDown && !isPausedByForce.value) {
     resume()
   }
 }
@@ -98,8 +102,17 @@ function bounce() {
 const notificationCounter = toRef(props.notification, 'counter')
 
 watch(notificationCounter, async () => {
-  reset()
+  if (hasTimeout) {
+    reset()
+  }
+
   bounce()
+})
+
+const progress = computed(() => {
+  return hasTimeout
+    ? `${Math.round(((TIMEOUT - counter.value) / TIMEOUT) * 100)}%`
+    : '100%'
 })
 
 // Styles - container
@@ -197,12 +210,12 @@ const counterStyle = computed(() => {
     class="notification-row"
     :class="[`is-${notification.type}`, containerClass]"
     :style="[
-      { '--progress': `${Math.round(((TIMEOUT - counter) / TIMEOUT) * 100)}%` },
+      { '--progress': progress },
       containerStyle,
     ]"
     data-cy="notification-row"
-    @mouseenter="!noClose && pause()"
-    @mouseleave="!noClose && handleResume()"
+    @mouseenter="canCountDown && pause()"
+    @mouseleave="handleResume()"
   >
     <slot name="before" />
 
@@ -229,14 +242,16 @@ const counterStyle = computed(() => {
           class="notification-row__title-text"
           :class="titleTextClass"
           :style="titleTextStyle"
-          v-html="notification.title"
-        />
+        >
+          {{ notification.title }}
+        </p>
       </div>
 
       <!-- Close button -->
       <Btn
         v-if="!noClose"
         preset="CLOSE"
+        :aria-label="$t('general.close')"
         class="color-red-500 self-start"
         size="sm"
         data-cy="close-notification"

@@ -15,6 +15,7 @@ const props = withDefaults(defineProps<ICrudBtnsProps>(), {
 defineEmits<{
   (e: 'save'): void
   (e: 'delete'): void
+  (e: 'archive'): void
   (e: 'restore'): void
 }>()
 
@@ -133,7 +134,7 @@ defineExpose({
       v-if="availableActions.archive || availableActions.restore"
       v-bind="crudBtnProps"
       :is-archived="availableActions.restore"
-      @archive="availableActions.restore ? $emit('restore') : $emit('delete')"
+      @archive="availableActions.restore ? $emit('restore') : $emit('archive')"
     />
 
     <slot

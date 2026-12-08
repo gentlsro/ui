@@ -4,6 +4,7 @@
 // between card and regular views
 
 import { Checkbox, UILink } from '#components'
+import { isBooleanDataType, parseBool } from '#imports'
 
 // Types
 import type { ITableProps } from './types/table-props.type'
@@ -77,6 +78,7 @@ const {
   emits,
   rowClickable,
   customData,
+  displayTimeZone,
 } = tableStore
 
 const {
@@ -165,6 +167,7 @@ const rowDataArray = computed(() => {
             comparator: col.comparator,
             localeIso: currentLocaleCode.value,
             source: { type: 'component', name: 'TableRow' },
+            timeZone: displayTimeZone.value,
           })
 
           let displayComponent: any
@@ -374,6 +377,7 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
                 preset="CLOSE"
                 icon="i-material-symbols:close-rounded"
                 :name="$t('general.cancel')"
+                :aria-label="$t('general.cancel')"
                 :title="$t('general.cancel')"
                 :disabled="actions.isSaving"
                 no-uppercase
@@ -387,6 +391,7 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
                 preset="SAVE"
                 icon="i-material-symbols:check-rounded"
                 :name="$t('general.save')"
+                :aria-label="$t('general.save')"
                 :title="$t('general.save')"
                 :disabled="actions.isSaving"
                 :loading="actions.isSaving"
@@ -401,6 +406,7 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
               :data-key="actions.row[rowKey]"
               icon="i-material-symbols:edit-rounded"
               :name="$t('general.edit')"
+              :aria-label="$t('general.edit')"
               :title="$t('general.edit')"
               :disabled="actions.disabled"
               no-uppercase
@@ -434,6 +440,7 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
             size="xs"
             class="edit-btn"
             icon="i-material-symbols:edit-rounded"
+            :aria-label="$t('general.edit')"
             @click.stop.prevent="handleEditCell(rowData, column)"
           />
 
@@ -443,6 +450,7 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
             size="xs"
             class="cancel-edit-btn"
             preset="CLOSE"
+            :aria-label="$t('general.cancel')"
             no-dim
             @click.stop.prevent="handleCancelEditCell"
           />
@@ -469,6 +477,7 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
               v-if="!isFullRowEdit"
               size="xs"
               preset="SAVE"
+              :aria-label="$t('general.save')"
               bg="white dark:black"
               @click.stop.prevent="handleSaveCellEditValue"
             />
@@ -495,8 +504,8 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
               @update:model-value="handleSelectToggle(rowData.row)"
             />
             <Checkbox
-              v-else-if="column.column.dataType === 'boolean'"
-              :model-value="column.value"
+              v-else-if="isBooleanDataType(column.column.dataType)"
+              :model-value="column.value === null ? null : parseBool(column.value) === true"
               size="sm"
               :label="column.valueFormatted"
               :readonly="isFullRowEdit || !column.isEditable || !isTableBooleanCheckbox(column.column)"
@@ -613,8 +622,8 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
           @update:model-value="handleSelectToggle(rowDataArray[0].row)"
         />
         <Checkbox
-          v-else-if="column.column.dataType === 'boolean'"
-          :model-value="column.value"
+          v-else-if="isBooleanDataType(column.column.dataType)"
+          :model-value="column.value === null ? null : parseBool(column.value) === true"
           size="sm"
           :label="column.valueFormatted"
           :readonly="isFullRowEdit || !column.isEditable || !isTableBooleanCheckbox(column.column)"
@@ -653,6 +662,7 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
         class="cell-edit-btn"
         icon="i-material-symbols:edit-rounded"
         :name="`${$t('general.edit')} ${column.column._label}`"
+        :aria-label="`${$t('general.edit')} ${column.column._label}`"
         :title="$t('general.edit')"
         tabindex="-1"
         @click.stop.prevent="handleEditCell(rowDataArray[0], column)"
@@ -697,6 +707,7 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
               preset="CLOSE"
               icon="i-material-symbols:close-rounded"
               :name="$t('general.cancel')"
+              :aria-label="$t('general.cancel')"
               :title="$t('general.cancel')"
               :disabled="actions.isSaving"
               no-uppercase
@@ -710,6 +721,7 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
               preset="SAVE"
               icon="i-material-symbols:check-rounded"
               :name="$t('general.save')"
+              :aria-label="$t('general.save')"
               :title="$t('general.save')"
               :disabled="actions.isSaving"
               :loading="actions.isSaving"
@@ -724,6 +736,7 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
             :data-key="actions.row[rowKey]"
             icon="i-material-symbols:edit-rounded"
             :name="$t('general.edit')"
+            :aria-label="$t('general.edit')"
             :title="$t('general.edit')"
             :disabled="actions.disabled"
             no-uppercase

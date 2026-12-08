@@ -5,7 +5,7 @@ import { usePivotStore } from './stores/pivot.store'
 const {
   performanceWarning,
   continueTransform,
-  cancelTransform,
+  returnToConfiguration,
 } = usePivotStore()
 
 const { formatNumber } = useNumber()
@@ -50,7 +50,7 @@ const warningDetails = computed(() => {
             color="ca"
             no-uppercase
             :label="$t('pivot.returnToConfiguration')"
-            @click.stop="cancelTransform"
+            @click.stop="returnToConfiguration"
           />
 
           <Btn

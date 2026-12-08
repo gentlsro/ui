@@ -15,6 +15,10 @@ import { INPUT_WRAPPER_DEFAULT_PROPS } from '../../InputWrapper/constants/input-
 
 const props = withDefaults(defineProps<IDateTimeFullInputProps>(), {
   ...getComponentProps('dateTimeFullInput'),
+
+  // Without a configured value, follow the public runtime config, the
+  // same source the filters and formatters read
+  utc: getComponentProps('dateTimeFullInput').utc ?? (() => useRuntimeConfig().public.useUtc),
 })
 
 const emits = defineEmits<{
@@ -62,8 +66,13 @@ function buildValue(isoDate: string, time: string) {
   return base.hour(Number(hh)).minute(Number(mm)).second(0).millisecond(0)
 }
 
+// The server's zone while hydrating its text, then the browser's
+const timeZone = useDisplayTimeZone()
+
 // Mask
 const mask = computed<FactoryOpts>(() => {
+  const shownTimeZone = props.utc ? undefined : timeZone.value
+
   return createDateTimeMask({
     datePattern: datePattern.value,
     emptyValue: props.emptyValue,
@@ -75,9 +84,13 @@ const mask = computed<FactoryOpts>(() => {
         return undefined
       }
 
+      // Only a serialized instant is shown in the display zone: a datetime
+      // without a zone, a Date or a Dayjs is shown as built in this zone
+      const shown = shownTimeZone && isSerializedInstant(value) ? date.tz(shownTimeZone) : date
+
       return {
-        date: date.format(datePattern.value),
-        time: date.format('HH:mm'),
+        date: shown.format(datePattern.value),
+        time: shown.format('HH:mm'),
       }
     },
     toValue: ({ date, time }) => {
@@ -97,6 +110,10 @@ const menuProxyEl = useTemplateRef('menuProxyEl')
 const pickerEl = useTemplateRef('pickerEl')
 const isPickerActive = ref(false)
 
+// Closing the picker commits only a value picked in it, not the draft the
+// mask normalized from the bound value
+let isPickedInPicker = false
+
 // Layout
 const preventSync = autoResetRef(false, 50)
 
@@ -104,6 +121,7 @@ const {
   el,
   inputId,
   model,
+  commit,
   masked,
   wrapperProps,
   hasNoValue,
@@ -217,6 +235,7 @@ function placeCursorOnTime() {
 
 function handleDateSelect(val?: Datetime) {
   preventSync.value = true
+  isPickedInPicker = true
   setDateTime({ value: val, valueType: 'date' })
 
   if (props.autoClose) {
@@ -239,11 +258,14 @@ function handleDateSelect(val?: Datetime) {
 
 function handleTimeSelect(val?: string) {
   preventSync.value = true
+  isPickedInPicker = true
   setDateTime({ value: val, valueType: 'time' })
 }
 
 function handleNow() {
-  model.value = props.utc ? $date(undefined, { utc: true }) : $date()
+  isPickedInPicker = true
+  // The field holds minutes, like a picked value (see `buildValue`)
+  model.value = (props.utc ? $date(undefined, { utc: true }) : $date()).startOf('minute')
 
   if (props.autoClose ?? !isCompact.value) {
     menuProxyEl.value?.hide()
@@ -256,6 +278,18 @@ function handleApply() {
 
 function handleClear() {
   clear()
+}
+
+// A touch pick never focuses the input, so closing the picker is its blur:
+// commit the draft that `emitOnBlur` or the cell variant would keep otherwise
+function handlePickerHide() {
+  isPickerActive.value = false
+
+  if (isPickedInPicker && document.activeElement !== el.value) {
+    commit()
+  }
+
+  isPickedInPicker = false
 }
 
 function handlePickerShow() {
@@ -376,7 +410,7 @@ defineExpose({
           v-if="hasClearableBtn"
           :clear-confirmation
           :size
-          @click.stop.prevent="!clearConfirmation && clear()"
+          @clear="clear()"
         />
 
         <div
@@ -404,7 +438,7 @@ defineExpose({
         :max-w="isCompact ? '!92vw' : '!90vw'"
         :ui="{ contentClass: ({ defaults }) => `${defaults.base} !p-0` }"
         data-onboarding="datetime-full-picker-menu"
-        @hide="isPickerActive = false"
+        @hide="handlePickerHide"
         @show="handlePickerShow"
       >
         <DateTimeFullInputPicker

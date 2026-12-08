@@ -36,8 +36,9 @@ export function useTreeKeyboard() {
     }
   }
 
+  // Tab is not handled: Tab and Shift+Tab move focus out of the tree natively
   onKeyStroke(
-    ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'Tab'],
+    ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter'],
     handleKey,
   )
 
@@ -48,42 +49,35 @@ export function useTreeKeyboard() {
 
   function handleKey(ev: KeyboardEvent) {
     const _isActiveElementInput = uiStore.isActiveElementInput()
-    const isActiveElementTreeSearch = _isActiveElementInput && activeElement.value?.closest('.tree-search')
+    const isActiveElementTreeSearch = _isActiveElementInput && !!activeElement.value?.closest('.tree-search')
 
     if (!nodesVisible.value || !focused.value || (_isActiveElementInput && !isActiveElementTreeSearch)) {
       return
     }
 
+    // The search input keeps its caret keys
+    if (isActiveElementTreeSearch && (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight')) {
+      return
+    }
+
     const nodeMeta = nodeMetaById.value[nodeFocused.value?.id ?? '__empty__']
-    const focusedNodeIdx = nodesVisible.value.findIndex(n => n.id === nodeFocused.value?.id) ?? -1
+    const focusedNodeIdx = nodesVisible.value.findIndex(n => n.id === nodeFocused.value?.id)
+    let nextIdx = focusedNodeIdx
 
     switch (ev.key) {
-      // Just prevent Tab
-      case 'Tab':
-        ev.preventDefault()
-        break
-
       // Move to the previous node
       case 'ArrowUp':
         ev.preventDefault()
-
-        if (focusedNodeIdx > 0) {
-          nodeFocused.value = nodesVisible.value?.[focusedNodeIdx - 1]
-        } else {
-          nodeFocused.value = nodesVisible.value?.[nodesVisible.value?.length - 1]
-        }
+        nextIdx = focusedNodeIdx > 0 ? focusedNodeIdx - 1 : nodesVisible.value.length - 1
+        nodeFocused.value = nodesVisible.value[nextIdx]
 
         break
 
       // Move to the next node
       case 'ArrowDown':
         ev.preventDefault()
-
-        if (focusedNodeIdx < nodesVisible.value?.length - 1) {
-          nodeFocused.value = nodesVisible.value?.[focusedNodeIdx + 1]
-        } else {
-          nodeFocused.value = nodesVisible.value?.[0]
-        }
+        nextIdx = focusedNodeIdx < nodesVisible.value.length - 1 ? focusedNodeIdx + 1 : 0
+        nodeFocused.value = nodesVisible.value[nextIdx]
 
         break
 
@@ -109,17 +103,18 @@ export function useTreeKeyboard() {
 
       // Select
       case 'Enter':
-        ev.preventDefault()
-
+        // Without a focused node, Enter keeps its default (e.g. in the search input)
         if (nodeFocused.value) {
+          ev.preventDefault()
           selectNode({ node: nodeFocused.value, ev, getStore: () => store })
         }
 
         break
     }
 
-    if (scrollerEl.value && nodeFocused.value) {
-      scrollerEl.value.scrollTo?.(focusedNodeIdx)
+    // Scroll only when the newly focused row would leave the viewport
+    if (scrollerEl.value && nodeFocused.value && nextIdx >= 0) {
+      scrollerEl.value.scrollTo?.(nextIdx, { align: 'auto' })
     }
   }
 }

@@ -6,7 +6,7 @@ import type { ICircleProgressProps } from './types/circle-progress-props.type'
 import { CIRCLE_PROGRESS_DEFAULT_PROPS } from './constants/circle-progress-default-props.constant'
 
 const props = withDefaults(defineProps<ICircleProgressProps>(), {
-  color: 'stroke-primary',
+  ...getComponentProps('circleProgress'),
 })
 
 const mergedProps = computed(() => getComponentMergedProps('circleProgress', props))

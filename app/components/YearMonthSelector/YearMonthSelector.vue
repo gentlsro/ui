@@ -1,6 +1,4 @@
 <script setup lang="ts" vapor>
-// TODO: MIN & MAX
-
 // Types
 import type { IYearMonthSelectorProps } from './types/year-month-selector-props.type'
 
@@ -24,6 +22,9 @@ const emits = defineEmits<{
 
 // Utils
 const { formatDate } = useDateUtils()
+
+// The server's zone while hydrating its text, then the browser's
+const timeZone = useDisplayTimeZone()
 
 const onFocus = props.eventHandlers?.onFocus
 const onBeforeFocus = props.eventHandlers?.onBeforeFocus
@@ -61,23 +62,47 @@ const modelFormatted = computed(() => {
 
   /**
    * `year-month` values are plain date strings ~ they carry no time zone, so they
-   * are read as-is. Only instants are read in the picker's own frame.
+   * are read as-is. Only instants are read in the picker's own frame, and a
+   * local one in the display zone (`formatDate` skips the zone for the rest).
    */
   const isYearMonthString = typeof model.value === 'string' && /^\d{4}-\d{2}$/.test(model.value)
   const format = props.utc && !isYearMonthString ? 'utcYearMonth' : 'yearMonth'
 
-  return capitalize(formatDate(model.value, format))
+  return capitalize(formatDate(model.value, format, timeZone.value))
 })
 
 // Picker
 const referenceEl = shallowRef<HTMLElement>()
 const isPickerActive = ref(false)
-const pickerState = ref('hide')
 const menuProxyEl = useTemplateRef('menuProxyEl')
+
+// A year change inside the menu moves focus to the YearSelector, so returning
+// focus after the pick fires a focus event whose deferred onFocus would reopen
+// the picker
+let isReturningFocus = false
 
 function handleMonthSelect() {
   isPickerActive.value = false
+  isReturningFocus = true
   fieldEl.value?.focus()
+  nextTick(() => isReturningFocus = false)
+}
+
+function handleFieldFocus(ev?: PointerEvent | FocusEvent) {
+  if (isReturningFocus) {
+    return
+  }
+
+  if (onFocus) {
+    onFocus(ev, isPickerActive)
+  } else {
+    isPickerActive.value = true
+  }
+}
+
+function handleClear() {
+  model.value = props.emptyValue
+  emits('clear')
 }
 
 // Field
@@ -94,7 +119,7 @@ const {
   menuElRef: menuProxyEl,
   getElement: () => fieldEl.value?.controlElement,
   onBeforeFocus: ev => onBeforeFocus?.(ev, isPickerActive) ?? {},
-  onFocus: ev => onFocus ? onFocus(ev, isPickerActive) : isPickerActive.value = true,
+  onFocus: handleFieldFocus,
 })
 
 const fieldProps = getFieldProps(props)
@@ -169,8 +194,6 @@ watch(
       max-w="!400px"
       tabindex="-1"
       no-uplift
-      @before-show="pickerState = 'show'"
-      @before-hide="pickerState = 'hide'"
     >
       <YearSelector
         v-model="pickerModel"
@@ -192,13 +215,14 @@ watch(
         :style="appendStyle"
       >
         <Btn
-          v-if="clearable && modelValue && !readonly && !disabled"
+          v-if="clearable && model && !readonly && !disabled"
           icon="i-eva:close-fill h-6 w-6"
           color="ca"
           size="auto"
           h="7"
           w="7"
-          @click.stop.prevent="model = emptyValue"
+          :aria-label="$t('general.clear')"
+          @click.stop.prevent="handleClear"
         />
 
         <div

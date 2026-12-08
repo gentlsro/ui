@@ -28,9 +28,9 @@ const resizeHandlesEl = useTemplateRef<HTMLDivElement>('resizeHandlesEl')
 useCornerAdjustment({
   corners,
   handles: resizeHandlesEl,
-  limits: props.limits,
-  step: props.step,
-  inverted: props.inverted,
+  limits: () => props.limits,
+  step: () => props.step,
+  inverted: () => props.inverted,
 })
 
 // Helper to check if a corner exists in the model
@@ -128,6 +128,13 @@ function hasCorner(corner: Corner): boolean {
 
   &__middle {
     @apply top-3 bottom-3;
+  }
+
+  /* A lone right-hand handle would otherwise start the justify-between row */
+  &__top-right,
+  &__middle-right,
+  &__bottom-right {
+    @apply ml-auto;
   }
 }
 

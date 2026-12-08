@@ -2,19 +2,50 @@ import type { Ref } from 'vue'
 import type { IDatePickerProps } from '../types/datepicker-props.type'
 import type { Day } from '#layers/utilities/app/models/day.model'
 
-/** Committed values, disabled-day rules, and single/multiple selection. */
-export function useDatePickerSelection(props: IDatePickerProps, originalModel: Ref<any>) {
+// Functions
+import { getCalendarDateString, getShownTimeZone } from './datepicker-calendar-date'
+
+/**
+ * Committed values, disabled-day rules, and single/multiple selection.
+ * `timeZone` is the zone a local picker shows stored instants in, see
+ * `useDisplayTimeZone`.
+ */
+export function useDatePickerSelection(
+  props: IDatePickerProps,
+  originalModel: Ref<any>,
+  timeZone: Readonly<Ref<string | undefined>>,
+) {
   const uiStore = useUIStore()
   const { getCalendarDateValue } = useDateUtils()
 
-  function isSelected(day: Day) {
-    if (!hasValue.value) {
-      return false
+  // The committed values as stored: `model` turns them into `Dayjs` objects,
+  // which no longer tell whether a value was a serialized instant
+  function getStoredValues(): Datetime[] {
+    const value = originalModel.value
+
+    if (Array.isArray(value)) {
+      return value
     }
 
-    return Array.isArray(model.value)
-      ? model.value.some(m => $date(m, { utc: props.utc }).isSame(day.dateObj, 'd'))
-      : $date(model.value, { utc: props.utc }).isSame(day.dateObj, 'd')
+    return isNil(value) || value === '' ? [] : [value]
+  }
+
+  // A local picker hydrating server HTML from another zone reads a stored
+  // instant in the server's zone, so it marks the same day as the server
+  function getValueTimeZone(value: Datetime) {
+    return getShownTimeZone(value, { utc: props.utc, timeZone: timeZone.value })
+  }
+
+  function isOnDay(value: Datetime, day: Day) {
+    const shownTimeZone = getValueTimeZone(value)
+
+    return shownTimeZone
+      ? getCalendarDateString(value, shownTimeZone) === day.dateString
+      : $date(value, { utc: props.utc }).isSame(day.dateObj, 'd')
+  }
+
+  function isSelected(day: Day) {
+    return getStoredValues().some(value => isOnDay(value, day))
   }
 
   function isDayDisabled(day: Day) {
@@ -22,9 +53,12 @@ export function useDatePickerSelection(props: IDatePickerProps, originalModel: R
       return false
     }
 
+    // The arrays are typed as `Dayjs` objects, which stay in the zone the
+    // code runs in; an instant string passed at runtime is read like a
+    // stored instant. Objects and function rules are the app's to align
     const disabled = typeof props.disabledDays === 'function'
       ? props.disabledDays(day.dateObj)
-      : props.disabledDays?.some(d => $date(d, { utc: props.utc }).isSame(day.dateObj, 'd'))
+      : props.disabledDays?.some(d => isOnDay(d, day))
 
     if (disabled) {
       return true
@@ -33,7 +67,7 @@ export function useDatePickerSelection(props: IDatePickerProps, originalModel: R
     if (typeof props.allowedDays === 'function') {
       return !props.allowedDays(day.dateObj)
     } else if (props.allowedDays) {
-      return !props.allowedDays.some(d => $date(d, { utc: props.utc }).isSame(day.dateObj, 'd'))
+      return !props.allowedDays.some(d => isOnDay(d, day))
     }
 
     return false
@@ -59,14 +93,6 @@ export function useDatePickerSelection(props: IDatePickerProps, originalModel: R
     set(val) {
       originalModel.value = val
     },
-  })
-
-  const hasValue = computed(() => {
-    if (Array.isArray(model.value)) {
-      return model.value.length > 0
-    }
-
-    return !isNil(model.value)
   })
 
   function handleDaySelect(day: Day, event: MouseEvent) {
@@ -139,14 +165,22 @@ export function useDatePickerSelection(props: IDatePickerProps, originalModel: R
     model.value = $date(day.dateString, { utc: props.utc })
   }
 
-  // In case we are using `multi` mode, we sometimes need to get the last value to
-  // set internal state or similar
+  /**
+   * The last committed value, the one the view opens on, or `undefined`
+   * without one. A stored instant is read in the zone it is shown in.
+   */
   function getLastValue() {
-    if (Array.isArray(model.value)) {
-      return model.value[model.value.length - 1]
+    const value = getStoredValues().at(-1)
+
+    if (isNil(value)) {
+      return undefined
     }
 
-    return model.value || $date()
+    const shownTimeZone = getValueTimeZone(value)
+
+    return shownTimeZone
+      ? $date(getCalendarDateString(value, shownTimeZone))
+      : $date(value, { utc: props.utc })
   }
 
   function selectToday() {

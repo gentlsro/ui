@@ -69,10 +69,9 @@ syncRefs(toRef(props, 'getFilterComponent'), storeGetFilterComponentFnc)
 
 // Lifecycle
 // When no items are provided, initialize the items with a group
+// NOTE: Synchronous, so the server HTML renders the root group too
 if (!props.items.length && !props.noInitialization) {
-  nextTick(() => {
-    storeItems.value = queryBuilderInitializeItems()
-  })
+  storeItems.value = queryBuilderInitializeItems()
 }
 
 function updateQueryBuilderLayout(width: number) {

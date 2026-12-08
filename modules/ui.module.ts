@@ -92,30 +92,46 @@ export default defineNuxtModule({
   setup: async (_, nuxt) => {
     console.log('✔ Process UI...')
 
-    // Mount the shared tooltip bubble and notifications once, next to the consumer's App. A file on disk, not a
-    // template: in development Vue's component tracer adds a relative import to every component, which a virtual
-    // template's id cannot resolve
-    const hostPath = join(nuxt.options.buildDir, 'ui-app.vue')
+    // Mount the shared tooltip bubble and notifications once, next to the consumer's App and, because Nuxt renders
+    // its error page instead of the App, next to the error page too. Files on disk, not templates: in development
+    // Vue's component tracer adds a relative import to every component, which a virtual template's id cannot resolve
+    const appHostPath = join(nuxt.options.buildDir, 'ui-app.vue')
+    const errorHostPath = join(nuxt.options.buildDir, 'ui-error.vue')
     const tooltipHostPath = resolve('../app/components/Tooltip/TooltipHost.vue')
     const notificationsPath = resolve('../app/components/Notification/Notifications.vue')
 
-    nuxt.hook('app:resolve', app => {
-      // Preserve Nuxt's resolved app, including consumer overrides, across rebuilds.
-      if (app.mainComponent !== hostPath) {
+    // Returns the host path that replaces `componentPath`; Nuxt passes the error page its `error` prop, forwarded as
+    // attributes because the host has several roots
+    function writeHost(componentPath: string, hostPath: string) {
+      if (componentPath !== hostPath) {
         mkdirSync(dirname(hostPath), { recursive: true })
         writeFileSync(hostPath, `<script setup>
-import App from ${JSON.stringify(app.mainComponent)}
+import Page from ${JSON.stringify(componentPath)}
 import TooltipHost from ${JSON.stringify(tooltipHostPath)}
 import Notifications from ${JSON.stringify(notificationsPath)}
+
+defineOptions({ inheritAttrs: false })
 </script>
 
 <template>
   <TooltipHost />
   <Notifications />
-  <App />
+  <Page v-bind="$attrs" />
 </template>
 `)
-        app.mainComponent = hostPath
+      }
+
+      return hostPath
+    }
+
+    nuxt.hook('app:resolve', app => {
+      // Preserve Nuxt's resolved app and error page, including consumer overrides, across rebuilds.
+      if (app.mainComponent) {
+        app.mainComponent = writeHost(app.mainComponent, appHostPath)
+      }
+
+      if (app.errorComponent) {
+        app.errorComponent = writeHost(app.errorComponent, errorHostPath)
       }
     })
 

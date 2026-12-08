@@ -84,6 +84,17 @@ function createStore(injectionKey?: string) {
 
     const noFilter = computed(() => listProps?.noFilter === undefined ? false : listProps.noFilter)
 
+    // Disabled rows: the keyboard, hover and selection pass over them like the row click does
+    const disabledFnc = computed(() => listProps?.disabledFnc)
+
+    function isItemDisabled(item?: IListItem | IGroupRow) {
+      if (!item || 'isGroup' in item || '_isNew' in item) {
+        return false
+      }
+
+      return !!disabledFnc.value?.(item)
+    }
+
     // Search
     const hasExactMatch = ref(false)
     const searchEl = ref<ISearchInputExpose>()
@@ -300,8 +311,10 @@ function createStore(injectionKey?: string) {
           || (searchConfig.value?.focusFirstOnSearch === 'when-focused' && isFocusedWithin.value)
 
         if (shouldFocusFirstItem && (isNothingFocused || isOutOfBounds || isGroupFocused)) {
-          const firstNonGroupItemIndex = listItems.value.findIndex(item => !('isGroup' in item))
-          itemFocusedIdx.value = firstNonGroupItemIndex
+          const firstSelectableIndex = listItems.value.findIndex(item => {
+            return !('isGroup' in item) && !isItemDisabled(item)
+          })
+          itemFocusedIdx.value = firstSelectableIndex
         }
       }
 
@@ -323,7 +336,7 @@ function createStore(injectionKey?: string) {
     }) as Ref<IListProps['selection']>
 
     function handleSelect(item?: IListItem | IListItemToAdd) {
-      if (!item || !selectionConfig.value?.enabled) {
+      if (!item || !selectionConfig.value?.enabled || isItemDisabled(item)) {
         return
       }
 
@@ -508,6 +521,7 @@ function createStore(injectionKey?: string) {
       isMounted,
       isClearable,
       noFilter,
+      isItemDisabled,
 
       // Search
       search,

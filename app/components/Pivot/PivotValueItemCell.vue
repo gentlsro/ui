@@ -23,6 +23,7 @@ const {
   emits,
   formatNumber,
   currentLocaleCode,
+  displayTimeZone,
   valueItemCellUiClass,
   valueItemCellUiStyle,
 } = usePivotStore<T>()
@@ -40,6 +41,7 @@ const formattedValue = computed(() => {
       dataType: props.item.value.dataType,
       format,
       localeIso: currentLocaleCode.value,
+      timeZone: displayTimeZone.value,
       source: { type: 'component', name: 'PivotValueItemCell' },
     })
   }

@@ -11,11 +11,22 @@ const emits = defineEmits<{
 // Utils
 const { formatDate } = useDateUtils()
 
+// The server's zone while hydrating its text, then the browser's
+const timeZone = useDisplayTimeZone()
+
 // Layout
 const view = defineModel<'days' | 'months' | 'years'>('view', { default: 'days' })
 
 // Year
-const isTouch = useMediaQuery('(pointer: coarse)')
+// The server cannot match `(pointer: coarse)`, so a hydrating picker keeps the
+// server's year input until mounted. One created later matches at once, so a
+// touch dialog never shows the input first
+const isCoarsePointer = useMediaQuery('(pointer: coarse)')
+const isHydrated = ref(!tryUseNuxtApp()?.isHydrating)
+const isTouch = computed(() => isHydrated.value && isCoarsePointer.value)
+
+onMounted(() => isHydrated.value = true)
+
 const yearInput = useTemplateRef('yearInput')
 onClickOutside(yearInput, () => yearInput.value?.blur())
 
@@ -55,7 +66,7 @@ function finishYear() {
         size="auto"
         class="w-8 h-8 shrink-0 p-0"
         icon="i-majesticons:chevron-left w-5 h-5"
-        :aria-label="`${$t('general.previous')} ${$t('general.month', 1)}`"
+        :aria-label="$t('dateSelectors.previousMonth')"
         data-picker-previous-month
         @click="$emit('navigate', -1, 'month')"
       />
@@ -66,7 +77,7 @@ function finishYear() {
         no-uppercase
         class="capitalize"
         grow
-        :label="formatDate(modelValue, utc ? 'utcMonth' : 'month')"
+        :label="formatDate(modelValue, utc ? 'utcMonth' : 'month', timeZone)"
         :aria-pressed="view === 'months'"
         data-picker-months
         @click="view = view === 'months' ? 'days' : 'months'"
@@ -77,7 +88,7 @@ function finishYear() {
         size="auto"
         class="w-8 h-8 shrink-0 p-0"
         icon="i-majesticons:chevron-right w-5 h-5"
-        :aria-label="`${$t('general.next')} ${$t('general.month', 1)}`"
+        :aria-label="$t('dateSelectors.nextMonth')"
         data-picker-next-month
         @click="$emit('navigate', 1, 'month')"
       />
@@ -90,7 +101,7 @@ function finishYear() {
         size="auto"
         class="w-8 h-8 shrink-0 p-0"
         icon="i-majesticons:chevron-left w-5 h-5"
-        :aria-label="`${$t('general.previous')} ${$t('general.year', 1)}`"
+        :aria-label="$t('dateSelectors.previousYear')"
         data-picker-previous
         @click="$emit('navigate', -1, 'year')"
       />
@@ -100,7 +111,7 @@ function finishYear() {
         size="auto"
         tabindex="-1"
         :label="String(year)"
-        :aria-label="`${$t('general.year', 1)} ${year}`"
+        :aria-label="`${$t('dateSelectors.year')} ${year}`"
         :aria-expanded="view === 'years'"
         :ui="{ containerClass: ({ defaults }) => `${defaults.all} w-16 h-8 p-0` }"
         data-picker-years
@@ -116,7 +127,7 @@ function finishYear() {
         type="text"
         inputmode="numeric"
         maxlength="4"
-        :aria-label="$t('general.year', 1)"
+        :aria-label="$t('dateSelectors.year')"
         :aria-expanded="view === 'years'"
         class="date-picker-year input-wrapper__focusable"
         data-picker-years
@@ -134,7 +145,7 @@ function finishYear() {
         size="auto"
         class="w-8 h-8 shrink-0 p-0"
         icon="i-majesticons:chevron-right w-5 h-5"
-        :aria-label="`${$t('general.next')} ${$t('general.year', 1)}`"
+        :aria-label="$t('dateSelectors.nextYear')"
         data-picker-next
         @click="$emit('navigate', 1, 'year')"
       />

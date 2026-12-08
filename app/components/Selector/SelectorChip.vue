@@ -6,10 +6,12 @@ import type { INavigation } from '../Button/types/btn-props.type'
 // Functions
 import { getListItemLabel } from '../List/functions/helpers'
 
-type IProps = Pick<ISelectorProps, 'disabled' | 'readonly' | 'optionLabel' | 'chipProps'> & INavigation & {
-  chip: any
-  optionByKey: Record<string, any>
-}
+type IProps = Pick<ISelectorProps, 'disabled' | 'readonly' | 'optionLabel' | 'chipProps' | 'noItemsRemove'>
+  & INavigation
+  & {
+    chip: any
+    optionByKey: Record<string, any>
+  }
 
 const props = withDefaults(defineProps<IProps>(), { prefetch: undefined })
 
@@ -25,7 +27,7 @@ const label = computed(() => {
 <template>
   <Chip
     :label
-    :has-remove="!(readonly || disabled)"
+    :has-remove="!(readonly || disabled || noItemsRemove)"
     :to
     :disabled
     :external

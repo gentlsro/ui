@@ -11,7 +11,13 @@ type IProps = Pick<IFormProps, 'errorsSectionProps' | 'errors'>
 defineProps<IProps>()
 
 const { errors } = useFormStore()
-const { errorsExtended, handleDismissError } = useFormErrors(errors)
+
+// Writing the store emits `update:errors` from the form, so a dismissed error
+// leaves the model and shows again when it is set again
+const { errorsExtended, handleDismissError } = useFormErrors(
+  errors,
+  (_event: 'update:errors', filtered: string[]) => errors.value = filtered,
+)
 </script>
 
 <template>
@@ -21,7 +27,7 @@ const { errorsExtended, handleDismissError } = useFormErrors(errors)
   >
     <Banner
       v-for="error in errorsExtended"
-      :key="error.idx"
+      :key="error.errorText"
       variant="error"
       dismissable
       icon-center

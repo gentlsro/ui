@@ -21,6 +21,7 @@ export async function selectNode<T extends IItem = IItem>(payload: {
     nodesFlattened,
     childrenKey,
     nodeMetaById,
+    idKey,
   } = getStore()
 
   const isClearable = !!selectionConfig.value?.clearable
@@ -43,7 +44,7 @@ export async function selectNode<T extends IItem = IItem>(payload: {
   const isSelected = isNodeSelected({
     node,
     selection: selection.value,
-    idKey: 'id',
+    idKey: idKey.value,
     selectionConfig: selectionConfig.value as any,
   })
 
@@ -61,13 +62,11 @@ export async function selectNode<T extends IItem = IItem>(payload: {
   // When selected
   if (isSelected) {
     if (isMulti) {
-      const ids = [
-        ...children.map(c => typeof c === 'object' ? c.id : c),
-        node.id,
-      ]
+      const ids = [...children.map(c => c.id), node.id]
 
+      // Object selections (without `emitKey`) carry the id under `idKey`
       selection.value = model
-        .filter(s => !ids.includes(typeof s === 'object' ? s.id : s)) as any
+        .filter(s => !ids.includes(typeof s === 'object' ? get(s, idKey.value) : s)) as any
 
       emits.value.nodeUnselect({ node, ev })
     } else if (isClearable) {

@@ -49,8 +49,9 @@ export function listHandleAdd(payload: {
     },
   } = addConfig ?? {}
 
+  // The callback edits the row being added; the clone below (what is emitted and kept) carries the edit
   function handleTransformFnc(fnc: (payload: { item: IListItemToAdd }) => IListItemToAdd) {
-    return fnc({ item: _item })
+    return fnc({ item: item as IListItemToAdd })
   }
 
   // Transform the item

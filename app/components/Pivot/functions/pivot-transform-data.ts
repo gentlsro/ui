@@ -4,12 +4,14 @@ import type { IPivotDataItem } from '../types/pivot-data-item.type'
 import type { IPivotRowItemCell } from '../types/pivot-row-item-cell.type'
 import type { IPivotTransformResult } from '../types/pivot-transform-result.type'
 import type { IPivotTransformValueField } from './pivot-transform-data-core'
+import type { IPivotGroupKeyOptions } from './pivot-group-key'
 
 // Functions
 import { getInitialCollapsedGroupIds } from './pivot-group-collapse'
 import { getInitialCollapsedColumnGroupIds } from './pivot-column-collapse'
 import { applyPivotDataFilters } from './pivot-apply-data-filters'
 import { pivotTransformDataCore } from './pivot-transform-data-core'
+import { resolvePivotGroupKeyTypes } from './pivot-group-key-types'
 
 // Models
 import type { PivotItem } from '../models/pivot-item.model'
@@ -24,6 +26,7 @@ type IPivotTransformPayload<T extends IItem = IItem> = {
   collapseConfig: IPivotProps<T>['collapseConfig']
   isFirstRender?: Ref<boolean>
   valuesOnRows?: boolean
+  groupKeys?: IPivotGroupKeyOptions
 }
 
 type IShouldInsertPivotEmptyRowAfterPayload<T> = {
@@ -181,7 +184,7 @@ export function pivotTransformData<T extends IItem = IItem>(
   } = payload
 
   const filteredData = items?.length
-    ? applyPivotDataFilters(corePayload.data, items)
+    ? applyPivotDataFilters(corePayload.data, items, { timeZone: corePayload.groupKeys?.timeZone })
     : corePayload.data
 
   const result = pivotTransformDataCore({
@@ -190,6 +193,7 @@ export function pivotTransformData<T extends IItem = IItem>(
     rows: rowFields,
     columns: columnFields,
     valuesOnRows: corePayload.valuesOnRows,
+    groupKeys: corePayload.groupKeys ?? resolvePivotGroupKeyTypes(),
   })
 
   if (isFirstRender.value && result.data.length > 0) {

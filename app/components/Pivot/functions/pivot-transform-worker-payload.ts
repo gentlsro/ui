@@ -12,6 +12,7 @@ import type {
   IPivotTransformValueField,
 } from './pivot-transform-data-core'
 import { getActivePivotFilterItems } from './pivot-filter-items'
+import type { IPivotGroupKeyOptions } from './pivot-group-key'
 
 export type IPivotTransformWorkerRow<T extends IItem = IItem> = IPivotTransformRowField<T>
 
@@ -49,6 +50,8 @@ export type IPivotTransformWorkerPayload<T extends IItem = IItem> = {
   grandTotalLabel?: string
   valuesOnRows?: boolean
   transliterate?: boolean
+  useUtc?: boolean
+  groupKeys?: IPivotGroupKeyOptions
 }
 
 function resolvePivotLabel<T extends IItem>(payload: {
@@ -130,5 +133,13 @@ export function serializePivotTransformWorkerPayload<T extends IItem>(
     grandTotalLabel: payload.grandTotalLabel,
     valuesOnRows: payload.valuesOnRows,
     transliterate: rC.public.transliterate,
+    // Sent as the main thread's `useFiltering` reads it, so both filter dates in the same zone
+    useUtc: rC.public.useUtc,
+    // The worker cannot read the Utilities config: it gets the resolved type lists and the grouping zone
+    groupKeys: payload.groupKeys && {
+      dateTypes: payload.groupKeys.dateTypes && [...toRaw(payload.groupKeys.dateTypes)],
+      numberTypes: payload.groupKeys.numberTypes && [...toRaw(payload.groupKeys.numberTypes)],
+      timeZone: payload.groupKeys.timeZone,
+    },
   }
 }

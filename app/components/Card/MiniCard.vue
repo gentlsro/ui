@@ -186,6 +186,7 @@ const previousValueStyle = computed(() => {
                   size="xs"
                   round
                   icon="i-solar:history-outline !h-5 !w-5"
+                  :aria-label="$t('general.currentValue')"
                   color="white"
                   no-dim
                 >
@@ -240,6 +241,7 @@ const previousValueStyle = computed(() => {
                     size="xs"
                     round
                     icon="i-solar:history-outline !h-5 !w-5"
+                    :aria-label="$t('general.currentValue')"
                     color="white"
                     no-dim
                   >

@@ -18,13 +18,13 @@ const props = defineProps<IProps>()
 
 // Layout
 const store = useTreeStore()
-const { selection, selectionConfig } = store
+const { selection, selectionConfig, idKey } = store
 
 const isSelected = computed(() => {
   return isNodeSelected({
     node: props.node,
     selection: selection.value,
-    idKey: 'id',
+    idKey: idKey.value,
     selectionConfig: selectionConfig.value,
   })
 })

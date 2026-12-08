@@ -1,6 +1,7 @@
 import type { MaybeRefOrGetter } from 'vue'
 import type { NuxtApp } from '#app'
 import type { RuntimeIcon } from '../../../types/runtime-icon.type'
+import { onVaporServerPrefetch } from '../../../functions/on-vapor-server-prefetch'
 import { resolveRuntimeIconName } from '../../../functions/resolve-runtime-icon-name'
 
 type IconRequest = {
@@ -58,6 +59,9 @@ export function useRuntimeIcon(name: MaybeRefOrGetter<string>) {
     // Reuse loaded icons after all their owners unmount, including offline.
     getCachedData: getCachedIcon,
   }))!
+  // useAsyncData makes the icon a useId() boundary on the server, but its
+  // client counterpart skips Vapor. Without it, later ids drift on hydration.
+  onVaporServerPrefetch()
   const icon = computed(() => data.value?.name === canonical.value ? data.value : undefined)
 
   return { canonical, icon }

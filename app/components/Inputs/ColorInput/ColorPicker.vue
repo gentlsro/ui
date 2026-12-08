@@ -103,19 +103,20 @@ const standardColorsByColumn = computed(() => {
   }, {} as Record<string, Array<{ tw: string, hex: string, rgba: string }>>)
 })
 
+// The channels with or without spaces, as `isRgba` accepts both
+const RGBA_CHANNELS = /^rgba\(([^,]+),([^,]+),([^,]+),\s*([\d.]+)\s*\)$/i
+
 const opacity = computed({
   get() {
-    if (model.value?.startsWith('rgba')) {
-      return Number(model.value?.split(', ')?.[3]?.replace(')', '')) * 100
-    }
+    const alpha = Number.parseFloat(model.value?.match(RGBA_CHANNELS)?.[4] ?? '')
 
-    return undefined
+    return Number.isFinite(alpha) ? Math.round(alpha * 100) : undefined
   },
   set(val) {
-    if (model.value?.startsWith('rgba')) {
-      // Remove `rgba(` and `)`
-      const _model = model.value.replace(/^rgba\(|\)$/g, '')
-      const [r, g, b, _] = _model.split(',').map(trim)
+    const channels = model.value?.match(RGBA_CHANNELS)
+
+    if (channels) {
+      const [, r, g, b] = channels.map(trim)
 
       model.value = `rgba(${r}, ${g}, ${b}, ${(val ?? 0) / 100})`
 

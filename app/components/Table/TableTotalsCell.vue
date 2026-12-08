@@ -24,7 +24,7 @@ const props = defineProps<IProps>()
 
 // Utils
 const { currentLocale } = useLocale()
-const { getColumnWidth, getFrozenStyle } = useTableStore()
+const { getColumnWidth, getFrozenStyle, displayTimeZone } = useTableStore()
 
 const totalsCellClass = computed(() => {
   return [
@@ -57,6 +57,7 @@ const totalText = computed(() => {
     dataType: props.total?.dataType,
     localeIso: currentLocale.value.code,
     source: { type: 'component', name: 'TableTotalsCell' },
+    timeZone: displayTimeZone.value,
   })
 
   const label = typeof props.total?.label === 'function'
@@ -104,7 +105,7 @@ const totalText = computed(() => {
     @apply justify-end tabular-nums;
   }
 
-  // The row's "Total" label starts where the row does, whatever the column's alignment
+  /* The row's "Total" label starts where the row does, whatever the column's alignment */
   &.is-label {
     @apply justify-start;
   }

@@ -1,4 +1,6 @@
 <script setup lang="ts" vapor>
+import { isNil } from 'lodash-es'
+
 // Types
 import type { ISectionProps } from './types/section-props.type'
 
@@ -18,6 +20,14 @@ const mergedProps = computed(() => {
 })
 
 // Layout
+// A number is valid content: only nil, false and '' leave the title/subtitle out
+function isBlank(value: ISectionProps['title']) {
+  return isNil(value) || value === false || value === ''
+}
+
+const hasTitle = computed(() => !isBlank(props.title))
+const hasSubtitle = computed(() => !isBlank(props.subtitle))
+
 const titleElement = computed(() => {
   return props?.titleElement
     ? { component: props.titleElement, props: {} }
@@ -96,7 +106,7 @@ const loadingStyle = computed(() => {
   >
     <!-- Title -->
     <slot
-      v-if="$slots.title || title"
+      v-if="$slots.title || hasTitle"
       name="title"
       :ui="mergedProps.ui"
       :title-class
@@ -115,7 +125,7 @@ const loadingStyle = computed(() => {
 
     <!-- Subtitle -->
     <slot
-      v-if="$slots.subtitle || subtitle"
+      v-if="$slots.subtitle || hasSubtitle"
       name="subtitle"
       :ui="mergedProps.ui"
       :subtitle-class
@@ -139,10 +149,12 @@ const loadingStyle = computed(() => {
       <slot />
     </div>
 
-    <!-- Loading -->
-    <slot name="loading">
+    <!-- Loading (custom #loading content shows only while loading, like the Skeleton) -->
+    <slot
+      v-if="loading"
+      name="loading"
+    >
       <Skeleton
-        v-if="loading"
         :class="loadingClass"
         :style="loadingStyle"
       />

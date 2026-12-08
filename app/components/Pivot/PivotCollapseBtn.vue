@@ -11,7 +11,9 @@ const props = withDefaults(defineProps<IProps>(), {
   axis: 'row',
 })
 
-const { state, toggleGroupCollapse, toggleColumnGroupCollapse } = usePivotStore()
+const { state, collapseBtnFocus, toggleGroupCollapse, toggleColumnGroupCollapse } = usePivotStore()
+
+const btnEl = useTemplateRef('btnEl')
 
 const isCollapsed = computed(() => {
   if (props.axis === 'column') {
@@ -21,24 +23,50 @@ const isCollapsed = computed(() => {
   return state.value.collapsedGroupIds.has(props.groupId)
 })
 
-function handleToggleCollapse() {
+async function handleToggleCollapse(ev: MouseEvent) {
+  // A toggle replaces the row (a collapsed group row and its expanded first child are different rows), and with it
+  // this button; a focused one (keyboard activation) hands its focus to the button rendered in its place
+  const hasFocus = !!ev.currentTarget && ev.currentTarget === document.activeElement
+
+  if (hasFocus) {
+    collapseBtnFocus.value = { axis: props.axis, groupId: props.groupId }
+  }
+
   if (props.axis === 'column') {
     toggleColumnGroupCollapse(props.groupId)
+  } else {
+    toggleGroupCollapse(props.groupId)
+  }
 
+  if (!hasFocus) {
     return
   }
 
-  toggleGroupCollapse(props.groupId)
+  // The replacing button mounts within this flush; a button that survived keeps its focus anyway
+  await nextTick()
+  collapseBtnFocus.value = undefined
 }
+
+onMounted(() => {
+  const focus = collapseBtnFocus.value
+
+  if (focus?.axis === props.axis && focus.groupId === props.groupId) {
+    collapseBtnFocus.value = undefined
+    btnEl.value?.focus()
+  }
+})
 </script>
 
 <template>
   <Btn
+    ref="btnEl"
     icon="i-flowbite:chevron-right-outline !h-4.5 !w-4.5"
     class="pivot-collapse-btn shrink-0 p-0.5!"
     :class="{ 'rotate-90': !isCollapsed }"
     size="auto"
     :ripple="false"
+    :aria-label="isCollapsed ? $t('pivot.expandGroup') : $t('pivot.collapseGroup')"
+    :aria-expanded="!isCollapsed"
     @mousedown.stop.prevent
     @click.stop.prevent="handleToggleCollapse"
   />

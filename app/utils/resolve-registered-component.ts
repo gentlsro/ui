@@ -1,8 +1,16 @@
 import type { VaporComponent } from 'vue'
-import { defineVaporAsyncComponent, markRaw } from 'vue'
+import { defineAsyncComponent, defineVaporAsyncComponent, markRaw } from 'vue'
 
 type ComponentModule = { default: VaporComponent } | VaporComponent
 type ComponentLoader = () => Promise<ComponentModule>
+
+// Servers render Vapor SFCs with the VDOM SSR renderer, so Vue's Node entry
+// maps defineVaporAsyncComponent to defineAsyncComponent. Nuxt's dev SSR loads
+// Vue's bundler build instead, whose Vapor wrapper needs runtime-core exports
+// missing from its CommonJS build. Both wrappers are the same useId() boundary.
+const defineAsync = (import.meta.server
+  ? defineAsyncComponent
+  : defineVaporAsyncComponent) as typeof defineVaporAsyncComponent
 
 const componentLoaders = import.meta.glob('../components/**/*.vue') as Record<string, ComponentLoader>
 const componentCache = new Map<string, VaporComponent>()
@@ -52,7 +60,7 @@ export function resolveRegisteredComponent(name: string): VaporComponent | strin
   const selectedPath = possiblePaths[0]
   const loader = componentLoaders[selectedPath as keyof typeof componentLoaders]
 
-  const component = markRaw(defineVaporAsyncComponent(async () => {
+  const component = markRaw(defineAsync(async () => {
     const mod = await loader?.()
 
     if (mod && typeof mod === 'object' && 'default' in mod) {

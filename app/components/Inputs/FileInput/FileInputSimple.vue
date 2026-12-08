@@ -101,6 +101,7 @@ const appendStyle = computed(() => {
       >
         <Btn
           icon="i-material-symbols:attachment"
+          :aria-label="$t('file.add')"
           size="sm"
           :disabled="readonly || disabled"
           disable-style="flat"

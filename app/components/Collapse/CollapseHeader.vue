@@ -6,7 +6,12 @@ import type { ICollapseProps } from './types/collapse-props.type'
 import { COLLAPSE_DEFAULT_PROPS } from './constants/collapse-default-props.constant'
 
 type IProps = Pick<ICollapseProps, 'title' | 'subtitle' | 'icon' | 'loading' | 'ui' | 'noExpandIcon'>
-  & { isOpen: boolean }
+  & {
+    isOpen: boolean
+
+    /** With a listener, the header is the toggle button: focusable, Enter/Space, aria-expanded */
+    onClick?: (event: MouseEvent) => void
+  }
 
 const props = defineProps<IProps>()
 
@@ -23,6 +28,23 @@ defineSlots<{
 // Layout
 const title = computed(() => typeof props.title === 'function' ? props.title() : props.title)
 const subtitle = computed(() => typeof props.subtitle === 'function' ? props.subtitle() : props.subtitle)
+
+function handleClick(event: MouseEvent) {
+  props.onClick?.(event)
+}
+
+function handleKeydown(event: KeyboardEvent) {
+  // Keys pressed in controls placed in the header slots belong to those controls
+  if (!props.onClick || event.target !== event.currentTarget) {
+    return
+  }
+
+  if (event.key === 'Enter' || event.key === ' ') {
+    const header = event.currentTarget as HTMLElement
+    event.preventDefault()
+    header.click()
+  }
+}
 
 // Styles - Header
 const headerClass = computed(() => props.ui?.headerClass?.({
@@ -73,6 +95,11 @@ const textStyle = computed(() => props.ui?.textStyle?.())
     :class="headerClass"
     :style="headerStyle"
     :data-state="isOpen ? 'open' : 'closed'"
+    :role="onClick ? 'button' : undefined"
+    :tabindex="onClick ? 0 : undefined"
+    :aria-expanded="onClick ? (isOpen ? 'true' : 'false') : undefined"
+    @click="handleClick"
+    @keydown="handleKeydown"
   >
     <!-- Header left -->
     <slot name="left" />

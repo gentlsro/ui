@@ -30,6 +30,7 @@ const isTableTopVisible = computed(() => {
     || featuresEnabledByName.value.queryBuilder
     || featuresEnabledByName.value.filterChips
     || featuresEnabledByName.value.search
+    || featuresEnabledByName.value.export
 })
 
 const topClass = computed(() => {

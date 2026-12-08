@@ -128,8 +128,16 @@ const drawerEl = useTemplateRef<HTMLElement>('drawerEl')
 // The `click` ending a drag (panning, text selection…) must not close the drawer
 const { isDragRelease } = useDragRelease()
 
+// Only the topmost layer closes: a menu opened above the drawer closes first
+const { wasFloatingAbove } = useFloatingAbovePress(drawerEl)
+
 function handleClickOutside(ev: Event) {
-  if (!model.value || !props.closeOnClickOutside || isDragRelease(ev)) {
+  if (
+    !model.value
+    || !props.closeOnClickOutside
+    || isDragRelease(ev)
+    || wasFloatingAbove()
+  ) {
     return
   }
 
@@ -154,13 +162,28 @@ onClickOutside(drawerEl, handleClickOutside, {
 // Below the absolute breakpoint the drawer is a sheet over the page, which Escape dismisses
 const isOverlay = $bp.smaller(() => props.absoluteBreakpoint ?? 'md')
 
+// The floating UI plugin hides the topmost menu on the same Escape before the
+// handler below runs, so whether one was open is sampled as the key goes down
+let wasFloatingOpen = false
+
+useEventListener(
+  window,
+  'keydown',
+  (ev: KeyboardEvent) => {
+    if (ev.key === 'Escape') {
+      wasFloatingOpen = !!document.querySelector('.floating-element')
+    }
+  },
+  { passive: true, capture: true },
+)
+
 onKeyStroke('Escape', ev => {
   if (!model.value || !isOverlay.value || ev.defaultPrevented) {
     return
   }
 
   // A floating UI (menu/dialog) opened on top of the drawer is dismissed first
-  if (document.querySelector('.floating-element')) {
+  if (wasFloatingOpen) {
     return
   }
 
@@ -174,6 +197,7 @@ useHead(() => {
   const absoluteMaxWidth = BREAKPOINTS[props.absoluteBreakpoint ?? 'md'] - 1
   const fullWidthMaxWidth = BREAKPOINTS[props.absoluteFullWidthBreakpoint ?? 'md'] - 1
 
+  // `!important`: the resizer's own scoped rule is as specific and may load later
   return {
     style: [{
       key: `page-drawer-${side}`,
@@ -186,7 +210,7 @@ useHead(() => {
 
         @media (max-width: ${absoluteMaxWidth}px) {
           ${selector} .drawer-resizer {
-            display: none;
+            display: none !important;
           }
 
           ${selector}.is-open:not(.is-mini) ~ .page-wrapper {
@@ -232,11 +256,13 @@ useHead(() => {
       <slot name="bottom">
         <Btn
           preset="CHEVRON_RIGHT"
+          :aria-label="isMini ? $t('general.expand') : $t('general.collapse')"
+          :aria-expanded="String(!isMini)"
           :ripple="false"
           w="!full"
           size="sm"
           class="!color-black !dark:color-white"
-          :class="{ 'rotate-180': !isMini }"
+          :class="{ 'rotate-180': isMini === (props.side === 'right') }"
           @click="isMini = !isMini"
         />
       </slot>
@@ -260,7 +286,7 @@ header.is-hidden ~ .page-drawer {
 }
 
 .page-drawer {
-  // `visibility` flips at the end of the slide out (and at the start of the slide in)
+  /* visibility flips at the end of the slide out (and at the start of the slide in) */
   transition-property: width, transform, visibility;
   transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   transition-duration: 150ms;

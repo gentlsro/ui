@@ -42,7 +42,7 @@ export function useMenuMiddleware(
           }
 
           else if (typeof props.maxHeight === 'string' && props.maxHeight.endsWith('vh')) {
-            maxHeight = Math.min(maxHeight, Number.parseFloat(props.maxHeight.replace('vh', '')) * window.innerHeight)
+            maxHeight = Math.min(maxHeight, Number.parseFloat(props.maxHeight) * window.innerHeight / 100)
           }
 
           Object.assign(elements.floating.style, {

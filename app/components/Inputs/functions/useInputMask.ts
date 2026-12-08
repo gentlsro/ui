@@ -79,7 +79,8 @@ export function useInputMask(maskRef: Ref<FactoryOpts>, options: InputMaskOption
 
   // vue-imask applied the options once more in the flush after it had created the mask, which makes the mask's
   // model the adapter's own. For a pattern mask that fires `accept` (and `complete`) after the component has mounted,
-  // and consumers follow it: a date field writes its normalized value to the model then. Kept, at the same point
+  // and consumers copy the typed value to the model then. The date fields read their own text back as the bound value,
+  // so a value nobody edited stays as it is. Kept, at the same point
   watch(mask, live => live?.updateOptions({ mask: maskOptions.value.mask }), { once: true })
 
   function clear() {

@@ -49,6 +49,7 @@ const iconClass = computed(() => {
 <template>
   <Btn
     ref="button"
+    :aria-label="$t('general.clear')"
     v-bind="$attrs"
     :icon="iconClass"
     color="ca"

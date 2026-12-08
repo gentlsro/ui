@@ -4,6 +4,7 @@ import type { IDatePickerProps } from './types/datepicker-props.type'
 import type { DayEvent } from './types/DayEvent.type'
 
 // Behavior
+import { getCalendarDateString, getShownDateString } from './functions/datepicker-calendar-date'
 import { useDatePickerSelection } from './functions/useDatePickerSelection'
 import { useDatePickerView } from './functions/useDatePickerView'
 
@@ -16,6 +17,10 @@ import { DATE_PICKER_DEFAULT_PROPS } from './constants/datepicker-default-props.
 
 const props = withDefaults(defineProps<IDatePickerProps>(), {
   ...getComponentProps('datePicker'),
+
+  // Without a configured value, follow the public runtime config, the
+  // same source the filters and formatters read
+  utc: getComponentProps('datePicker').utc ?? (() => useRuntimeConfig().public.useUtc),
 })
 const emits = defineEmits<{
   (e: 'update:period', payload: { period: Period, extendedPeriod: Period }): void
@@ -35,6 +40,9 @@ const {
   getCalendarDateValue,
 } = useDateUtils()
 
+// The server's zone while hydrating its HTML, then the browser's
+const timeZone = useDisplayTimeZone()
+
 // Layout
 const originalModel = defineModel<any>()
 const {
@@ -43,7 +51,7 @@ const {
   isDayDisabled,
   handleDaySelect,
   selectToday,
-} = useDatePickerSelection(props, originalModel)
+} = useDatePickerSelection(props, originalModel, timeZone)
 
 const {
   internalValue,
@@ -55,7 +63,7 @@ const {
   selectMonth,
   selectYear,
   sync,
-} = useDatePickerView(props, getLastValue)
+} = useDatePickerView(props, { getLastValue, timeZone })
 
 // Layout
 const excludedDays = toRef(props, 'excludedDays')
@@ -66,13 +74,19 @@ const daysInPeriod = computed(() => {
     excludedDays: excludedDays.value,
     currentPeriod: period.value,
     utc: props.utc,
+
+    // Today in the server's zone while hydrating, so near midnight the first
+    // render marks the server's today; afterwards each day reads the current
+    // date ~ a `utc` calendar marks the user's day too, see `Day.isToday`
+    today: timeZone.value ? getCalendarDateString(undefined, timeZone.value) : undefined,
   })
 })
 
 const eventsByDay = computed(() => {
   return props.events?.reduce((agg, event) => {
-    // Keyed by the same calendar dates the day cells carry.
-    const day = $date(event.date, { utc: !!props.utc }).startOf('d').format('YYYY-MM-DD')
+    // Keyed by the same calendar dates the day cells carry; an event given as
+    // an instant is read in the display zone, like a stored instant
+    const day = getShownDateString(event.date, { utc: props.utc, timeZone: timeZone.value })
 
     if (agg[day] === undefined) {
       agg[day] = []

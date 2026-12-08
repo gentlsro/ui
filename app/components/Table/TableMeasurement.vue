@@ -3,10 +3,12 @@ import type { ITableProps } from './types/table-props.type'
 import type { TableMeasurementRequest } from './composables/useRenderTemporaryTableCell'
 import { TABLE_DEFAULT_PROPS } from './constants/table-default-props.constant'
 import Checkbox from '../Checkbox/Checkbox.vue'
+import { isBooleanDataType, parseBool } from '#imports'
 
 const props = defineProps<{
   request: TableMeasurementRequest
   customData?: Record<string, unknown>
+  timeZone?: string
 }>()
 const emit = defineEmits<{ ready: [element: HTMLElement] }>()
 const element = useTemplateRef<HTMLElement>('element')
@@ -23,6 +25,7 @@ const formattedValue = computed(() => formatValue(value.value, props.request.row
   comparator: column.value.comparator,
   localeIso: currentLocaleCode.value,
   source: { type: 'component', name: 'TableRow' },
+  timeZone: props.timeZone,
 }))
 
 const cellProps = computed(() => ({
@@ -135,8 +138,8 @@ onMounted(() => {
         v-bind="displayProps"
       />
       <Checkbox
-        v-else-if="column.dataType === 'boolean'"
-        :model-value="value"
+        v-else-if="isBooleanDataType(column.dataType)"
+        :model-value="value === null ? null : parseBool(value) === true"
         :label="formattedValue"
         size="sm"
         readonly

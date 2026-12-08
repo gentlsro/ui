@@ -28,6 +28,7 @@ function handleClick() {
 <template>
   <HorizontalScroller
     v-if="useScroller"
+    :arrow-tabindex="-1"
     :class="ui?.innerClass"
     :style="ui?.innerStyle"
     @click.stop="handleClick"

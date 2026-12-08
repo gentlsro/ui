@@ -72,6 +72,7 @@ export function searchNodes<T extends IItem = IItem>(payload: {
     : searchData({
         searchRef: search,
         rowsRef: nodesSearchCandidates,
+        fuseSearchToken: searchConfig?.fuseSearchToken ?? "'",
         fuseOptions: {
           keys: [`ref.${labelKey}`],
           useExtendedSearch: true,

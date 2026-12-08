@@ -3,7 +3,7 @@
 export const NOTIFICATION_ROW_DEFAULT_PROPS = {
   ui: {
     containerClass() {
-      const base = 'relative flex flex-col rounded-custom w-80 md:w-100 p-x-4 p-y-2 bg-white/80 dark:bg-dark-950/80 backdrop-blur-2px'
+      const base = 'relative flex flex-col rounded-custom w-80 md:w-100 max-w-full p-x-4 p-y-2 bg-white/80 dark:bg-dark-950/80 backdrop-blur-2px'
 
       const border = 'border-1 border-current'
 

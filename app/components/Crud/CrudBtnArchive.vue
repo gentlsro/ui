@@ -2,6 +2,9 @@
 // Types
 import type { ICrudBtnProps } from './types/crud-btn-props.type'
 
+// Functions
+import { getCrudBtnNameAttrs } from './functions/get-crud-btn-name-attrs'
+
 type IProps = ICrudBtnProps & { isArchived?: boolean }
 
 const props = withDefaults(defineProps<IProps>(), {
@@ -18,6 +21,13 @@ const mergedProps = computed(() => {
 })
 
 // Layout
+const nameAttrs = computed(() => {
+  return getCrudBtnNameAttrs(
+    { noLabel: props.noLabel, btnProps: mergedProps.value.btnProps },
+    props.isArchived ? $t('general.restore') : $t('general.archive'),
+  )
+})
+
 const label = computed(() => {
   if (props.noLabel) {
     return
@@ -43,7 +53,7 @@ const menuTarget = () => btnEl.value?.element
     :label
     :loading
     :disabled
-    v-bind="mergedProps.btnProps"
+    v-bind="{ ...nameAttrs, ...mergedProps.btnProps }"
   />
 
   <MenuConfirmation

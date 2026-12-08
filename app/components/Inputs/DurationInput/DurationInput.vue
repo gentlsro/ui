@@ -1,5 +1,6 @@
 <script setup lang="ts" vapor>
 import { mergeProps } from 'vue'
+import { round } from 'lodash-es'
 import { MODIFIER_BY_UNIT } from '#layers/utilities/app/composables/useDuration'
 import type { DurationUnit } from '#layers/utilities/app/composables/useDuration'
 
@@ -46,11 +47,23 @@ const modelByUnit = computed<Record<DurationUnit, number>>(() => {
   }
 })
 
+// The number mask truncates to its scale and emits what it shows, so a value
+// shown in a coarser unit (31 min as 0.516… h) would be written back as 0.51 h
+const fractionDigits = computed(() => {
+  return props.fractionDigits ?? getComponentProps('numberInput').fractionDigits
+})
+
 const model = computed({
   get() {
-    return props.emptyValue === modelOriginal.value
-      ? props.emptyValue
-      : modelByUnit.value[durationUnit.value]
+    if (props.emptyValue === modelOriginal.value) {
+      return props.emptyValue
+    }
+
+    const value = modelByUnit.value[durationUnit.value]
+
+    return props.exact || isNil(fractionDigits.value)
+      ? value
+      : round(value, fractionDigits.value)
   },
   set(val) {
     let duration: IDurationInputProps['modelValue']
@@ -75,14 +88,10 @@ const units = computed(() => {
   }))
 })
 
+// The shown value derives from the milliseconds, so a unit switch must not write
+// the model: converting there and back adds float noise and emits a change
 function handleDurationUnitChange(unit: DurationUnit) {
-  const isEmptyValue = props.emptyValue === model.value
   durationUnit.value = unit
-
-  nextTick(() => {
-    model.value = isEmptyValue ? props.emptyValue : modelByUnit.value[unit]
-  })
-
   menuEl.value?.hide()
 }
 

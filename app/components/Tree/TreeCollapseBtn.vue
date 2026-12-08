@@ -28,6 +28,18 @@ const nodeMeta = computed(() => {
   return nodeMetaById.value[props.node.id]
 })
 
+const isCollapsed = computed(() => store.isNodeCollapsed(props.node.id))
+
+// The action names the icon-only button. A consumer label or tooltip names it
+// the way Btn would, because a bound `aria-label` replaces Btn's own name; a
+// consumer `aria-label` in `btnProps` is bound after this one and wins.
+const ariaLabel = computed(() => {
+  const { label: btnLabel, tooltip } = collapseConfig.value?.btnProps ?? {}
+  const label = typeof btnLabel === 'function' ? btnLabel() : btnLabel
+
+  return String(label || tooltip?.label || (isCollapsed.value ? $t('general.expand') : $t('general.collapse')))
+})
+
 const collapseBtnClass = computed(() => {
   if (!nodeMeta.value) {
     return
@@ -63,6 +75,8 @@ function handleToggleCollapse() {
 
 <template>
   <Btn
+    :aria-label="ariaLabel"
+    :aria-expanded="collapseBtnClass === 'visible' ? String(!isCollapsed) : undefined"
     v-bind="collapseConfig?.btnProps"
     :icon="collapseBtnClass === 'visible' || !collapseBtnClass
       ? 'i-flowbite:chevron-right-outline !h-5 !w-5'

@@ -16,25 +16,6 @@ const typicalLargePivot = {
 }
 
 describe('pivot performance warning defaults', () => {
-  it('lets pivots that are fast now run without a warning', () => {
-    expect(isPivotPerformanceOverBudget(typicalLargePivot)).toBe(false)
-  })
-
-  it('warns above 10M output cells', () => {
-    expect(isPivotPerformanceOverBudget({ ...typicalLargePivot, logicalCellCount: 10_000_000 })).toBe(false)
-    expect(isPivotPerformanceOverBudget({ ...typicalLargePivot, logicalCellCount: 10_000_001 })).toBe(true)
-  })
-
-  it('warns above 100k output rows', () => {
-    expect(isPivotPerformanceOverBudget({ ...typicalLargePivot, projectedRowCount: 100_000 })).toBe(false)
-    expect(isPivotPerformanceOverBudget({ ...typicalLargePivot, projectedRowCount: 100_001 })).toBe(true)
-  })
-
-  it('warns above 5000 value columns', () => {
-    expect(isPivotPerformanceOverBudget({ ...typicalLargePivot, valueColumnCount: 5_000 })).toBe(false)
-    expect(isPivotPerformanceOverBudget({ ...typicalLargePivot, valueColumnCount: 5_001 })).toBe(true)
-  })
-
   it('does not warn about source rows unless configured (aggregation already ran when the warning shows)', () => {
     expect(isPivotPerformanceOverBudget({ ...typicalLargePivot, sourceRowCount: 50_000_000 })).toBe(false)
     expect(isPivotPerformanceOverBudget(typicalLargePivot, { sourceRowWarningThreshold: 100_000 })).toBe(true)

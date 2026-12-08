@@ -65,6 +65,7 @@ function handleLayoutApply(layout?: ITableLayout) {
 <template>
   <Btn
     icon="i-lucide:layout-template"
+    :aria-label="$t('table.useLayout')"
     p="!x-2"
     size="sm"
     class="table-toolbar-btn"
@@ -150,31 +151,38 @@ function handleLayoutApply(layout?: ITableLayout) {
             <Btn
               size="xs"
               preset="EDIT"
+              :aria-label="$t('general.edit')"
               :loading="isLoading"
               @click.stop.prevent="handleLayoutEdit(row.ref)"
             />
 
-            <CrudBtnDelete
-              size="xs"
-              :loading="isLoading"
-              :menu-props="{ title: '' }"
+            <!-- CrudBtnDelete renders a fragment (button and confirmation), so it cannot take a listener or `size`:
+                 the wrapper keeps the click from also applying the layout -->
+            <span
+              class="contents"
               @click.stop.prevent
-              @delete="handleDelete(row.ref)"
             >
-              <template #confirmation>
-                <div flex="~ center">
-                  <div class="i-clarity:warning-solid w-8 h-8 color-negative" />
-                </div>
+              <CrudBtnDelete
+                :btn-props="{ size: 'xs' }"
+                :loading="isLoading"
+                :menu-props="{ title: '' }"
+                @delete="handleDelete(row.ref)"
+              >
+                <template #confirmation>
+                  <div flex="~ center">
+                    <div class="i-clarity:warning-solid w-8 h-8 color-negative" />
+                  </div>
 
-                <span
-                  text="caption center"
-                  font="rem-12"
-                  p="x-3 y-1"
-                >
-                  {{ $t('general.deleteItemConfirmation') }}
-                </span>
-              </template>
-            </CrudBtnDelete>
+                  <span
+                    text="caption center"
+                    font="rem-12"
+                    p="x-3 y-1"
+                  >
+                    {{ $t('general.deleteItemConfirmation') }}
+                  </span>
+                </template>
+              </CrudBtnDelete>
+            </span>
           </div>
 
           <TableLayoutMeta v-bind="getLayoutMeta(row.ref as ITableLayout)" />

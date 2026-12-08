@@ -41,6 +41,7 @@ defineExpose({ focus: () => valueInputEl.value?.focus() })
 
       <Btn
         preset="TRASH"
+        :aria-label="$t('general.remove')"
         size="sm"
         tabindex="-1"
         class="bg-white dark:bg-black outline-1 outline-ca outline-solid"

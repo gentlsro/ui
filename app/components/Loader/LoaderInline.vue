@@ -9,6 +9,10 @@ const props = withDefaults(defineProps<IProps>(), {
   color: 'fill-primary',
 })
 
+const isNumericSize = computed(() => {
+  return typeof props.size === 'number' || /^\d+(?:\.\d+)?$/.test(props.size)
+})
+
 const loaderClass = computed(() => {
   switch (props.size) {
     case 'xs':
@@ -30,12 +34,20 @@ const loaderClass = computed(() => {
       return 'h-20 w-40'
 
     default:
-      if (typeof props.size === 'string' && !/^\d+(?:\.\d+)?$/.test(props.size)) {
-        return props.size
-      }
-
-      return `h-${props.size} w-${props.size}`
+      return isNumericSize.value ? undefined : props.size as string
   }
+})
+
+// UnoCSS cannot extract a runtime `h-${size}` class, so numeric sizes keep
+// the spacing scale (1 unit = 0.25rem) through an inline style
+const loaderStyle = computed(() => {
+  if (!isNumericSize.value) {
+    return undefined
+  }
+
+  const size = `${Number(props.size) * 0.25}rem`
+
+  return { height: size, width: size }
 })
 </script>
 
@@ -52,6 +64,7 @@ const loaderClass = computed(() => {
     xml:space="preserve"
     data-cy="loader"
     :class="loaderClass"
+    :style="loaderStyle"
   >
     <circle
       stroke="none"

@@ -234,6 +234,7 @@ defineExpose({
         <Btn
           v-if="inputType === 'password'"
           v-bind="eyeBtnProps"
+          :aria-label="isValueTemporaryVisible ? $t('general.hidePassword') : $t('general.showPassword')"
           @click="isValueTemporaryVisible = !isValueTemporaryVisible"
         />
 

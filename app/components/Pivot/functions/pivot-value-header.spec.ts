@@ -9,8 +9,9 @@ import type { IPivotTransformValueField } from './pivot-transform-data-core'
  *  H1 each value column's header is a row of its own: the labels stack down the first column (Revenue / Orders /
  *     Grand Total / Grand Total) and the other columns have no header;
  *  H2 a grand-total column repeats each measure: without column groups a row's value is its total already, so the
- *     pivot shows every figure twice under two "Grand Total" headers;
- *  H3 with a column dimension the grand totals go missing (they sum the column groups there).
+ *     pivot shows every figure twice under two "Grand Total" headers.
+ * H2 with one measure is also checked in the browser (release-pivot-interactions, "Pivot configuration discards a
+ * closed draft…"); the grand totals with a column dimension are checked in pivot-labels.spec.ts.
  */
 
 type Row = { region: string, year: string, revenue: number, orders: number }
@@ -27,18 +28,22 @@ describe('the value header without a column dimension', () => {
     for (const layout of [built, visible]) {
       expect(layout.valueHeaderRows).toHaveLength(1)
       expect(layout.valueHeaderRows[0]!.map(cell => cell.label)).toEqual(['Revenue', 'Orders'])
+      // H2: each measure once, with no grand total repeating it
+      expect(layout.valueColumns.map(column => [column.label, !!column.isGrandTotal]))
+        .toEqual([['Revenue', false], ['Orders', false]])
     }
-  })
-
-  it('shows each measure once, with no grand total repeating it (H2)', () => {
-    expect(built.valueColumns.map(column => column.label)).toEqual(['Revenue', 'Orders'])
-    expect(visible.valueColumns.every(column => !column.isGrandTotal)).toBe(true)
   })
 })
 
-describe('the value header with a column dimension', () => {
-  it('keeps a grand total per measure (H3)', () => {
-    const built = buildPivotValueColumns({ data, columnFields: [{ field: 'year' }], valueFields: values })
-    expect(built.valueColumns.filter(column => column.isGrandTotal).map(column => column.measureId)).toEqual(['revenue', 'orders'])
+describe('the value header with column dimensions', () => {
+  it('marks generated column group headers with columnFieldIndex', () => {
+    const result = buildPivotValueColumns({
+      data: [{ region: 'EU', year: '2025', revenue: 10, orders: 1 }, { region: 'US', year: '2025', revenue: 20, orders: 2 }],
+      columnFields: [{ field: 'region', dataType: 'string' }, { field: 'year', dataType: 'string' }],
+      valueFields: [values[0]!],
+    })
+    const groupHeaders = result.valueHeaderRows.flat().filter(cell => cell.columnFieldIndex !== undefined)
+
+    expect(new Set(groupHeaders.map(cell => cell.columnFieldIndex))).toEqual(new Set([0, 1]))
   })
 })

@@ -275,7 +275,7 @@ const { validation } = useArk({
       class="qb-item__remove"
       m="t-1 r-1"
       self="start"
-      tabindex="-1"
+      :aria-label="$t('queryBuilder.removeCondition', { field: colSelected?._label ?? item.field })"
       @click="handleRemoveCondition"
     />
 

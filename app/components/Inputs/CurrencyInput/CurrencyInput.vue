@@ -325,23 +325,12 @@ defineExpose({
         />
 
         <!-- Clear button -->
-        <Btn
+        <InputClearBtn
           v-if="hasClearableBtn && isEditable"
-          icon="i-eva:close-fill h-6 w-6"
-          color="ca"
-          size="auto"
-          h="7"
-          w="7"
-          tabindex="-1"
-          @click.stop.prevent="!clearConfirmation && clear()"
-        >
-          <MenuConfirmation
-            v-if="clearConfirmation"
-            @ok="clear"
-          >
-            {{ clearConfirmation }}
-          </MenuConfirmation>
-        </Btn>
+          :clear-confirmation
+          :size
+          @clear="clear()"
+        />
 
         <!-- Step -->
         <NumberInputStep

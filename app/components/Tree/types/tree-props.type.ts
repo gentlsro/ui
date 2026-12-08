@@ -1,4 +1,4 @@
-import type { AllowedComponentProps, CSSProperties } from 'vue'
+import type { AllowedComponentProps, AriaAttributes, CSSProperties } from 'vue'
 
 // Types
 import type { ITreeNode } from './tree-node.type'
@@ -218,9 +218,10 @@ export type ITreeProps<T extends IItem = IItem> = {
     btnTakesSpace?: boolean
 
     /**
-     * The props to pass to the collapse button
+     * The props to pass to the collapse button; an `aria-label` here replaces
+     * the default expand / collapse name
      */
-    btnProps?: IBtnProps & AllowedComponentProps
+    btnProps?: IBtnProps & AllowedComponentProps & AriaAttributes
 
     /**
      * Expanded level on init

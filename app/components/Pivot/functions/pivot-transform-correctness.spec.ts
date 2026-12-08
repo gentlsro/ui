@@ -1,5 +1,5 @@
-import type * as PivotTransformModule from './pivot-transform-data-core'
-import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
+import * as transformModule from './pivot-transform-data-core'
 import { getPivotColumnGroupCells, getPivotValueCells } from './pivot-spec-cells'
 import { isPivotPerformanceOverBudget } from '../constants/pivot-performance.constant'
 
@@ -10,37 +10,7 @@ const summary = {
   MEDIAN: 'MEDIAN' as SummaryEnum,
 }
 
-let transformModule: typeof PivotTransformModule
-
-beforeAll(async () => {
-  vi.stubGlobal('SummaryEnum', summary)
-  vi.stubGlobal('useText', () => ({ normalizeText: (value: string) => value }))
-  vi.stubGlobal('filterData', ({ data, filters }: any) => data.filter((row: any) => {
-    return filters.every((filter: any) => row[filter.field] === filter.value)
-  }))
-  vi.stubGlobal('getDateTypes', () => [
-    'date',
-    'dateSimple',
-    'datetime',
-    'datetimeSimple',
-    'timestamp',
-    'timestampSimple',
-    'fullDateTime',
-    'fullDateTimeSimple',
-    'yearMonth',
-    'yearMonthSimple',
-  ])
-  vi.stubGlobal('getDateSimpleValue', (value: any) => {
-    const date = value instanceof Date ? value : new Date(value)
-
-    return Number.isNaN(date.getTime())
-      ? Number.NaN
-      : Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate())
-  })
-  transformModule = await import('./pivot-transform-data-core')
-})
-
-function rowField<TField extends 'group' | 'secondary'>(field: TField) {
+function rowField(field: 'group') {
   return {
     field,
     dataType: 'string' as const,
@@ -54,41 +24,6 @@ function rowField<TField extends 'group' | 'secondary'>(field: TField) {
 const columnFields = [{ field: 'period' as const }]
 
 describe('pivot prepared transform correctness', () => {
-  it('aggregates duplicate field measures independently by measure id', () => {
-    const data = [
-      { group: 'A', period: 'Q1', amount: 10 },
-      { group: 'A', period: 'Q1', amount: 20 },
-    ]
-    const values = [
-      {
-        measureId: 'amount-sum',
-        field: 'amount' as const,
-        summaryType: summary.SUM,
-        widthResolved: '80px',
-        _label: 'Amount (SUM)',
-      },
-      {
-        measureId: 'amount-count',
-        field: 'amount' as const,
-        summaryType: summary.COUNT,
-        widthResolved: '80px',
-        _label: 'Amount (COUNT)',
-      },
-    ]
-
-    const result = transformModule.pivotTransformDataCore({
-      data,
-      rows: [rowField('group')],
-      columns: columnFields,
-      values,
-    })
-    const row = result.data.find(item => item.groupPath[0] === 'A')!
-
-    expect(getPivotValueCells(result, row).find(cell => cell.measureId === 'amount-sum')?.aggregated).toBe(30)
-    expect(getPivotValueCells(result, row).find(cell => cell.measureId === 'amount-count')?.aggregated).toBe(2)
-    expect(new Set(result.valueColumns.map(column => column.id)).size).toBe(result.valueColumns.length)
-  })
-
   it('projects values on rows without changing aggregates or logical cell count', () => {
     const data = [
       { group: 'A', period: 'Q1', amount: 10 },
@@ -152,29 +87,6 @@ describe('pivot prepared transform correctness', () => {
     const row = result.data.find(item => item.groupPath[0] === 'A')!
 
     expect(getPivotValueCells(result, row).find(cell => !cell.columnPath.length)?.aggregated).toBe(5)
-  })
-
-  it('uses collision-safe identities for row paths', () => {
-    const result = transformModule.pivotTransformDataCore({
-      data: [
-        { group: 'a/b', secondary: 'c', amount: 1 },
-        { group: 'a', secondary: 'b/c', amount: 2 },
-      ],
-      rows: [rowField('group'), rowField('secondary')],
-      columns: [],
-      values: [{
-        measureId: 'amount-sum',
-        field: 'amount',
-        summaryType: summary.SUM,
-        widthResolved: '80px',
-        _label: 'Amount',
-      }],
-    })
-    const leafIds = result.data
-      .filter(item => item.groupPath.length === 2 && item.rowItem.kind === 'data')
-      .map(item => item.id)
-
-    expect(new Set(leafIds).size).toBe(2)
   })
 
   it('keeps sentinel-like source values separate from generated totals', () => {

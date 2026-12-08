@@ -215,10 +215,15 @@ export type IDateTimeMaskFactoryOptions = {
  * While the value is only partially filled in, `parse` hands the display value
  * back untouched. `format` recognizes such a draft and returns it as is, so the
  * user always sees exactly what was typed until every block is filled in.
+ *
+ * The text `format` rendered a value to reads back as that same value, not as
+ * the minute-precision value the text describes, so a value nobody edited (an
+ * ISO string, a value with seconds) is never rewritten.
  */
 export function createDateTimeMask(options: IDateTimeMaskFactoryOptions): FactoryOpts {
   const { datePattern, emptyValue, is12h, fromValue, toValue } = options
   const maskPattern = getDateTimeMaskPattern(datePattern, is12h)
+  let rendered: { text: string, value: unknown } | undefined
 
   function isEmpty(val: any) {
     return val === '' || val === null || val === undefined || val === emptyValue
@@ -240,12 +245,15 @@ export function createDateTimeMask(options: IDateTimeMaskFactoryOptions): Factor
       }
 
       const segments = fromValue(val)
+      const text = segments && formatMaskedDateTime(segments.date, segments.time, is12h)
 
-      if (!segments) {
+      if (!text) {
         return maskPattern
       }
 
-      return formatMaskedDateTime(segments.date, segments.time, is12h) ?? maskPattern
+      rendered = { text, value: val }
+
+      return text
     },
     parse: (val: any) => {
       if (isEmpty(val)) {
@@ -254,6 +262,10 @@ export function createDateTimeMask(options: IDateTimeMaskFactoryOptions): Factor
 
       if (typeof val !== 'string') {
         return val
+      }
+
+      if (val === rendered?.text) {
+        return rendered.value
       }
 
       const segments = parseMaskedDateTime(val, datePattern, is12h)

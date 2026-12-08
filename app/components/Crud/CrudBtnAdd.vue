@@ -4,6 +4,9 @@ import type { NavigationTarget } from '../../types/navigation-target.type'
 // Types
 import type { ICrudBtnProps } from './types/crud-btn-props.type'
 
+// Functions
+import { getCrudBtnNameAttrs } from './functions/get-crud-btn-name-attrs'
+
 type IProps = ICrudBtnProps & {
   to?: NavigationTarget
 }
@@ -18,6 +21,13 @@ const mergedProps = computed(() => {
 })
 
 // Layout
+const nameAttrs = computed(() => {
+  return getCrudBtnNameAttrs(
+    { noLabel: props.noLabel, btnProps: mergedProps.value.btnProps },
+    $t('general.add'),
+  )
+})
+
 const label = computed(() => {
   if (props.noLabel) {
     return
@@ -37,7 +47,7 @@ const label = computed(() => {
     :label
     :loading
     :disabled
-    v-bind="mergedProps.btnProps"
+    v-bind="{ ...nameAttrs, ...mergedProps.btnProps }"
     :to
     data-cy="add-button"
   />

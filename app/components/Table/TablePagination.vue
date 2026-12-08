@@ -64,6 +64,7 @@ const pages = computed(() => {
       disable-style="flat"
       class="pagination-el"
       icon="i-lucide:chevrons-left"
+      :aria-label="$t('table.firstPage')"
       @click="currentPage = 1"
     />
 
@@ -74,6 +75,7 @@ const pages = computed(() => {
       disable-style="flat"
       class="pagination-el"
       icon="i-lucide:chevron-left"
+      :aria-label="$t('table.previousPage')"
       @click="currentPage--"
     />
 
@@ -103,6 +105,7 @@ const pages = computed(() => {
       :disabled="isLastPage"
       size="xm"
       icon="i-lucide:chevron-right"
+      :aria-label="$t('table.nextPage')"
       class="pagination-el"
       @click="currentPage++"
     />
@@ -114,6 +117,7 @@ const pages = computed(() => {
       disable-style="flat"
       class="pagination-el"
       icon="i-lucide:chevrons-right"
+      :aria-label="$t('table.lastPage')"
       @click="currentPage = Math.max(totalPages, 1)"
     />
   </div>

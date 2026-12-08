@@ -123,14 +123,17 @@ const wrapperStyleVariables = computed(() => {
 })
 
 // Accessibility: the input tag is rendered by the input component, so it gets these through the default slot
+const slots = useSlots()
 const errorId = computed(() => props.id ? `${props.id}-error` : undefined)
 const hintId = computed(() => props.id ? `${props.id}-hint` : undefined)
 
 const ariaProps = computed(() => {
   const hasIssues = !!issues.value.length
+  // A consumer #hint slot replaces the hint container that carries the id, so
+  // only the built-in hint is referenced
   const describedBy = [
     hasIssues && props.errorVisible ? errorId.value : undefined,
-    props.hint ? hintId.value : undefined,
+    props.hint && !slots.hint ? hintId.value : undefined,
   ].filter(Boolean)
 
   return {

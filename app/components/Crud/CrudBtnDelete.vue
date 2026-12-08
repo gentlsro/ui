@@ -3,7 +3,11 @@ import type { CSSProperties } from 'vue'
 
 // Types
 import type { ICrudBtnProps } from './types/crud-btn-props.type'
+
 import type { IMenuConfirmationProps } from '../MenuConfirmation/types/menu-confirmation-props.type'
+
+// Functions
+import { getCrudBtnNameAttrs } from './functions/get-crud-btn-name-attrs'
 
 type IProps = ICrudBtnProps & {
   noConfirm?: boolean
@@ -29,6 +33,13 @@ const mergedProps = computed(() => {
 })
 
 // Layout
+const nameAttrs = computed(() => {
+  return getCrudBtnNameAttrs(
+    { noLabel: props.noLabel, btnProps: mergedProps.value.btnProps },
+    $t('general.delete'),
+  )
+})
+
 const label = computed(() => {
   if (props.noLabel) {
     return
@@ -50,7 +61,7 @@ const menuTarget = () => btnEl.value?.element
     :label
     :loading
     :disabled
-    v-bind="mergedProps.btnProps"
+    v-bind="{ ...nameAttrs, ...mergedProps.btnProps }"
     tabindex="-1"
     data-cy="delete-button"
     @click="noConfirm && $emit('delete')"

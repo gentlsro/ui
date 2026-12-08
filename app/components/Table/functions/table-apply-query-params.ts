@@ -64,21 +64,24 @@ export function tableApplyQueryParams(payload: ITableApplyQueryParamsPayload & {
     })
   }
 
-  store.internalColumns.value = columns
-  store.queryBuilder.value = queryBuilder.length
-    ? queryBuilder
-    : queryBuilderInitializeItems()
-  store.search.value = search ?? ''
+  // The page it sets stays: the store's page resets (search, filters, page size) skip an applied query
+  store.applyQuery(() => {
+    store.internalColumns.value = columns
+    store.queryBuilder.value = queryBuilder.length
+      ? queryBuilder
+      : queryBuilderInitializeItems()
+    store.search.value = search ?? ''
 
-  const take = pagination?.take
-  const skip = pagination?.skip
+    const take = pagination?.take
+    const skip = pagination?.skip
 
-  if (take !== undefined && Number.isFinite(take) && take > 0) {
-    store.paginationConfig.value.pageSize = take
-  }
+    if (take !== undefined && Number.isFinite(take) && take > 0) {
+      store.paginationConfig.value.pageSize = take
+    }
 
-  const pageSize = store.paginationConfig.value.pageSize ?? 10
-  store.currentPage.value = skip !== undefined && Number.isFinite(skip) && skip >= 0
-    ? Math.floor(skip / pageSize) + 1
-    : 1
+    const pageSize = store.paginationConfig.value.pageSize ?? 10
+    store.currentPage.value = skip !== undefined && Number.isFinite(skip) && skip >= 0
+      ? Math.floor(skip / pageSize) + 1
+      : 1
+  })
 }

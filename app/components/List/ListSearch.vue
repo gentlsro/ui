@@ -64,6 +64,7 @@ const searchStyle = computed(() => {
         <Btn
           size="sm"
           icon="i-eva:close-fill !w-6 !h-6"
+          :aria-label="$t('general.close')"
           color="negative"
           m="l-1"
           class="mobile-close-btn"

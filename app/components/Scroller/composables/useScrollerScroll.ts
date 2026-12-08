@@ -68,10 +68,60 @@ export function useScrollerScroll(onScrolled: (position: number) => void, axis: 
     btnScrollSpeed = Math.max(-16, Math.min(16, btnScrollSpeed * 1.02 ** (elapsed / 5)))
   }, { immediate: false })
 
-  function handleScrollViaBtn(increment: boolean, direction: 'x' | 'y') {
+  // The click that ends a pointer press lands on the arrow or, when the inside
+  // arrow unmounted at the edge mid-hold, on a common ancestor. Either way it
+  // must not reach a parent control (FileInput chooser, Selector menu), so it
+  // is swallowed at the window before anything sees it. Keyboard and
+  // programmatic clicks (`detail` 0) pass through to `handleKeyboardClick`.
+  function swallowClick(event: MouseEvent) {
+    if (event.detail === 0) {
+      return
+    }
+
+    event.preventDefault()
+    event.stopPropagation()
+    disarmClickSwallow()
+  }
+
+  // Tracked so scope disposal during SSR never touches `window`
+  let isClickSwallowArmed = false
+
+  function disarmClickSwallow() {
+    if (!isClickSwallowArmed) {
+      return
+    }
+
+    isClickSwallowArmed = false
+    window.removeEventListener('click', swallowClick, true)
+    window.removeEventListener('pointerdown', disarmClickSwallow, true)
+  }
+
+  function handleScrollViaBtn(
+    increment: boolean,
+    direction: 'x' | 'y',
+    event: PointerEvent,
+  ) {
+    // Only the primary button holds; a context-menu press could otherwise
+    // lose its pointerup and keep scrolling
+    if (event.button !== 0) {
+      return
+    }
+
+    // A release outside the window clicks nothing; the next press disarms
+    disarmClickSwallow()
+    isClickSwallowArmed = true
+    window.addEventListener('click', swallowClick, true)
+    window.addEventListener('pointerdown', disarmClickSwallow, true)
+
     btnScrollSpeed = increment ? 4 : -4
     btnScrollDirection = direction
     resume()
+  }
+
+  // No click follows a cancelled pointer (a touch the browser takes over)
+  function cancelHold() {
+    pause()
+    disarmClickSwallow()
   }
 
   // Keyboard activation emits a click without a pointer event. Advance once,
@@ -83,11 +133,61 @@ export function useScrollerScroll(onScrolled: (position: number) => void, axis: 
   }
 
   useEventListener('pointerup', pause)
-  useEventListener('pointercancel', pause)
+  useEventListener('pointercancel', cancelHold)
   useEventListener('blur', pause)
-  onScopeDispose(pause)
+  onScopeDispose(cancelHold)
 
   watch(axis === 'x' ? x : y, onScrolled)
+
+  // An inside arrow unmounts at its edge. Removing the focused arrow drops
+  // keyboard focus to <body>, so it moves to the content or the other arrow.
+  // A sync watcher sees the focus before the render removes the arrow; a post
+  // watcher moves it once the render is done.
+  let focusedArrow: HTMLElement | undefined
+
+  function rememberArrowFocus(isArrived: boolean) {
+    const content = scrollEl.value
+    const active = isArrived && content ? document.activeElement : null
+
+    if (
+      active instanceof HTMLElement
+      && content?.parentElement?.contains(active)
+      && !content.contains(active)
+    ) {
+      focusedArrow = active
+    }
+  }
+
+  function restoreArrowFocus() {
+    const arrow = focusedArrow
+    const content = scrollEl.value
+    const root = content?.parentElement
+
+    focusedArrow = undefined
+
+    if (!arrow || arrow.isConnected || !content || !root) {
+      return
+    }
+
+    content.focus({ preventScroll: true })
+
+    if (document.activeElement !== content) {
+      root.querySelector<HTMLElement>(':scope > .arrow button')
+        ?.focus({ preventScroll: true })
+    }
+  }
+
+  const [startEdge, endEdge] = axis === 'x'
+    ? ['left', 'right'] as const
+    : ['top', 'bottom'] as const
+
+  watch(() => arrivedState[startEdge], rememberArrowFocus, { flush: 'sync' })
+  watch(() => arrivedState[endEdge], rememberArrowFocus, { flush: 'sync' })
+  watch(
+    () => [arrivedState[startEdge], arrivedState[endEdge]],
+    restoreArrowFocus,
+    { flush: 'post' },
+  )
 
   return {
     x,

@@ -1,5 +1,7 @@
 import { get } from 'lodash-es'
 import type { ExtendedDataType } from '$dataType'
+import { $date, dayjs } from '#layers/utilities/shared/utils/$date'
+import { isSerializedInstant, isWallClockDate } from '#layers/utilities/shared/utils/is-wall-clock-date'
 
 const PIVOT_DATE_DATA_TYPE_RE = /^(?:date|datetime|timestamp|fullDateTime|yearMonth)(?:Simple)?$/
 const PIVOT_NUMBER_DATA_TYPE_RE = /^number(?:Simple)?$/
@@ -8,30 +10,65 @@ const PIVOT_PLAIN_FIELD_RE = /^[^.[\]]+$/
 export type IPivotGroupKeyResolver<T = IItem> = (item: T) => string
 export type IPivotGroupKeyComparator = (a: string, b: string) => number
 
-function isPivotDateDataType(dataType?: ExtendedDataType) {
-  if (!dataType) {
-    return false
-  }
-
-  if (PIVOT_DATE_DATA_TYPE_RE.test(dataType)) {
-    return true
-  }
-
-  // Support app-extended date types when the autoimport is available.
-  return typeof getDateTypes === 'function' && getDateTypes().includes(dataType)
+/**
+ * How group keys read dates and numbers. The worker cannot read the Utilities
+ * config, so the main thread resolves the type lists and passes them on.
+ */
+export type IPivotGroupKeyOptions = {
+  /** Date data types, app-extended ones included (`getDateTypes`) */
+  dateTypes?: ExtendedDataType[]
+  /** Number data types, app-extended ones included (`getNumberDataTypes`) */
+  numberTypes?: ExtendedDataType[]
+  /**
+   * IANA zone whose midnight starts a date group and in which date filters read instants;
+   * `undefined` is the zone the code runs in
+   */
+  timeZone?: string
 }
 
-function isPivotNumberDataType(dataType?: ExtendedDataType) {
+/** Whether the field groups by day */
+export function isPivotDateDataType(dataType?: ExtendedDataType, options?: IPivotGroupKeyOptions) {
   if (!dataType) {
     return false
   }
 
-  if (PIVOT_NUMBER_DATA_TYPE_RE.test(dataType)) {
-    return true
+  return PIVOT_DATE_DATA_TYPE_RE.test(dataType) || !!options?.dateTypes?.includes(dataType)
+}
+
+function isPivotNumberDataType(dataType?: ExtendedDataType, options?: IPivotGroupKeyOptions) {
+  if (!dataType) {
+    return false
   }
 
-  // Support app-extended number types when the autoimport is available.
-  return typeof getNumberDataTypes === 'function' && getNumberDataTypes().includes(dataType)
+  return PIVOT_NUMBER_DATA_TYPE_RE.test(dataType) || !!options?.numberTypes?.includes(dataType)
+}
+
+/**
+ * The start of the value's day: in `timeZone` when given, else in the zone the code runs in.
+ * Only a serialized instant (a timestamp, a string with a zone) moves into that zone. A date
+ * without a zone (`2026-01-02`) is read as written there, and a `Date` or `Dayjs` keeps its own
+ * calendar day: it is usually built in the zone the code runs in, such as local midnight, and
+ * moving it would put it on the previous or next day while the browser hydrates server HTML.
+ */
+function getPivotDayStart(value: Datetime, timeZone?: string) {
+  if (!timeZone) {
+    return $date(value).startOf('day').valueOf()
+  }
+
+  const date = $date(value)
+
+  // Zone conversion formats the date through Intl, which throws on an invalid one
+  if (!date.isValid()) {
+    return Number.NaN
+  }
+
+  if (isSerializedInstant(value)) {
+    return date.tz(timeZone).startOf('day').valueOf()
+  }
+
+  const day = isWallClockDate(value) ? value as string : date.format('YYYY-MM-DD')
+
+  return dayjs.tz(day, timeZone).startOf('day').valueOf()
 }
 
 /**
@@ -54,10 +91,12 @@ export function createPivotFieldReader<T>(field: ObjectKey<T> | PropertyKey) {
 export function createPivotGroupKeyResolver<T>(
   field: ObjectKey<T> | PropertyKey,
   dataType?: ExtendedDataType,
+  options?: IPivotGroupKeyOptions,
 ): IPivotGroupKeyResolver<T> {
   const read = createPivotFieldReader<T>(field)
+  const timeZone = options?.timeZone
 
-  if (!isPivotDateDataType(dataType)) {
+  if (!isPivotDateDataType(dataType, options)) {
     return item => {
       const value = read(item)
 
@@ -72,7 +111,8 @@ export function createPivotGroupKeyResolver<T>(
       return ''
     }
 
-    const timestamp = getDateSimpleValue(value as Datetime)
+    // Like `getDateSimpleValue` (whose module pulls in the Nuxt-bound `useDateUtils`), in the grouping zone
+    const timestamp = getPivotDayStart(value as Datetime, timeZone)
 
     return Number.isFinite(timestamp) ? String(timestamp) : ''
   }
@@ -83,8 +123,12 @@ export function createPivotGroupKeyResolver<T>(
  * (formatting the key string would read its digits as `YYYYMMDD…`), the empty date key into `null`.
  * Other keys are returned as they are.
  */
-export function getPivotGroupKeyValue(key: string, dataType?: ExtendedDataType): unknown {
-  if (!isPivotDateDataType(dataType)) {
+export function getPivotGroupKeyValue(
+  key: string,
+  dataType?: ExtendedDataType,
+  options?: IPivotGroupKeyOptions,
+): unknown {
+  if (!isPivotDateDataType(dataType, options)) {
     return key
   }
 
@@ -142,8 +186,12 @@ function createLocaleComparator(locale: string): IPivotGroupKeyComparator {
  * Number and date keys sort by value; text keys by the rules of `locale` (e.g. Czech `Č` after `C`, `ch` after `h`),
  * or by character code without one
  */
-export function getPivotGroupKeyComparator(dataType?: ExtendedDataType, locale?: string): IPivotGroupKeyComparator {
-  if (isPivotDateDataType(dataType) || isPivotNumberDataType(dataType)) {
+export function getPivotGroupKeyComparator(
+  dataType?: ExtendedDataType,
+  locale?: string,
+  options?: IPivotGroupKeyOptions,
+): IPivotGroupKeyComparator {
+  if (isPivotDateDataType(dataType, options) || isPivotNumberDataType(dataType, options)) {
     return compareNumericKeys
   }
 

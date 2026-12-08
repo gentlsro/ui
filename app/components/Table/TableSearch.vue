@@ -45,6 +45,7 @@ const searchableColumnLabels = computed(() => {
     <template #append>
       <Btn
         icon="i-lucide:info"
+        :aria-label="$t('table.searchHelp')"
         size="xs"
         class="table-search__help"
         @click.stop.prevent

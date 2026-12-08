@@ -48,10 +48,12 @@ function handleRowClick(ev: MouseEvent | KeyboardEvent) {
 }
 
 function handleRowKeydown(ev: KeyboardEvent) {
-  if (ev.target !== ev.currentTarget) {
+  // Keys pressed in descendants (the collapse button) keep their native action
+  if (ev.target !== ev.currentTarget || !rowClickable.value) {
     return
   }
 
+  ev.preventDefault()
   handleRowClick(ev)
 }
 </script>
@@ -66,7 +68,7 @@ function handleRowKeydown(ev: KeyboardEvent) {
     :aria-label="rowClickable ? row.label : undefined"
     :aria-keyshortcuts="rowClickable ? 'Enter Space' : undefined"
     @click="handleRowClick"
-    @keydown.enter.space.prevent="handleRowKeydown"
+    @keydown.enter.space="handleRowKeydown"
   >
     <PivotRowItemCell
       v-for="cell in row.rowItem.cells"

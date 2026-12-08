@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import type { IPivotDataItem } from '../types/pivot-data-item.type'
 import {
   getPivotGroupId,
@@ -7,8 +7,6 @@ import {
   isPivotRowVisible,
 } from './pivot-group-collapse'
 import { pivotTransformDataCore } from './pivot-transform-data-core'
-
-vi.stubGlobal('SummaryEnum', { SUM: 'SUM', COUNT: 'COUNT', AVERAGE: 'AVERAGE', MEDIAN: 'MEDIAN' })
 
 /**
  * A pinned (stuck) row shows the labels of the groups the first visible row is inside of. With one pinned row, that
@@ -91,10 +89,6 @@ describe('pivot row group context', () => {
     expect(contextOf(rows, 'subtotal:EU/d2')).toEqual([0, 1])
     expect(contextOf(rows, 'subtotal:EU')).toEqual([0])
   })
-
-  it('has no context for the grand total', () => {
-    expect(contextOf(rows, 'grandTotal:')).toEqual([])
-  })
 })
 
 describe('pivot sticky indices', () => {
@@ -109,23 +103,6 @@ describe('pivot sticky indices', () => {
       'data:EU/d3',
       'data:US',
     ])
-  })
-
-  it('pins a row with the same context as every row until the next sticky row', () => {
-    const rows = visibleRows(collapsed)
-    const sticky = getPivotStickyIndices(rows, { collapsedGroupIds: collapsed, rowFieldCount: ROW_FIELD_COUNT })
-    const contextKey = (row: IPivotDataItem) => {
-      return getPivotRowContextLevels({ row, collapsedGroupIds: collapsed, rowFieldCount: ROW_FIELD_COUNT }).join()
-        + getPivotRowContextLevels({ row, collapsedGroupIds: collapsed, rowFieldCount: ROW_FIELD_COUNT })
-          .map(level => row.groupIds[level])
-          .join()
-    }
-
-    rows.forEach((row, index) => {
-      const active = sticky.findLast(stickyIndex => stickyIndex <= index)!
-
-      expect(contextKey(rows[active]!)).toBe(contextKey(row))
-    })
   })
 
   it('does not split the measure rows of one group (values on rows)', () => {

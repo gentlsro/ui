@@ -1,6 +1,7 @@
 <script setup lang="ts" vapor>
 // Types
 import type { IQueryBuilderItem, IQueryBuilderItemProps } from './types/query-builder-item-props.type'
+import type { IQueryBuilderGroup } from './types/query-builder-group-props.type'
 
 // Functions
 import { useColors } from '../../composables/useColors'
@@ -69,27 +70,24 @@ function handleRemoveCondition() {
     return
   }
 
-  const idx = props.item.path.split('.').pop()
+  const idx = Number(props.item.path.split('.').pop())
   const parentPath = props.item.path.split('.').slice(0, -2).join('.')
-  const parent = get(toValue(items), parentPath)
+  const parent: IQueryBuilderGroup = get(toValue(items), parentPath)
+  const parentIdx = Number(parentPath.split('.').pop())
+  const parentOfParent: IQueryBuilderGroup | undefined = get(
+    toValue(items),
+    parentPath.split('.').slice(0, -2).join('.'),
+  )
 
-  parent.children.splice(idx, 1)
-
-  if (!parent.children.length) {
-    const parentOfParent = get(toValue(items), parentPath.split('.').slice(0, -2).join('.'))
-
-    if (parentOfParent) {
-      const selfIdx = parentOfParent.children
-        .findIndex((child: IQueryBuilderItem) => props.item.path === child.path)
-
-      parentOfParent.children = parentOfParent.children.toSpliced(selfIdx, 1)
-    }
-
-    return
+  // A nested group left without conditions goes too (its own index in its parent,
+  // not the condition's); the root group always stays
+  if (parentOfParent && parent.children.length === 1) {
+    parentOfParent.children = parentOfParent.children.toSpliced(parentIdx, 1)
+  } else {
+    parent.children = parent.children.toSpliced(idx, 1)
   }
 
-  parent.children = [...parent.children]
-
+  // Removing a row shifts the paths of its later siblings
   emits('delete:row', props.item)
 }
 
@@ -141,7 +139,7 @@ const { validation } = useArk({ name: 'QueryBuilderItemInline', scope: '_qb' })
       ...(highlightColor && { borderColor: highlightColor }),
     }"
     v-bind="$attrs"
-    :data-path="itemLocal.path"
+    :data-path="item.path"
   >
     <!-- Field -->
     <span
@@ -179,6 +177,7 @@ const { validation } = useArk({ name: 'QueryBuilderItemInline', scope: '_qb' })
       size="xs"
       icon="i-lucide:x"
       class="qb-item__remove"
+      :aria-label="$t('queryBuilder.removeCondition', { field: colSelected?._label ?? item.field })"
       @click.stop.prevent="handleRemoveCondition"
       @mousedown.stop.prevent
     />
@@ -238,6 +237,7 @@ const { validation } = useArk({ name: 'QueryBuilderItemInline', scope: '_qb' })
     v-if="isLastChild && !noAdd && editable"
     size="xs"
     preset="ADD"
+    :aria-label="$t('queryBuilder.addCondition')"
     class="close-bracket"
     :class="{ 'is-last-child': isLastChild, 'is-root': isRootLevel }"
     :style="{ '--bracketColor': levelColor, 'color': isRootLevel ? undefined : levelColor }"

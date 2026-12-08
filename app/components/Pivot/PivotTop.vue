@@ -7,9 +7,13 @@ import { usePivotStore } from './stores/pivot.store'
 // Constants
 import { PIVOT_DEFAULT_PROPS } from './constants/pivot-default-props.constant'
 
-const { title, ui, resolvedLeftPanelWidth } = usePivotStore()
-
-const isConfigurationOpen = ref(false)
+const {
+  title,
+  ui,
+  resolvedLeftPanelWidth,
+  isConfigurationOpen,
+  performanceWarning,
+} = usePivotStore()
 
 // Styles - top
 const topClass = computed(() => {
@@ -50,8 +54,11 @@ const titleStyle = computed(() => {
       <Btn
         size="sm"
         icon="i-material-symbols:tune-rounded w-5! h-5!"
+        :aria-label="$t('general.configuration')"
         :tooltip="{ label: $t('general.configuration') }"
       >
+        <!-- A confirmation raised by Apply lies below the Menu, so the Menu steps aside until it is answered;
+        it stays open, so declining the confirmation returns to the same draft -->
         <Menu
           v-model="isConfigurationOpen"
           :title="$t('general.configuration')"
@@ -59,6 +66,8 @@ const titleStyle = computed(() => {
           h="200"
           no-uplift
           placement="bottom-start"
+          :ignore-click-outside="['.pivot-performance-warning']"
+          :class="{ 'invisible pointer-events-none': performanceWarning }"
         >
           <PivotConfiguration
             :is-open="isConfigurationOpen"

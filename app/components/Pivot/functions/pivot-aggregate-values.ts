@@ -5,7 +5,14 @@ import type {
   IPivotTransformValueField,
 } from './pivot-transform-data-core'
 import type { IPivotColumnTreeNode } from './pivot-column-collapse'
-import type { IPivotGroupKeyComparator, IPivotGroupKeyResolver } from './pivot-group-key'
+import type {
+  IPivotGroupKeyComparator,
+  IPivotGroupKeyOptions,
+  IPivotGroupKeyResolver,
+} from './pivot-group-key'
+
+// Enums
+import { SummaryEnum } from '#layers/utilities/app/enums/summary.enum'
 
 // Functions
 import {
@@ -69,13 +76,18 @@ function createPathNode(payload: {
   }
 }
 
-function createPathTrie<T extends IItem>(fields: IPivotGroupField<T>[], locale?: string): IPivotPathTrie<T> {
+function createPathTrie<T extends IItem>(
+  fields: IPivotGroupField<T>[],
+  options?: { locale?: string, groupKeys?: IPivotGroupKeyOptions },
+): IPivotPathTrie<T> {
+  const { locale, groupKeys } = options ?? {}
+
   return {
     root: createPathNode({ id: 0, depth: 0, key: '', path: [], ref: undefined }),
     nodeCount: 1,
     nodeCountByDepth: fields.map(() => 0),
-    keyResolvers: fields.map(field => createPivotGroupKeyResolver<T>(field.field, field.dataType)),
-    comparators: fields.map(field => getPivotGroupKeyComparator(field.dataType, locale)),
+    keyResolvers: fields.map(field => createPivotGroupKeyResolver<T>(field.field, field.dataType, groupKeys)),
+    comparators: fields.map(field => getPivotGroupKeyComparator(field.dataType, locale, groupKeys)),
   }
 }
 
@@ -128,8 +140,9 @@ export function buildPivotPathTrie<T extends IItem>(payload: {
   items: T[]
   fields: IPivotGroupField<T>[]
   locale?: string
+  groupKeys?: IPivotGroupKeyOptions
 }) {
-  const trie = createPathTrie(payload.fields, payload.locale)
+  const trie = createPathTrie(payload.fields, payload)
   const nodeIds: number[] = []
 
   for (const item of payload.items) {
@@ -227,10 +240,11 @@ export function buildPivotAggregationIndex<T extends IItem>(payload: {
   valueFields: IPivotTransformValueField<T>[]
   /** Text group keys sort by this locale's rules */
   locale?: string
+  groupKeys?: IPivotGroupKeyOptions
 }): IPivotAggregationIndex {
-  const { items, rowFields, columnFields, valueFields, locale } = payload
-  const rowTrie = createPathTrie<T>(rowFields, locale)
-  const columnTrie = createPathTrie<T>(columnFields, locale)
+  const { items, rowFields, columnFields, valueFields } = payload
+  const rowTrie = createPathTrie<T>(rowFields, payload)
+  const columnTrie = createPathTrie<T>(columnFields, payload)
   const valueReaders = valueFields.map(createValueReader)
   const measureCount = valueFields.length
   const medianMeasureIndexes = valueFields.flatMap((valueField, index) => {

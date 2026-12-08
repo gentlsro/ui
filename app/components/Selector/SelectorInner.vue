@@ -15,6 +15,7 @@ type IProps = Pick<
   ISelectorProps,
   | 'useScroller' | 'ui' | 'maxChipsRows' | 'readonly' | 'disabled'
   | 'emptyValue' | 'multi' | 'optionLabel' | 'to' | 'name' | 'chipProps'
+  | 'noItemsRemove' | 'noTruncate'
 > & { emits: ISelectorEmits }
 
 const props = defineProps<IProps>()
@@ -84,7 +85,7 @@ const innerStyle = computed(() => {
     v-if="!isMulti"
     :to="resolveTo(getListItem(model, optionByKey) ?? model)"
     :target="to ? '_blank' : undefined"
-    truncate
+    :class="{ truncate: !noTruncate }"
   >
     <slot
       :item="getListItem(model, optionByKey) ?? model"
@@ -98,6 +99,7 @@ const innerStyle = computed(() => {
 
   <HorizontalScroller
     v-else-if="useScroller"
+    :arrow-tabindex="-1"
     :class="innerClass"
     :style="innerStyle"
   >
@@ -117,6 +119,7 @@ const innerStyle = computed(() => {
           :option-by-key
           :readonly
           :disabled
+          :no-items-remove
           target="_blank"
           :chip-props
           :to="resolveTo(item)"
@@ -149,6 +152,7 @@ const innerStyle = computed(() => {
           :option-by-key
           :readonly
           :disabled
+          :no-items-remove
           target="_blank"
           :chip-props
           :to="resolveTo(item)"

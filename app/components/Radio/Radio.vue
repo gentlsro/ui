@@ -27,8 +27,10 @@ const isChecked = computed(() => {
 })
 
 function handleCheck(ev: Event) {
+  // Also when disabled: the label's default action would check the hidden input natively
+  ev.preventDefault()
+
   if (!props.disabled) {
-    ev.preventDefault()
     ev.stopPropagation()
 
     emits('update:model-value', props.val)
@@ -89,14 +91,14 @@ const focusHelperStyle = computed(() => {
 
 <template>
   <label
-    tabindex="0"
+    :tabindex="disabled ? -1 : 0"
+    :aria-disabled="disabled || undefined"
     class="radio__container group/radio"
     :class="[
       { 'is-checked': isChecked, 'is-disabled': disabled },
       containerClass,
     ]"
     :style="containerStyle"
-    @keyup.enter.space="handleCheck"
     @keydown.enter.space="handleCheck"
     @click="handleCheck"
   >
@@ -107,6 +109,7 @@ const focusHelperStyle = computed(() => {
       hidden
       :name="name"
       :checked="isChecked"
+      :disabled="disabled"
     >
 
     <RadioButton

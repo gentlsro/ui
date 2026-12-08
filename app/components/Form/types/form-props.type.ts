@@ -106,7 +106,8 @@ export type IFormProps = {
   noEditControls?: boolean
 
   /**
-   * If true, the form will not show the shortcuts.
+   * If true, the form will not show the shortcut hints. The shortcuts
+   * themselves (Ctrl/Cmd+Enter, E, Ctrl/Cmd+E) keep working.
    */
   noShortcuts?: boolean
 

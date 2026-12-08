@@ -1,6 +1,10 @@
 // Models
 import type { PivotItem } from '../models/pivot-item.model'
 
+// Functions
+import { isPivotDateDataType } from './pivot-group-key'
+import type { IPivotGroupKeyOptions } from './pivot-group-key'
+
 export type IPivotFilterSlot<T extends IItem = IItem> = NonNullable<PivotItem<T>['usage']['filter']>[number]
 
 export function getPivotItemFilterSlots<T extends IItem>(item: PivotItem<T>) {
@@ -46,4 +50,12 @@ export function getActivePivotFilterItems<T extends IItem>(items: PivotItem<T>[]
   }
 
   return result
+}
+
+/** Whether a date field filters the rows; its days depend on the zone, as date groups do */
+export function hasPivotActiveDateFilter<T extends IItem>(
+  items: PivotItem<T>[],
+  options?: IPivotGroupKeyOptions,
+) {
+  return items.some(item => isPivotDateDataType(item.dataType, options) && hasPivotItemActiveFilters(item))
 }

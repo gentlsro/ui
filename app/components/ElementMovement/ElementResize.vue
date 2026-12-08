@@ -6,6 +6,9 @@ import { useElementMovement } from './composables/useElementMovement'
 import type { IElementMovementProps, IElementResizeHandle } from './types/element-movement-props.type'
 
 const props = withDefaults(defineProps<IElementMovementProps>(), {
+  // Boolean props cast an absent value to false; keep the documented default
+  // while still letting the app config turn it off.
+  constrainToPage: true,
   ...getComponentProps('elementMovement'),
 })
 

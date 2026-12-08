@@ -15,7 +15,7 @@ const props = defineProps<IProps>()
 const NON_VALUE_COMPARATORS = getNonValueComparators()
 
 // Store
-const { internalColumns } = useTableStore()
+const { internalColumns, displayTimeZone } = useTableStore()
 
 // Utils
 const { currentLocaleCode } = useLocale()
@@ -44,6 +44,7 @@ const formattedValue = computed(() => {
       format,
       localeIso: currentLocaleCode.value,
       source: { type: 'component', name: 'TableFilterChip' },
+      timeZone: displayTimeZone.value,
     },
   )
 })
@@ -83,7 +84,7 @@ function handleMenuBeforeHide() {
     const isNonValueComparator = NON_VALUE_COMPARATORS
       .includes(filter.comparator)
 
-    const isUndefinedValue = filter.value === undefined
+    const isUndefinedValue = isNil(filter.value)
     const isEmptyArray = Array.isArray(filter.value) && !filter.value.length
 
     return (
@@ -137,6 +138,7 @@ const { validation } = useArk({
     <Btn
       size="xs"
       icon="i-lucide:x"
+      :aria-label="$t('general.remove')"
       class="table-filter-chip__remove"
       @click.stop="handleRemoveFilter"
     />
@@ -189,7 +191,7 @@ const { validation } = useArk({
   }
 
   &__value {
-    // Even 20px height (see the inline query builder value), so it sits on whole pixels
+    /* Even 20px height (see the inline query builder value), so it sits on whole pixels */
     @apply rounded-md p-x-1.5 p-y-2px leading-4 font-medium min-w-5 text-center max-w-60 truncate
       bg-primary/10 color-primary dark:bg-primary/40 dark:color-white;
   }

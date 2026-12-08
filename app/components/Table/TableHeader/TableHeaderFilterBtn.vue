@@ -87,15 +87,28 @@ function handleMenuBeforeShow() {
 }
 
 function handleMenuBeforeHide() {
-  column.value.filters = column.value.filters.filter(filter => {
+  // An edit still waiting for its debounce is applied now, so the closed menu keeps no pending change
+  if (timeout !== undefined) {
+    clearTimeout(timeout)
+    timeout = undefined
+    syncFilters()
+  }
+
+  column.value.filters = pruneEmptyFilters(column.value.filters)
+}
+
+// A closed menu keeps only the filters that filter: a value cleared just before closing reaches the
+// copy after the menu closed, and must not bring its empty filter back
+function pruneEmptyFilters(filters: TableColumn['filters']) {
+  return filters.filter(filter => {
     const isNonValueComparator = NON_VALUE_COMPARATORS
       .includes(filter.comparator)
 
-    const isUndefinedValue = filter.value === undefined
+    const isEmptyValue = isNil(filter.value)
     const isEmptyArray = Array.isArray(filter.value) && !filter.value.length
 
     return (
-      (!isUndefinedValue && !isEmptyArray)
+      (!isEmptyValue && !isEmptyArray)
       || isNonValueComparator
       || filter.nonInteractive
     )
@@ -120,8 +133,15 @@ function debouncedSync(ms: number) {
   timeout = undefined
 
   timeout = setTimeout(() => {
-    column.value.filters = columnCopy.value.filters.map(f => new FilterItem(f))
+    timeout = undefined
+    syncFilters()
   }, ms)
+}
+
+function syncFilters() {
+  const filters = columnCopy.value.filters.map(f => new FilterItem(f))
+
+  column.value.filters = isMenuOpen.value ? filters : pruneEmptyFilters(filters)
 }
 
 onKeyStroke('Enter', ev => {

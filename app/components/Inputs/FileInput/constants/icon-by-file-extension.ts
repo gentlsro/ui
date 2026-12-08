@@ -7,8 +7,8 @@ export const ICON_BY_FILE_EXTENSION = {
   xls: 'i-vscode-icons:file-type-excel2', // XLS
   docx: 'i-vscode-icons:file-type-word', // DOCX
   doc: 'i-vscode-icons:file-type-word2', // DOC
-  pptx: 'vscode-icons:file-type-powerpoint', // PPTX
-  ppt: 'vscode-icons:file-type-powerpoint2', // PPT
+  pptx: 'i-vscode-icons:file-type-powerpoint', // PPTX
+  ppt: 'i-vscode-icons:file-type-powerpoint2', // PPT
   txt: 'i-hugeicons:txt-01', // TXT
   json: 'i-bi:filetype-json', // JSON
   zip: 'i-hugeicons:zip-01', // ZIP

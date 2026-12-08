@@ -18,6 +18,7 @@ import {
 } from './pivot-aggregate-values'
 import type { IPivotAggregationIndex, IPivotPathNode } from './pivot-aggregate-values'
 import type { IPivotColumnTreeNode } from './pivot-column-collapse'
+import type { IPivotGroupKeyOptions } from './pivot-group-key'
 import { getPivotPathId } from './pivot-path-id'
 import { applyPivotSerializedFilters } from './pivot-filter-serialized-data'
 import type { IPivotTransformWorkerFilter } from './pivot-transform-worker-payload'
@@ -59,6 +60,10 @@ export type IPivotTransformCorePayload<T extends IItem = IItem> = {
   grandTotalLabel?: string
   valuesOnRows?: boolean
   transliterate?: boolean
+  /** The app's `useUtc`, for date filters */
+  useUtc?: boolean
+  /** Date and number types and the zone of date groups and filters, resolved on the main thread */
+  groupKeys?: IPivotGroupKeyOptions
   sourceRowCount?: number
 }
 
@@ -458,12 +463,20 @@ export function preparePivotAggregationData<T extends IItem = IItem>(
     values: valueFields,
     filters = [],
     transliterate,
+    useUtc,
     locale,
+    groupKeys,
     sourceRowCount = sourceData.length,
   } = payload
 
   const filteredData = filters.length
-    ? applyPivotSerializedFilters(sourceData, filters, { transliterate })
+    ? applyPivotSerializedFilters(sourceData, filters, {
+        transliterate,
+        useUtc,
+        dateTypes: groupKeys?.dateTypes,
+        numberTypes: groupKeys?.numberTypes,
+        timeZone: groupKeys?.timeZone,
+      })
     : sourceData
   const aggregationIndex = buildPivotAggregationIndex({
     items: filteredData,
@@ -471,6 +484,7 @@ export function preparePivotAggregationData<T extends IItem = IItem>(
     columnFields,
     valueFields,
     locale,
+    groupKeys,
   })
   const columnTree = toPivotColumnTree(aggregationIndex.columnRoot)
   const columnGroupNodes: IPivotPathNode[] = []

@@ -54,6 +54,8 @@ const [
     return {
       // Utils
       storageKey: _storageKey,
+      stateRestored,
+      displayTimeZone,
       tableName: _storageKey.value,
       isMetaLoading,
       isDataLoading,
@@ -124,6 +126,7 @@ const [
       currentPage,
       totalPages,
       skip,
+      applyQuery,
 
       // Horizontal scroll syncing
       headerX,
@@ -188,6 +191,9 @@ const [
   // Utils
   const isMetaLoading = ref(!!tableProps?.loadMetaData?.fnc)
   const isDataLoading = ref(false)
+
+  // One zone for every cell: the server's while hydrating its text, then the browser's
+  const displayTimeZone = useDisplayTimeZone()
 
   // Exporting
   const isExporting = ref(false)
@@ -265,9 +271,34 @@ const [
     customData: {} as IItem,
   }
 
+  // Persisting waits while the saved state is set aside (see below)
+  let isStateRestored = true
+
   const state = !toValue(storageKey)
     ? ref(defaultState)
-    : useLocalStorage(_storageKey, defaultState)
+    : useLocalStorage(_storageKey, defaultState, {
+        eventFilter: invoke => isStateRestored ? invoke() : undefined,
+      })
+
+  // The saved state lives in the browser only, so the server renders the default
+  // state. Hydration renders it too and the saved state replaces it once mounted
+  // (a client-side navigation uses the saved state right away)
+  const nuxtApp = useNuxtApp()
+  const isHydratingServerHtml = import.meta.client
+    && nuxtApp.isHydrating
+    && !!nuxtApp.payload.serverRendered
+  const savedState = isHydratingServerHtml && toRaw(state.value) !== defaultState
+    ? state.value
+    : undefined
+
+  if (savedState) {
+    isStateRestored = false
+    state.value = structuredClone(defaultState)
+  }
+
+  // Set while the saved state is restored: the sort, filters and page it brings
+  // back are no user change, so they neither reset the page nor fetch
+  let isRestoringState = false
 
   const customData = computed({
     get() {
@@ -332,7 +363,9 @@ const [
   const paginationConfig = ref<NonNullable<ITableProps['paginationConfig']>>(
     tableProps?.paginationConfig ?? { pageSize: 10, options: [10, 25, 50, 100] },
   )
-  const selectionConfig = ref<ITableProps['selectionConfig']>()
+  // Seeded from the props: the column watcher below runs immediately and adds
+  // the `_selectable` column only when selection is already enabled (server HTML)
+  const selectionConfig = ref<ITableProps['selectionConfig']>(tableProps?.selectionConfig)
   const initialSchemaConfig = ref<ITableProps['initialSchemaConfig']>(tableProps?.initialSchemaConfig)
   const getFilterComponent = ref<ITableProps['getFilterComponent']>(tableProps?.getFilterComponent)
 
@@ -378,6 +411,28 @@ const [
   // before the first one ~ once it started, a query change may supersede it
   let hasFirstFetchStarted = false
   const isAwaitingFirstFetch = () => isInitialLoad.value && !hasFirstFetchStarted
+
+  // Set while an exposed `applyQueryParams` sets its query: like the restored state, the page it
+  // brings keeps its place, but unlike the restore, its query change fetches
+  let isApplyingQuery = false
+
+  // A query the table sets up (the first load, the restored saved state or an applied query) keeps its page
+  const isSettingUpQuery = () => isAwaitingFirstFetch() || isRestoringState || isApplyingQuery
+
+  /**
+   * Sets a whole query at once (search, query builder, page size and page), so the watchers that move
+   * a user's page on a search, filter or page size change leave the page it sets
+   */
+  function applyQuery(setQuery: () => void) {
+    isApplyingQuery = true
+
+    try {
+      setQuery()
+    } finally {
+      // The watchers the query triggers run in the flush it queued
+      nextTick(() => isApplyingQuery = false)
+    }
+  }
 
   const rowsColumnCount = computed(() => {
     const _tableWidth = tableWidth.value || Number.MAX_SAFE_INTEGER
@@ -440,8 +495,10 @@ const [
     })
   })
 
+  // A user's new page size keeps the first visible row. A restored state sets its
+  // page size and its page together, and that page is already one of the new size
   watch(() => paginationConfig.value?.pageSize, (newPageSize, oldPageSize) => {
-    if (!oldPageSize) {
+    if (!oldPageSize || isSettingUpQuery()) {
       return
     }
 
@@ -555,7 +612,8 @@ const [
     // Set the query builder
     if (isSchemaUsed || isUrlUsed) {
       queryBuilder.value = qb.length ? qb : queryBuilderInitializeItems()
-      search.value = searchResult ?? ''
+      // A source without a search keeps the current one (e.g. the parent's initial `v-model:search`)
+      search.value = searchResult ?? search.value
 
       if (!noState.value) {
         state.value.queryBuilder = queryBuilder.value
@@ -581,6 +639,20 @@ const [
       syncStateColumns()
     }
   }, { immediate: true })
+
+  // Resolves once the saved state set aside while hydrating is restored, so the
+  // first request loads the saved state instead of the defaults
+  const stateRestored = savedState
+    ? new Promise<void>(resolve => onMounted(() => {
+        isStateRestored = true
+        isRestoringState = true
+        state.value = savedState
+        columnsMerged.trigger()
+        // The watchers the restore triggers run in the flush it queued
+        nextTick(() => isRestoringState = false)
+        resolve()
+      }))
+    : undefined
   // !SECTION
 
   // SECTION Horizontal scroll syncing
@@ -843,9 +915,10 @@ const [
 
   /**
    * When filter or query builder changes, we need to reset the pagination
+   * (filters restored with the table's saved state keep the saved page)
    */
   watch([filtersSerialized, queryBuilderSerialized], () => {
-    if (currentPage.value !== 1) {
+    if (!isSettingUpQuery() && currentPage.value !== 1) {
       currentPage.value = 1
     }
   })
@@ -855,30 +928,39 @@ const [
    * order). A sort restored with the table's saved state keeps the saved page
    */
   watch(sortingSerialized, () => {
-    if (!isAwaitingFirstFetch() && currentPage.value > 1) {
+    if (!isSettingUpQuery() && currentPage.value > 1) {
       currentPage.value = 1
     }
   })
 
-  // React to the query params changes
-  watch(() => queryParams.value.toString(), queryParams => {
-    console.log('Query params change', decodeURIComponent(queryParams.toString()))
+  /**
+   * A new search starts again from the first page, too (searching on page 5 sent skip 40 and could show
+   * an empty page although rows match). A search restored from the URL or the state keeps its page
+   * NOTE: Synchronous, so the query changes once (a pre-flush reset fetched the old page first)
+   */
+  watch(search, () => {
+    if (!isSettingUpQuery() && currentPage.value > 1) {
+      currentPage.value = 1
+    }
+  }, { flush: 'sync' })
 
+  // React to the query params changes
+  watch(() => queryParams.value.toString(), () => {
     // We should only sync the state once we're sure every relevant part is loaded
     // We can assume that the meta is loaded if `apiColumns` is not `undefined`
     // and `propsColumns` is not `undefined`
     if (apiColumns.value && propsColumns.value) {
       syncStateColumns()
 
-      // Load data with new query params
-      if (!isSilentChange.value) {
+      // Load data with new query params (the restored saved state shows the rows the table has)
+      if (!isSilentChange.value && !isRestoringState) {
         fetchAndSetData()
       }
     }
   })
 
   watch(columnWidths, () => {
-    if (apiColumns.value && apiColumns.value) {
+    if (apiColumns.value && propsColumns.value) {
       syncStateColumns()
     }
   })
@@ -1032,6 +1114,8 @@ const [
   return {
     // Utils
     storageKey: _storageKey,
+    stateRestored,
+    displayTimeZone,
     tableName: _storageKey.value,
     isMetaLoading,
     isDataLoading,
@@ -1102,6 +1186,7 @@ const [
     currentPage,
     totalPages,
     skip,
+    applyQuery,
 
     // Horizontal scroll syncing
     headerX,

@@ -8,7 +8,6 @@ import { BTN_DEFAULT_PROPS } from './constants/btn-default-props.constant'
 
 import IconRenderer from '../Icon/IconRenderer.vue'
 import { useUILink } from '../Link/composables/useUILink'
-import { normalizeClass } from 'vue'
 
 // Directives
 import { vRippleVapor as vRipple } from '../../directives/ripple.directive'
@@ -43,12 +42,16 @@ const isLink = computed(() => !!props.to && !props.disabled)
 const link = useUILink(props, element)
 
 const rootProps = computed(() => {
+  // A loading button stays focusable, so it is busy rather than disabled
+  const busy = props.loading ? { 'aria-busy': true } : {}
+
   if (!isLink.value) {
-    return { type: props.type, disabled: props.disabled }
+    return { type: props.type, disabled: props.disabled, ...busy }
   }
 
   return {
     ...link.attrs.value,
+    ...busy,
     target: props.external || props.download ? link.attrs.value.target ?? '_blank' : link.attrs.value.target,
     rel: props.external || props.download ? link.attrs.value.rel ?? 'noopener noreferrer' : link.attrs.value.rel,
     class: [link.attrs.value.class, {
@@ -59,6 +62,16 @@ const rootProps = computed(() => {
 })
 
 function handleRootClick(ev: MouseEvent) {
+  // The loading overlay only catches pointer clicks. Keyboard activation and
+  // implicit form submission click the root itself, so cancel them here too
+  // (prevents double submits and navigation while loading).
+  if (props.loading) {
+    ev.preventDefault()
+    ev.stopPropagation()
+
+    return
+  }
+
   emits('click', ev)
   if (isLink.value) {
     void link.navigate(ev)
@@ -194,16 +207,22 @@ const resolvedIcon = computed(() => {
   return resolveIconValue(props.icon || [preset.value?.icon])
 })
 
+// The icon class is styling, never a name or a form field name
 const rootName = computed(() => {
-  const value = props.name ?? (label.value || normalizeClass(props.icon))
+  const value = props.name ?? label.value
 
   return value ? String(value) : undefined
 })
 
+// An icon-only button is named by its tooltip or a consumer `aria-label`
+// (which falls through over this). `name` is a form field name, not readable
+// text, so it never names the button. A `#label` slot shows text of its own,
+// which names the button, so a tooltip must not replace it. A missing or empty
+// value renders no attribute, never "undefined" or "null".
 const rootLabel = computed(() => {
-  const value = label.value ?? (props.name || normalizeClass(props.icon))
+  const value = label.value || (slots.label ? undefined : props.tooltip?.label)
 
-  return value === false || value === '' ? undefined : String(value)
+  return value ? String(value) : undefined
 })
 </script>
 

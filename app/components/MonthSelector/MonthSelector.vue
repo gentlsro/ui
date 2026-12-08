@@ -6,10 +6,8 @@ import type { IMonthSelectorProps } from './types/month-selector-props.type'
 import { MONTH_SELECTOR_DEFAULT_PROPS } from './constants/month-selector-default-props.constant'
 import { $bp } from '../../constants/breakpoints'
 
-type Month = {
-  idx: number
-  idxString: string
-}
+// Composables
+import { useSelectorDates } from './composables/useSelectorDates'
 
 const props = withDefaults(defineProps<IMonthSelectorProps>(), {
   ...getComponentProps('monthSelector'),
@@ -17,6 +15,7 @@ const props = withDefaults(defineProps<IMonthSelectorProps>(), {
 
 // Utils
 const { formatDate } = useDateUtils()
+
 const mergedProps = computed(() => {
   return getComponentMergedProps('monthSelector', props)
 })
@@ -24,35 +23,46 @@ const mergedProps = computed(() => {
 // Layout
 const model = defineModel<Datetime>()
 
-const now = useNow({ scheduler: callback => useIntervalFn(callback, $duration(15, 'minute').as('ms')) })
-const nowValue = computed(() => $date(now.value))
+// Today and the model in the zone the selector is shown in, so near midnight
+// the server and the hydrating browser show the same month
+const { timeZone, nowValue, dateObj } = useSelectorDates({ model, utc: () => props.utc })
 const nowMonth = computed(() => `${nowValue.value.year()}-${nowValue.value.month()}`)
+
+// An empty model shows today's month, the one the arrows step from. Today is
+// passed as a timestamp, so it is formatted in the display zone like an instant
+const shownValue = computed(() => model.value ?? nowValue.value.valueOf())
 
 const monthBtn = useTemplateRef('monthBtn')
 const isMonthSelectorVisible = ref(false)
 
-const dateObj = computed(() => $date(model.value, { utc: !!props.utc }))
 const month = computed(() => dateObj.value.month())
 
 const months = computed(() => {
   return Array.from({ length: 12 }, (_, idx) => {
-    const idxString = padStart(String(idx), 2, '0')
     const date = $date(
       `${nowValue.value.year()}-${padStart(String(idx + 1), 2, '0')}-01`,
       { utc: !!props.utc },
     )
 
-    return {
-      idx,
-      idxString,
-      date: date.valueOf(),
-      month: `${date.year()}-${date.month()}`,
-    }
+    return { idx, date: date.valueOf() }
   })
 })
 
-function handleMonthSelect(month: Pick<Month, 'idx'>, callback?: () => void) {
-  model.value = dateObj.value.month(month.idx).valueOf()
+/**
+ * Today's month is marked only while the shown year is the current one, and
+ * a month is selected only when there is a model to select from
+ */
+function getMonthState(idx: number) {
+  const isSelected = !isNil(model.value) && month.value === idx
+
+  return {
+    'is-selected': isSelected,
+    'is-current': !isSelected && nowMonth.value === `${dateObj.value.year()}-${idx}`,
+  }
+}
+
+function handleMonthSelect(idx: number, callback?: () => void) {
+  model.value = dateObj.value.month(idx).valueOf()
   callback?.()
 }
 
@@ -132,11 +142,11 @@ const monthBtnStyle = computed(() => {
     <!-- Previous -->
     <Btn
       size="auto"
-      tabindex="-1"
       icon="i-majesticons:chevron-left"
+      :aria-label="$t('dateSelectors.previousMonth')"
       :class="previousBtnClass"
       :style="previousBtnStyle"
-      @click="handleMonthSelect({ idx: month - 1 })"
+      @click="handleMonthSelect(month - 1)"
       @mousedown.stop.prevent=""
     />
 
@@ -145,8 +155,7 @@ const monthBtnStyle = computed(() => {
       ref="monthBtn"
       size="sm"
       no-uppercase
-      tabindex="-1"
-      :label="formatDate(model, utc ? 'utcMonth' : 'month')"
+      :label="formatDate(shownValue, utc ? 'utcMonth' : 'month', timeZone)"
       :class="currentBtnClass"
       :style="currentBtnStyle"
     />
@@ -154,11 +163,11 @@ const monthBtnStyle = computed(() => {
     <!-- Next -->
     <Btn
       size="auto"
-      tabindex="-1"
       icon="i-majesticons:chevron-right"
+      :aria-label="$t('dateSelectors.nextMonth')"
       :class="nextBtnClass"
       :style="nextBtnStyle"
-      @click="handleMonthSelect({ idx: month + 1 })"
+      @click="handleMonthSelect(month + 1)"
       @mousedown.stop.prevent
     />
 
@@ -182,12 +191,9 @@ const monthBtnStyle = computed(() => {
             no-uppercase
             tabindex="-1"
             size="sm"
-            :class="[
-              { 'is-selected': month === m.idx, 'is-current': nowMonth === m.month && month !== m.idx },
-              monthBtnClass,
-            ]"
+            :class="[getMonthState(m.idx), monthBtnClass]"
             :style="monthBtnStyle"
-            @click="handleMonthSelect(m, hide)"
+            @click="handleMonthSelect(m.idx, hide)"
             @mousedown.stop.prevent
           />
         </div>

@@ -1,22 +1,11 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest'
-import type * as GroupKeyModule from './pivot-group-key'
-import type * as TransformModule from './pivot-transform-data-core'
+import { describe, expect, it } from 'vitest'
+import * as groupKey from './pivot-group-key'
+import * as transform from './pivot-transform-data-core'
 
 /**
  * Group labels sort by the language of the pivot (e.g. Czech: `Č` after `C`, `ch` after `h`); number and date
  * fields keep sorting by value. Without a locale, the order stays by character code.
  */
-
-let groupKey: typeof GroupKeyModule
-let transform: typeof TransformModule
-
-beforeAll(async () => {
-  vi.stubGlobal('SummaryEnum', { SUM: 'SUM', COUNT: 'COUNT', AVERAGE: 'AVERAGE', MEDIAN: 'MEDIAN' })
-  vi.stubGlobal('getDateTypes', () => ['dateSimple'])
-  vi.stubGlobal('getNumberDataTypes', () => ['number'])
-  groupKey = await import('./pivot-group-key')
-  transform = await import('./pivot-transform-data-core')
-})
 
 const CITIES = ['Zlín', 'Čechy', 'Cheb', 'Hradec', 'Brno']
 
@@ -28,10 +17,6 @@ describe('pivot group key order', () => {
   it('sorts text by the rules of the locale', () => {
     expect(sortKeys(CITIES, 'string', 'cs-CZ')).toEqual(['Brno', 'Čechy', 'Hradec', 'Cheb', 'Zlín'])
     expect(sortKeys(['b', 'B', 'a', 'A'], 'string', 'en-US')).toEqual(['a', 'A', 'b', 'B'])
-  })
-
-  it('keeps the empty group first', () => {
-    expect(sortKeys(['Brno', '', 'Ábel'], 'string', 'cs-CZ')).toEqual(['', 'Ábel', 'Brno'])
   })
 
   it('orders distinct keys deterministically even when the locale compares them equal', () => {

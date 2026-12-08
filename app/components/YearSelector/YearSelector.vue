@@ -6,6 +6,9 @@ import type { IYearSelectorProps } from './types/year-selector-props.type'
 import { $bp } from '../../constants/breakpoints'
 import { YEAR_SELECTOR_DEFAULT_PROPS } from './constants/year-selector-default-props.constant'
 
+// Composables
+import { useSelectorDates } from '../MonthSelector/composables/useSelectorDates'
+
 // Components
 import type { INumberInputExpose } from '../Inputs/NumberInput/types/number-input-expose.type'
 
@@ -26,12 +29,14 @@ const isRangeChanged = refAutoReset(false, 300)
 
 const inputElement = computed(() => yearInputEl.value?.getInputElement())
 
+// Today and the model in the zone the selector is shown in, so around New Year
+// the server and the hydrating browser show the same year
+const { timeZone, dateObj, toDate } = useSelectorDates({ model, utc: () => props.utc })
+
 /**
  * Internal value is used to navigate through years without changing the actual `model`
  */
-const internalValue = ref($date(model.value, { utc: !!props.utc }).year())
-
-const dateObj = computed(() => $date(model.value, { utc: !!props.utc }))
+const internalValue = ref(dateObj.value.year())
 
 const yearOptions = computed(() => {
   const countOfYearsShown = 5
@@ -85,11 +90,11 @@ watch(isYearSelectorVisible, visible => {
 function sync() {
   pause()
 
-  return (internalValue.value = $date(model.value, { utc: !!props.utc }).year())
+  return (internalValue.value = toDate(model.value).year())
 }
 
 function handleYearSelect(year: number) {
-  model.value = $date(model.value, { utc: !!props.utc }).year(year).valueOf()
+  model.value = toDate(model.value).year(year).valueOf()
   isYearSelectorVisible.value = false
 }
 
@@ -106,9 +111,11 @@ function handleMouseWheel(ev: WheelEvent) {
   ev.preventDefault()
 }
 
+// The shown year follows the model, and the browser's zone once the server's
+// zone is no longer needed after hydration
 watch(
-  model,
-  model => (internalValue.value = $date(model, { utc: !!props.utc }).year()),
+  [model, timeZone],
+  () => (internalValue.value = dateObj.value.year()),
 )
 
 defineExpose({ sync })
@@ -181,8 +188,8 @@ const yearBtnStyle = computed(() => {
     <!-- Previous btn -->
     <Btn
       size="auto"
-      tabindex="-1"
       icon="i-majesticons:chevron-left"
+      :aria-label="$t('dateSelectors.previousYear')"
       :class="previousBtnClass"
       :style="previousBtnStyle"
       @click="handleYearSelect(dateObj.year() - 1)"
@@ -208,8 +215,8 @@ const yearBtnStyle = computed(() => {
     <!-- Next btn -->
     <Btn
       size="auto"
-      tabindex="-1"
       icon="i-majesticons:chevron-right"
+      :aria-label="$t('dateSelectors.nextYear')"
       :class="nextBtnClass"
       :style="nextBtnStyle"
       @click="handleYearSelect(dateObj.year() + 1)"
@@ -236,7 +243,8 @@ const yearBtnStyle = computed(() => {
           size="xs"
           icon="i-bi:caret-up-fill"
           color="ca"
-          name="increment"
+          name="decrement"
+          :aria-label="$t('dateSelectors.earlierYears')"
           :ripple="false"
           @pointerdown="startChange($event, false)"
           @mousedown.stop.prevent
@@ -264,7 +272,8 @@ const yearBtnStyle = computed(() => {
           size="xs"
           icon="i-bi:caret-up-fill rotate-180"
           color="ca"
-          name="decrement"
+          name="increment"
+          :aria-label="$t('dateSelectors.laterYears')"
           :ripple="false"
           @pointerdown="startChange($event, true)"
           @mousedown.stop.prevent

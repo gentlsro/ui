@@ -40,6 +40,7 @@ const label = computed(() => getFileLabel(props.chip, formatBytes))
       color="on-primary"
       self-center
       icon="i-material-symbols:download"
+      :aria-label="$t('file.download')"
       @click.stop.prevent="handleDownloadFile(chip, { url: downloadUrl })"
       @mousedown.stop.prevent
     />

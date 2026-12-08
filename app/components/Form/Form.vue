@@ -43,7 +43,6 @@ const { lastPointerDownType } = storeToRefs(useUIStore())
 const {
   formEl,
   isEditing,
-  errors,
   hasConfirmation,
   emits: storeEmits,
   handleSubmit,
@@ -163,7 +162,6 @@ const controlsStyle = computed(() => {
 
     <slot name="errors">
       <FormErrors
-        v-model="errors"
         :errors-section-props="mergedProps.errorsSectionProps"
       />
     </slot>
@@ -180,7 +178,6 @@ const controlsStyle = computed(() => {
       :edit-btn-props="mergedProps.editBtnProps"
     >
       <div
-        id="form-controls"
         class="form__controls"
         :class="[controlsClass, { 'is-controls-on-top': controlsOnTop }]"
         :style="controlsStyle"
@@ -189,6 +186,7 @@ const controlsStyle = computed(() => {
 
         <FormControls
           v-bind="formControlsProps"
+          :no-enter
           :ui="mergedProps.ui"
           :has-confirmation
           :has-keyboard-shortcuts

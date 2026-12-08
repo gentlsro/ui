@@ -6,6 +6,7 @@ import type { IPivotEmits } from './types/pivot-emits.type'
 // Functions
 import { pivotGetExposed } from './functions/pivot-get-exposed'
 import { shouldFetchPivotData } from './functions/pivot-should-fetch-data'
+import { onVaporServerPrefetch } from '../../functions/on-vapor-server-prefetch'
 
 // Constants
 import { PIVOT_DEFAULT_PROPS } from './constants/pivot-default-props.constant'
@@ -55,6 +56,8 @@ const {
   emits,
   sourceData,
   totalRows,
+  hasTransformResult,
+  transformError,
 } = usePivotStore({
   props,
   initialData: initialSource.value?.data,
@@ -134,7 +137,7 @@ onMounted(async () => {
 
 // Keep setup synchronous for native consumers without Suspense. Static data
 // commits synchronously; async immediate fetches preserve SSR through prefetch.
-onServerPrefetch(async () => {
+onVaporServerPrefetch(async () => {
   await initialLoad
   if (shouldFetchPivotData({ data: props.data, loadData: mergedProps.value.loadData }, 'setup')) {
     initialSource.value = { data: sourceData.value, count: totalRows.value }
@@ -162,7 +165,8 @@ onServerPrefetch(async () => {
       name="content"
     >
       <PivotContent v-if="visibleData.length" />
-      <PivotEmpty v-else-if="!isInitialLoad" />
+      <!-- A declined first transform has no rows to show, not an empty result -->
+      <PivotEmpty v-else-if="!isInitialLoad && (hasTransformResult || transformError)" />
     </slot>
 
     <slot

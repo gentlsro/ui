@@ -33,6 +33,14 @@ const copyBtnSize = computed(() => {
   }
 })
 
+// The action names an icon-only button. A label or tooltip names it the way
+// Btn would, because a bound `aria-label` replaces Btn's own name.
+const ariaLabel = computed(() => {
+  const label = typeof props.label === 'function' ? props.label() : props.label
+
+  return String(label || props.tooltip?.label || $t('general.copy'))
+})
+
 async function handleCopy() {
   if (props.transform) {
     copy(await props.transform(props.modelValue))
@@ -57,7 +65,11 @@ async function handleCopy() {
     :size="copyBtnSize"
     :tooltip
     :label
+    :name
+    :aria-label="ariaLabel"
     :ui
+    :disabled
+    :loading
     :no-uppercase
     bg="white dark:darker"
     no-dim

@@ -48,16 +48,24 @@ const breadcrumbsStyle = computed(() => {
 const usedBreadcrumbs = computed(() => props.breadcrumbs ?? breadcrumbs.value)
 
 const breadcrumbsItems = computed(() => {
-  const homePath = typeof uiConfig.breadcrumbs.home.path === 'function'
-    ? uiConfig.breadcrumbs.home.path()
-    : uiConfig.breadcrumbs.home.path
+  const homePathSource = props.homePath ?? uiConfig.breadcrumbs.home.path
+  const homePath = typeof homePathSource === 'function'
+    ? homePathSource()
+    : homePathSource
 
+  const homeLabelSource = uiConfig.breadcrumbs.home.label
+  const homeLabel = typeof homeLabelSource === 'function'
+    ? homeLabelSource()
+    : homeLabelSource
+
+  // The home crumb is icon-only by default, so its destination names it
   const homeBreacrumb = uiConfig.breadcrumbs.home.component
     ? { component: uiConfig.breadcrumbs.home.component }
     : {
         to: homePath,
         icon: uiConfig.breadcrumbs.home.icon,
         label: uiConfig.breadcrumbs.home.label,
+        ...(homeLabel ? {} : { 'aria-label': $t('general.home') }),
       }
 
   return [

@@ -26,11 +26,12 @@ export function tableToggleBooleanCell(store: ReturnType<typeof useTableStore>, 
     return
   }
 
-  edit.value = edit.value !== true
+  // Negate the value as the check shows it: a 1 is checked, so it saves false.
+  edit.value = parseBool(edit.value) !== true
   store.saveCellEditValue()
   store.cancelCellEdit()
 }
 
 export function isTableBooleanCheckbox(column: TableColumn) {
-  return column.dataType === 'boolean' && !column.editComponent
+  return isBooleanDataType(column.dataType) && !column.editComponent
 }

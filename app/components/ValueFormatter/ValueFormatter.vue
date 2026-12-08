@@ -22,6 +22,9 @@ const mergedProps = computed(() => {
 
 const { currentLocale } = useLocale()
 
+// The server's zone while hydrating its text, then the browser's
+const timeZone = useDisplayTimeZone()
+
 const formattedValue = computed(() => {
   return formatValue(props.value, props.row, {
     dataType: props.dataType,
@@ -31,6 +34,7 @@ const formattedValue = computed(() => {
     comparator: props.comparator,
     localeIso: currentLocale.value.code,
     source: props.source,
+    timeZone: timeZone.value,
   })
 })
 
@@ -43,6 +47,7 @@ const formattedOriginalValue = computed(() => {
     comparator: props.comparator,
     localeIso: currentLocale.value.code,
     source: props.source,
+    timeZone: timeZone.value,
   })
 })
 

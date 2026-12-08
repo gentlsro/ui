@@ -99,7 +99,8 @@ function handleTransition(
 ) {
   const animatedProperty = isRelative.value ? 'width' : 'transform'
 
-  if (ev.propertyName === animatedProperty) {
+  // Transitions of the content (a Collapse chevron…) bubble up here as well
+  if (ev.target === drawerEl.value && ev.propertyName === animatedProperty) {
     const toEmit = [
       state === 'start' ? 'before-' : '',
       model.value ? 'show' : 'hide',
@@ -132,8 +133,16 @@ const drawerEl = useTemplateRef<HTMLElement>('drawerEl')
 // The `click` ending a drag (panning, text selection…) must not close the drawer
 const { isDragRelease } = useDragRelease()
 
+// Only the topmost layer closes: a menu opened above the drawer closes first
+const { wasFloatingAbove } = useFloatingAbovePress(drawerEl)
+
 function handleClickOutside(ev: Event) {
-  if (!model.value || !props.closeOnClickOutside || isDragRelease(ev)) {
+  if (
+    !model.value
+    || !props.closeOnClickOutside
+    || isDragRelease(ev)
+    || wasFloatingAbove()
+  ) {
     return
   }
 
@@ -170,17 +179,20 @@ onClickOutside(drawerEl, handleClickOutside, {
       @transitionstart="handleTransition($event, 'start')"
       @transitionend="handleTransition($event, 'end')"
     >
-      <!-- Title -->
-      <slot name="title">
-        <DrawerTitle
-          v-if="title"
-          v-model="model"
-          :title
-          :ui="mergedProps.ui"
-        />
-      </slot>
+      <!-- The content scrolls inside, so the resizer stays on the edge, unclipped -->
+      <div class="drawer-content flex flex-col flex-1 min-h-0 overflow-auto [gap:inherit]">
+        <!-- Title -->
+        <slot name="title">
+          <DrawerTitle
+            v-if="title"
+            v-model="model"
+            :title
+            :ui="mergedProps.ui"
+          />
+        </slot>
 
-      <slot />
+        <slot />
+      </div>
 
       <!-- Resizer -->
       <DrawerResizer
@@ -195,20 +207,29 @@ onClickOutside(drawerEl, handleClickOutside, {
 
 <style scoped lang="scss">
 .drawer {
+  /* `visibility` flips at the end of the slide out (and at the start of the slide in) */
   transition:
     opacity ease-out 200ms,
     transform ease-out 200ms,
-    width ease-out 200ms;
+    width ease-out 200ms,
+    visibility 200ms;
 
   &.is-no-transition {
     transition: none;
   }
 
-  // The width follows the pointer while resizing, so it must not transition
+  /* The width follows the pointer while resizing, so it must not transition */
   &.is-resizing {
     transition:
       opacity ease-out 200ms,
-      transform ease-out 200ms;
+      transform ease-out 200ms,
+      visibility 200ms;
+  }
+
+  /* A closed drawer is only faded and slid away; hiding it also takes its
+     content out of the tab order and the accessibility tree */
+  &:not(.is-open) {
+    visibility: hidden;
   }
 
   &:not(.is-full-height):not(.is-absolute):not(.is-relative) {

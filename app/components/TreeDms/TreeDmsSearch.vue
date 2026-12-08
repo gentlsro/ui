@@ -21,7 +21,7 @@ defineEmits<{
 
 // Store
 const { fileKey, folderKey, nodeEditing, isCurrentlyAddingItem } = useTreeDmsStore()
-const { insertNode, idKey, childrenKey } = useTreeStore()
+const { insertNode, idKey, labelKey, childrenKey } = useTreeStore()
 
 // Layout
 const search = defineModel<string>('search')
@@ -47,7 +47,7 @@ async function handleCreateItem(type: string) {
 
   const addedNode = await insertNode({
     [idKey.value]: generateUUID().split('-')[0],
-    label: '',
+    [labelKey.value]: '',
     type,
     [childrenKey.value]: [],
 
@@ -97,6 +97,7 @@ async function handleCreateItem(type: string) {
               size="xs"
               icon="i-hugeicons:file-add"
               class="add-file-btn"
+              :aria-label="$t('misc.createFile')"
               :tooltip="{ label: $t('misc.createFile') }"
               @click="handleCreateItem(fileKey)"
             />
@@ -107,6 +108,7 @@ async function handleCreateItem(type: string) {
               size="xs"
               icon="i-hugeicons:folder-add"
               class="add-folder-btn"
+              :aria-label="$t('misc.createFolder')"
               :tooltip="{ label: $t('misc.createFolder') }"
               @click="handleCreateItem(folderKey)"
             />

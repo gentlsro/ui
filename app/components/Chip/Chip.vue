@@ -47,6 +47,15 @@ const classes = computed(() => {
   ]
 })
 
+// The remove action names the icon-only button. A configured label or tooltip
+// names it the way Btn would, because a bound `aria-label` replaces Btn's own name.
+const removeBtnLabel = computed(() => {
+  const { label, tooltip } = mergedProps.value.removeBtn ?? {}
+  const resolvedLabel = typeof label === 'function' ? label() : label
+
+  return String(resolvedLabel || tooltip?.label || $t('general.remove'))
+})
+
 // Styles - container
 const containerClass = computed(() => {
   return mergedProps.value?.ui?.containerClass?.({
@@ -136,17 +145,26 @@ const resolvedIcon = computed(() => {
       </span>
     </slot>
 
-    <!-- Tooltip -->
+    <!-- Tooltip: consumer #tooltip content replaces the label bubble -->
     <Tooltip
-      v-if="tooltip || $slots.tooltip"
+      v-if="$slots.tooltip"
+      :offset="8"
+      v-bind="mergedProps.tooltip?.props"
+    >
+      <slot name="tooltip" />
+    </Tooltip>
+
+    <Tooltip
+      v-else-if="tooltip"
       :offset="8"
       :content="{ title: tooltip?.label }"
       v-bind="mergedProps.tooltip?.props"
     />
 
-    <!-- Remove btn -->
+    <!-- Remove btn: a configured aria-label still wins over the default name -->
     <Btn
       v-if="hasRemove"
+      :aria-label="removeBtnLabel"
       v-bind="mergedProps.removeBtn"
       tabindex="-1"
       @click.stop.prevent="$emit('remove')"

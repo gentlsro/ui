@@ -1,6 +1,6 @@
 import dayjs from 'dayjs'
-import { beforeAll, describe, expect, it, vi } from 'vitest'
-import type * as GroupKeyModule from './pivot-group-key'
+import { describe, expect, it } from 'vitest'
+import * as groupKey from './pivot-group-key'
 
 /**
  * Date fields group by a day timestamp key (e.g. `'1772319600000'`). A column header shows that key, so it must be
@@ -15,16 +15,6 @@ import type * as GroupKeyModule from './pivot-group-key'
  * - a missing value shows as a date (1970, "Invalid date") instead of an empty header
  * - a non-date key (text, number) is changed
  */
-
-let groupKey: typeof GroupKeyModule
-
-beforeAll(async () => {
-  vi.stubGlobal('getDateTypes', () => [])
-  vi.stubGlobal('getNumberDataTypes', () => ['number'])
-  // Same as Utilities `getDateSimpleValue`
-  vi.stubGlobal('getDateSimpleValue', (value: any) => dayjs(value).startOf('day').valueOf())
-  groupKey = await import('./pivot-group-key')
-})
 
 function headerMonth(value: unknown, dataType = 'yearMonth') {
   const key = groupKey.createPivotGroupKeyResolver<any>('month', dataType as any)({ month: value })

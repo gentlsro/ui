@@ -46,8 +46,9 @@ export type IMiniCardProps = IValueFormatterProps & {
 
   /**
    * The original value of the field used to compare with current value
+   * (any type, like `value`: a number field's original value is a number)
    */
-  originalValue?: string
+  originalValue?: any
 
   /**
    * Visual configuration

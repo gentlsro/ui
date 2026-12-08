@@ -21,11 +21,12 @@ function getItem() {
   return props.item
 }
 
-onMounted(() => {
-  if (itemEl.value) {
-    itemEl.value['get-item'] = getItem
+// A changed `tag` replaces the element, which needs the accessor again
+watch(itemEl, el => {
+  if (el) {
+    el['get-item'] = getItem
   }
-})
+}, { immediate: true, flush: 'post' })
 </script>
 
 <template>

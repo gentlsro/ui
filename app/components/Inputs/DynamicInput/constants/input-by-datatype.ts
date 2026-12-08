@@ -13,6 +13,17 @@ import CurrencyInput from '../../CurrencyInput/CurrencyInput.vue'
 import DurationInput from '../../DurationInput/DurationInput.vue'
 import YearMonthSelector from '../../../YearMonthSelector/YearMonthSelector.vue'
 
+// A boolean reads as the formatted text and the Table's check read it: a 1 or
+// a 'true' from an API is checked. Array models and other check values (an
+// `indeterminateValue` of null, a `checkValue` of 'Y') compare as Checkbox does.
+function compareBooleanValue(value: unknown, against: unknown) {
+  if (Array.isArray(value)) {
+    return value.includes(against)
+  }
+
+  return typeof against === 'boolean' ? parseBool(value) === against : value === against
+}
+
 export function getInputByDataType(
   dataType: ExtendedDataType,
   options?: { props?: IItem, icon?: string },
@@ -69,7 +80,7 @@ export function getInputByDataType(
     case 'boolSimple':
       return createComponent({
         component: Checkbox,
-        props,
+        props: { comparatorFn: compareBooleanValue, ...props },
         icon: 'i-carbon:boolean',
       })
 

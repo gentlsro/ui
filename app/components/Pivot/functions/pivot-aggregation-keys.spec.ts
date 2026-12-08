@@ -1,10 +1,9 @@
 import type * as PivotTransformModule from './pivot-transform-data-core'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { getPivotColumnGroupCells, getPivotValueCells } from './pivot-spec-cells'
 
-// A Nuxt test environment compiles the auto-imported `getDateSimpleValue` into a
-// real import, which the global stub below cannot replace. Its local day start
-// matches the stubbed UTC day only in UTC, so pin the timezone.
+// The date keys below are UTC day starts, and `getDateSimpleValue` returns the
+// local day start, so pin the timezone.
 const ORIGINAL_TZ = process.env.TZ
 process.env.TZ = 'UTC'
 
@@ -18,21 +17,15 @@ const summary = {
 let transformModule: typeof PivotTransformModule
 
 beforeAll(async () => {
-  vi.stubGlobal('SummaryEnum', summary)
-  vi.stubGlobal('getDateTypes', () => ['date', 'dateSimple', 'datetime', 'datetimeSimple'])
-  vi.stubGlobal('getNumberDataTypes', () => ['number', 'numberSimple'])
-  vi.stubGlobal('getDateSimpleValue', (value: any) => {
-    const date = value instanceof Date ? value : new Date(value)
-
-    return Number.isNaN(date.getTime())
-      ? Number.NaN
-      : Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate())
-  })
   transformModule = await import('./pivot-transform-data-core')
 })
 
 afterAll(() => {
-  process.env.TZ = ORIGINAL_TZ
+  if (ORIGINAL_TZ === undefined) {
+    delete process.env.TZ
+  } else {
+    process.env.TZ = ORIGINAL_TZ
+  }
 })
 
 function rowField(field: string, dataType = 'string') {
@@ -151,40 +144,6 @@ describe('pivot aggregation keys', () => {
 
     expect(dataRowPaths).toEqual(['1', '2', '10'])
     expect(result.columnTree.map(node => node.key)).toEqual(['1', '2', '10'])
-  })
-
-  it('orders date fields chronologically', () => {
-    const result = transform({
-      data: [
-        { from: '2024-01-16', amount: 1 },
-        { from: '1999-12-31', amount: 1 },
-        { from: '2024-01-15', amount: 1 },
-      ],
-      rows: [rowField('from', 'dateSimple')],
-      values: [valueField('amount')],
-    })
-
-    const dataRowPaths = result.data
-      .filter(item => item.rowItem.kind === 'data')
-      .map(item => item.groupPath[0])
-
-    expect(dataRowPaths).toEqual([String(Date.UTC(1999, 11, 31)), JAN_15, JAN_16])
-  })
-
-  it('keeps paths distinct when keys contain path separators', () => {
-    const result = transform({
-      data: [
-        { level1: 'a/b', level2: 'c', amount: 1 },
-        { level1: 'a', level2: 'b/c', amount: 10 },
-        { level1: 'a:b', level2: 'c', amount: 100 },
-      ],
-      rows: [rowField('level1'), rowField('level2')],
-      values: [valueField('amount')],
-    })
-
-    expect(getCell(result, getDataRow(result, ['a/b', 'c']), () => true)?.aggregated).toBe(1)
-    expect(getCell(result, getDataRow(result, ['a', 'b/c']), () => true)?.aggregated).toBe(10)
-    expect(getCell(result, getDataRow(result, ['a:b', 'c']), () => true)?.aggregated).toBe(100)
   })
 
   it('resolves dotted field paths for rows, columns, and values', () => {
@@ -317,5 +276,27 @@ describe('pivot aggregation keys', () => {
 
     // 3 leaves + 2 group headers + 2 subtotals + grand total
     expect(prepared.estimate.projectedRowCount).toBe(8)
+  })
+
+  it('keeps paths distinct when keys contain path separators', () => {
+    const result = transform({
+      data: [
+        { level1: 'a/b', level2: 'c', amount: 1 },
+        { level1: 'a', level2: 'b/c', amount: 10 },
+        { level1: 'a:b', level2: 'c', amount: 100 },
+      ],
+      rows: [rowField('level1'), rowField('level2')],
+      values: [valueField('amount')],
+    })
+
+    expect(getCell(result, getDataRow(result, ['a/b', 'c']), () => true)?.aggregated).toBe(1)
+    expect(getCell(result, getDataRow(result, ['a', 'b/c']), () => true)?.aggregated).toBe(10)
+    expect(getCell(result, getDataRow(result, ['a:b', 'c']), () => true)?.aggregated).toBe(100)
+    // Each row path keeps its own row id
+    const leafIds = result.data
+      .filter(item => item.rowItem.kind === 'data' && item.groupPath.length === 2)
+      .map(item => item.id)
+
+    expect(new Set(leafIds).size).toBe(3)
   })
 })

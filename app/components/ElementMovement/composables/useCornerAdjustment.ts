@@ -19,17 +19,12 @@ type CornerStart = {
 export function useCornerAdjustment(payload: {
   corners: Ref<ICornerResizeProps['modelValue']>
   handles: Readonly<Ref<HTMLElement | null | undefined>>
-  limits?: Partial<Record<Corner, CornerLimits>>
-  step?: number | null
-  inverted?: boolean | Partial<Record<Corner, boolean>>
+  // Read on every move so prop changes apply without remounting
+  limits?: MaybeRefOrGetter<Partial<Record<Corner, CornerLimits>> | undefined>
+  step?: MaybeRefOrGetter<number | null | undefined>
+  inverted?: MaybeRefOrGetter<boolean | Partial<Record<Corner, boolean>> | undefined>
 }) {
-  const {
-    corners,
-    handles,
-    limits = {},
-    step,
-    inverted,
-  } = payload
+  const { corners, handles } = payload
 
   // Initialize corners if not set
   if (!corners.value) {
@@ -42,6 +37,7 @@ export function useCornerAdjustment(payload: {
 
   // Helper to check if a corner should be inverted
   function isCornerInverted(corner: Corner): boolean {
+    const inverted = toValue(payload.inverted)
     if (typeof inverted === 'boolean') {
       return inverted
     }
@@ -156,12 +152,13 @@ export function useCornerAdjustment(payload: {
     let newValue = originalValue + delta
 
     // Apply stepping if defined
+    const step = toValue(payload.step)
     if (step && step > 0) {
       newValue = Math.round(newValue / step) * step
     }
 
     // Apply limits if defined
-    const cornerLimits = limits?.[corner]
+    const cornerLimits = toValue(payload.limits)?.[corner]
     if (cornerLimits) {
       if (cornerLimits.min !== undefined) {
         newValue = Math.max(cornerLimits.min!, newValue)

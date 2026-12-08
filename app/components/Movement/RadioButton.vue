@@ -13,7 +13,7 @@ type IProps = {
   /**
    * The color of the inner fill
    */
-  innerFillColor?: boolean
+  innerFillColor?: string
 
   /**
    * Whether the radio button is editable

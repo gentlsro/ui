@@ -130,6 +130,8 @@ function commitHide() {
   emits('hide')
 }
 
+// `immediate` locks a dialog that mounts open (DialogHost entries, v-if + v-model), so its close
+// or unmount does not release the lock another open dialog holds
 watch(model, (isOpen, wasOpen) => {
   if (isOpen && !wasOpen) {
     lockDialogBackgroundScroll()
@@ -138,7 +140,7 @@ watch(model, (isOpen, wasOpen) => {
   if (!isOpen && wasOpen) {
     unlockDialogBackgroundScroll()
   }
-})
+}, { immediate: true })
 
 onBeforeUnmount(() => {
   if (model.value) {
@@ -189,17 +191,16 @@ function handleClickOutside(ev: Event) {
 }
 
 // Animations
+useEventListener(floatingEl, 'animationend', () => {
+  floatingEl.value?.classList.remove('bounce')
+})
+
 function bounce() {
   if (props.noBounce) {
     return
   }
 
-  const _floatingEl = floatingEl.value as HTMLElement
-
-  _floatingEl.addEventListener('animationend', () => {
-    _floatingEl.classList.remove('bounce')
-  })
-  _floatingEl.classList.add('bounce')
+  floatingEl.value?.classList.add('bounce')
 }
 
 // Styles - backdrop
@@ -376,6 +377,7 @@ const contentClasses = computed(() => {
               <Btn
                 v-if="!noClose"
                 preset="CLOSE"
+                :aria-label="$t('general.close')"
                 size="sm"
                 self-start
                 @click="hide()"

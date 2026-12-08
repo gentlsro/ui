@@ -74,6 +74,14 @@ function isDisabledFnc(item: IListItem) {
 }
 
 function handleApply() {
+  // Always visible columns stay visible, whatever the list holds
+  const missingAlwaysVisible = interactiveNonHelperColumns.value
+    .filter(col => col.alwaysVisible && !visibleColumnsLocal.value.some(c => c.field === col.field))
+
+  if (missingAlwaysVisible.length) {
+    visibleColumnsLocal.value = [...visibleColumnsLocal.value, ...klona(missingAlwaysVisible)]
+  }
+
   // Set currenty visible columns to hidden
   visibleInteractiveNonHelperColumns.value.forEach(col => col.hidden = true)
 
@@ -94,10 +102,13 @@ function handleApply() {
     { isMovable: col => !col.isHelperCol && col.reorderable, isSameField: (a, b) => a.field === b.field },
   )
 
-  // Adjust the `_internalSort`
+  // Adjust the `_internalSort`; a hidden column has no position, so it is
+  // saved without one and sorts last when restored
   internalColumns.value.forEach((col, idx) => {
     if (!col.hidden) {
       col._internalSort = idx
+    } else if (!col.nonInteractive && !col.isHelperCol) {
+      col._internalSort = undefined
     }
   })
 
@@ -129,6 +140,10 @@ function handleMoveUp(idx: number) {
 }
 
 function handleRemove(idx: number) {
+  if (movableColumnsLocal.value[idx]?.alwaysVisible) {
+    return
+  }
+
   movableColumnsLocal.value = movableColumnsLocal.value.toSpliced(idx, 1)
 }
 </script>
@@ -136,6 +151,7 @@ function handleRemove(idx: number) {
 <template>
   <Btn
     icon="i-lucide:columns-3"
+    :aria-label="$t('general.column', 2)"
     class="table-toolbar-btn"
     self-center
     no-uppercase
@@ -214,6 +230,7 @@ function handleRemove(idx: number) {
             item-key="field"
             item-label="_label"
             :selection-config="{ enabled: true, multi: true, useCheckbox: true }"
+            :disabled-fnc="isDisabledFnc"
           >
             <template #above="{ listItems, items }">
               <div
@@ -349,14 +366,17 @@ function handleRemove(idx: number) {
                     v-if="index"
                     size="xs"
                     icon="i-lucide:arrow-up-to-line"
+                    :aria-label="$t('table.moveToTop')"
                     class="columns__row-btn"
                     data-cy="arrow-pin-to-top"
                     @click="handleMoveUp(index)"
                   />
 
-                  <!-- Remove -->
+                  <!-- Remove (an always visible column stays) -->
                   <Btn
+                    v-if="!row.ref.alwaysVisible"
                     icon="i-lucide:x"
+                    :aria-label="$t('general.remove')"
                     size="xs"
                     class="columns__row-btn columns__row-btn--remove"
                     data-cy="trash-icon"

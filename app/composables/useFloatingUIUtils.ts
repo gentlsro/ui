@@ -12,19 +12,19 @@ export type FloatingTarget
 
 export const cover: Middleware = {
   name: 'cover',
-  fn: ({ y, rects, placement, middlewareData }) => {
+  fn: ({ rects, middlewareData }) => {
     // `matchHeight` already aligns the floating element with the reference,
     // shifting it again would push it out of the reference bounds
     if (middlewareData.matchHeight) {
       return {}
     }
 
-    const modifier = placement.startsWith('bottom') ? -1 : 1
-    const { height: referenceHeight } = rects.reference
+    // Centre on the reference whatever the (possibly flipped) placement and offset are
+    const { y: referenceY, height: referenceHeight } = rects.reference
     const { height: menuHeight } = rects.floating
 
     return {
-      y: Math.max(y + modifier * (menuHeight / 2) - (referenceHeight / 2), 0),
+      y: Math.max(referenceY + referenceHeight / 2 - menuHeight / 2, 0),
     }
   },
 }
@@ -126,7 +126,9 @@ export function useFloatingUIUtils() {
   }
 
   function getLastFloatingUIZindex() {
-    if (!import.meta.client) {
+    // While hydrating, the overlays already in <body> came from the server, which stacked them all from this base:
+    // reading theirs would give the later ones a z-index the server HTML does not have (their DOM order stacks them)
+    if (!import.meta.client || tryUseNuxtApp()?.isHydrating) {
       return 2999
     }
 

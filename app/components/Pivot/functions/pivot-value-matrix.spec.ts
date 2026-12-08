@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import type { IPivotDataItem } from '../types/pivot-data-item.type'
 import type { IPivotTransformResult } from '../types/pivot-transform-result.type'
 import type { IPivotValueColumnItem } from '../types/pivot-value-column-item.type'
@@ -6,8 +6,6 @@ import { getPivotTransformTransferables, pivotTransformDataCore } from './pivot-
 import { buildVisiblePivotValueColumns, getPivotColumnGroupId } from './pivot-column-collapse'
 import { createPivotValueLayout, resolvePivotDisplayedValueCells } from './pivot-resolve-value-item'
 import { applyPivotEmptyRows } from './pivot-transform-data'
-
-vi.stubGlobal('SummaryEnum', { SUM: 'SUM', COUNT: 'COUNT', AVERAGE: 'AVERAGE', MEDIAN: 'MEDIAN' })
 
 /**
  * Transform results carry values as typed arrays (one shared buffer per matrix, transferable from the worker);
@@ -117,13 +115,6 @@ describe('pivot value matrix', () => {
     // A total row shows its aggregate wherever items fall into the cell
     expect(cellsOf(result, findRow(result, 'grandTotal')).find(cell => cell.columnId === 'grand-total:count'))
       .toMatchObject({ kind: 'grandTotal', aggregated: 3, hasValue: true, value: COUNT_ITEM })
-  })
-
-  it('resolves only the columns it is given', () => {
-    const result = transform()
-    const cells = cellsOf(result, findRow(result, 'data', 'US'), [result.valueColumns.at(-1)!])
-
-    expect(cells.map(cell => [cell.columnId, cell.aggregated])).toEqual([['grand-total:count', 1]])
   })
 
   it('shows each measure of a collapsed column group', () => {

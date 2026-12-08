@@ -28,6 +28,7 @@ const mergedProps = computed(() => {
 
 // Layout
 const isOpen = defineModel<boolean>({ default: false })
+const contentId = useId()
 let openingRequest = 0
 let disposed = false
 onScopeDispose(() => {
@@ -72,7 +73,6 @@ const containerStyle = computed(() => {
       containerClass,
     ]"
     :data-state="isOpen ? 'open' : 'closed'"
-    :aria-expanded="isOpen"
     :style="{
       ...containerStyle,
       '--transitionTimingFunction': 'cubic-bezier(0.4, 0, 0.2, 1)',
@@ -94,6 +94,7 @@ const containerStyle = computed(() => {
         :subtitle
         :title
         :ui="mergedProps.ui"
+        :aria-controls="$slots.content ? undefined : contentId"
         @click="handleToggle"
       />
     </slot>
@@ -104,6 +105,7 @@ const containerStyle = computed(() => {
       :is-open
     >
       <CollapseContent
+        :content-id
         :is-open
         :floating
         :no-transition

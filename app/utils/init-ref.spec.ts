@@ -54,6 +54,22 @@ describe('initRef model wrapper', () => {
     }
   })
 
+  it('keeps local writes of a one-way prop until the parent passes a new value', async () => {
+    const { wrapper, model } = mountModel({ props: { modelValue: 'parent' } })
+    try {
+      model.value = 'local'
+      expect(model.value).toBe('local')
+      expect(wrapper.props('modelValue')).toBe('parent')
+      expect(wrapper.emitted('update:modelValue')).toEqual([['local']])
+      await wrapper.setProps({ modelValue: 'changed' })
+      expect(model.value).toBe('changed')
+      await wrapper.setProps({ modelValue: 'parent' })
+      expect(model.value).toBe('parent')
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
   it('initializes through the controlled model only when the condition matches', () => {
     const update = vi.fn()
     const initialized = mountModel({

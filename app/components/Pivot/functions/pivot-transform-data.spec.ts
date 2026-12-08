@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { ref } from 'vue'
 import type { PivotItem } from '../models/pivot-item.model'
 import { getInitialCollapsedGroupIds, isPivotRowVisible } from './pivot-group-collapse'
@@ -10,8 +10,6 @@ const summary = {
   AVERAGE: 'AVERAGE' as SummaryEnum,
   MEDIAN: 'MEDIAN' as SummaryEnum,
 }
-
-vi.stubGlobal('SummaryEnum', summary)
 
 type RowData = {
   center: string

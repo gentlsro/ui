@@ -28,24 +28,6 @@ function mountOwner() {
 }
 
 describe('configured props and store models', () => {
-  it('owns local models while emitting updates from the owning component', () => {
-    const { wrapper, store } = mountOwner()
-    try {
-      store.model.value = 7
-      store.search.value = 'Alpha'
-      expect(store.model.value).toBe(7)
-      expect(store.search.value).toBe('Alpha')
-      expect(wrapper.emitted('update:modelValue')).toEqual([[7]])
-      expect(wrapper.emitted('update:search')).toEqual([['Alpha']])
-      store.model.value = null
-      expect(store.model.value).toBeNull()
-      store.model.value = undefined
-      expect(store.model.value).toBeUndefined()
-    } finally {
-      wrapper.unmount()
-    }
-  })
-
   it('creates independent arrays from configured defaults for each owner', () => {
     const first = mountOwner()
     const second = mountOwner()

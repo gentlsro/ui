@@ -34,7 +34,10 @@ import {
   normalizePivotFilterSlotIndices,
   syncTableColumnFiltersToPivotItem,
 } from '../functions/pivot-filter-usage'
+import { hasPivotActiveDateFilter } from '../functions/pivot-filter-items'
 import { createPivotValueLayout } from '../functions/pivot-resolve-value-item'
+import { resolvePivotGroupKeyTypes } from '../functions/pivot-group-key-types'
+import { isPivotDateDataType } from '../functions/pivot-group-key'
 
 // Models
 import { PivotItem } from '../models/pivot-item.model'
@@ -75,6 +78,9 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
     // Utils
     const { formatNumber } = useNumber()
     const { currentLocale, currentLocaleCode } = useLocale()
+    // Dates group and format in one zone: the server's while hydrating its HTML, then the browser's
+    const displayTimeZone = useDisplayTimeZone()
+    const groupKeyTypes = resolvePivotGroupKeyTypes()
     const {
       transformPivotDataImmediate,
       continueTransform: continuePendingTransform,
@@ -103,6 +109,11 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
     const isFirstRender = shallowRef(true)
     const isTransforming = ref(false)
     const performanceWarning = shallowRef<IPivotTransformEstimate>()
+    // Whether a transform has committed its rows yet (the empty state needs one; a declined first transform has none)
+    const hasTransformResult = shallowRef(false)
+    const isConfigurationOpen = ref(false)
+    // A focused collapse button that a toggle re-renders hands its focus to the button that replaces it
+    const collapseBtnFocus = shallowRef<{ axis: 'row' | 'column', groupId: string }>()
     const transformError = shallowRef<Error>()
     const minimumColumnWidth = toRef(props ?? {}, 'minimumColumnWidth', 80)
     const hoveredIdx = ref<number | undefined>()
@@ -220,6 +231,22 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
       { immediate: true },
     )
 
+    /**
+     * The zone date groups start their days in and date filters read instants
+     * in. Only a Pivot that groups or filters by a date depends on it, so only
+     * that one recomputes when it changes after mount.
+     */
+    function getPivotDateTimeZone(candidateItems = items.value) {
+      const hasDateGroup = [
+        ...getPivotItemsBySingleUsage(candidateItems, 'row'),
+        ...getPivotItemsBySingleUsage(candidateItems, 'column'),
+      ].some(item => isPivotDateDataType(item.dataType, groupKeyTypes))
+
+      return hasDateGroup || hasPivotActiveDateFilter(candidateItems, groupKeyTypes)
+        ? displayTimeZone.value
+        : undefined
+    }
+
     function getPivotLayoutSignature(candidateItems = items.value) {
       const rowFields = getPivotItemsBySingleUsage(candidateItems, 'row')
       const columnFields = getPivotItemsBySingleUsage(candidateItems, 'column')
@@ -227,6 +254,9 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
       return JSON.stringify({
         rows: rowFields.map(row => String(row.field)),
         columns: columnFields.map(column => String(column.field)),
+        // Date group ids hold day starts in this zone, and date filters keep other rows in another
+        // zone, so ids collapsed in one zone may match no group in the other
+        timeZone: getPivotDateTimeZone(candidateItems),
       })
     }
 
@@ -395,6 +425,8 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
       return JSON.stringify({
         // Group order depends on the locale, so a language switch re-aggregates instead of reusing the cache
         locale: currentLocale.value.code,
+        // Date groups and filters read days in this zone, so the switch to the browser zone after hydration recomputes
+        timeZone: getPivotDateTimeZone(candidateItems),
         rows: getPivotItemsBySingleUsage(candidateItems, 'row').map(item => String(item.field)),
         columns: getPivotItemsBySingleUsage(candidateItems, 'column').map(item => String(item.field)),
         values: resolvePivotValueFields(candidateItems).map(value => ({
@@ -490,6 +522,7 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
           valuesOnRows: candidateConfig?.valuesOnRows,
           performance: performance.value,
           aggregationKey: getAggregationKey(candidateAggregationSignature),
+          groupKeys: { ...groupKeyTypes, timeZone: getPivotDateTimeZone(candidateItems) },
           // SSR and its first client pass must commit the same rows. Later
           // changes and standalone CSR retain automatic worker selection.
           useWorker: import.meta.server || nuxtApp.isHydrating ? false : undefined,
@@ -519,6 +552,7 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
         columnTree.value = result.columnTree
         columnGroupKeys.value = result.columnGroupKeys
         performanceWarning.value = undefined
+        hasTransformResult.value = true
         lastCompletedTransformKey = transformKey
 
         await nextTick()
@@ -566,6 +600,12 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
     function cancelTransform() {
       performanceWarning.value = undefined
       cancelPendingTransform()
+    }
+
+    // Declining a confirmation leads to the configuration (already open when its Apply raised the confirmation)
+    function returnToConfiguration() {
+      cancelTransform()
+      isConfigurationOpen.value = true
     }
 
     let fetchGeneration = 0
@@ -625,11 +665,15 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
       // Utils
       formatNumber,
       currentLocaleCode,
+      displayTimeZone,
+      groupKeyTypes,
       labels,
       isLoading,
       isFirstFetch,
       isTransforming,
       performanceWarning,
+      hasTransformResult,
+      isConfigurationOpen,
       transformError,
       fn,
 
@@ -645,6 +689,7 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
       rowLayoutWidths,
       getRowLayoutWidth,
       hoveredIdx,
+      collapseBtnFocus,
       rowClickable,
       cellClickable,
       rowItemCellUiClass,
@@ -664,6 +709,7 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
       applyConfiguration,
       continueTransform,
       cancelTransform,
+      returnToConfiguration,
       syncPivotItemFilters,
       toggleGroupCollapse,
       toggleColumnGroupCollapse,

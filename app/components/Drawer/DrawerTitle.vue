@@ -43,6 +43,7 @@ const isOpen = defineModel<boolean>()
 
     <Btn
       preset="CLOSE"
+      :aria-label="$t('general.close')"
       self="start"
       @click="isOpen = false"
     />

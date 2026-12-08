@@ -85,6 +85,14 @@ function createStore(injectionKey?: string) {
 
     const throttledSubmit = useThrottleFn(handleSubmit, 500, false, true)
 
+    // Ends editing from the Cancel button or its shortcut. A parent that turns
+    // `isEditing` off (for example after a save) keeps the model as it is.
+    function cancel() {
+      isEditing.value = false
+      confirmationEl.value?.hide()
+      formProps?.reset?.()
+    }
+
     // Emits
     const emits = ref({
       submit: (payload: any) => {},
@@ -109,6 +117,7 @@ function createStore(injectionKey?: string) {
       // Methods
       handleSubmit,
       throttledSubmit,
+      cancel,
 
       // Emits
       emits,

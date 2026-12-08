@@ -1,6 +1,11 @@
 import { blurFocusedInput } from '#layers/utilities/app/utils/blur-focused-input'
 
-type Hideable = Element & { hide?: (force?: boolean) => void }
+type Hideable = Element & {
+  hide?: (force?: boolean) => void
+
+  /** Preferred over `hide` when present; decides itself which closes Escape may force */
+  hideOnEscape?: (force?: boolean) => void
+}
 
 export default defineNuxtPlugin(() => {
   // Hide last floating element on ESC
@@ -23,7 +28,8 @@ export default defineNuxtPlugin(() => {
     blurFocusedInput()
 
     if (lastFloatingElement && !hasOngoingNotifications) {
-      lastFloatingElement.hide?.(!isActiveElementInput)
+      const hide = lastFloatingElement.hideOnEscape ?? lastFloatingElement.hide
+      hide?.(!isActiveElementInput)
     }
 
     notificationsElement?.hide?.()

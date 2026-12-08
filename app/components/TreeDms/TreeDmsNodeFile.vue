@@ -21,7 +21,7 @@ const props = defineProps<IProps>()
 const treeStore = useTreeStore()
 const treeDmsStore = useTreeDmsStore()
 const { labelKey, removeNode } = treeStore
-const { nodeEditing, isLoadingByNodeId, hasNodeIcon } = treeDmsStore
+const { nodeEditing, isLoadingByNodeId, hasNodeIcon, isCurrentlyAddingItem } = treeDmsStore
 
 // Layout
 const inputEl = useTemplateRef('inputEl')
@@ -42,6 +42,12 @@ function handleBlur() {
 }
 
 function handleKeyPress(ev: KeyboardEvent) {
+  // Only an edited name owns Enter and Escape; otherwise Escape still closes
+  // the context menu and other floating elements
+  if (nodeEditing.value?.id !== node.value.id) {
+    return
+  }
+
   if (ev.key === 'Enter') {
     ev.preventDefault()
     ev.stopPropagation()
@@ -51,10 +57,9 @@ function handleKeyPress(ev: KeyboardEvent) {
     ev.preventDefault()
     ev.stopPropagation()
 
-    triggerKey.value++
-
     if (node.value.ref.__isNew) {
       removeNode(node.value)
+      isCurrentlyAddingItem.value = false
     }
 
     nodeEditing.value = undefined
@@ -64,9 +69,21 @@ function handleKeyPress(ev: KeyboardEvent) {
 function handleCancel() {
   removeNode(node.value)
   nodeEditing.value = undefined
+  isCurrentlyAddingItem.value = false
 }
 
 // Focus & blur handling
+// Typed text lives in its own DOM text nodes beside the rendered label, so the
+// name is re-created from the item whenever editing ends (commit or Escape)
+watch(
+  () => nodeEditing.value?.id === props.node.id,
+  (isEditing, wasEditing) => {
+    if (wasEditing && !isEditing) {
+      triggerKey.value++
+    }
+  },
+)
+
 whenever(
   () => nodeEditing.value?.id === props.node.id,
   () => {

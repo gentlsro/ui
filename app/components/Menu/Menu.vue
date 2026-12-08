@@ -69,6 +69,7 @@ const {
   modelHandler,
   calculateVirtualElement,
   hide,
+  hideOnEscape,
   commitHide,
 
   // Floating UI
@@ -95,7 +96,7 @@ const {
 
 watch(floatingEl, element => {
   if (element) {
-    Object.assign(element, { hide })
+    Object.assign(element, { hide, hideOnEscape })
   }
 }, { flush: 'post' })
 
@@ -116,6 +117,13 @@ function applyUplift() {
 
 function resetUplift(el?: unknown) {
   menuResetUplift({ referenceEl: el })
+}
+
+// A leaving branch no longer updates its bindings, so `data-open` is switched here,
+// as soon as the close starts; the element stays until its leave transition ends
+function onBeforeLeave(el: Element) {
+  el.setAttribute('data-open', 'false')
+  emits('beforeHide')
 }
 
 // We sync the model with the debouncedModel immediately when the value is `true`
@@ -240,7 +248,7 @@ const contentStyle = computed(() => {
       :enter-from-class="transitionClass"
       :leave-to-class="transitionClass"
       @before-enter="$emit('beforeShow')"
-      @before-leave="$emit('beforeHide')"
+      @before-leave="onBeforeLeave"
       @after-leave="commitHide"
       @after-enter="$emit('show')"
     >
@@ -271,6 +279,7 @@ const contentStyle = computed(() => {
           <MenuHeader
             ref="menuHeader"
             :ui="mergedProps.ui"
+            :no-close
             :hide
           >
             <!-- Title -->

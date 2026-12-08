@@ -126,7 +126,7 @@ defineExpose({
         no-dim
         no-hover-effect
         icon="i-majesticons:chevron-up"
-        @pointerdown.stop.prevent="handleScrollViaBtn(false, 'y')"
+        @pointerdown.stop.prevent="handleScrollViaBtn(false, 'y', $event)"
         @click="handleKeyboardClick($event, false)"
       />
     </div>
@@ -156,7 +156,7 @@ defineExpose({
         no-dim
         no-hover-effect
         icon="i-majesticons:chevron-down"
-        @pointerdown.stop.prevent="handleScrollViaBtn(true, 'y')"
+        @pointerdown.stop.prevent="handleScrollViaBtn(true, 'y', $event)"
         @click="handleKeyboardClick($event, true)"
       />
     </div>
@@ -178,7 +178,7 @@ defineExpose({
 
 .arrows--inside {
   .arrow {
-    @apply absolute w-16 w-full flex z-5 pointer-events-none;
+    @apply absolute w-full flex z-5 pointer-events-none;
 
     .btn {
       @apply opacity-20 pointer-events-auto;

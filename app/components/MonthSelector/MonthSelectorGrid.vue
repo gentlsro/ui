@@ -5,13 +5,12 @@ import type { IMonthSelectorGridProps } from './types/month-selector-grid-props.
 // Constants
 import { MONTH_SELECTOR_GRID_DEFAULT_PROPS } from './constants/month-selector-grid-default-props.constant'
 
+// Composables
+import { useSelectorDates } from './composables/useSelectorDates'
+
 const props = withDefaults(defineProps<IMonthSelectorGridProps>(), {
   ...getComponentProps('monthSelectorGrid'),
 })
-
-defineEmits<{
-  (e: 'month', month: number): void
-}>()
 
 // Utils
 const { formatDate } = useDateUtils()
@@ -22,28 +21,34 @@ const mergedProps = computed(() => {
 // Layout
 const model = defineModel<Datetime>()
 
-const dateObj = computed(() => $date(model.value, { utc: !!props.utc }))
-
-const now = useNow({ scheduler: callback => useIntervalFn(callback, $duration(15, 'minute').as('ms')) })
-const nowValue = computed(() => $date(now.value))
-const nowMonth = computed(() => `${nowValue.value.year()}-${padStart(String(nowValue.value.month()), 2, '0')}`)
+// Today and the model in the zone the grid is shown in, so near midnight the
+// server and the hydrating browser mark the same current and selected month
+const { nowValue, dateObj } = useSelectorDates({ model, utc: () => props.utc })
+const nowMonth = computed(() => `${nowValue.value.year()}-${nowValue.value.month()}`)
 
 const months = computed(() => {
   return Array.from({ length: 12 }, (_, idx) => {
-    const idxString = padStart(String(idx), 2, '0')
     const date = $date(
       `${nowValue.value.year()}-${padStart(String(idx + 1), 2, '0')}-01`,
       { utc: !!props.utc },
     )
 
-    return {
-      idx,
-      idxString,
-      date: date.valueOf(),
-      month: `${date.year()}-${padStart(String(date.month()), 2, '0')}`,
-    }
+    return { idx, date: date.valueOf() }
   })
 })
+
+/**
+ * Today's month is marked only while the shown year is the current one, so an
+ * empty model (shown as today) marks it and a model in another year does not
+ */
+function getMonthState(idx: number) {
+  const isSelected = !isNil(model.value) && dateObj.value.month() === idx
+
+  return {
+    'is-selected': isSelected,
+    'is-current': !isSelected && nowMonth.value === `${dateObj.value.year()}-${idx}`,
+  }
+}
 
 function handleMonthSelect(month: number) {
   model.value = dateObj.value.month(month).startOf('month').valueOf()
@@ -85,10 +90,7 @@ const monthBtnStyle = computed(() => {
       tabindex="-1"
       size="sm"
       no-uppercase
-      :class="[
-        { 'is-selected': model && dateObj.month() === m.idx, 'is-current': nowMonth === m.month && dateObj.month() !== m.idx },
-        monthBtnClass,
-      ]"
+      :class="[getMonthState(m.idx), monthBtnClass]"
       :style="monthBtnStyle"
       @click="handleMonthSelect(m.idx)"
       @mousedown.stop.prevent

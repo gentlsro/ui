@@ -59,12 +59,19 @@ const {
   maskRef: toRef(props, 'mask'),
 })
 
-if (props.autogrow) {
-  useTextareaAutosize({
-    element: computed(() => el.value as HTMLTextAreaElement | undefined),
-    input: masked,
-  })
-}
+// `autogrow` can change after setup: without it the autosize has no element
+const autosizeElement = computed(() => {
+  return props.autogrow ? el.value as HTMLTextAreaElement | undefined : undefined
+})
+
+useTextareaAutosize({ element: autosizeElement, input: masked })
+
+// Turning autogrow off returns the textarea to its `rows` height
+watch(() => props.autogrow, autogrow => {
+  if (!autogrow) {
+    (el.value as HTMLTextAreaElement | undefined)?.style.removeProperty('height')
+  }
+})
 
 const resizeClass = computed(() => {
   return props.autogrow ? 'resize-none' : props.resize

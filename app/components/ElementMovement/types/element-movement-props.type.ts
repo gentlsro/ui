@@ -7,7 +7,8 @@ export type IElementMovementProps = {
   handles?: ReadonlyArray<IElementResizeHandle>
 
   /**
-   * Prevent resizing beyond the page's horizontal bounds
+   * Keep resizing inside the page (viewport) bounds on both axes
+   * @default true
    */
   constrainToPage?: boolean
 

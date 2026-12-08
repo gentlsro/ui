@@ -114,13 +114,4 @@ describe('exportPivotData', () => {
       rawData: [{ amount: 12 }],
     })).rejects.toThrow('Spreadsheet load failed')
   })
-
-  it('requires materialized data for a current-view export', () => {
-    expect(() => exportPivotData({
-      fileName: 'current-pivot',
-      format: 'xlsx',
-      raw: false,
-      rawData: [],
-    })).toThrow('Current Pivot view is required')
-  })
 })

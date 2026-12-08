@@ -1,0 +1,132 @@
+import { describe, expect, it } from 'vitest'
+import fc from 'fast-check'
+import { tableExtractFiltersFromUrl } from './table-extract-filters-from-url'
+import { tableSerializeFilters } from './table-serialize-filters'
+
+function parse(qb: string) {
+  return tableExtractFiltersFromUrl({ searchParams: new URLSearchParams({ qb }) }).queryBuilder
+}
+
+describe('tableExtractFiltersFromUrl', () => {
+  it('round-trips nested negated groups', () => {
+    const qb = 'not_and([name].[eq].[Alpha],not_or([status].[in].[(Active,x)],and([id].[gt].[2])),[id].[lt].[9])'
+    const [root] = parse(qb) as any[]
+
+    expect(root).toMatchObject({ condition: 'NOT_AND', path: '0' })
+    expect(root.children.map((child: any) => child.condition ?? child.field)).toEqual(['name', 'NOT_OR', 'id'])
+    expect(root.children[1].children[1]).toMatchObject({ condition: 'AND', path: '0.children.1.children.1' })
+    expect(tableSerializeFilters(parse(qb))).toBe(qb)
+  })
+
+  it('round-trips values containing commas and parentheses inside a group', () => {
+    const rows = [
+      {
+        isGroup: true,
+        condition: 'OR',
+        children: [
+          { field: 'name', comparator: 'eq', value: 'Smith, John' },
+          { field: 'name', comparator: 'cs', value: 'a(b' },
+          { field: 'name', comparator: 'eq', value: 'x)' },
+          { field: 'status', comparator: 'in', value: ['a(b', 'c)'] },
+        ],
+      },
+      { field: 'id', comparator: 'gt', value: '2' },
+    ] as any[]
+    const qb = tableSerializeFilters(rows)
+    const [group, sibling] = parse(qb) as any[]
+
+    expect(group.children.map((child: any) => child.value)).toEqual(['Smith, John', 'a(b', 'x)', ['a(b', 'c)']])
+    expect(sibling).toMatchObject({ field: 'id', comparator: 'gt', value: '2', path: '1' })
+    expect(tableSerializeFilters(parse(qb))).toBe(qb)
+  })
+
+  it('round-trips generated values through the serializer', () => {
+    // The serializer writes values into brackets unescaped and joins list items
+    // with commas, so the parser cannot restore a `]` in a value, a comma in a
+    // list item or an empty value; the generated values leave those out
+    const text = fc.string({ minLength: 1 }).filter(value => !value.includes(']'))
+    const listItem = text.filter(value => !value.includes(','))
+    const condition = fc.record({
+      field: fc.constantFrom('name', 'status'),
+      comparator: fc.constantFrom('eq', 'cs', 'stw'),
+      value: text,
+    })
+    const listCondition = fc.record({
+      field: fc.constant('tags'),
+      comparator: fc.constantFrom('in', 'not.in'),
+      value: fc.array(listItem, { minLength: 1, maxLength: 4 }),
+    })
+    const rows = fc.array(fc.oneof(condition, listCondition), { minLength: 1, maxLength: 4 })
+      .chain(children => fc.record({
+        group: fc.constant({ isGroup: true, condition: 'AND', children }),
+        sibling: condition,
+      }))
+
+    fc.assert(fc.property(rows, ({ group, sibling }) => {
+      const qb = tableSerializeFilters([group, sibling] as any[])
+      const [parsedGroup, parsedSibling] = parse(qb) as any[]
+
+      expect(parsedGroup.children.map((child: any) => child.value)).toEqual(group.children.map(child => child.value))
+      expect(parsedSibling?.value).toEqual(sibling.value)
+    }), { numRuns: 500 })
+  })
+
+  it('reads a single selector value as a list', () => {
+    expect(parse('[status].[in].[Active]')[0]).toMatchObject({ value: ['Active'] })
+    expect(parse('[status].[not.in].[Active]')[0]).toMatchObject({ value: ['Active'] })
+  })
+
+  it('skips segments with an unknown comparator', () => {
+    expect(tableSerializeFilters(parse('and([a].[bogus].[1],[b].[eq].[2])'))).toBe('and([b].[eq].[2])')
+    expect(parse('[a].[bogus].[1]')).toEqual([])
+  })
+
+  it('keeps an unclosed group and does not read a bare keyword as a group', () => {
+    expect(tableSerializeFilters(parse('not_and([a].[eq].[1]'))).toBe('not_and([a].[eq].[1])')
+    expect(parse('or')).toEqual([])
+  })
+
+  it('drops groups nested beyond the depth limit', () => {
+    const depth = 5000
+    const [root] = parse(`${'and('.repeat(depth)}[a].[eq].[1]${')'.repeat(depth)}`) as any[]
+    let levels = 0
+
+    for (let group = root; group?.children; group = group.children[0]) {
+      levels++
+    }
+
+    expect(levels).toBe(32)
+  })
+
+  it('terminates without throwing on arbitrary input', () => {
+    const token = fc.constantFrom(
+      'and(',
+      'or(',
+      'not_and(',
+      'not_or(',
+      'and',
+      'or',
+      'not_',
+      '(',
+      ')',
+      ',',
+      '[',
+      ']',
+      '.',
+      '[a]',
+      '[eq]',
+      '[in]',
+      '[(x,y)]',
+    )
+    const input = fc.oneof(
+      fc.string(),
+      fc.array(fc.oneof(token, fc.string({ maxLength: 3 })), { maxLength: 40 }).map(parts => parts.join('')),
+    )
+
+    fc.assert(fc.property(input, input, (qb, filters) => {
+      const result = tableExtractFiltersFromUrl({ searchParams: new URLSearchParams({ qb, filters }) })
+
+      expect(Array.isArray(result.queryBuilder) && Array.isArray(result.filters)).toBe(true)
+    }), { numRuns: 2000 })
+  })
+})

@@ -36,6 +36,7 @@ function handleBeforeHide() {
     :class="btnClass"
     :size
     :icon="showLabel ? undefined : 'i-ic:round-filter-alt w-4.5 h-4.5'"
+    :aria-label="showLabel ? undefined : $t('pivot.filter')"
     :ripple="false"
     no-hover-effect
     :ui="{
@@ -83,9 +84,9 @@ function handleBeforeHide() {
     @apply bg-white color-primary font-semibold;
   }
 
-  // &.is-filtered::before {
-  //   @apply absolute content-empty rotate-45 bg-primary -top-24.5px -left-24.5px
-  //     w-1 h-3/2 w-3/2;
-  // }
+  /* &.is-filtered::before {
+    @apply absolute content-empty rotate-45 bg-primary -top-24.5px -left-24.5px
+      w-1 h-3/2 w-3/2;
+  } */
 }
 </style>

@@ -60,6 +60,7 @@ const negativeBtnClass = computed(() => {
       v-if="!noDelete"
       size="sm"
       preset="TRASH"
+      :aria-label="$t('general.remove')"
       no-dim
       flex="shrink-0"
       @mousedown.stop

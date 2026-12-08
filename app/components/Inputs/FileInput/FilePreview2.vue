@@ -74,6 +74,10 @@ const videoUrl = computed(() => {
 })
 
 const generatedDownloadUrl = computedAsync(async () => {
+  if (props.noDownloadButton) {
+    return
+  }
+
   const file = props.file instanceof FileModel
     ? props.file.uploadedFile
     : props.file as Required<IFile, 'name' | 'path'>
@@ -90,7 +94,11 @@ const generatedDownloadUrl = computedAsync(async () => {
     { returnUrlOnly: true },
   )
 })
-const downloadUrl = computed(() => props.downloadUrl ?? generatedDownloadUrl.value)
+const downloadUrl = computed(() => {
+  return props.noDownloadButton
+    ? undefined
+    : props.downloadUrl ?? generatedDownloadUrl.value
+})
 </script>
 
 <template>
@@ -113,20 +121,21 @@ const downloadUrl = computed(() => props.downloadUrl ?? generatedDownloadUrl.val
           <!-- Size -->
           <span>{{ size }}</span>
 
-          <Separator vertical />
+          <template v-if="downloadUrl">
+            <Separator vertical />
 
-          <!-- Download -->
-          <UILink
-            v-if="downloadUrl"
-            class="link"
-            :to="downloadUrl"
-            external
-            download
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {{ $t('general.download') }}
-          </UILink>
+            <!-- Download -->
+            <UILink
+              class="link"
+              :to="downloadUrl"
+              external
+              download
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {{ $t('general.download') }}
+            </UILink>
+          </template>
         </div>
       </div>
 
@@ -134,6 +143,7 @@ const downloadUrl = computed(() => props.downloadUrl ?? generatedDownloadUrl.val
         v-if="editable"
         size="xs"
         preset="CLOSE"
+        :aria-label="$t('file.remove')"
         self-start
         @click.stop.prevent="$emit('remove')"
       />

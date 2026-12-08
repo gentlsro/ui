@@ -1,9 +1,10 @@
 import type * as PivotTransformComposable from './usePivotTransform'
-import { effectScope, ref, toRaw } from 'vue'
+import { effectScope, isReactive, reactive, ref } from 'vue'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
   throwDataCloneOn: undefined as string | undefined,
+  throwOnCreate: false,
   workers: [] as any[],
 }))
 
@@ -15,6 +16,10 @@ vi.mock('../workers/pivot-transform.worker?worker', () => ({
     terminated = false
 
     constructor() {
+      if (mocks.throwOnCreate) {
+        throw new DOMException('Worker scripts are blocked.', 'SecurityError')
+      }
+
       mocks.workers.push(this)
     }
 
@@ -63,15 +68,13 @@ const emptyResult = {
 let usePivotTransform: typeof PivotTransformComposable.usePivotTransform
 
 beforeAll(async () => {
-  vi.stubGlobal('SummaryEnum', summary)
   vi.stubGlobal('Worker', class {})
-  vi.stubGlobal('toRaw', toRaw)
-  vi.stubGlobal('useRuntimeConfig', () => ({ public: { transliterate: false } }))
   usePivotTransform = (await import('./usePivotTransform')).usePivotTransform
 })
 
 beforeEach(() => {
   mocks.throwDataCloneOn = undefined
+  mocks.throwOnCreate = false
   mocks.workers = []
 })
 
@@ -137,6 +140,24 @@ describe('pivot transform job lifecycle', () => {
     expect(result).toBeInstanceOf(Promise)
     expect(onPerformanceWarning).toHaveBeenCalledOnce()
     transform.continueTransform()
+    await expect(result).resolves.toHaveProperty('data')
+  })
+
+  it('posts a reactive performance config to the worker as a cloneable request', async () => {
+    const transform = usePivotTransform()
+    // The store holds `performance` in a deep ref, so the payload carries its reactive proxy
+    const result = transform.transformPivotData({
+      ...createPayload(),
+      performance: reactive({ sourceRowWarningThreshold: 1000 }),
+    })
+    const worker = mocks.workers[0]
+    const job = getTransformMessage(worker)
+
+    // A real Worker structured-clones each message and throws DataCloneError on a proxy
+    expect(isReactive(job.performance)).toBe(false)
+    expect(() => structuredClone(job)).not.toThrow()
+    expect(job.performance).toEqual({ sourceRowWarningThreshold: 1000 })
+    worker.respond({ type: 'SUCCESS', jobId: job.jobId, result: emptyResult })
     await expect(result).resolves.toHaveProperty('data')
   })
 
@@ -258,10 +279,17 @@ describe('pivot transform job lifecycle', () => {
     expect(cancelledWorker.messages.at(-1)).toMatchObject({ type: 'CANCEL' })
     expect(cancelledWorker.terminated).toBe(false)
 
+    // A worker that already answered and then fails is broken at run time, not unavailable
     const failedTransform = usePivotTransform()
+    const answered = failedTransform.transformPivotData(createPayload())
+    const failedWorker = mocks.workers.at(-1)
+
+    failedWorker.respond({ type: 'SUCCESS', jobId: getTransformMessage(failedWorker).jobId, result: emptyResult })
+    await answered
+
     const failed = failedTransform.transformPivotData(createPayload())
 
-    mocks.workers.at(-1).fail(new Error('worker failed'))
+    failedWorker.fail(new Error('worker failed'))
     await expect(failed).rejects.toThrow('worker failed')
 
     const scope = effectScope()
@@ -293,6 +321,68 @@ describe('pivot transform job lifecycle', () => {
     await second
 
     expect(worker.messages.filter((message: any) => message.type === 'SET_DATA')).toHaveLength(1)
+  })
+
+  it('falls back to the main thread when the worker fails before its first answer, and stays there', async () => {
+    const transform = usePivotTransform()
+    const pending = transform.transformPivotData(createPayload())
+    const worker = mocks.workers[0]
+
+    // E.g. the production worker bundle throws while it evaluates
+    worker.fail(new ReferenceError('extendUtilitiesConfig is not defined'))
+
+    const result = await pending
+
+    expect(result.data).not.toHaveLength(0)
+    expect(worker.terminated).toBe(true)
+
+    // Later transforms do not retry the worker
+    const next = await transform.transformPivotData(createPayload([{ group: 'B', amount: 2 }]))
+
+    expect(next.data).not.toHaveLength(0)
+    expect(mocks.workers).toHaveLength(1)
+  })
+
+  it('falls back to the main thread when the worker cannot be created', async () => {
+    mocks.throwOnCreate = true
+    const transform = usePivotTransform()
+    const result = await transform.transformPivotData(createPayload())
+
+    expect(result.data).not.toHaveLength(0)
+    expect(mocks.workers).toHaveLength(0)
+  })
+
+  it('sends the worker the useUtc setting and the resolved date types and grouping zone', async () => {
+    const transform = usePivotTransform()
+    const result = transform.transformPivotData({
+      ...createPayload(),
+      groupKeys: { dateTypes: ['date', 'dateSimple', 'shipDate'], numberTypes: ['number'], timeZone: 'UTC' },
+    })
+    const worker = mocks.workers[0]
+    const job = getTransformMessage(worker)
+
+    // Without useUtc the worker filtered dates in UTC (`$date` reads a present but undefined `utc` as UTC)
+    expect(job.payload.useUtc).toBe(false)
+    expect(job.payload.groupKeys).toEqual({
+      dateTypes: ['date', 'dateSimple', 'shipDate'],
+      numberTypes: ['number'],
+      timeZone: 'UTC',
+    })
+    expect(() => structuredClone(job)).not.toThrow()
+    worker.respond({ type: 'SUCCESS', jobId: job.jobId, result: emptyResult })
+    await result
+  })
+
+  it('resolves the date types from the Utilities config when the caller passes none', async () => {
+    const transform = usePivotTransform()
+    const result = transform.transformPivotData(createPayload())
+    const worker = mocks.workers[0]
+    const job = getTransformMessage(worker)
+
+    expect(job.payload.groupKeys.dateTypes).toEqual(expect.arrayContaining(['date', 'dateSimple', 'datetime']))
+    expect(job.payload.groupKeys.numberTypes).toEqual(expect.arrayContaining(['number']))
+    worker.respond({ type: 'SUCCESS', jobId: job.jobId, result: emptyResult })
+    await result
   })
 
   it.each(['SET_DATA', 'TRANSFORM']) (

@@ -10,6 +10,12 @@ withDefaults(defineProps<IQueryBuilderRowProps>(), {
   noAdd: undefined,
 })
 
+// Only a condition adds a row to its parent; declared so the listener never falls
+// through to a group, which renders a fragment
+defineEmits<{
+  (e: 'add:row'): void
+}>()
+
 // Store
 const { items } = useQueryBuilderStore()
 
@@ -53,6 +59,7 @@ function updatePaths(parent?: IQueryBuilderGroup) {
     :editable
     :modify-fnc
     :remove-fnc
+    @add:row="$emit('add:row')"
     @delete:row="updatePaths()"
   />
 </template>

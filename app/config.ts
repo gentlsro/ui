@@ -7,8 +7,6 @@ import { extendUIConfig } from './utils/extend-ui-config'
 import { BUTTON_PRESET } from './components/Button/constants/button-preset.constant'
 import { PIVOT_DEFAULT_PERFORMANCE } from './components/Pivot/constants/pivot-performance.constant'
 
-const useUtc = import.meta.env.NUXT_PUBLIC_USE_UTC === 'true'
-
 export const defaultComponentsConfig = {
   // Badge
   badge: {
@@ -165,10 +163,10 @@ export const defaultComponentsConfig = {
   // CircleProgress
   circleProgress: {
     props: {
-      color: undefined,
+      color: 'stroke-primary',
       noProgressText: undefined,
       progress: undefined,
-      size: undefined,
+      size: 48,
       ui: {
         containerClass: ({ defaults }) => defaults.all,
         svgClass: ({ defaults }) => defaults.all,
@@ -319,7 +317,7 @@ export const defaultComponentsConfig = {
         focusInputOnLabelClick: false,
         appendClass: ({ defaults }) => defaults.all,
       },
-      utc: useUtc,
+      utc: undefined,
     },
     merge: ['ui'],
   },
@@ -344,7 +342,7 @@ export const defaultComponentsConfig = {
         focusInputOnLabelClick: false,
         appendClass: ({ defaults }) => defaults.all,
       },
-      utc: useUtc,
+      utc: undefined,
     },
     merge: ['ui'],
   },
@@ -354,7 +352,7 @@ export const defaultComponentsConfig = {
     props: {
       excludedDays: [],
       modelValue: undefined,
-      utc: useUtc,
+      utc: undefined,
       ui: {
         containerClass: ({ defaults }) => defaults.all,
         daysGridClass: ({ defaults }) => defaults.all,

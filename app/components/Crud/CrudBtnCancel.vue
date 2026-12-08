@@ -9,6 +9,10 @@ type IProps = {
 
 const props = defineProps<IProps>()
 
+const emits = defineEmits<{
+  (e: 'cancel'): void
+}>()
+
 // Store
 const { isEditing: isEditingStore } = useFormStore()
 
@@ -20,13 +24,19 @@ if (props.editing === undefined) {
 }
 
 syncRef(isEditing, isEditingStore)
+
+function handleCancel() {
+  isEditing.value = false
+  emits('cancel')
+}
 </script>
 
 <template>
   <Btn
     preset="CLOSE"
     :label="$t('general.cancel')"
-    @click="isEditing = false"
+    :disabled
+    @click="handleCancel"
   >
     <slot />
   </Btn>

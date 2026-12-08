@@ -75,6 +75,7 @@ const imageUrl = computed(() => {
           v-if="editable && actions.remove"
           size="xs"
           preset="TRASH"
+          :aria-label="$t('file.remove')"
           self-start
         >
           <MenuConfirmation

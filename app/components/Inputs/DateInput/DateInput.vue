@@ -18,6 +18,10 @@ defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(defineProps<IDateInputProps>(), {
   ...getComponentProps('dateInput'),
+
+  // Without a configured value, follow the public runtime config, the
+  // same source the filters and formatters read
+  utc: getComponentProps('dateInput').utc ?? (() => useRuntimeConfig().public.useUtc),
 })
 
 const emits = defineEmits<{
@@ -43,10 +47,37 @@ function isDate(date?: any) {
   return true
 }
 
+/**
+ * Reads a model value as a date. A string emitted in `props.format` is read
+ * through that pattern, because an unpatterned parse swaps or rejects
+ * day-first formats such as `DD.MM.YYYY`.
+ */
+function toDayjs(val: Datetime) {
+  if (typeof val === 'string' && props.format && !/^\d{4}-\d{2}-\d{2}/.test(val)) {
+    const date = $date(val, props.format, true)
+
+    return date.isValid()
+      ? $date(date.format('YYYY-MM-DD'), { utc: props.utc })
+      : date
+  }
+
+  return $date(val, { utc: props.utc })
+}
+
 // Mask
 const PATTERN = computed(() => getCurrentLocaleDateFormat())
 
+// The server's zone while hydrating its text, then the browser's
+const timeZone = useDisplayTimeZone()
+
 const mask = computed<FactoryOpts>(() => {
+  const shownTimeZone = timeZone.value
+
+  // The last value formatted and its text. That text reads back as the value
+  // itself: an instant shows only its day, and reading the day back as its
+  // start would rewrite a value nobody edited
+  let shown: { text: string, value: Datetime } | undefined
+
   return {
     // Keep day/month/year blocks independent when deleting in the middle.
     // Backticks are IMask boundaries, not part of the displayed date format.
@@ -88,11 +119,16 @@ const mask = computed<FactoryOpts>(() => {
         return val
       }
 
-      if (props.utc) {
-        return formatDate(val, 'utc')
-      } else {
-        return formatDate(val)
-      }
+      // `toDayjs` drops whether the value was a serialized instant, and only
+      // such a value is shown in the display zone: pass it on as a timestamp
+      const date = toDayjs(val)
+      const text = props.utc
+        ? formatDate(date, 'utcShort')
+        : formatDate(isSerializedInstant(val) ? date.valueOf() : date, 'short', shownTimeZone)
+
+      shown = { text, value: val }
+
+      return text
     },
     parse: (val: any) => {
       if (!isDate(val)) {
@@ -100,6 +136,9 @@ const mask = computed<FactoryOpts>(() => {
       }
       if (isMaskString(val)) {
         return val
+      }
+      if (shown && val === shown.text) {
+        return shown.value
       }
 
       const parsedDate = parseDate(val, { isLocalString: true }).format('YYYY-MM-DD')
@@ -123,13 +162,29 @@ const ignoredEls = computed(() => [
   `#${inputId}-wrapper .input-wrapper__focusable`,
 ])
 
+// Closing the picker commits only a value picked in it. A bound value the
+// parent changed without changing its text never reaches the mask, so the
+// draft can still hold the previous value
+let isPickedInPicker = false
+
 function handleDateSelect(val: Dayjs) {
   preventSync.value = true
+  isPickedInPicker = true
   model.value = props.format ? val.format(props.format) : val
 
   if (props.autoClose) {
     menuProxyEl.value?.hide()
   }
+}
+
+// A touch pick never focuses the input, so closing the picker is its blur:
+// commit the draft that `emitOnBlur` or the cell variant would keep otherwise
+function handlePickerHide() {
+  if (isPickedInPicker && document.activeElement !== el.value) {
+    commit()
+  }
+
+  isPickedInPicker = false
 }
 
 // Picker
@@ -141,6 +196,7 @@ const {
   el,
   inputId,
   model,
+  commit,
   masked,
   wrapperProps,
   hasNoValue,
@@ -176,6 +232,9 @@ const {
 })
 
 const { path } = useInputValidationUtils(props)
+
+// The picker reads a `props.format` string through its pattern too
+const pickerModel = computed(() => isDate(model.value) ? toDayjs(model.value) : model.value)
 
 // Wrapper class
 const wrapperClass = computed(() => {
@@ -282,7 +341,7 @@ defineExpose({
           v-if="hasClearableBtn"
           :clear-confirmation
           :size
-          @click.stop.prevent="!clearConfirmation && clear()"
+          @clear="clear()"
         />
 
         <div
@@ -309,10 +368,11 @@ defineExpose({
         max-w="!400px"
         :ui="{ contentClass: ({ defaults }) => `${defaults.base} !p-0` }"
         data-onboarding="date-picker-menu"
+        @hide="handlePickerHide"
       >
         <DatePicker
           ref="datePickerEl"
-          :model-value="model"
+          :model-value="pickerModel"
           :allowed-days
           :disabled-days
           :utc

@@ -105,6 +105,11 @@ export function useDragAndDrop<T = IItem>(
   let startMousePosition = { x: 0, y: 0 }
   let hasMoved = false
 
+  // The node after the dragged item when the drag started. For the last item
+  // this is the list's trailing render anchor, which the rollback must keep
+  // after the item so later list updates render in model order.
+  let originalNextSibling: Node | null = null
+
   // Scrolling
   const containersToScroll = ref<{ container: HTMLElement, speedX: number, speedY: number }[]>([])
   const scrollBy = ref({ speedX: 0, speedY: 0 })
@@ -158,6 +163,7 @@ export function useDragAndDrop<T = IItem>(
 
     dndState.draggedElInitialIdx = Array.from(dndState.draggedContainerEl.children)
       .indexOf(dndState.draggedEl)
+    originalNextSibling = dndState.draggedEl.nextSibling
 
     event.preventDefault()
     event.stopPropagation()
@@ -233,6 +239,7 @@ export function useDragAndDrop<T = IItem>(
 
     dndState.draggedElInitialIdx = Array.from(dndState.draggedContainerEl.children)
       .indexOf(dndState.draggedEl)
+    originalNextSibling = dndState.draggedEl.nextSibling
 
     event.stopPropagation()
 
@@ -324,6 +331,17 @@ export function useDragAndDrop<T = IItem>(
     document.removeEventListener('keyup', handleKeyPress)
 
     if (!dndState.draggedEl || !dndState.draggedContainerEl) {
+      return
+    }
+
+    // The release can arrive before the first animation frame placed the item
+    if (hasMoved) {
+      handleDrag()
+    }
+
+    if (hasMoved && !dndState.targetContainerEl) {
+      cancelDrag()
+
       return
     }
 
@@ -448,7 +466,7 @@ export function useDragAndDrop<T = IItem>(
 
       if (dndState.draggedEl) {
         const isLast = idx === children.length - 1
-        const isMoreRightThanLast = children[idx]!.rect.x + (children[idx]!.rect.width / 2) < draggedItem.pos.x
+        const isMoreRightThanLast = children.length === 0 || children[idx]!.rect.x + (children[idx]!.rect.width / 2) < draggedItem.pos.x
 
         if (isLast && isMoreRightThanLast) {
           dndState.targetContainerEl.append(dndState.draggedEl)
@@ -530,50 +548,39 @@ export function useDragAndDrop<T = IItem>(
   }
 
   function rollbackToOriginalPosition() {
-    const children = Array.from(dndState.draggedContainerEl!.children)
-    const isSameContainer = dndState.draggedContainerEl === dndState.targetContainerEl
+    const containerEl = dndState.draggedContainerEl
+    const draggedEl = dndState.draggedEl
 
     // Make sure we have everything we neeed for the rollback
     const hasEverythingNeeded = dndState.draggedElInitialIdx !== undefined
-      && dndState.draggedContainerEl !== undefined
+      && !isNil(containerEl)
       && dndState.targetContainerEl !== undefined
-      && dndState.draggedEl !== undefined
+      && !isNil(draggedEl)
 
     if (!hasEverythingNeeded) {
       return
     }
 
-    // When items is no longer in the same container, we move it back to the original position (before the item currently on its index)
-    if (!isSameContainer) {
-      const el = children[dndState.draggedElInitialIdx!]
-
-      // When there is an item on the original position, we insert the dragged item before it
-      if (el) {
-        dndState.draggedContainerEl?.insertBefore(dndState.draggedEl!, el)
-      }
-
-      // If there is not item on the original position, it means we removed the last item in the container
-      // so we append the dragged item to the end of the container
-      else {
-        dndState.draggedContainerEl?.appendChild(dndState.draggedEl!)
-      }
+    // A move within the container commits from the index the item was dropped at
+    if (containerEl === dndState.targetContainerEl) {
+      dndState.toIdx = Array.from(containerEl.children).indexOf(draggedEl)
     }
 
-    // When moving within the same container, we need to `move` the item
-    else {
-      dndState.toIdx = children.indexOf(dndState.draggedEl!)
-      const el = children[dndState.draggedElInitialIdx!]
+    // Put the item back before the node that followed it when the drag started.
+    // Element indexes miss non-element nodes: a drop below the last item lands
+    // after the list's trailing render anchor while keeping its index, and
+    // later list updates would then render above it.
+    const isSiblingInContainer = originalNextSibling?.parentNode === containerEl
 
-      // If we moved the item above the original index, we need to move 'after' the item that is on the original index
-      if (dndState.toIdx < dndState.draggedElInitialIdx!) {
-        el!.insertAdjacentElement('afterend', dndState.draggedEl!)
-      }
+    // The list may have re-rendered that sibling away during an async drop;
+    // the element now at the original index is the closest fallback then
+    const fallbackSibling = Array.from(containerEl.children)
+      .filter(el => el !== draggedEl)[dndState.draggedElInitialIdx!] ?? null
 
-      // If we moved the item below the original index, we need to move 'before' the item that is on the original index
-      else if (dndState.toIdx > dndState.draggedElInitialIdx!) {
-        dndState.targetContainerEl?.insertBefore(dndState.draggedEl!, el!)
-      }
-    }
+    containerEl.insertBefore(
+      draggedEl,
+      isSiblingInContainer ? originalNextSibling : fallbackSibling,
+    )
   }
 
   function cancelDrag() {
@@ -597,6 +604,9 @@ export function useDragAndDrop<T = IItem>(
   function reset() {
     draggedItem.value = undefined
     dndState.draggedEl?.classList.remove('is-dragged')
+    // A later drag must not drop into the previous drag's container
+    dndState.targetContainerEl = undefined
+    originalNextSibling = null
     document.documentElement.style.overflowX = ''
     lastEv = null
     hasMoved = false

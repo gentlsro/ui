@@ -1,5 +1,9 @@
 /// <reference lib="webworker" />
 
+// Nuxt applies its autoimport transform to worker modules only in dev: the
+// production worker bundle leaves autoimported names as undefined globals.
+// Every runtime value this worker reaches must therefore be imported explicitly.
+
 import type {
   IPivotPreparedAggregation,
   IPivotPreparedTransform,

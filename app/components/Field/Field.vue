@@ -83,7 +83,7 @@ defineExpose({
       <slot name="prepend" />
     </template>
 
-    <template #default="{ inputClass, inputStyle }">
+    <template #default="{ inputClass, inputStyle, ariaProps }">
       <span
         :id="inputId"
         ref="el"
@@ -94,6 +94,7 @@ defineExpose({
         ]"
         :style="inputStyle"
         tabindex="0"
+        v-bind="ariaProps"
         :readonly
         :disabled
         :data-placeholder="placeholder"

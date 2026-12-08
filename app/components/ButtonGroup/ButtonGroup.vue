@@ -80,12 +80,12 @@ function select(value: unknown) {
       v-for="(btn, idx) in buttons"
       :key="idx"
       v-bind="isSegmented ? { ...segmentedBtnProps, ...btn } : btn"
-      :disabled
+      :disabled="disabled || btn.disabled"
       disable-style="flat"
       :role="isSegmented ? 'radio' : undefined"
       :aria-checked="isSegmented ? model === btn.value : undefined"
       :class="[buttonClass, model === btn.value && activeClass]"
-      :style="btn.value === modelValue ? activeStyle : undefined"
+      :style="model === btn.value ? activeStyle : undefined"
       @click="select(btn.value)"
     >
       <template #default>

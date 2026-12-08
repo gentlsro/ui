@@ -68,6 +68,18 @@ function localizeTime(time?: string | undefined) {
   return `${toPickerHour(hh)}:${padStart(mm, 2, '0')}`
 }
 
+// The stored 24h `HH:mm`, padded and without seconds: the value the mask's
+// `parse` writes to the draft, so a draft and the bound value compare equal
+function normalizeTime(time?: string | undefined) {
+  if (!isTime(time) || isMaskString(time)) {
+    return ''
+  }
+
+  const [hh = '00', mm = '00'] = time!.split(':')
+
+  return `${padStart(hh, 2, '0')}:${padStart(mm, 2, '0')}`
+}
+
 function delocalizeTime(time?: string | undefined) {
   if (!isTime(time) || isMaskString(time)) {
     return ''
@@ -146,7 +158,7 @@ const modelValueLocalized = computed(() => localizeTime(props.modelValue))
 
 const propsExtended = reactiveComputed(() => ({
   ...props,
-  modelValue: modelValueLocalized.value,
+  modelValue: normalizeTime(props.modelValue),
 }))
 
 const {
@@ -171,6 +183,8 @@ const {
   handleMouseDown,
   handleBlur,
   handleKeydown,
+  isEmitOnBlur,
+  commit,
 } = useInputUtils({
   emit: emits,
   props: propsExtended,
@@ -201,6 +215,15 @@ function handleInput(ev: Event) {
 
 // Picker
 const timeInputPickerEl = useTemplateRef('timeInputPickerEl')
+
+// A touch pick never focuses the input, so closing the picker is its blur:
+// commit the draft that `emitOnBlur` or the cell variant would keep otherwise.
+// Without them the debounce has committed the pick already
+function handlePickerHide() {
+  if (isEmitOnBlur() && document.activeElement !== el.value) {
+    commit()
+  }
+}
 
 function currentDisplayParts() {
   const fromModel = parseTimeParts(typeof model.value === 'string' ? model.value : undefined)
@@ -346,23 +369,12 @@ defineExpose({
           :focus="focus"
         />
 
-        <Btn
+        <InputClearBtn
           v-if="hasClearableBtn"
-          icon="i-eva:close-fill h-6 w-6"
-          color="ca"
-          size="auto"
-          h="7"
-          w="7"
-          tabindex="-1"
-          @click.stop.prevent="!clearConfirmation && clear()"
-        >
-          <MenuConfirmation
-            v-if="clearConfirmation"
-            @ok="clear"
-          >
-            {{ clearConfirmation }}
-          </MenuConfirmation>
-        </Btn>
+          :clear-confirmation
+          :size
+          @clear="clear()"
+        />
 
         <template v-if="!readonly && !disabled">
           <!-- AM / PM switch -->
@@ -399,6 +411,7 @@ defineExpose({
         :is12h="is12h"
         :model-value-localized="modelValueLocalized"
         :shortcuts="shortcuts"
+        @hide="handlePickerHide"
       >
         <template
           v-if="$slots.shortcuts"

@@ -15,6 +15,11 @@ const props = withDefaults(defineProps<IPageWrapperProps>(), {
 // Utils
 const route = useRoute()
 const { isMobile } = useMobile()
+const { isMobile: isMobileDevice } = useDevice()
+
+// The server only knows the device, the client measures the viewport: until
+// mounted, the class follows the device, so hydration starts from the server value
+const isViewportMeasured = ref(false)
 
 const mergedProps = computed(() => {
   return getComponentMergedProps('pageWrapper', props)
@@ -44,14 +49,17 @@ const classes = computed(() => {
       'is-scrollable': route.meta.isPageScrollable,
       'is-mounted': isMounted.value,
       'is-padded': props.pad,
-      'is-mobile': isMobile.value,
+      'is-mobile': isViewportMeasured.value ? isMobile.value : isMobileDevice,
       'move-content': props.moveContent,
     },
   ]
 })
 
 const { start: markMounted } = useTimeoutFn(() => isMounted.value = true, 250, { immediate: false })
-onMounted(markMounted)
+onMounted(() => {
+  isViewportMeasured.value = true
+  markMounted()
+})
 
 // Styles - container
 const containerClass = computed(() => {
@@ -115,70 +123,48 @@ const contentStyle = computed(() => {
 <style lang="scss" scoped>
 .page-wrapper {
   &.is-mounted {
-    transition-property: margin transform;
+    transition-property: margin, transform;
     transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
     transition-duration: 150ms;
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
   }
 }
 
-// Left
+/* Each open drawer sets the offset of its side. The page makes room by its
+   margin, or, with `moveContent`, slides by the offsets instead: right of the
+   left drawer and left of the right one */
 .page-drawer.is-open.page-drawer--left {
   ~ .page-wrapper {
-    margin-left: calc(var(--drawerLeftWidth));
+    --pageOffsetLeft: var(--drawerLeftWidth);
+
+    &:not(.move-content) {
+      margin-left: var(--pageOffsetLeft);
+    }
   }
 
-  ~ .page-wrapper.move-content {
-    margin-left: 0;
-    transform: translateX(calc(var(--drawerLeftWidth)));
-  }
-
-  &.is-absolute {
-    margin-left: 0;
-    transform: translateX(0);
+  &.is-mini ~ .page-wrapper {
+    --pageOffsetLeft: var(--drawerLeftMiniWidth);
   }
 }
 
-// Left mini
-.page-drawer.is-open.page-drawer--left.is-mini {
-  ~ .page-wrapper {
-    margin-left: calc(var(--drawerLeftMiniWidth));
-  }
-
-  ~ .page-wrapper.move-content {
-    margin-left: 0;
-    transform: translateX(calc(var(--drawerLeftMiniWidth)));
-  }
-}
-
-// Right
 .page-drawer.is-open.page-drawer--right {
   ~ .page-wrapper {
-    margin-right: var(--drawerRightWidth);
+    --pageOffsetRight: var(--drawerRightWidth);
+
+    &:not(.move-content) {
+      margin-right: var(--pageOffsetRight);
+    }
   }
 
-  ~ .page-wrapper.move-content {
-    margin-right: 0;
-    transform: translateX(calc(var(--drawerRightWidth)));
+  &.is-mini ~ .page-wrapper {
+    --pageOffsetRight: var(--drawerRightMiniWidth);
   }
 }
 
-// Right mini
-.page-drawer.is-open.page-drawer--right.is-mini {
-  ~ .page-wrapper {
-    margin-right: calc(var(--drawerRightMiniWidth));
-  }
-
-  ~ .page-wrapper.move-content {
-    margin-right: 0;
-    transform: translateX(calc(var(--drawerRightMiniWidth)));
-  }
-}
-
-.page-drawer.is-absolute:not(.is-mini) {
-  ~ .page-wrapper {
-    margin-left: 0 !important;
-    margin-right: 0 !important;
-    transform: translateX(0) !important;
-  }
+.page-drawer.is-open ~ .page-wrapper.move-content {
+  transform: translateX(calc(var(--pageOffsetLeft, 0px) - var(--pageOffsetRight, 0px)));
 }
 </style>

@@ -315,8 +315,9 @@ const { validation } = useArk({
             v-if="layout.id"
             #prepend
           >
+            <!-- (a fragment: its button takes `size` through `btnProps`) -->
             <CrudBtnDelete
-              size="sm"
+              :btn-props="{ size: 'sm' }"
               :label="$t('table.layoutDelete')"
               @delete="handleDelete"
             />
