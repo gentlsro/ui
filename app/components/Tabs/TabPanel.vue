@@ -3,7 +3,7 @@ defineOptions({ name: 'TabPanel' })
 </script>
 
 <template>
-  <div class="tab">
+  <div data-slot="panel">
     <slot />
   </div>
 </template>

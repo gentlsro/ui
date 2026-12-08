@@ -2,8 +2,8 @@
 // Types
 import type { ISkeletonProps } from './types/skeleton-props.type'
 
-// Theme
-import { skeletonTheme } from './skeleton.theme'
+// Constants
+import { SKELETON_DEFAULT_PROPS } from './constants/skeleton-default-props.constant'
 
 const props = withDefaults(defineProps<ISkeletonProps>(), {
   ...getComponentProps('skeleton'),
@@ -14,65 +14,68 @@ const mergedProps = computed(() => {
   return getComponentMergedProps('skeleton', props)
 })
 
-// Styles
-const ui = computed(() => {
-  const theme = skeletonTheme({ variant: props.variant })
+// Styles - container
+const containerClass = computed(() => {
+  return mergedProps.value?.ui?.containerClass?.({
+    defaults: SKELETON_DEFAULT_PROPS.ui.containerClass({ variant: props.variant }),
+  })
+})
 
-  return {
-    base: theme.base({ class: mergedProps.value?.ui?.base }),
-  }
+const containerStyle = computed(() => {
+  return mergedProps.value?.ui?.containerStyle?.()
 })
 </script>
 
 <template>
   <div
-    aria-hidden="true"
-    data-slot="skeleton"
-    :data-variant="variant"
-    :class="ui.base"
-    :style="{ '--animation-speed': `${animationSpeed}ms` }"
+    class="skeleton"
+    :class="[`variant--${variant}`, containerClass]"
+    :style="[{ '--animation-speed': `${animationSpeed}ms` }, containerStyle]"
   />
 </template>
 
-<style scoped>
-[data-slot='skeleton'] {
+<style lang="scss" scoped>
+.skeleton {
   &::before {
     content: '\00a0';
   }
 
-  &[data-variant='pulse'] {
-    animation: skeleton-pulse var(--animation-speed) linear 0.5s infinite;
+  &.variant--pulse {
+    animation: pulse var(--animation-speed) linear 0.5s infinite;
   }
 
-  &[data-variant='wave']::after,
-  &[data-variant='blink']::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-  }
-
-  &[data-variant='blink']::after {
-    background-color: light-dark(rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.2));
-    animation: skeleton-fade var(--animation-speed) linear 0.5s infinite alternate;
-  }
-
-  &[data-variant='wave']::after {
-    --skeleton-shine: light-dark(rgb(255 255 255 / 0.75), rgb(255 255 255 / 0.25));
-
-    background: linear-gradient(90deg, transparent, var(--skeleton-shine), transparent);
-    animation: skeleton-wave var(--animation-speed) linear 0.5s infinite;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    &,
+  &.variant--wave,
+  &.variant--blink {
     &::after {
-      animation: none !important;
+      @apply content-empty absolute inset-0 z-0;
+    }
+  }
+
+  &.variant--blink::after {
+    @apply bg-white/70;
+    animation: fade var(--animation-speed) linear 0.5s infinite alternate;
+  }
+
+  &.variant--wave::after {
+    @apply z-0;
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0));
+    animation: wave var(--animation-speed) linear 0.5s infinite;
+  }
+}
+
+.dark {
+  .skeleton {
+    &.variant--wave::after {
+      background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.25), rgba(255, 255, 255, 0));
+    }
+
+    &.variant--blink::after {
+      @apply bg-white/20;
     }
   }
 }
 
-@keyframes skeleton-wave {
+@keyframes wave {
   0% {
     transform: translateX(-100%);
   }
@@ -82,7 +85,7 @@ const ui = computed(() => {
   }
 }
 
-@keyframes skeleton-fade {
+@keyframes fade {
   0% {
     opacity: 0;
   }
@@ -96,7 +99,7 @@ const ui = computed(() => {
   }
 }
 
-@keyframes skeleton-pulse {
+@keyframes pulse {
   0% {
     opacity: 1;
     transform: scale(1);

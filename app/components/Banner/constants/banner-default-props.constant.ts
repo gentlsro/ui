@@ -9,10 +9,10 @@ export const BANNER_DEFAULT_PROPS = {
     }) {
       const { variant: variantProp } = payload
 
-      const base = 'flex h-5 min-w-5 items-center justify-center rounded-custom px-1.5 shadow-sm'
+      const base = 'flex flex-center h-5 min-w-5 p-x-1.5 rounded-custom shadow-sm'
       const ring = 'ring-2 ring-white dark:ring-darker'
-      const font = 'font-mono text-[0.625rem] leading-none font-semibold text-white tabular-nums'
-      const position = 'absolute -top-2 -right-1.5'
+      const font = 'font-semibold font-rem-10 font-mono leading-none tabular-nums color-white'
+      const position = 'absolute right--1.5 top--2'
 
       // Variants
       let variant = ''

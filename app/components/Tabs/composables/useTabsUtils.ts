@@ -180,5 +180,5 @@ export function useTabsUtils(props: ITabsProps, sourceModel: Ref<string | number
 export const tabsContextKey: InjectionKey<{
   registerTab: ReturnType<typeof useTabsUtils>['registerTab']
   hasNavigation: ComputedRef<boolean>
-  ui: ComputedRef<ITabsProps['ui']>
+  panelClass: ComputedRef<string>
 }> = Symbol('tabs')

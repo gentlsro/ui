@@ -2,8 +2,8 @@
 // Types
 import type { ISeparatorProps } from './types/separator-props.type'
 
-// Theme
-import { separatorTheme } from './separator.theme'
+// Constants
+import { SEPARATOR_DEFAULT_PROPS } from './constants/separator-default-props.constant'
 
 const props = withDefaults(defineProps<ISeparatorProps>(), {
   ...getComponentProps('separator'),
@@ -12,32 +12,30 @@ const props = withDefaults(defineProps<ISeparatorProps>(), {
 // Utils
 const mergedProps = computed(() => getComponentMergedProps('separator', props))
 
-// Layout
-const orientation = computed(() => (props.vertical ? 'vertical' : 'horizontal'))
-
 // Styles
-const ui = computed(() => {
-  const theme = separatorTheme({
-    vertical: !!props.vertical,
-    spaced: !!props.spaced,
-    inset: !!props.inset,
+const containerClass = computed(() => {
+  return mergedProps.value?.ui?.containerClass?.({
+    defaults: SEPARATOR_DEFAULT_PROPS.ui.containerClass(),
   })
+})
 
-  return {
-    base: theme.base({ class: mergedProps.value?.ui?.base }),
-  }
+const containerStyle = computed(() => {
+  return mergedProps.value?.ui?.containerStyle?.()
 })
 </script>
 
 <template>
   <span
-    :role="decorative ? 'none' : 'separator'"
-    :aria-orientation="decorative ? undefined : orientation"
-    data-slot="separator"
-    :data-orientation="orientation"
-    :data-spaced="spaced || undefined"
-    :data-inset="inset || undefined"
-    :class="ui.base"
+    class="separator group/separator"
+    :class="[
+      props.vertical ? 'is-vertical' : 'is-horizontal',
+      {
+        'is-spaced': props.spaced,
+        'is-inset': props.inset,
+      },
+      containerClass,
+    ]"
+    :style="containerStyle"
   >
     <slot>
       &#8203;

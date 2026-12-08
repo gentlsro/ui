@@ -5,9 +5,6 @@ import type { ITabProps } from './types/tab-props.type'
 // Functions
 import { tabsContextKey } from './composables/useTabsUtils'
 
-// Constants
-import { TABS_DEFAULT_PROPS } from './constants/tabs-default-props.constant'
-
 defineOptions({ name: 'Tab', inheritAttrs: false })
 
 const props = withDefaults(defineProps<ITabProps>(), {
@@ -25,17 +22,6 @@ const isKeptAlive = computed(() => registration?.isKeptAlive.value ?? false)
 onScopeDispose(() => {
   registration?.unregister()
 })
-
-// Styles - tab
-const tabClass = computed(() => {
-  return tabs?.ui.value?.tabClass?.({
-    defaults: TABS_DEFAULT_PROPS.ui.tabClass(),
-  })
-})
-
-const tabStyle = computed(() => {
-  return tabs?.ui.value?.tabStyle?.()
-})
 </script>
 
 <template>
@@ -46,6 +32,8 @@ const tabStyle = computed(() => {
   />
   <div
     :id="registration?.panelId"
+    data-slot="tab"
+    :data-state="isActive ? 'active' : 'inactive'"
     :role="tabs?.hasNavigation.value ? 'tabpanel' : undefined"
     :aria-labelledby="tabs?.hasNavigation.value ? registration?.tabId : undefined"
     :tabindex="tabs?.hasNavigation.value ? 0 : undefined"
@@ -55,8 +43,7 @@ const tabStyle = computed(() => {
       <TabPanel
         v-if="isActive"
         v-bind="$attrs"
-        :class="tabClass"
-        :style="tabStyle"
+        :class="tabs?.panelClass.value"
       >
         <slot :tab="props" />
       </TabPanel>

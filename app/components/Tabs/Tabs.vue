@@ -5,8 +5,8 @@ import type { ITabsProps } from './types/tabs-props.type'
 // Functions
 import { tabsContextKey, useTabsUtils } from './composables/useTabsUtils'
 
-// Constants
-import { TABS_DEFAULT_PROPS } from './constants/tabs-default-props.constant'
+// Theme
+import { getTabsUi } from './tabs.theme'
 
 const props = withDefaults(defineProps<ITabsProps>(), {
   ...getComponentProps('tabs'),
@@ -16,6 +16,9 @@ const props = withDefaults(defineProps<ITabsProps>(), {
 const mergedProps = computed(() => {
   return getComponentMergedProps('tabs', props)
 })
+
+// Styles
+const ui = computed(() => getTabsUi(mergedProps.value.ui))
 
 // Layout
 const sourceModel = defineModel<string | number>()
@@ -27,7 +30,7 @@ const navigationEl = ref<HTMLElement>()
 provide(tabsContextKey, {
   registerTab: tabs.registerTab,
   hasNavigation: computed(() => !props.noNav),
-  ui: computed(() => mergedProps.value.ui),
+  panelClass: computed(() => ui.value.panel),
 })
 
 // Keyed Vapor slot moves can happen without updating this owner. Follow the
@@ -41,34 +44,24 @@ onMounted(() => {
     panelsEl.value.before(navigationEl.value)
   }
 })
-
-// Styles - container
-const containerClass = computed(() => {
-  return mergedProps.value?.ui?.containerClass?.({
-    defaults: TABS_DEFAULT_PROPS.ui.containerClass(),
-  })
-})
-
-const containerStyle = computed(() => {
-  return mergedProps.value?.ui?.containerStyle?.()
-})
 </script>
 
 <template>
   <div
-    class="tabs"
-    :class="containerClass"
-    :style="containerStyle"
+    data-slot="tabs"
+    :class="ui.base"
   >
     <div
       ref="panelsEl"
-      class="tabs__panels"
+      data-slot="panels"
+      :class="ui.panels"
     >
       <slot />
     </div>
     <div
       ref="navigationEl"
-      class="tabs__navigation"
+      data-slot="header"
+      :class="ui.header"
     >
       <slot
         name="navigation"
@@ -87,9 +80,3 @@ const containerStyle = computed(() => {
     </div>
   </div>
 </template>
-
-<style lang="scss" scoped>
-.tabs__navigation {
-  @apply order-first;
-}
-</style>

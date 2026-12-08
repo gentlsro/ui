@@ -11,10 +11,10 @@ export const defaultComponentsConfig = {
   // Badge
   badge: {
     props: {
-      color: undefined,
       counter: undefined,
-      inline: undefined,
-      ui: {},
+      ui: {
+        containerClass: ({ defaults }) => defaults.all,
+      },
     },
     merge: ['ui'],
   },
@@ -554,8 +554,9 @@ export const defaultComponentsConfig = {
     props: {
       filled: undefined,
       highlighted: false,
-      level: 6,
-      ui: {},
+      ui: {
+        containerClass: ({ defaults }) => defaults.all,
+      },
     },
     merge: ['ui'],
   },
@@ -1028,7 +1029,14 @@ export const defaultComponentsConfig = {
     props: {
       label: undefined,
       progress: undefined,
-      ui: {},
+      ui: {
+        containerClass: ({ defaults }) => defaults.all,
+        innerClass: ({ defaults }) => defaults.all,
+        colorClass: ({ defaults }) => defaults.all,
+        whiteBgClass: ({ defaults }) => defaults.all,
+        blackBgClass: ({ defaults }) => defaults.all,
+        textClass: ({ defaults }) => defaults.all,
+      },
     },
     merge: ['ui'],
   },
@@ -1235,11 +1243,12 @@ export const defaultComponentsConfig = {
   // Separator
   separator: {
     props: {
-      decorative: undefined,
       inset: undefined,
       spaced: undefined,
       vertical: undefined,
-      ui: {},
+      ui: {
+        containerClass: ({ defaults }) => defaults.all,
+      },
     },
     merge: ['ui'],
   },
@@ -1249,7 +1258,9 @@ export const defaultComponentsConfig = {
     props: {
       animationSpeed: 1500,
       variant: 'wave',
-      ui: {},
+      ui: {
+        containerClass: ({ defaults }) => defaults.all,
+      },
     },
     merge: ['ui'],
   },
@@ -1441,13 +1452,7 @@ export const defaultComponentsConfig = {
   tabs: {
     props: {
       noNav: undefined,
-      ui: {
-        containerClass: ({ defaults }) => defaults.all,
-        navigationClass: ({ defaults }) => defaults.all,
-        navigationContentClass: ({ defaults }) => defaults.all,
-        tabClass: ({ defaults }) => defaults.all,
-        tabNavBtnClass: ({ defaults }) => defaults.all,
-      },
+      ui: {},
     },
     merge: ['ui'],
   },

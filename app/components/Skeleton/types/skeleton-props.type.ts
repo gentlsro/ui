@@ -1,20 +1,33 @@
-// Types
-import type { ISkeletonUi, SkeletonVariant } from '../skeleton.theme'
+import type { CSSProperties } from 'vue'
+
+// Constants
+import type { SKELETON_DEFAULT_PROPS } from '../constants/skeleton-default-props.constant'
 
 export type ISkeletonProps = {
   /**
-   * The length of one animation cycle, in milliseconds
+   * The speed with which the animation will run
    */
   animationSpeed?: number
 
   /**
    * Variant of the skeleton
    */
-  variant?: SkeletonVariant
+  variant?: 'wave' | 'pulse' | 'blink'
 
   /**
-   * Classes for the parts, merged over `skeletonTheme`: `base` (the root). One that conflicts with a default replaces
-   * it. A part given here replaces that part's class from the app config (`skeleton.props.ui`)
+   * Visual configuration
    */
-  ui?: ISkeletonUi
+  ui?: {
+    /**
+     * Class to apply to the container
+     */
+    containerClass?: (payload: {
+      defaults: ReturnType<typeof SKELETON_DEFAULT_PROPS['ui']['containerClass']>
+    }) => ClassType
+
+    /**
+     * Style to apply to the container
+     */
+    containerStyle?: () => CSSProperties
+  }
 }

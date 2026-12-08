@@ -1,7 +1,7 @@
-import type { CSSProperties, KeepAliveProps } from 'vue'
+import type { KeepAliveProps } from 'vue'
 
 // Types
-import type { TABS_DEFAULT_PROPS } from '../constants/tabs-default-props.constant'
+import type { ITabsUi } from '../tabs.theme'
 
 export type ITabsProps = {
   /**
@@ -29,68 +29,8 @@ export type ITabsProps = {
   keepAliveProps?: KeepAliveProps
 
   /**
-   * Visual configuration
+   * Classes for the parts (`base`, `panels`, `header`, `navigation`, `list`, `trigger`, `panel`), merged over
+   * `tabsTheme`: a class that conflicts with a default replaces it. Style the active tab with `data-[state=active]:`
    */
-  ui?: {
-    /**
-     * Class to apply to the container
-     */
-    containerClass?: (payload: {
-      defaults: ReturnType<typeof TABS_DEFAULT_PROPS['ui']['containerClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the container
-     */
-    containerStyle?: () => CSSProperties
-
-    /**
-     * Class to apply to the navigation
-     */
-    navigationClass?: (payload: {
-      defaults: ReturnType<typeof TABS_DEFAULT_PROPS['ui']['navigationClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the navigation
-     */
-    navigationStyle?: () => CSSProperties
-
-    /**
-     * Class to apply to the navigation content (inner class of the `HorizontalScroller`)
-     */
-    navigationContentClass?: (payload: {
-      defaults: ReturnType<typeof TABS_DEFAULT_PROPS['ui']['navigationContentClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the navigation content (inner style of the `HorizontalScroller`)
-     */
-    navigationContentStyle?: () => CSSProperties
-
-    /**
-     * Class to apply to the content
-     */
-    tabClass?: (payload: {
-      defaults: ReturnType<typeof TABS_DEFAULT_PROPS['ui']['tabClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the content
-     */
-    tabStyle?: () => CSSProperties
-
-    /**
-     * Class to apply to the tab's navigation button
-     * Note: Use `is-active` CSS selector for active state styling
-     */
-    tabNavBtnClass?: (payload: {
-      defaults: ReturnType<typeof TABS_DEFAULT_PROPS['ui']['tabNavBtnClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the tab's navigation button
-     */
-    tabNavBtnStyle?: () => CSSProperties
-  }
+  ui?: ITabsUi
 }

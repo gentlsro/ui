@@ -2,8 +2,8 @@
 // Types
 import type { IProgressBarProps } from './types/progress-bar-props.type'
 
-// Theme
-import { progressBarTheme } from './progress-bar.theme'
+// Constants
+import { PROGRESS_BAR_DEFAULT_PROPS } from './constants/progress-bar-default-props.constant'
 
 const props = withDefaults(defineProps<IProgressBarProps>(), {
   ...getComponentProps('progressBar'),
@@ -14,69 +14,102 @@ const mergedProps = computed(() => {
   return getComponentMergedProps('progressBar', props)
 })
 
-// Layout
-const value = computed(() => {
-  const progress = Number(props.progress ?? 0)
-
-  return Number.isFinite(progress) ? Math.min(100, Math.max(0, progress)) : 0
+// Styles - container
+const containerClass = computed(() => {
+  return mergedProps.value?.ui?.containerClass?.({
+    defaults: PROGRESS_BAR_DEFAULT_PROPS.ui.containerClass(),
+  })
 })
 
-const label = computed(() => {
-  if (props.label === false) {
-    return undefined
-  }
-
-  return typeof props.label === 'function' ? props.label(props.progress) : props.label
+const containerStyle = computed(() => {
+  return mergedProps.value?.ui?.containerStyle?.()
 })
 
-// Styles
-const theme = progressBarTheme()
+// Styles - inner
+const innerClass = computed(() => {
+  return mergedProps.value?.ui?.innerClass?.({
+    defaults: PROGRESS_BAR_DEFAULT_PROPS.ui.innerClass(),
+  })
+})
 
-const ui = computed(() => {
-  const own = mergedProps.value?.ui
+const innerStyle = computed(() => {
+  return mergedProps.value?.ui?.innerStyle?.()
+})
 
-  return {
-    base: theme.base({ class: own?.base }),
-    track: theme.track({ class: own?.track }),
-    bar: theme.bar({ class: own?.bar }),
-    tint: theme.tint({ class: own?.tint }),
-    label: theme.label({ class: own?.label }),
-  }
+// Styles - color
+const colorClass = computed(() => {
+  return mergedProps.value?.ui?.colorClass?.({
+    defaults: PROGRESS_BAR_DEFAULT_PROPS.ui.colorClass(),
+  })
+})
+
+const colorStyle = computed(() => {
+  return mergedProps.value?.ui?.colorStyle?.()
+})
+
+// Styles - white background
+const whiteBgClass = computed(() => {
+  return mergedProps.value?.ui?.whiteBgClass?.({
+    defaults: PROGRESS_BAR_DEFAULT_PROPS.ui.whiteBgClass(),
+  })
+})
+
+const whiteBgStyle = computed(() => {
+  return mergedProps.value?.ui?.whiteBgStyle?.()
+})
+
+// Styles - black background (progress)
+const blackBgClass = computed(() => {
+  return mergedProps.value?.ui?.blackBgClass?.({
+    defaults: PROGRESS_BAR_DEFAULT_PROPS.ui.blackBgClass(),
+  })
+})
+
+const blackBgStyle = computed(() => {
+  return mergedProps.value?.ui?.blackBgStyle?.()
+})
+
+// Styles - text
+const textClass = computed(() => {
+  return mergedProps.value?.ui?.textClass?.({
+    defaults: PROGRESS_BAR_DEFAULT_PROPS.ui.textClass(),
+  })
+})
+
+const textStyle = computed(() => {
+  return mergedProps.value?.ui?.textStyle?.()
 })
 </script>
 
 <template>
   <div
-    role="progressbar"
-    aria-valuemin="0"
-    aria-valuemax="100"
-    :aria-valuenow="value"
-    :aria-valuetext="label || undefined"
-    data-slot="progress-bar"
-    :data-state="value >= 100 ? 'complete' : 'progressing'"
-    :class="ui.base"
-    :style="{ '--progress': value }"
+    class="progress-bar"
+    :class="containerClass"
+    :style="[containerStyle, { '--progress': progress ?? 0 }]"
   >
     <div
-      data-slot="track"
-      :class="ui.track"
+      class="progress-bar__inner progress-bar__white"
+      :class="[innerClass, whiteBgClass]"
+      :style="[innerStyle, whiteBgStyle]"
     />
     <div
-      data-slot="bar"
-      :class="ui.bar"
-      :style="{ width: 'calc(var(--progress) * 1%)' }"
+      class="progress-bar__inner progress-bar__black"
+      :class="[innerClass, blackBgClass]"
+      :style="[innerStyle, blackBgStyle, { width: `calc(var(--progress) * 1%)` }]"
     />
     <div
-      data-slot="tint"
-      :class="ui.tint"
+      class="progress-bar__inner progress-bar__color"
+      :class="[innerClass, colorClass]"
+      :style="[innerStyle, colorStyle]"
     />
 
     <span
-      v-if="props.label !== false"
-      data-slot="label"
-      :class="ui.label"
+      v-if="label !== false"
+      class="progress-bar__text"
+      :class="textClass"
+      :style="textStyle"
     >
-      {{ label }}
+      {{ typeof label === 'function' ? label(progress) : label }}
     </span>
   </div>
 </template>

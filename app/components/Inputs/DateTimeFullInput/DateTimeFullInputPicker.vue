@@ -64,10 +64,7 @@ const timePaneStyle = computed(() => {
   return calendarHeight.value ? { minHeight: `${calendarHeight.value}px` } : undefined
 })
 
-const tabsUi: ITabsProps['ui'] = {
-  containerClass: ({ defaults }) => `${defaults.base} p-x-1 p-t-2 p-b-1`,
-  navigationContentClass: ({ defaults }) => `${defaults.base} p-x-1`,
-}
+const tabsUi: ITabsProps['ui'] = { base: 'px-1 pt-2 pb-1', list: 'px-1' }
 
 defineExpose({
   sync: () => datePickerEl.value?.sync(),

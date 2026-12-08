@@ -4,8 +4,8 @@ import type { ITabProps } from './types/tab-props.type'
 import type { ITabsProps } from './types/tabs-props.type'
 import type { useTabsUtils } from './composables/useTabsUtils'
 
-// Constants
-import { TABS_DEFAULT_PROPS } from './constants/tabs-default-props.constant'
+// Theme
+import { getTabsUi } from './tabs.theme'
 
 type IProps = {
   modelValue?: string | number
@@ -46,6 +46,8 @@ function getButtonProps(tab: IProps['tabs'][number], index: number) {
     'to': undefined,
     'aria-controls': tab.panelId,
     'aria-selected': model.value === tab.name,
+    'data-slot': 'trigger',
+    'data-state': model.value === tab.name ? 'active' : 'inactive',
     'tabindex': entryId.value === tab.id ? 0 : -1,
     'onFocus': () => {
       focusedId.value = tab.id
@@ -99,38 +101,8 @@ watch([() => model.value, enabledTabs], () => {
   }
 })
 
-// Styles - navigation
-const navigationClass = computed(() => {
-  return props.ui?.navigationClass?.({
-    defaults: TABS_DEFAULT_PROPS.ui.navigationClass(),
-  })
-})
-
-const navigationStyle = computed(() => {
-  return props.ui?.navigationStyle?.()
-})
-
-// Styles - navigation content
-const navigationContentClass = computed(() => {
-  return props.ui?.navigationContentClass?.({
-    defaults: TABS_DEFAULT_PROPS.ui.navigationContentClass(),
-  })
-})
-
-const navigationContentStyle = computed(() => {
-  return props.ui?.navigationContentStyle?.()
-})
-
-// Styles - tab nav btn
-const tabNavBtnClass = computed(() => {
-  return props.ui?.tabNavBtnClass?.({
-    defaults: TABS_DEFAULT_PROPS.ui.tabNavBtnClass(),
-  })
-})
-
-const tabNavBtnStyle = computed(() => {
-  return props.ui?.tabNavBtnStyle?.()
-})
+// Styles
+const ui = computed(() => getTabsUi(props.ui))
 
 function getLabel(tab: ITabProps) {
   if (typeof tab.label === 'function') {
@@ -145,9 +117,8 @@ function getLabel(tab: ITabProps) {
   <HorizontalScroller
     :arrow-tabindex="-1"
     :content-tabindex="-1"
-    class="tabs-navigation"
-    :class="navigationClass"
-    :style="navigationStyle"
+    data-slot="navigation"
+    :class="ui.navigation"
     :ui="{
       contentClass: () => '',
     }"
@@ -157,24 +128,22 @@ function getLabel(tab: ITabProps) {
       role="tablist"
       :aria-label="label ?? $t('tabs.label')"
       aria-orientation="horizontal"
-      :class="navigationContentClass"
-      :style="navigationContentStyle"
+      data-slot="list"
+      :class="ui.list"
     >
       <slot
         v-for="(tab, idx) in tabs"
         :key="tab.id"
         :idx
         :name="`${tab.name}-label`"
-        :btn-class="[{ 'is-active': model === tab.name }, tabNavBtnClass]"
-        :btn-style="tabNavBtnStyle"
+        :btn-class="ui.trigger"
         :btn-props="getButtonProps(tab, idx)"
         :change-fn="() => selectTab(tab)"
       >
         <Btn
           :icon="tab.props.icon"
           :label="getLabel(tab.props) ?? tab.name"
-          :class="[{ 'is-active': model === tab.name }, tabNavBtnClass]"
-          :style="tabNavBtnStyle"
+          :class="ui.trigger"
           v-bind="getButtonProps(tab, idx)"
         />
       </slot>
