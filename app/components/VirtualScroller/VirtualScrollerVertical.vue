@@ -1,5 +1,4 @@
 <script setup lang="ts" vapor generic="T extends IItem = IItem">
-import { getRect } from 'mezr'
 import { defaultRangeExtractor, useVirtualizer } from '@tanstack/vue-virtual'
 import type { Range, VirtualItem } from '@tanstack/vue-virtual'
 import type { IVirtualScrollEvent } from './types/virtual-scroll-event.type'
@@ -204,6 +203,15 @@ const rowClass = computed(() => mergedProps.value.ui?.rowClass?.({ defaults: VIR
 const rowStyle = computed(() => mergedProps.value.ui?.rowStyle?.())
 const slotStyle = computed(() => ({ minHeight: `${props.rowHeight}px` }))
 
+/** The element's border box in document coordinates (as mezr's `getRect` gave it). */
+function getDocumentRect(el: HTMLElement) {
+  const { width, height, left, top } = el.getBoundingClientRect()
+  const x = left + window.scrollX
+  const y = top + window.scrollY
+
+  return { width, height, left: x, top: y, right: x + width, bottom: y + height }
+}
+
 defineExpose({
   element: containerEl,
   scrollToTop: () => scrollTo(0),
@@ -221,8 +229,8 @@ defineExpose({
   renderOnlyVisible,
   updateRowHeight,
   getDimensions: () => ({
-    virtualScroll: containerEl.value ? getRect(containerEl.value) : undefined,
-    container: contentEl.value ? getRect(contentEl.value) : undefined,
+    virtualScroll: containerEl.value ? getDocumentRect(containerEl.value) : undefined,
+    container: contentEl.value ? getDocumentRect(contentEl.value) : undefined,
   }),
 })
 onMounted(() => {
