@@ -1,6 +1,6 @@
 import { get } from 'lodash-es'
 import type { ExtendedDataType } from '$dataType'
-import { $date, dayjs } from '#layers/utilities/shared/utils/$date'
+import { $date } from '#layers/utilities/shared/utils/$date'
 import { isSerializedInstant, isWallClockDate } from '#layers/utilities/shared/utils/is-wall-clock-date'
 
 const PIVOT_DATE_DATA_TYPE_RE = /^(?:date|datetime|timestamp|fullDateTime|yearMonth)(?:Simple)?$/
@@ -46,7 +46,7 @@ function isPivotNumberDataType(dataType?: ExtendedDataType, options?: IPivotGrou
 /**
  * The start of the value's day: in `timeZone` when given, else in the zone the code runs in.
  * Only a serialized instant (a timestamp, a string with a zone) moves into that zone. A date
- * without a zone (`2026-01-02`) is read as written there, and a `Date` or `Dayjs` keeps its own
+ * without a zone (`2026-01-02`) is read as written there, and a `Date` or `DateValue` keeps its own
  * calendar day: it is usually built in the zone the code runs in, such as local midnight, and
  * moving it would put it on the previous or next day while the browser hydrates server HTML.
  */
@@ -68,7 +68,7 @@ function getPivotDayStart(value: Datetime, timeZone?: string) {
 
   const day = isWallClockDate(value) ? value as string : date.format('YYYY-MM-DD')
 
-  return dayjs.tz(day, timeZone).startOf('day').valueOf()
+  return $date.tz(day, timeZone).startOf('day').valueOf()
 }
 
 /**

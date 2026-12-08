@@ -1,4 +1,3 @@
-import dayjs from 'dayjs'
 import { describe, expect, it } from 'vitest'
 import * as groupKey from './pivot-group-key'
 
@@ -20,7 +19,7 @@ function headerMonth(value: unknown, dataType = 'yearMonth') {
   const key = groupKey.createPivotGroupKeyResolver<any>('month', dataType as any)({ month: value })
   const displayValue = groupKey.getPivotGroupKeyValue(key, dataType as any)
 
-  return displayValue == null ? displayValue : dayjs(displayValue as any).format('YYYY-MM')
+  return displayValue == null ? displayValue : $date(displayValue as any).format('YYYY-MM')
 }
 
 describe('pivot date group key value', () => {

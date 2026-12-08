@@ -191,7 +191,7 @@ describe('day rules given as instants in the display zone', () => {
     expect(isDayDisabled(createDay('2026-06-16'))).toBe(true)
   })
 
-  it('reads `Dayjs` rules and a utc picker\'s rules as before', async () => {
+  it('reads `DateValue` rules and a utc picker\'s rules as before', async () => {
     const { isDayDisabled } = await setup({ disabledDays: [$date(INSTANT)] })
 
     // The browser's object is the 15th in New York, in either zone

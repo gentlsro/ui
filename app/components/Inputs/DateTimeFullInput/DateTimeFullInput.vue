@@ -11,7 +11,7 @@ import { createDateTimeMask } from './functions/masked-datetime'
 
 // Constants
 import { $bp } from '../../../constants/breakpoints'
-import { INPUT_WRAPPER_DEFAULT_PROPS } from '../../InputWrapper/constants/input-wrapper-default-props'
+import { inputAddonClass } from '../../InputWrapper/input-wrapper.theme'
 
 const props = withDefaults(defineProps<IDateTimeFullInputProps>(), {
   ...getComponentProps('dateTimeFullInput'),
@@ -85,7 +85,7 @@ const mask = computed<FactoryOpts>(() => {
       }
 
       // Only a serialized instant is shown in the display zone: a datetime
-      // without a zone, a Date or a Dayjs is shown as built in this zone
+      // without a zone, a Date or a DateValue is shown as built in this zone
       const shown = shownTimeZone && isSerializedInstant(value) ? date.tz(shownTimeZone) : date
 
       return {
@@ -313,16 +313,8 @@ const wrapperClass = computed(() => {
 })
 
 // Styles - append
-const appendClass = computed(() => {
-  return mergedProps.value.ui?.appendClass?.({
-    defaults: INPUT_WRAPPER_DEFAULT_PROPS.ui.appendClass(),
-  })
-})
+const appendClass = computed(() => inputAddonClass(mergedProps.value.ui))
 
-// Styles - append
-const appendStyle = computed(() => {
-  return mergedProps.value.ui?.appendStyle?.()
-})
 
 defineExpose({
   isTouched: () => isTouched.value,
@@ -367,7 +359,7 @@ defineExpose({
       />
     </template>
 
-    <template #default="{ inputClass, inputStyle, ariaProps }">
+    <template #default="{ inputClass, ariaProps }">
       <input
         :id="inputId"
         ref="el"
@@ -398,7 +390,6 @@ defineExpose({
       <div
         v-if="$slots.append || (!readonly && !disabled)"
         :class="appendClass"
-        :style="appendStyle"
       >
         <slot
           name="append"

@@ -18,7 +18,7 @@ export function useDatePickerSelection(
   const uiStore = useUIStore()
   const { getCalendarDateValue } = useDateUtils()
 
-  // The committed values as stored: `model` turns them into `Dayjs` objects,
+  // The committed values as stored: `model` turns them into `DateValue` objects,
   // which no longer tell whether a value was a serialized instant
   function getStoredValues(): Datetime[] {
     const value = originalModel.value
@@ -53,7 +53,7 @@ export function useDatePickerSelection(
       return false
     }
 
-    // The arrays are typed as `Dayjs` objects, which stay in the zone the
+    // The arrays are typed as `DateValue` objects, which stay in the zone the
     // code runs in; an instant string passed at runtime is read like a
     // stored instant. Objects and function rules are the app's to align
     const disabled = typeof props.disabledDays === 'function'

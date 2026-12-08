@@ -21,13 +21,13 @@ export type IDatePickerProps = {
    * Days that are allowed to be selected. An instant (a timestamp or a date
    * string with a zone) is read in the zone the picker shows it in
    */
-  allowedDays?: Array<NonNullable<Datetime>> | ((date: Dayjs) => boolean)
+  allowedDays?: Array<NonNullable<Datetime>> | ((date: DateValue) => boolean)
 
   /**
    * Days that are disabled. An instant (a timestamp or a date string with a
    * zone) is read in the zone the picker shows it in
    */
-  disabledDays?: Array<NonNullable<Datetime>> | ((date: Dayjs) => boolean)
+  disabledDays?: Array<NonNullable<Datetime>> | ((date: DateValue) => boolean)
 
   /**
    * Events for given days
