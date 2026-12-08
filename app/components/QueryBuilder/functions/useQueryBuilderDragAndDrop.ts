@@ -41,7 +41,7 @@ export function useQueryBuilderDragAndDrop() {
     // Over the root's header there is nothing to drop next to, so it means
     // "at the top", i.e. above its first child
     if (posY <= headerBottom) {
-      return row.classList.contains('is-base') ? (children[0] ?? row) : row
+      return row.hasAttribute('data-root') ? (children[0] ?? row) : row
     }
 
     return children.reduce<HTMLElement | undefined>((closest, child) => {
@@ -106,7 +106,7 @@ export function useQueryBuilderDragAndDrop() {
     // We also do nothing when we're dragging over descendants of the dragged item (only if nested)
     if (
       !qbRow
-      || qbRow.classList.contains('no-dragover')
+      || qbRow.hasAttribute('data-no-dragover')
       || qbRowPath === draggedItem.value?.row.path
       || qbRowPath?.startsWith(`${draggedItem.value?.row.path}.children.`)
     ) {

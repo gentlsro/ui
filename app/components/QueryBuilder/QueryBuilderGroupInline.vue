@@ -4,14 +4,8 @@ import type { ComparatorEnum } from '$comparatorEnum'
 // Types
 import type { IQueryBuilderGroup, IQueryBuilderGroupProps } from './types/query-builder-group-props.type'
 
-// Functions
-import { useColors } from '../../composables/useColors'
-
 // Store
-import { QUERY_BUILDER_HIGHLIGHT_COLOR_KEY, useQueryBuilderStore } from './query-builder.store'
-
-// Constants
-import { QUERY_BUILDER_LEVEL_COLORS } from './constants/query-builder-level-colors.constant'
+import { getQueryBuilderLevelColor, QUERY_BUILDER_HIGHLIGHT_COLOR_KEY, useQueryBuilderStore } from './query-builder.store'
 
 const props = withDefaults(defineProps<IQueryBuilderGroupProps>(), {
   noAdd: undefined,
@@ -21,10 +15,7 @@ const emits = defineEmits<{
 }>()
 
 // Store
-const { columns, items, queryBuilderEl, allowNegation } = useQueryBuilderStore()
-
-// Utils
-const { getColor } = useColors()
+const { columns, items, queryBuilderEl, allowNegation, classes } = useQueryBuilderStore()
 
 // Layout
 const item = toRef(props, 'item')
@@ -32,11 +23,8 @@ const isHovered = ref(false)
 const conditionMenuEl = useTemplateRef('conditionMenuEl')
 const conditionBtnEl = useTemplateRef('conditionBtnEl')
 
-const levelColor = computed(() => {
-  const color = QUERY_BUILDER_LEVEL_COLORS[props.level % QUERY_BUILDER_LEVEL_COLORS.length] as string
-
-  return getColor(color)
-})
+const levelColor = computed(() => getQueryBuilderLevelColor(props.level))
+const isNegated = computed(() => item.value.condition === 'NOT_AND' || item.value.condition === 'NOT_OR')
 
 // Highlight
 // When the condition is hovered, all rows of the group are highlighted, including
@@ -45,10 +33,7 @@ const parentHighlightColor = inject(QUERY_BUILDER_HIGHLIGHT_COLOR_KEY, undefined
 
 const highlightColor = computed(() => {
   if (isHovered.value) {
-    const childrenLevel = props.level + 1
-    const color = QUERY_BUILDER_LEVEL_COLORS[childrenLevel % QUERY_BUILDER_LEVEL_COLORS.length] as string
-
-    return getColor(color)
+    return getQueryBuilderLevelColor(props.level + 1)
   }
 
   return parentHighlightColor?.value
@@ -57,9 +42,7 @@ const highlightColor = computed(() => {
 provide(QUERY_BUILDER_HIGHLIGHT_COLOR_KEY, highlightColor)
 
 function handleSetCondition(val: 'AND' | 'OR') {
-  const isNegated = item.value.condition === 'NOT_AND' || item.value.condition === 'NOT_OR'
-
-  item.value.condition = (isNegated ? `NOT_${val}` : val) as 'AND' | 'OR' | 'NOT_AND' | 'NOT_OR'
+  item.value.condition = (isNegated.value ? `NOT_${val}` : val) as 'AND' | 'OR' | 'NOT_AND' | 'NOT_OR'
   conditionMenuEl.value?.hide()
 }
 
@@ -149,16 +132,18 @@ function handleRemoveGroup() {
         ref="conditionBtnEl"
         :label="$t(`queryBuilder.${item.condition.toLowerCase()}`)"
         size="xs"
-        class="condition-btn color-blue-500 self-center"
-        :class="{
-          'is-first-child': isFirstChild,
-          'is-root': level === 0,
-          'is-negated': item.condition === 'NOT_AND' || item.condition === 'NOT_OR',
-          '!color-blue-500': level !== 0 && (noConditionChange || !editable),
-        }"
+        data-slot="condition"
+        class="condition-btn"
+        :class="[
+          level === 0 ? classes.inlineConditionRoot : classes.inlineCondition,
+          isFirstChild && classes.inlineOpenBracket,
+        ]"
         :style="{ '--bracketColor': levelColor }"
         no-dim
         :data-path="item.path"
+        :data-root="level === 0 || undefined"
+        :data-first="isFirstChild || undefined"
+        :data-negated="isNegated || undefined"
         :disabled="noConditionChange || !editable"
         v-bind="triggerProps"
         @mouseenter="isHovered = true"
@@ -167,13 +152,10 @@ function handleRemoveGroup() {
         <Tooltip
           v-if="noConditionChange"
           :reference-target="conditionBtnEl"
-          w="70"
+          :ui="{ content: classes.inlineConditionTooltip }"
           :offset="12"
-          text="center"
         >
-          <span text="caption center">
-            {{ $t('table.columnFiltersHint') }}
-          </span>
+          {{ $t('table.columnFiltersHint') }}
         </Tooltip>
       </Btn>
     </template>
@@ -182,10 +164,9 @@ function handleRemoveGroup() {
     <Btn
       size="xs"
       :label="$t('queryBuilder.and')"
-      :class="{
-        'color-blue-500': item.condition === 'AND',
-        'color-negative': item.condition === 'NOT_AND',
-      }"
+      :class="classes.inlineConditionOption"
+      :aria-pressed="item.condition === 'AND' || item.condition === 'NOT_AND'"
+      :data-negated="isNegated || undefined"
       @click="handleSetCondition('AND')"
     />
 
@@ -193,10 +174,9 @@ function handleRemoveGroup() {
     <Btn
       size="xs"
       :label="$t('queryBuilder.or')"
-      :class="{
-        'color-blue-500': item.condition === 'OR',
-        'color-negative': item.condition === 'NOT_OR',
-      }"
+      :class="classes.inlineConditionOption"
+      :aria-pressed="item.condition === 'OR' || item.condition === 'NOT_OR'"
+      :data-negated="isNegated || undefined"
       @click="handleSetCondition('OR')"
     />
 
@@ -210,7 +190,7 @@ function handleRemoveGroup() {
       v-if="allowNegation"
       size="xs"
       :label="$t('queryBuilder.negation')"
-      :model-value="item.condition === 'NOT_AND' || item.condition === 'NOT_OR'"
+      :model-value="isNegated"
       @update:model-value="handleSetNegation"
     />
 
@@ -245,63 +225,22 @@ function handleRemoveGroup() {
     size="xs"
     preset="ADD"
     :aria-label="$t('queryBuilder.addCondition')"
-    self-center
-    :style="{
-      '--bracketColor': levelColor,
-      'color': levelColor,
-    }"
+    data-slot="close-bracket"
     class="last-child-bracket"
+    :class="classes.inlineCloseBracket"
+    :style="{ '--bracketColor': levelColor, 'color': levelColor }"
     @click="handleAddCondition(true)"
   />
 
   <!-- Close bracket (When no add button is present) -->
   <div
     v-else-if="isLastChild"
+    data-slot="close-bracket"
     class="last-child-bracket"
-    :class="{ 'is-last-child': isLastChild }"
-    :style="{ '--bracketColor': levelColor, 'color': levelColor }"
+    :class="classes.inlineCloseBracket"
+    :style="{ '--bracketColor': levelColor }"
+    aria-hidden="true"
   >
     &ZeroWidthSpace;
   </div>
 </template>
-
-<style scoped lang="scss">
-.condition-btn {
-  &.is-root {
-    @apply color-true-gray-500 dark:color-true-gray-400 uppercase tracking-wider font-semibold rounded-md;
-
-    font-size: 0.625rem;
-
-    &:hover {
-      @apply bg-true-gray-100 dark:bg-true-gray-800;
-    }
-  }
-
-  &.is-negated {
-    @apply color-negative;
-  }
-
-  &.is-first-child {
-    @apply m-l-2;
-
-    &::before {
-      @apply absolute -left-2.5 text-6 leading-none font-normal;
-
-      content: '\2772';
-      color: var(--bracketColor);
-    }
-  }
-}
-
-// (`::before`: a Btn's `::after` is its ripple)
-.last-child-bracket {
-  @apply relative self-center m-r-2;
-
-  &::before {
-    @apply absolute -right-2 text-6 leading-none font-normal;
-
-    content: '\2773';
-    color: var(--bracketColor);
-  }
-}
-</style>

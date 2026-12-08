@@ -7,6 +7,9 @@ import type { IQueryBuilderRow } from './query-builder-row-props.type'
 import type { TableColumn } from '../../Table/models/table-column.model'
 import type { ITableFilterItem } from '../../Table/types/table-filter-item.type'
 
+// Theme
+import type { IQueryBuilderUi } from '../query-builder.theme'
+
 export type IQueryBuilderProps = {
   /**
    * Whether multiple filters of the same comparator can be used within field filter
@@ -52,6 +55,12 @@ export type IQueryBuilderProps = {
    * When true, the column filters will also be shown in the query builder
    */
   showColumnFilters?: boolean
+
+  /**
+   * Classes for the builder's parts, merged over the theme (`query-builder.theme.ts`): a class that conflicts with a
+   * default replaces it
+   */
+  ui?: IQueryBuilderUi
 
   /**
    * A function that may return a component that is used in specific cases for the

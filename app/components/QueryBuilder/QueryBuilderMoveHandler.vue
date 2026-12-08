@@ -1,18 +1,16 @@
 <script setup lang="ts" vapor>
+// Store
+import { useQueryBuilderStore } from './query-builder.store'
+
+const { classes } = useQueryBuilderStore()
 </script>
 
 <template>
-  <div class="query-builder-move-handler">
-    <div class="i-lucide:grip-vertical query-builder-move-handler__icon" />
+  <div
+    data-slot="move-handler"
+    class="query-builder-move-handler"
+    :class="classes.moveHandler"
+  >
+    <div :class="classes.moveHandlerIcon" />
   </div>
 </template>
-
-<style scoped lang="scss">
-.query-builder-move-handler {
-  @apply flex flex-center shrink-0 touch-none;
-}
-
-.query-builder-move-handler__icon {
-  @apply color-true-gray-400 w-4 h-4 cursor-move;
-}
-</style>

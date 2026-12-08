@@ -62,4 +62,9 @@ export type IQueryBuilderItemProps = IQueryBuilderRowProps & {
    * When true, the remove button is not shown
    */
   noRemove?: boolean
+
+  /**
+   * When true, the condition is laid out by its container (the inline builder's editor), not drawn as its own card
+   */
+  embedded?: boolean
 }

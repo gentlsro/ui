@@ -7,6 +7,9 @@ import type { IQueryBuilderDraggedItem } from './types/query-builder-dragged-ite
 import type { TableColumn } from '../Table/models/table-column.model'
 import type { IQueryBuilderProps } from './types/query-builder-props.type'
 
+// Theme
+import { getQueryBuilderClasses } from './query-builder.theme'
+
 export const QUERY_BUILDER_ID_KEY = Symbol('__queryBuilderId')
 
 /**
@@ -14,6 +17,11 @@ export const QUERY_BUILDER_ID_KEY = Symbol('__queryBuilderId')
  */
 export const QUERY_BUILDER_HIGHLIGHT_COLOR_KEY: InjectionKey<Ref<string | undefined>>
   = Symbol('__queryBuilderHighlightColor')
+
+/** The inline builder's level colours (`--color-qb-level-*` in theme.css), cycled */
+export function getQueryBuilderLevelColor(level: number) {
+  return `var(--color-qb-level-${level % 5})`
+}
 
 type IConfig = {
   queryBuilderProps?: IQueryBuilderProps
@@ -47,6 +55,9 @@ function createStore(injectionKey?: string) {
 
     const getFilterComponentFnc = ref<IQueryBuilderProps['getFilterComponent']>(queryBuilderProps?.getFilterComponent)
 
+    // Every part's classes, resolved once per builder
+    const classes = computed(() => getQueryBuilderClasses(queryBuilderProps?.ui))
+
     const returnedData = {
       // Data
       columns,
@@ -63,6 +74,7 @@ function createStore(injectionKey?: string) {
       breakpoint,
       getFilterComponentFnc,
       itemIdToFocus,
+      classes,
     }
 
     return returnedData

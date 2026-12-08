@@ -59,6 +59,7 @@ const {
   isSmallerScreen,
   getFilterComponentFnc,
   itemIdToFocus,
+  classes,
 } = useQueryBuilderStore()
 
 // Only the previous and current row should redraw when shared drag/hover state changes.
@@ -66,6 +67,7 @@ const isHovered = computed(() => hoveredItem.value === props.item)
 const isDragged = computed(() => draggedItem.value?.row === props.item)
 
 // Layout
+const hasRail = computed(() => !props.noDraggable && !item.value.isNotDraggable && !props.embedded)
 const fieldInputEl = useTemplateRef('fieldInputEl')
 const comparatorInputEl = useTemplateRef('comparatorInputEl')
 const valueInputEl = useTemplateRef<any>('valueInputEl')
@@ -174,16 +176,21 @@ const { validation } = useArk({
 <template>
   <li
     ref="element"
+    data-slot="item"
     class="qb-row qb-item"
-    :class="{
-      'is-hovered': isHovered,
-      'is-dragged': isDragged,
-      'is-last-child': isLastChild,
-      'no-drag': noDraggable || item.isNotDraggable,
-      'no-dragover': item.isNotDragOverable,
-      'is-smaller-screen': isSmallerScreen,
-    }"
+    :class="[
+      classes.item,
+      !embedded && classes.itemCard,
+      !embedded && level && classes.itemNested,
+      hasRail && classes.rail,
+    ]"
     :data-path="item.path"
+    :data-root="!level || undefined"
+    :data-last="isLastChild || undefined"
+    :data-hovered="isHovered || undefined"
+    :data-dragged="isDragged || undefined"
+    :data-no-drag="noDraggable || item.isNotDraggable || undefined"
+    :data-no-dragover="item.isNotDragOverable || undefined"
     data-cy="qb-row"
     @mouseover.stop="hoveredItem = item"
     @mouseleave="hoveredItem = undefined"
@@ -192,12 +199,15 @@ const { validation } = useArk({
     <!-- Same height as the first input, so the handle sits at its middle -->
     <QueryBuilderMoveHandler
       v-if="!noDraggable && !item.isNotDraggable && editable"
-      self-start
-      h="8"
-      m="t-1"
+      class="mt-1 h-8 self-start"
     />
 
-    <div class="qb-item__content">
+    <div
+      data-slot="item-content"
+      class="qb-item__content"
+      :class="classes.itemContent"
+      :data-compact="isSmallerScreen || undefined"
+    >
       <!-- Field selector -->
       <Selector
         ref="fieldInputEl"
@@ -209,6 +219,7 @@ const { validation } = useArk({
         option-label="_label"
         :readonly="!editable"
         class="qb-item__content-field"
+        :class="[classes.itemField, !isSmallerScreen && classes.itemFieldWide]"
         :validation="validation.getMeta('field')"
         data-cy="qb-item__content-field"
         @update:model-value="handleFieldChange"
@@ -216,9 +227,7 @@ const { validation } = useArk({
         <template #option="{ item: option }">
           <QueryBuilderItemDataTypeShortcut
             :data-type="option.ref.dataType"
-            class="relative top-2"
-            self-start
-            shrink-0
+            class="relative top-2 shrink-0 self-start"
           />
 
           <span>
@@ -230,10 +239,7 @@ const { validation } = useArk({
           v-if="colSelected"
           #prepend
         >
-          <div
-            flex="~ center"
-            m="l-1"
-          >
+          <div class="ml-1 flex items-center justify-center">
             <QueryBuilderItemDataTypeShortcut :data-type="colSelected.dataType" />
           </div>
         </template>
@@ -246,6 +252,7 @@ const { validation } = useArk({
           :item
           :editable
           class="qb-item__content-comparator"
+          :class="[classes.itemComparator, !isSmallerScreen && classes.itemComparatorWide]"
           :extra-comparators="customFilterComponent?.comparators"
           :validation="validation.getMeta('comparator')"
           @update:comparator="handleComparatorChange"
@@ -253,7 +260,7 @@ const { validation } = useArk({
 
         <div
           :key="colSelected.field"
-          flex="~"
+          :class="classes.itemValueWrapper"
         >
           <TableHeaderColumnFilteringValue
             ref="valueInputEl"
@@ -262,6 +269,7 @@ const { validation } = useArk({
             :editable
             :validation="validation.getMeta('value')"
             class="qb-item__content-value"
+            :class="isSmallerScreen ? classes.itemValueCompact : classes.itemValue"
           />
         </div>
       </template>
@@ -273,8 +281,7 @@ const { validation } = useArk({
       size="sm"
       icon="i-lucide:x"
       class="qb-item__remove"
-      m="t-1 r-1"
-      self="start"
+      :class="classes.itemRemove"
       :aria-label="$t('queryBuilder.removeCondition', { field: colSelected?._label ?? item.field })"
       @click="handleRemoveCondition"
     />
@@ -282,75 +289,3 @@ const { validation } = useArk({
     <slot name="append" />
   </li>
 </template>
-
-<style scoped lang="scss">
-@use '#layers/ui/app/css/subtle-remove-btn-mixin.scss' as *;
-
-.qb-item {
-  @apply relative flex gap-2 rounded-lg p-l-2 min-h-10 m-r-2 m-l-5
-    items-center bg-white dark:bg-darker border-1 border-true-gray-200 dark:border-true-gray-800;
-
-  transition: border-color 0.15s ease-in-out;
-
-  &.is-hovered {
-    @apply border-true-gray-300 dark:border-true-gray-700 z-1;
-  }
-
-  &.is-dragged {
-    @apply bg-primary/8 dark:bg-primary/20;
-  }
-
-  &__remove {
-    @include subtle-remove-btn;
-  }
-
-  &.is-smaller-screen .qb-item__content {
-    @apply flex-col;
-  }
-
-  &:not(.is-smaller-screen) .qb-item__content-field {
-    @apply w-60 shrink-0;
-  }
-
-  &:not(.is-smaller-screen) .qb-item__content-comparator {
-    @apply w-55 shrink-0;
-  }
-
-  &:not(.is-smaller-screen) .qb-item__content-value {
-    @apply min-w-60;
-  }
-}
-
-.qb-item__content {
-  @apply flex gap-1 grow p-y-1;
-}
-
-.qb-item__content-field,
-.qb-item__content-comparator {
-  @apply max-w-80;
-}
-
-.qb-item.is-smaller-screen .qb-item__content-value {
-  @apply min-w-80;
-}
-
-.qb-item:not(.no-drag) {
-  &::before {
-    @apply absolute content-empty -left-3 top-0 h-full
-      border-l-1 border-true-gray-300 dark:border-true-gray-700;
-  }
-
-  &::after {
-    @apply absolute content-empty -left-3 w-3
-      border-b-1 border-true-gray-300 dark:border-true-gray-700;
-
-    // This is kinda specificut it shouldn't really cause issues if we
-    // don't mess with int sizes
-    @apply top-19.5px;
-  }
-}
-
-.qb-item.is-last-child::before {
-  @apply h-19.5px;
-}
-</style>

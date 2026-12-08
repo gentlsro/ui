@@ -2,6 +2,9 @@
 // Types
 import type { IQueryBuilderItem } from './types/query-builder-item-props.type'
 
+// Theme
+import { queryBuilderTheme } from './query-builder.theme'
+
 type IAgoValue = {
   value?: number | null | undefined
   unit: string
@@ -25,6 +28,7 @@ type IProps = {
 }
 
 const props = defineProps<IProps>()
+
 const emits = defineEmits<{
   (e: 'update:modelValue', val: string): void
 }>()
@@ -32,6 +36,15 @@ const emits = defineEmits<{
 defineExpose({
   focus: () => inputEl.value?.focus(),
 })
+
+// Theme (also used outside a builder, so the theme's own classes)
+const theme = queryBuilderTheme()
+const classes = {
+  actions: theme.timeAgoActions(),
+  menu: theme.timeAgoMenu(),
+  unit: theme.timeAgoUnit(),
+  exact: theme.timeAgoExact(),
+}
 
 // Layout
 const inputEl = useTemplateRef('inputEl')
@@ -120,22 +133,20 @@ function setUnit(unitShortName: string) {
     @update:model-value="setNumber"
   >
     <template #append>
-      <div flex="~ gap-1">
+      <div :class="classes.actions">
         <Menu
           ref="menuEl"
-          w="40"
+          :class="classes.menu"
           :fit="false"
         >
           <template #trigger="{ props: triggerProps }">
             <Btn
-              flex="shrink"
               :label="$t(`general.${agoValue.unit}`, Math.round(agoValue.value ?? 0) || 0).toLowerCase()"
               size="xs"
               no-uppercase
               no-bold
-              color="ca"
+              :class="classes.unit"
               tabindex="-1"
-              w="16"
               v-bind="triggerProps"
               @click.stop.prevent
               @mousedown.stop.prevent
@@ -158,10 +169,7 @@ function setUnit(unitShortName: string) {
 
         <Btn
           size="xs"
-          :class="{
-            'color-on-primary !bg-primary': isExact,
-            'color-ca': !isExact,
-          }"
+          :class="classes.exact"
           no-bold
           no-uppercase
           :label="$t('table.exactFilter')"

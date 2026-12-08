@@ -1,4 +1,7 @@
 <script setup lang="ts" vapor>
+// Theme
+import { queryBuilderTheme } from './query-builder.theme'
+
 type IProps = {
   modelValue?: boolean | string
   noDelete?: boolean
@@ -10,33 +13,32 @@ defineEmits<{
   (e: 'remove:item'): void
 }>()
 
+// Theme (also used outside a builder, so the theme's own classes)
+const theme = queryBuilderTheme()
+const classes = {
+  base: theme.booleanInput(),
+  yes: theme.booleanYes(),
+  no: theme.booleanNo(),
+  remove: theme.booleanRemove(),
+}
+
 // Layout
 const model = defineModel<boolean | string>()
 const isPositive = computed(() => model.value === true || model.value === 'true')
 const isNegative = computed(() => model.value === false || model.value === 'false')
-
-const positiveBtnClass = computed(() => {
-  return isPositive.value
-    ? ['!bg-positive', '!border-green-800', '!color-slate-900']
-    : ['color-green-700 dark:color-green-400', 'border-positive']
-})
-
-const negativeBtnClass = computed(() => {
-  return isNegative.value
-    ? ['!bg-negative', '!border-red-800', '!color-slate-900']
-    : ['color-red-700 dark:color-red-400', 'border-negative']
-})
 </script>
 
 <template>
-  <div class="qb-boolean-input">
+  <div
+    data-slot="boolean-input"
+    class="qb-boolean-input"
+    :class="classes.base"
+  >
     <Btn
       size="sm"
       no-uppercase
       no-dim
-      grow
-      border="l-4"
-      :class="positiveBtnClass"
+      :class="classes.yes"
       :label="$t('general.yes')"
       :disabled="!!readonly"
       :aria-pressed="isPositive"
@@ -46,9 +48,7 @@ const negativeBtnClass = computed(() => {
       size="sm"
       no-uppercase
       no-dim
-      grow
-      border="r-4"
-      :class="negativeBtnClass"
+      :class="classes.no"
       :label="$t('general.no')"
       :disabled="!!readonly"
       :aria-pressed="isNegative"
@@ -62,15 +62,9 @@ const negativeBtnClass = computed(() => {
       preset="TRASH"
       :aria-label="$t('general.remove')"
       no-dim
-      flex="shrink-0"
+      :class="classes.remove"
       @mousedown.stop
       @click.stop.prevent="$emit('remove:item')"
     />
   </div>
 </template>
-
-<style scoped lang="scss">
-.qb-boolean-input {
-  @apply flex gap-1 p-l-1 p-r-2;
-}
-</style>

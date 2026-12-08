@@ -26,6 +26,7 @@ const {
   collapsedById,
   columns,
   itemIdToFocus,
+  classes,
 } = useQueryBuilderStore()
 
 // Only the previous and current row should redraw when shared drag/hover state changes.
@@ -119,11 +120,11 @@ const collapseProps = computed(() => {
   return collapsedById.value[props.item.id]
     ? {
         label: $t('queryBuilder.expand'),
-        icon: 'i-flowbite:chevron-right-outline !w-6 !h-6',
+        icon: 'i-flowbite:chevron-right-outline size-6!',
       }
     : {
         label: $t('queryBuilder.collapse'),
-        icon: 'i-flowbite:chevron-right-outline rotate-90 !w-6 !h-6',
+        icon: 'i-flowbite:chevron-right-outline rotate-90 size-6!',
       }
 })
 </script>
@@ -131,34 +132,43 @@ const collapseProps = computed(() => {
 <template>
   <ul
     ref="element"
+    data-slot="group"
     class="qb-row qb-group"
-    :class="{
-      'is-hovered': isHovered,
-      'is-dragged': isDragged,
-      'is-base': !level,
-      'is-last-child': isLastChild,
-      'no-drag': item.isNotDraggable,
-      'no-dragover': item.isNotDragOverable,
-    }"
+    :class="[classes.group, level && [classes.groupNested, classes.rail]]"
     :data-path="item.path"
+    :data-root="!level || undefined"
+    :data-last="isLastChild || undefined"
+    :data-hovered="isHovered || undefined"
+    :data-dragged="isDragged || undefined"
+    :data-no-drag="item.isNotDraggable || undefined"
+    :data-no-dragover="item.isNotDragOverable || undefined"
     @mouseover.stop="hoveredItem = item"
     @mouseleave="hoveredItem = undefined"
   >
     <!-- Group row -->
-    <div class="qb-group-row">
+    <div
+      data-slot="group-row"
+      class="qb-group-row"
+      :class="classes.groupRow"
+    >
       <QueryBuilderMoveHandler v-if="level && !item.isNotDraggable && editable" />
 
       <!-- Condition -->
-      <div class="qb-group-condition">
+      <div
+        data-slot="condition"
+        :class="classes.groupCondition"
+      >
         <!-- Negation -->
         <Btn
           v-if="!noConditionChange && allowNegation"
           size="xs"
           icon="i-lucide:circle-slash"
           class="qb-group-negation"
-          :class="{ 'is-negated': isNegated }"
+          :class="classes.groupNegation"
           no-dim
           :disabled="!editable"
+          :aria-pressed="isNegated"
+          :aria-label="$t('queryBuilder.negation2')"
           :tooltip="{ label: $t('queryBuilder.negation2') }"
           @click="handleSetNegation"
         />
@@ -166,11 +176,12 @@ const collapseProps = computed(() => {
         <!-- And -->
         <Btn
           class="qb-group-condition__option"
-          :class="{ 'is-active': item.condition === 'AND' || item.condition === 'NOT_AND' }"
+          :class="classes.groupConditionOption"
           :label="$t('queryBuilder.and')"
           size="xs"
           no-uppercase
           :disabled="!editable"
+          :aria-pressed="item.condition === 'AND' || item.condition === 'NOT_AND'"
           @click="handleSetCondition('AND')"
         />
 
@@ -178,11 +189,12 @@ const collapseProps = computed(() => {
         <Btn
           v-if="!noConditionChange"
           class="qb-group-condition__option"
-          :class="{ 'is-active': item.condition === 'OR' || item.condition === 'NOT_OR' }"
+          :class="classes.groupConditionOption"
           :label="$t('queryBuilder.or')"
           size="xs"
           no-uppercase
           :disabled="!editable"
+          :aria-pressed="item.condition === 'OR' || item.condition === 'NOT_OR'"
           @click="handleSetCondition('OR')"
         />
       </div>
@@ -190,13 +202,14 @@ const collapseProps = computed(() => {
       <!-- Controls -->
       <div
         v-if="!noAdd && editable"
-        class="qb-group-controls"
+        data-slot="controls"
+        :class="classes.groupControls"
       >
         <!-- Add condition -->
         <Btn
           icon="i-lucide:plus"
           :label="$t('queryBuilder.addCondition')"
-          class="qb-group-controls__btn"
+          :class="classes.groupControlsBtn"
           no-uppercase
           no-dim
           size="xs"
@@ -208,7 +221,7 @@ const collapseProps = computed(() => {
           v-if="maxNestingLevel > level"
           icon="i-lucide:list-plus"
           :label="$t('queryBuilder.addGroup')"
-          class="qb-group-controls__btn"
+          :class="classes.groupControlsBtn"
           no-uppercase
           no-dim
           size="xs"
@@ -217,7 +230,10 @@ const collapseProps = computed(() => {
       </div>
 
       <!-- Actions -->
-      <div class="qb-group-actions">
+      <div
+        data-slot="actions"
+        :class="classes.groupActions"
+      >
         <!-- Collapse -->
         <Tooltip>
           <template #trigger="{ props: triggerProps }">
@@ -225,8 +241,9 @@ const collapseProps = computed(() => {
               size="xs"
               no-uppercase
               :icon="collapseProps.icon"
-              class="qb-group-actions__btn"
+              :class="classes.groupActionsBtn"
               :aria-label="collapseProps.label"
+              :aria-expanded="!collapsedById[item.id]"
               v-bind="triggerProps"
               @click="collapsedById[item.id] = !collapsedById[item.id]"
             />
@@ -238,7 +255,8 @@ const collapseProps = computed(() => {
         <!-- Remove group -->
         <Btn
           v-if="editable"
-          class="on-hover qb-group-actions__btn qb-group-actions__remove"
+          class="qb-group-actions__remove"
+          :class="[classes.groupActionsBtn, classes.groupRemove]"
           icon="i-lucide:trash-2"
           size="xs"
           :aria-label="$t('queryBuilder.removeGroup')"
@@ -265,108 +283,12 @@ const collapseProps = computed(() => {
       <!-- Empty group -->
       <li
         v-if="!item.children.length"
+        data-slot="group-empty"
         class="qb-group-empty"
+        :class="classes.groupEmpty"
       >
         {{ $t('queryBuilder.emptyGroup') }}
       </li>
     </template>
   </ul>
 </template>
-
-<style scoped lang="scss">
-.qb-group {
-  @apply relative flex flex-col gap-1 rounded-lg p-r-0 p-l-2 m-l-5 border-1
-    border-transparent;
-
-  transition: background-color 0.15s ease-in-out;
-
-  &.is-dragged {
-    @apply bg-primary/8 dark:bg-primary/20;
-  }
-
-  &-row {
-    @apply flex gap-2 flex-wrap min-h-10 items-center;
-  }
-
-  &-condition {
-    @apply flex gap-1 items-center;
-
-    &__option {
-      @apply rounded-md border-1 border-true-gray-200 dark:border-true-gray-700
-        color-true-gray-600 dark:color-true-gray-300 font-medium min-w-9;
-
-      &:hover {
-        @apply bg-true-gray-50 dark:bg-true-gray-800;
-      }
-
-      &.is-active {
-        @apply border-primary/50 bg-primary/8 color-primary
-          dark:border-primary dark:bg-primary/35 dark:color-white;
-      }
-    }
-  }
-
-  &-negation {
-    @apply rounded-md border-1 border-true-gray-200 dark:border-true-gray-700
-      color-true-gray-500 dark:color-true-gray-400;
-
-    &.is-negated {
-      @apply border-negative/50 bg-negative/8 color-negative;
-    }
-  }
-
-  &-controls {
-    @apply flex gap-1;
-
-    &__btn {
-      @apply rounded-md color-true-gray-600 dark:color-true-gray-300 font-medium;
-
-      &:hover {
-        @apply bg-true-gray-100 dark:bg-true-gray-800 color-true-gray-900 dark:color-white;
-      }
-    }
-  }
-
-  &-actions {
-    @apply flex gap-1 items-center p-r-2 m-l-auto;
-
-    &__btn {
-      @apply rounded-md color-true-gray-500 dark:color-true-gray-400;
-
-      &:hover {
-        @apply bg-true-gray-100 dark:bg-true-gray-800;
-      }
-    }
-
-    &__remove:hover {
-      @apply color-negative bg-negative/10;
-    }
-  }
-
-  &-empty {
-    @apply flex items-center min-h-10 m-l-5 m-r-2 p-x-3 rounded-lg text-sm
-      border-1 border-dashed border-true-gray-200 dark:border-true-gray-700
-      color-true-gray-500 dark:color-true-gray-400;
-  }
-}
-
-.qb-group:not(.is-base) {
-  &::before {
-    @apply absolute content-empty -left-3 top-0 h-full
-      border-l-1 border-true-gray-300 dark:border-true-gray-700;
-  }
-
-  &::after {
-    @apply absolute content-empty -left-3 w-3
-      border-b-1 border-true-gray-300 dark:border-true-gray-700;
-
-    // This is kinda specific but it shouldn't really cause issues if we
-    // don't mess with input sizes
-    @apply top-19.5px;
-  }
-}
-
-.qb-group:not(.is-base).is-last-child::before {
-  @apply h-19.5px;
-}
-</style>

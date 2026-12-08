@@ -35,6 +35,7 @@ const {
   items: storeItems,
   columns: storeColumns,
   getFilterComponentFnc: storeGetFilterComponentFnc,
+  classes,
 } = useQueryBuilderStore({ queryBuilderProps: props })
 
 // Layout
@@ -123,7 +124,9 @@ defineExpose({
 <template>
   <div
     ref="queryBuilderEl"
+    data-slot="query-builder-inline"
     class="query-builder-inline"
+    :class="classes.inline"
   >
     <!-- Column filters -->
     <template v-if="showColumnFilters && hasColumnFilters">
@@ -142,8 +145,7 @@ defineExpose({
       <Separator
         v-if="items.length"
         vertical
-        m="x-1"
-        border="!true-gray-200 !dark:true-gray-700 !r-1px"
+        :ui="{ base: classes.inlineSeparator }"
       />
     </template>
 
@@ -162,23 +164,9 @@ defineExpose({
       preset="ADD"
       no-uppercase
       class="add-first-condition"
+      :class="classes.inlineAddFirst"
       :label="$t('queryBuilder.addFirstCondition')"
       @click="handleAddFirstCondition"
     />
   </div>
 </template>
-
-<style scoped lang="scss">
-.query-builder-inline {
-  @apply flex items-center flex-wrap gap-y-1 gap-x-1.5 p-y-1;
-}
-
-.add-first-condition {
-  @apply min-h-7 rounded-lg border-1 border-dashed border-true-gray-300 dark:border-true-gray-600
-    color-true-gray-500 dark:color-true-gray-400 font-medium;
-
-  &:hover {
-    @apply border-primary/60 color-primary dark:color-white bg-primary/5;
-  }
-}
-</style>

@@ -7,6 +7,9 @@ import type { IQueryBuilderEmits } from './types/query-builder-emits.type'
 import { useQueryBuilderDragAndDrop } from './functions/useQueryBuilderDragAndDrop'
 import { useQueryBuilderColumnFilters } from './functions/useQueryBuilderColumnFilters'
 
+// Theme
+import { queryBuilderTheme } from './query-builder.theme'
+
 // Store
 import { QUERY_BUILDER_ID_KEY, useQueryBuilderStore } from './query-builder.store'
 import { queryBuilderInitializeItems } from './functions/query-builder-initialize-items'
@@ -30,10 +33,18 @@ const {
   columns: storeColumns,
   items: storeItems,
   getFilterComponentFnc: storeGetFilterComponentFnc,
+  classes,
 } = useQueryBuilderStore({ queryBuilderProps: props })
 
 // Utils
 useQueryBuilderDragAndDrop()
+
+// The drop indicator's arrow points to its row, above or below
+const dropIndicatorIconClass = computed(() => {
+  const placement = draggedItem.value?.dropDirection === 'below' ? 'below' : 'above'
+
+  return queryBuilderTheme({ placement }).dropIndicatorIcon({ class: props.ui?.dropIndicatorIcon })
+})
 
 // Layout
 const level = 0
@@ -104,15 +115,16 @@ defineExpose({
 <template>
   <div
     ref="queryBuilderEl"
+    data-slot="query-builder"
     class="query-builder"
-    :class="{ 'is-collapsed': isSmallerScreen }"
+    :class="classes.base"
+    :data-compact="isSmallerScreen || undefined"
   >
     <template v-if="showColumnFilters && hasColumnFilters">
       <!-- Column filters -->
       <div
-        text="sm"
-        font="bold"
-        p="x-3 t-2"
+        data-slot="column-filters-title"
+        :class="classes.columnFiltersTitle"
       >
         {{ $t('table.columnFilters') }}
       </div>
@@ -126,11 +138,9 @@ defineExpose({
         no-add
         no-condition-change
         :remove-fnc="removeColumnFilter"
-        p="!l-2"
-        m="!l-0"
       />
 
-      <Separator m="t-2 b-4" />
+      <Separator :ui="{ base: classes.separator }" />
     </template>
 
     <QueryBuilderRow
@@ -139,16 +149,15 @@ defineExpose({
       :item
       :level
       :editable
-      p="!l-2"
-      m="!l-0"
     />
 
     <!-- Render outside the scroll viewport so the root marker's arrow is not clipped. -->
     <Teleport to="body">
       <div
         v-if="draggedItem?.dropIndicatorPos"
-        class="drop-indicator"
+        data-slot="drop-indicator"
         data-query-builder-drop-indicator
+        :class="classes.dropIndicator"
         :style="{
           left: `${draggedItem.dropIndicatorPos.x ?? 0}px`,
           top: `${draggedItem.dropIndicatorPos.y ?? 0}px`,
@@ -156,30 +165,12 @@ defineExpose({
         }"
       >
         <div
-          class="drop-indicator__icon"
-          :class="{
-            'rotate-y-180 -top-3': draggedItem.dropDirection === 'below',
-            'rotate-180 -top-7px': draggedItem.dropDirection === 'above',
-          }"
+          data-slot="drop-indicator-icon"
+          :class="dropIndicatorIconClass"
         >
-          <div i-tabler:arrow-back />
+          <div :class="classes.dropIndicatorArrow" />
         </div>
       </div>
     </Teleport>
   </div>
 </template>
-
-<style scoped lang="scss">
-.query-builder {
-  @apply relative p-1 p-y-2 rounded-custom overflow-auto;
-}
-
-.drop-indicator {
-  @apply fixed h-2px bg-primary w-full rounded-full pointer-events-none z-$zMax;
-}
-
-.drop-indicator__icon {
-  @apply w-5 h-5 relative -left-5 rounded-custom
-  color-primary bg-white dark:bg-darker;
-}
-</style>

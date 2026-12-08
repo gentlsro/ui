@@ -14,7 +14,7 @@ defineOptions({ inheritAttrs: false })
 const props = defineProps<IQueryBuilderRowProps>()
 
 // Store
-const { items, draggedItem } = useQueryBuilderStore()
+const { items, draggedItem, classes } = useQueryBuilderStore()
 
 // Layout
 const draggableEl = useTemplateRef<{ element?: HTMLElement }>('draggableEl')
@@ -35,8 +35,8 @@ watch(draggableElement, (element, _, onCleanup) => {
     accepts: event => event.target instanceof Element
       && event.target.closest('.qb-row') === element
       && !!event.target.closest('.query-builder-move-handler'),
-    // A lifted card without the tree lines, see the unscoped style below
-    decorate: copy => copy.classList.add('is-ghost'),
+    // A lifted card without the tree rails
+    decorate: copy => copy.classList.add(...classes.value.dragPreview.split(' ').filter(Boolean)),
     onStart: point => {
       draggedItem.value = { row: props.item, pos: { ...point } }
     },
@@ -141,15 +141,3 @@ function updatePaths(parent?: IQueryBuilderGroup) {
     @delete:row="updatePaths()"
   />
 </template>
-
-<style lang="scss">
-// The floating copy while dragging: a lifted card without the tree lines
-.qb-row.is-ghost[data-drag-preview] {
-  @apply opacity-90 shadow-lg bg-white dark:bg-darker;
-
-  &::before,
-  &::after {
-    display: none;
-  }
-}
-</style>
