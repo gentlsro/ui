@@ -1,5 +1,3 @@
-import type { Range } from 'xlsx'
-
 import type {
   IPivotCurrentViewExport,
   PivotExportFormat,
@@ -7,26 +5,42 @@ import type {
 import { tableExportCsv } from '../../Table/functions/table-export-csv'
 import { tableExportJson } from '../../Table/functions/table-export-json'
 import { tableExportXlsx } from '../../Table/functions/table-export-xlsx'
-import { loadXlsx } from '../../Table/functions/load-xlsx'
+import {
+  EXPORT_SHEET_NAME,
+  saveFile,
+  toCsv,
+  xlsxCell,
+} from '../../Table/functions/table-export-file'
 
-export async function buildPivotCurrentViewSheet(payload: IPivotCurrentViewExport) {
-  const { utils } = await loadXlsx()
+/** A merged block of the sheet: its top-left cell (0-based) and how many rows and columns it spans. */
+export type IPivotSheetMerge = {
+  row: number
+  column: number
+  rowSpan: number
+  columnSpan: number
+}
+
+/** The current view as a sheet: its rows (header rows first, a merged block's other cells empty) and merged blocks. */
+export type IPivotCurrentViewSheet = {
+  rows: unknown[][]
+  merges: IPivotSheetMerge[]
+}
+
+export function buildPivotCurrentViewSheet(payload: IPivotCurrentViewExport): IPivotCurrentViewSheet {
   const headerRowCount = Math.max(payload.valueHeaders.length, 1)
   const rowHeaderCount = payload.rowHeaders.length
-  const sheetRows: unknown[][] = Array.from(
+  const width = rowHeaderCount + payload.columns.length
+  const rows: unknown[][] = Array.from(
     { length: headerRowCount },
-    () => [],
+    () => Array.from({ length: width }).fill(null),
   )
-  const merges: Range[] = []
+  const merges: IPivotSheetMerge[] = []
 
   payload.rowHeaders.forEach((header, index) => {
-    sheetRows[0]![index] = header.label
+    rows[0]![index] = header.label
 
     if (headerRowCount > 1) {
-      merges.push({
-        s: { r: 0, c: index },
-        e: { r: headerRowCount - 1, c: index },
-      })
+      merges.push({ row: 0, column: index, rowSpan: headerRowCount, columnSpan: 1 })
     }
   })
 
@@ -43,15 +57,17 @@ export async function buildPivotCurrentViewSheet(payload: IPivotCurrentViewExpor
         columnIndex++
       }
 
-      sheetRows[rowIndex]![rowHeaderCount + columnIndex] = cell.label
+      rows[rowIndex]![rowHeaderCount + columnIndex] = cell.label
 
       const endRow = Math.min(rowIndex + cell.rowspan, headerRowCount) - 1
       const endColumn = Math.min(columnIndex + cell.colspan, payload.columns.length) - 1
 
       if (endRow > rowIndex || endColumn > columnIndex) {
         merges.push({
-          s: { r: rowIndex, c: rowHeaderCount + columnIndex },
-          e: { r: endRow, c: rowHeaderCount + endColumn },
+          row: rowIndex,
+          column: rowHeaderCount + columnIndex,
+          rowSpan: endRow - rowIndex + 1,
+          columnSpan: endColumn - columnIndex + 1,
         })
       }
 
@@ -65,34 +81,71 @@ export async function buildPivotCurrentViewSheet(payload: IPivotCurrentViewExpor
     }
   })
 
-  sheetRows.push(...payload.rows.map(row => [
+  rows.push(...payload.rows.map(row => [
     ...row.rowHeaders,
     ...row.values,
   ]))
 
-  const sheet = utils.aoa_to_sheet(sheetRows)
-  sheet['!merges'] = merges
+  return { rows, merges }
+}
 
-  return sheet
+/** The sheet as `write-excel-file` rows: a merged block's spans on its top-left cell, the header rows in bold. */
+export function buildPivotCurrentViewXlsxRows(sheet: IPivotCurrentViewSheet, headerRowCount: number) {
+  const mergeAt = new Map(sheet.merges.map(merge => [`${merge.row}:${merge.column}`, merge]))
+  // The cells a merged block covers besides its top-left one must stay empty
+  const covered = new Set<string>()
+
+  for (const { row, column, rowSpan, columnSpan } of sheet.merges) {
+    for (let r = row; r < row + rowSpan; r++) {
+      for (let c = column; c < column + columnSpan; c++) {
+        if (r !== row || c !== column) {
+          covered.add(`${r}:${c}`)
+        }
+      }
+    }
+  }
+
+  return sheet.rows.map((row, rowIndex) => row.map((value, columnIndex) => {
+    const key = `${rowIndex}:${columnIndex}`
+    const cell = xlsxCell(value)
+    const merge = mergeAt.get(key)
+
+    if (covered.has(key)) {
+      return null
+    }
+
+    if (cell === null || (rowIndex >= headerRowCount && !merge)) {
+      return cell
+    }
+
+    // A typed cell keeps its own object (a date's format); a plain value becomes `{ value }`
+    const base = typeof cell === 'object' && !(cell instanceof Date) ? cell : { value: cell }
+
+    return {
+      ...base,
+      ...(rowIndex < headerRowCount && { fontWeight: 'bold' as const }),
+      ...(merge && merge.rowSpan > 1 && { rowSpan: merge.rowSpan }),
+      ...(merge && merge.columnSpan > 1 && { columnSpan: merge.columnSpan }),
+    }
+  }))
 }
 
 async function exportPivotCurrentViewXlsx(payload: {
   fileName: string
   data: IPivotCurrentViewExport
 }) {
-  const { utils, writeFile } = await loadXlsx()
-  const workbook = utils.book_new()
-  const sheet = await buildPivotCurrentViewSheet(payload.data)
+  const { default: writeXlsxFile } = await import('write-excel-file/browser')
+  const headerRowCount = Math.max(payload.data.valueHeaders.length, 1)
+  const rows = buildPivotCurrentViewXlsxRows(buildPivotCurrentViewSheet(payload.data), headerRowCount)
+  const blob = await writeXlsxFile(rows, { sheet: EXPORT_SHEET_NAME }).toBlob()
 
-  utils.book_append_sheet(workbook, sheet, 'Generated')
-  writeFile(workbook, `${payload.fileName}.xlsx`)
+  saveFile(blob, `${payload.fileName}.xlsx`)
 }
 
-async function exportPivotCurrentViewCsv(payload: {
+function exportPivotCurrentViewCsv(payload: {
   fileName: string
   data: IPivotCurrentViewExport
 }) {
-  const { utils, writeFile } = await loadXlsx()
   const header = [
     ...payload.data.rowHeaders.map(item => item.label),
     ...payload.data.columns.map(column => column.label),
@@ -101,27 +154,15 @@ async function exportPivotCurrentViewCsv(payload: {
     ...row.rowHeaders,
     ...row.values,
   ])
-  const workbook = utils.book_new()
-  const sheet = utils.aoa_to_sheet([header, ...rows])
 
-  utils.book_append_sheet(workbook, sheet, 'Generated')
-  writeFile(workbook, `${payload.fileName}.csv`)
+  saveFile(toCsv({ header, rows }), `${payload.fileName}.csv`, 'text/csv;charset=utf-8')
 }
 
 function exportPivotCurrentViewJson(payload: {
   fileName: string
   data: IPivotCurrentViewExport
 }) {
-  const jsonString = JSON.stringify(payload.data, null, 2)
-  const blob = new Blob([jsonString], { type: 'application/json' })
-  const url = URL.createObjectURL(blob)
-  const anchor = document.createElement('a')
-
-  anchor.href = url
-  anchor.download = `${payload.fileName}.json`
-  anchor.click()
-
-  URL.revokeObjectURL(url)
+  saveFile(JSON.stringify(payload.data, null, 2), `${payload.fileName}.json`, 'application/json')
 }
 
 export function exportPivotData<T extends IItem>(payload: {

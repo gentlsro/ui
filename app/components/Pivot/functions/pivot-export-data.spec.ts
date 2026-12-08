@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { IPivotCurrentViewExport } from '../types/pivot-export.type'
-import { buildPivotCurrentViewSheet, exportPivotData } from './pivot-export-data'
+import { buildPivotCurrentViewSheet, buildPivotCurrentViewXlsxRows, exportPivotData } from './pivot-export-data'
 
 const exportMocks = vi.hoisted(() => ({
   csv: vi.fn(),
@@ -69,20 +69,37 @@ const currentView: IPivotCurrentViewExport = {
 }
 
 describe('buildPivotCurrentViewSheet', () => {
-  it('places hierarchical headers and preserves typed aggregate values', async () => {
-    const sheet = await buildPivotCurrentViewSheet(currentView)
+  it('places hierarchical headers and preserves typed aggregate values', () => {
+    const sheet = buildPivotCurrentViewSheet(currentView)
 
-    expect(sheet.A1?.v).toBe('Center')
-    expect(sheet.C1?.v).toBe('2026')
-    expect(sheet.C2?.v).toBe('Revenue')
-    expect(sheet.C3?.v).toBe(100)
-    expect(sheet.C3?.t).toBe('n')
-    expect(sheet['!merges']).toEqual([
-      { s: { r: 0, c: 0 }, e: { r: 1, c: 0 } },
-      { s: { r: 0, c: 1 }, e: { r: 1, c: 1 } },
-      { s: { r: 0, c: 2 }, e: { r: 0, c: 3 } },
-      { s: { r: 0, c: 4 }, e: { r: 1, c: 4 } },
+    expect(sheet.rows).toEqual([
+      ['Center', 'Car', '2026', null, 'Grand Total'],
+      [null, null, 'Revenue', 'Cost', null],
+      ['North', 'Truck', 100, 40, 100],
     ])
+    expect(sheet.merges).toEqual([
+      { row: 0, column: 0, rowSpan: 2, columnSpan: 1 },
+      { row: 0, column: 1, rowSpan: 2, columnSpan: 1 },
+      { row: 0, column: 2, rowSpan: 1, columnSpan: 2 },
+      { row: 0, column: 4, rowSpan: 2, columnSpan: 1 },
+    ])
+  })
+
+  it('writes the merges as spans on their top-left cells and the headers in bold', async () => {
+    const rows = buildPivotCurrentViewXlsxRows(buildPivotCurrentViewSheet(currentView), 2)
+
+    expect(rows[0]).toEqual([
+      { value: 'Center', fontWeight: 'bold', rowSpan: 2 },
+      { value: 'Car', fontWeight: 'bold', rowSpan: 2 },
+      { value: '2026', fontWeight: 'bold', columnSpan: 2 },
+      null,
+      { value: 'Grand Total', fontWeight: 'bold', rowSpan: 2 },
+    ])
+    expect(rows[2]).toEqual(['North', 'Truck', 100, 40, 100])
+
+    const { default: writeXlsxFile } = await import('write-excel-file/browser')
+
+    expect((await writeXlsxFile(rows).toBlob()).size).toBeGreaterThan(1000)
   })
 })
 

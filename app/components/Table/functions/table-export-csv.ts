@@ -1,15 +1,10 @@
-import { loadXlsx } from './load-xlsx'
+import { recordsToGrid, saveFile, toCsv } from './table-export-file'
 
-export async function tableExportCsv(payload: {
+export function tableExportCsv(payload: {
   fileName: string
   data: IItem[]
 }) {
   const { fileName, data } = payload
-  const { writeFile, utils } = await loadXlsx()
 
-  const wb = utils.book_new()
-  const ws = utils.json_to_sheet(data)
-  utils.book_append_sheet(wb, ws, 'Generated')
-
-  writeFile(wb, `${fileName}.csv`)
+  saveFile(toCsv(recordsToGrid(data)), `${fileName}.csv`, 'text/csv;charset=utf-8')
 }
