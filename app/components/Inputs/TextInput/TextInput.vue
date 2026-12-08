@@ -8,8 +8,8 @@ import type { ITextInputProps } from './types/text-input-props.type'
 import { useInputUtils } from '../functions/useInputUtils'
 import { useInputValidationUtils } from '../functions/useInputValidationUtils'
 
-// Constants
-import { INPUT_WRAPPER_DEFAULT_PROPS } from '../../InputWrapper/constants/input-wrapper-default-props'
+// Theme
+import { inputAddonClass } from '../../InputWrapper/input-wrapper.theme'
 
 defineOptions({ inheritAttrs: false })
 
@@ -76,27 +76,22 @@ const eyeBtnProps = computed(() => {
 
   switch (props.size) {
     case 'xs':
-      _props.icon += ' w-3.5 h-3.5'
+      _props.icon += ' size-3.5'
 
       break
 
     case 'sm':
-      _props.icon += ' w-4 h-4'
-
-      break
-
-    case 'md':
-      _props.icon += ' w-4.5 h-4.5'
+      _props.icon += ' size-4'
 
       break
 
     case 'lg':
-      _props.icon += ' w-6 h-6'
+      _props.icon += ' size-6'
 
       break
 
     default:
-      _props.icon += ' w-4.5 h-4.5'
+      _props.icon += ' size-4.5'
 
       break
   }
@@ -116,22 +111,8 @@ const inputType = computed(() => {
   return props.inputType || props.type
 })
 
-// Wrapper class
-const wrapperClass = computed(() => {
-  return !isBlurred.value ? 'is-focused' : ''
-})
-
 // Styles - append
-const appendClass = computed(() => {
-  return mergedProps.value.ui?.appendClass?.({
-    defaults: INPUT_WRAPPER_DEFAULT_PROPS.ui.appendClass(),
-  })
-})
-
-// Styles - append
-const appendStyle = computed(() => {
-  return mergedProps.value.ui?.appendStyle?.()
-})
+const addonClass = computed(() => inputAddonClass(mergedProps.value.ui))
 
 // Validations
 const { path } = useInputValidationUtils(props)
@@ -153,7 +134,7 @@ defineExpose({
     :id="inputId"
     ref="wrapperEl"
     :ui="mergedProps.ui"
-    :class="wrapperClass"
+    :data-focused="!isBlurred || undefined"
     :has-content
     .focus="focus"
     @click="handleClickWrapper"
@@ -181,12 +162,11 @@ defineExpose({
       />
     </template>
 
-    <template #default="{ inputClass, inputStyle, ariaProps }">
+    <template #default="{ inputClass, ariaProps }">
       <input
         :id="inputId"
         ref="el"
         :value="masked"
-        flex="1"
         :type="isValueTemporaryVisible ? 'text' : inputType"
         :inputmode
         :placeholder
@@ -198,8 +178,7 @@ defineExpose({
         spellcheck="false"
         :name="name || path || label || placeholder"
         class="control"
-        :class="[inputClass, { 'custom-enter': !!customEnter }]"
-        :style="inputStyle"
+        :class="[inputClass, 'flex-1', { 'custom-enter': !!customEnter }]"
         v-bind="{ ...ariaProps, ...inputProps }"
         @focus="handleFocusOrClick"
         @blur="handleBlur"
@@ -222,8 +201,8 @@ defineExpose({
       #append
     >
       <div
-        :class="appendClass"
-        :style="appendStyle"
+        data-slot="addon"
+        :class="addonClass"
       >
         <slot
           name="append"

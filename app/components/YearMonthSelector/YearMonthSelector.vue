@@ -7,7 +7,7 @@ import { useFieldUtils } from '../Field/functions/useFieldUtils'
 import { getYearMonthModelValue } from './functions/get-year-month-model-value'
 
 // Constants
-import { INPUT_WRAPPER_DEFAULT_PROPS } from '../InputWrapper/constants/input-wrapper-default-props'
+import { inputAddonClass } from '../InputWrapper/input-wrapper.theme'
 import { YEAR_MONTH_SELECTOR_DEFAULT_PROPS } from './constants/year-month-selector-default-props.constant'
 
 const props = withDefaults(defineProps<IYearMonthSelectorProps>(), {
@@ -129,15 +129,7 @@ const ignoredEls = computed(() => [
 ])
 
 // Styles - append
-const appendClass = computed(() => {
-  return mergedProps.value.ui?.appendClass?.({
-    defaults: INPUT_WRAPPER_DEFAULT_PROPS.ui.appendClass(),
-  })
-})
-
-const appendStyle = computed(() => {
-  return mergedProps.value.ui?.appendStyle?.()
-})
+const appendClass = computed(() => inputAddonClass(mergedProps.value.ui))
 
 // Styles - picker icon
 const pickerIconClass = computed(() => {
@@ -212,7 +204,6 @@ watch(
     <template #append>
       <div
         :class="appendClass"
-        :style="appendStyle"
       >
         <Btn
           v-if="clearable && model && !readonly && !disabled"

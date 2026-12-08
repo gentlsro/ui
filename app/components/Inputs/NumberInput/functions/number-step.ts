@@ -1,3 +1,6 @@
+import type { Ref } from 'vue'
+import { stepFromKey } from '@ui-sdk/core/number'
+
 type INumberStepOptions = {
   value: number
   /** The signed step: negative steps down */
@@ -42,4 +45,79 @@ export function getSteppedValue(options: INumberStepOptions) {
     min ?? Number.NEGATIVE_INFINITY,
     max ?? Number.POSITIVE_INFINITY,
   )
+}
+
+type INumberStepModelOptions = {
+  /** The step: a number, `auto` (grows with the value) or nothing (no stepping) */
+  step: () => number | 'auto' | null | undefined
+  min?: () => number | undefined
+  max?: () => number | undefined
+  /** The value written when the input is empty: stepping from it starts at 0 */
+  emptyValue?: () => unknown
+}
+
+/**
+ * Stepping a number model: the step buttons and the spinbutton's keys (NumberInput, CurrencyInput) share it.
+ * `auto` steps by 1 up to 200, by 100 up to 20 000 and by 1 000 above
+ */
+export function useNumberStep(model: Ref<unknown>, options: INumberStepModelOptions) {
+  const stepSize = computed(() => {
+    const step = options.step()
+
+    if (!model.value) {
+      return typeof step === 'number' ? step : 1
+    }
+
+    if (step !== 'auto') {
+      return step || 0
+    }
+
+    if (+model.value <= 200) {
+      return 1
+    } else if (+model.value <= 20000) {
+      return 100
+    } else {
+      return 1000
+    }
+  })
+
+  /** Steps the model: `direction` 1 up, -1 down; `multiplier` 10 for the large step (Page Up / Down, Shift) */
+  function stepBy(direction: 1 | -1, multiplier = 1) {
+    let currentValue = model.value
+
+    if (
+      isNil(currentValue)
+      || Number.isNaN(+currentValue!)
+      || currentValue === ''
+      || currentValue === options.emptyValue?.()
+    ) {
+      currentValue = 0
+    }
+
+    model.value = getSteppedValue({
+      value: +currentValue!,
+      step: stepSize.value * direction * multiplier,
+      min: options.min?.(),
+      max: options.max?.(),
+    })
+  }
+
+  /**
+   * The spinbutton's keys: Up and Down step, Shift and Page Up / Down take ten steps. Left, Right, Home and End stay
+   * the caret's. Returns whether the key stepped (it then prevents the default)
+   */
+  function handleStepKey(ev: KeyboardEvent) {
+    const move = stepFromKey(ev, { arrows: 'vertical' })
+
+    if (!move?.direction || !stepSize.value || ev.ctrlKey || ev.metaKey) {
+      return false
+    }
+
+    ev.preventDefault()
+    stepBy(move.direction, move.size === 'large' ? 10 : 1)
+
+    return true
+  }
+
+  return { stepSize, stepBy, handleStepKey }
 }

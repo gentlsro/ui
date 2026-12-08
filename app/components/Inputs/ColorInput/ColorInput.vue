@@ -10,7 +10,7 @@ import { useColors } from '../../../composables/useColors'
 import { useInputValidationUtils } from '../functions/useInputValidationUtils'
 
 // Constants
-import { INPUT_WRAPPER_DEFAULT_PROPS } from '../../InputWrapper/constants/input-wrapper-default-props'
+import { inputAddonClass } from '../../InputWrapper/input-wrapper.theme'
 
 defineOptions({ inheritAttrs: false })
 
@@ -144,16 +144,7 @@ const wrapperClass = computed(() => {
 })
 
 // Styles - append
-const appendClass = computed(() => {
-  return mergedProps.value.ui?.appendClass?.({
-    defaults: INPUT_WRAPPER_DEFAULT_PROPS.ui.appendClass(),
-  })
-})
-
-// Styles - append
-const appendStyle = computed(() => {
-  return mergedProps.value.ui?.appendStyle?.()
-})
+const appendClass = computed(() => inputAddonClass(mergedProps.value.ui))
 
 // Validations
 const { path } = useInputValidationUtils(props)
@@ -205,7 +196,7 @@ defineExpose({
       />
     </template>
 
-    <template #default="{ inputClass, inputStyle, ariaProps }">
+    <template #default="{ inputClass, ariaProps }">
       <input
         :id="inputId"
         ref="el"
@@ -221,7 +212,6 @@ defineExpose({
         :name="name || path || label || placeholder"
         class="control"
         :class="inputClass"
-        :style="inputStyle"
         v-bind="{ ...ariaProps, ...inputProps }"
         @mousedown="handleMouseDown"
         @focus="handleFocusOrClick"
@@ -264,7 +254,6 @@ defineExpose({
 
       <div
         :class="appendClass"
-        :style="appendStyle"
       >
         <slot
           name="append"

@@ -10,7 +10,7 @@ import { useInputValidationUtils } from '../functions/useInputValidationUtils'
 import type { IIconInputProps } from './types/icon-input-props.type'
 
 // Constants
-import { INPUT_WRAPPER_DEFAULT_PROPS } from '../../InputWrapper/constants/input-wrapper-default-props'
+import { inputAddonClass } from '../../InputWrapper/input-wrapper.theme'
 
 defineOptions({ inheritAttrs: false })
 
@@ -96,16 +96,7 @@ const iconSize = computed(() => {
 })
 
 // Styles - append
-const appendClass = computed(() => {
-  return mergedProps.value.ui?.appendClass?.({
-    defaults: INPUT_WRAPPER_DEFAULT_PROPS.ui.appendClass(),
-  })
-})
-
-// Styles - append
-const appendStyle = computed(() => {
-  return mergedProps.value.ui?.appendStyle?.()
-})
+const appendClass = computed(() => inputAddonClass(mergedProps.value.ui))
 
 // Validations
 const { path } = useInputValidationUtils(props)
@@ -152,7 +143,7 @@ defineExpose({
       </div>
     </template>
 
-    <template #default="{ inputClass, inputStyle, ariaProps }">
+    <template #default="{ inputClass, ariaProps }">
       <input
         :id="inputId"
         ref="el"
@@ -168,7 +159,6 @@ defineExpose({
         :name="name || path || label || placeholder"
         class="control"
         :class="inputClass"
-        :style="inputStyle"
         v-bind="{ ...ariaProps, ...inputProps }"
         @pointerdown="handlePointerDown"
         @focus="handleFocusOrClick"
@@ -201,7 +191,6 @@ defineExpose({
     <template #append>
       <div
         :class="appendClass"
-        :style="appendStyle"
       >
         <InputClearBtn
           v-if="hasClearableBtn && model && model !== emptyValue"

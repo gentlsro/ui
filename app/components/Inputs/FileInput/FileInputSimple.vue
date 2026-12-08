@@ -10,7 +10,7 @@ import { useFileInput } from './functions/useFileInput'
 import { useFieldUtils } from '../../Field/functions/useFieldUtils'
 
 // Constants
-import { INPUT_WRAPPER_DEFAULT_PROPS } from '../../InputWrapper/constants/input-wrapper-default-props'
+import { inputAddonClass } from '../../InputWrapper/input-wrapper.theme'
 
 defineOptions({ inheritAttrs: false })
 
@@ -58,16 +58,8 @@ function handleOpenDialog(ev?: PointerEvent | FocusEvent) {
 }
 
 // Styles - append
-const appendClass = computed(() => {
-  return mergedProps.value.ui?.appendClass?.({
-    defaults: INPUT_WRAPPER_DEFAULT_PROPS.ui.appendClass(),
-  })
-})
+const appendClass = computed(() => inputAddonClass(mergedProps.value.ui))
 
-// Styles - append
-const appendStyle = computed(() => {
-  return mergedProps.value.ui?.appendStyle?.()
-})
 </script>
 
 <template>
@@ -97,7 +89,6 @@ const appendStyle = computed(() => {
     <template #append>
       <div
         :class="appendClass"
-        :style="appendStyle"
       >
         <Btn
           icon="i-material-symbols:attachment"

@@ -12,7 +12,7 @@ import { useInputValidationUtils } from '../functions/useInputValidationUtils'
 import { MaskedDateRange } from './functions/masked-date-range'
 
 // Constants
-import { INPUT_WRAPPER_DEFAULT_PROPS } from '../../InputWrapper/constants/input-wrapper-default-props'
+import { inputAddonClass } from '../../InputWrapper/input-wrapper.theme'
 
 defineOptions({ inheritAttrs: false })
 
@@ -242,16 +242,7 @@ const wrapperClass = computed(() => {
 })
 
 // Styles - append
-const appendClass = computed(() => {
-  return mergedProps.value.ui?.appendClass?.({
-    defaults: INPUT_WRAPPER_DEFAULT_PROPS.ui.appendClass(),
-  })
-})
-
-// Styles - append
-const appendStyle = computed(() => {
-  return mergedProps.value.ui?.appendStyle?.()
-})
+const appendClass = computed(() => inputAddonClass(mergedProps.value.ui))
 
 defineExpose({
   isTouched: () => isTouched.value,
@@ -296,7 +287,7 @@ defineExpose({
       />
     </template>
 
-    <template #default="{ inputClass, inputStyle, ariaProps }">
+    <template #default="{ inputClass, ariaProps }">
       <input
         :id="inputId"
         ref="el"
@@ -311,7 +302,6 @@ defineExpose({
         class="control"
         :class="inputClass"
         :style="{
-          ...inputStyle,
           ...(hasNoValue && { color: 'var(--placeholder-color)' }),
         }"
         v-bind="{ ...ariaProps, ...inputProps }"
@@ -329,7 +319,6 @@ defineExpose({
     >
       <div
         :class="appendClass"
-        :style="appendStyle"
       >
         <slot
           name="append"

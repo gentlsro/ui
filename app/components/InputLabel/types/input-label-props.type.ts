@@ -1,10 +1,8 @@
-import type { AllowedComponentProps, CSSProperties } from 'vue'
+import type { AllowedComponentProps } from 'vue'
 
 // Types
+import type { IInputLabelUi } from '../input-label.theme'
 import type { ITooltipProps } from '../../Tooltip/types/tooltip-props.type'
-
-// Constants
-import type { INPUT_LABEL_DEFAULT_PROPS } from '../constants/input-label-default-props'
 
 export type IInputLabelProps = {
   /**
@@ -62,38 +60,20 @@ export type IInputLabelProps = {
   stackLabel?: boolean
 
   /**
-   * Visual configuration
+   * Clicking the label focuses the input
+   *
+   * Note: This is ONLY applicable for `inline` layout (the other layouts' label already passes the click through)
    */
-  ui?: { /**
-          * When true, the input will be focused when the label is clicked
-          *
-          * Note: This is ONLY applicable for `inline` layout
-          */
-    focusInputOnLabelClick?: boolean
+  focusInputOnLabelClick?: boolean
 
-    /**
-     * Class applied to the label
-     */
-    labelClass?: (payload: {
-      defaults: ReturnType<typeof INPUT_LABEL_DEFAULT_PROPS['ui']['labelClass']>
-    }) => ClassType
+  /**
+   * The width of the label in the `inline` layout, on medium screens and up (CSS: `200px`, `12rem`)
+   */
+  labelInlineWidth?: string
 
-    /**
-     * Style applied to the label
-     */
-    labelStyle?: () => CSSProperties
-
-    /**
-     * Style of the label
-     *
-     * Note: You should probably not use this, this is for special cases when
-     * we are not able to pass actual function (= maybe we are passing some JSON-ified style object)
-     */
-    labelStyleObj?: CSSProperties
-
-    /**
-     * The width of the label when it's in inline mode (use actual CSS syntax)
-     */
-    labelInlineWidth?: string
-  }
+  /**
+   * Classes for the label's parts, merged over `inputLabelTheme`: `base` (the `<label>`), `content`, `text`, `hint`,
+   * `hintIcon`. One that conflicts with a default replaces it
+   */
+  ui?: IInputLabelUi
 }

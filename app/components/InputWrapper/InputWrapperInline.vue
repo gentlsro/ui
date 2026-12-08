@@ -1,76 +1,21 @@
 <script setup lang="ts" vapor>
 // Types
-import type { IInputWrapperProps } from './types/input-wrapper-props.type'
+import type { IInputWrapperLayoutProps } from './types/input-wrapper-layout-props.type'
 
-// Constants
-import { INPUT_WRAPPER_DEFAULT_PROPS } from './constants/input-wrapper-default-props'
-
-const props = defineProps<
-  Pick<
-    IInputWrapperProps,
-    'noBorder' | 'readonly' | 'disabled' | 'size' | 'hint' | 'ui' | 'variant'
-  > & {
-    hasErrors?: boolean
-    hasLabel?: boolean
-  }
->()
-
-// Layout
-const classes = computed(() => {
-  return {
-    [`is-${props.size}`]: true,
-    'has-border': !props.noBorder,
-    'has-errors': props.hasErrors,
-    'is-readonly': props.readonly,
-    'is-disabled': props.disabled,
-    'is-cell': props.variant === 'cell',
-  }
-})
-
-// Styles - Input Container
-const inputContainerClass = computed(() => {
-  return props.ui?.inputContainerClass?.({
-    defaults: INPUT_WRAPPER_DEFAULT_PROPS.ui.inputContainerClass(),
-  })
-})
-
-const inputContainerStyle = computed(() => {
-  if (props.ui?.inputContainerStyleObj) {
-    return {
-      ...props.ui.inputContainerStyleObj,
-      ...props.ui.inputContainerStyle?.(),
-    }
-  }
-
-  return props.ui?.inputContainerStyle?.()
-})
-
-// Styles - Input Inner Container
-const inputInnerContainerClass = computed(() => {
-  return props.ui?.inputInnerContainerClass?.({
-    defaults: INPUT_WRAPPER_DEFAULT_PROPS.ui.inputInnerContainerClass(),
-  })
-})
-
-const inputInnerContainerStyle = computed(() => {
-  if (props.ui?.inputInnerContainerStyleObj) {
-    return {
-      ...props.ui.inputInnerContainerStyleObj,
-      ...props.ui.inputInnerContainerStyle?.(),
-    }
-  }
-
-  return props.ui?.inputInnerContainerStyle?.()
-})
+defineProps<IInputWrapperLayoutProps>()
 </script>
 
 <template>
   <div
+    data-slot="body"
     class="input-wrapper__inline"
-    :class="classes"
   >
     <!-- Label -->
-    <div class="input-wrapper__inline-label">
+    <div
+      data-slot="label-container"
+      class="input-wrapper__inline-label"
+      :class="ui.label"
+    >
       <slot name="label" />
     </div>
 
@@ -78,37 +23,52 @@ const inputInnerContainerStyle = computed(() => {
     <div class="input-wrapper__inline-input input-wrapper__focusable">
       <!-- Border -->
       <div
+        data-slot="border"
         class="input-wrapper__inline-border input-wrapper-border"
-        :class="inputContainerClass"
-        :style="inputContainerStyle"
+        :class="[ui.border, ui.box]"
       />
 
       <!-- Prepend -->
-      <div class="input-wrapper__prepend input-wrapper__inline-input-prepend">
+      <div
+        data-slot="prepend"
+        class="input-wrapper__prepend input-wrapper__inline-input-prepend"
+        :class="ui.prepend"
+      >
         <slot name="prepend" />
       </div>
 
       <!-- Input -->
       <div
-        class="input-wrapper__input  input-wrapper__inline-input-input"
-        :class="inputInnerContainerClass"
-        :style="inputInnerContainerStyle"
+        data-slot="field"
+        class="input-wrapper__input input-wrapper__inline-input-input"
+        :class="ui.field"
       >
         <slot name="input" />
       </div>
 
       <!-- Loading -->
-      <div class="input-wrapper__inline-input-loading">
+      <div
+        data-slot="loading"
+        class="input-wrapper__inline-input-loading"
+        :class="ui.loading"
+      >
         <slot name="loading" />
       </div>
 
       <!-- Append -->
-      <div class="input-wrapper__inline-input-append">
+      <div
+        data-slot="append"
+        class="input-wrapper__inline-input-append"
+        :class="ui.append"
+      >
         <slot name="append" />
       </div>
 
       <!-- Errors & Hint -->
-      <div class="input-wrapper__inline-input-error leading-none">
+      <div
+        data-slot="below"
+        class="input-wrapper__inline-input-error"
+      >
         <slot name="error" />
         <slot name="hint" />
       </div>
@@ -116,155 +76,89 @@ const inputInnerContainerStyle = computed(() => {
   </div>
 </template>
 
-<style lang="scss" scoped>
+<style scoped>
 .input-wrapper__inline {
-  @apply flex flex-col rounded-$borderRadius;
-
-  // &:focus-within {
-  //   > .input-wrapper__inline-input > .input-wrapper__inline-border {
-  //     @apply ring-2 ring-primary ring-offset-2
-  //       ring-offset-white dark:ring-offset-black;
-  //   }
-  // }
-
-  &-label {
-    @apply shrink-0;
-  }
-
-  &-input {
-    @apply grid items-center shrink-1;
-
-    grid-template-areas:
-      'prepend input loading append'
-      'error error error error';
-
-    grid-template-columns: auto 1fr auto auto;
-    grid-template-rows: 1fr auto;
-  }
-
-  .input-wrapper__inline-input-prepend {
-    @apply fit flex flex-center;
-    grid-area: prepend;
-  }
-
-  .input-wrapper__inline-input-input {
-    @apply flex flex-col overflow-auto;
-    grid-area: input;
-  }
-
-  .input-wrapper__inline-input-loading {
-    grid-area: loading;
-  }
-
-  .input-wrapper__inline-input-append {
-    @apply fit flex flex-center;
-    grid-area: append;
-  }
-
-  .input-wrapper__inline-input-error {
-    @apply p-x-1;
-    grid-area: error;
-  }
-
-  @screen md {
-    @apply flex-row items-start gap-2;
-
-    &-label {
-      @apply flex items-center overflow-hidden;
-    }
-
-    &-input {
-      @apply grow overflow-hidden;
-    }
-
-    // Label must be have at least the same height as the input to be positioned properly
-    &.is-xs > .input-wrapper__inline-label {
-      @apply min-h-7;
-    }
-
-    &.is-sm > .input-wrapper__inline-label {
-      @apply min-h-8;
-    }
-
-    &.is-md > .input-wrapper__inline-label {
-      @apply min-h-10;
-    }
-
-    &.is-lg > .input-wrapper__inline-label {
-      @apply min-h-12;
-    }
-  }
-
-  :slotted(> *) {
-    @apply shrink-0;
-  }
-
-  :slotted(.wrapper-body__input) {
-    @apply grow;
-  }
+  display: flex;
+  flex-direction: column;
 }
 
-// Border
+.input-wrapper__inline-label,
+.input-wrapper__inline :slotted(*) {
+  flex-shrink: 0;
+}
+
+.input-wrapper__inline-input {
+  display: grid;
+  align-items: center;
+  flex-shrink: 1;
+  grid-template-areas:
+    'prepend input loading append'
+    'error   error error   error';
+  grid-template-columns: auto 1fr auto auto;
+  grid-template-rows: 1fr auto;
+}
+
 .input-wrapper__inline-border {
   grid-column: 1 / -1;
   grid-row: 1 / 2;
-  transition: border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-
-  @apply border-custom rounded-$borderRadius pointer-events-none border-$borderColorBase fit;
 }
 
-// The border sits inside the input column, so the hover and focus of the whole field reach it as a descendant
-.input-wrapper__inline:hover .input-wrapper__inline-border {
-  @apply border-$borderColorHover;
+.input-wrapper__inline-input-prepend {
+  grid-area: prepend;
 }
 
-.input-wrapper__inline:focus-within .input-wrapper__inline-border {
-  @apply border-$borderColorFocus;
+.input-wrapper__inline-input-input {
+  grid-area: input;
 }
 
-.input-wrapper__inline.has-errors .input-wrapper__inline-border {
-  @apply border-negative;
+.input-wrapper__inline-input-loading {
+  grid-area: loading;
 }
 
-.input-wrapper__inline.is-readonly .input-wrapper__inline-border {
-  @apply border-dashed;
+.input-wrapper__inline-input-append {
+  grid-area: append;
 }
 
-.input-wrapper__inline.is-disabled {
-  @apply opacity-80 cursor-not-allowed;
+.input-wrapper__inline-input-error {
+  grid-area: error;
+  padding-inline: 0.25rem;
+  line-height: 1;
+}
 
-  :slotted(.control) {
-    @apply '!cursor-not-allowed';
+/* From medium screens the label sits beside the field, at least as tall as it so it lines up */
+@media (min-width: 768px) {
+  .input-wrapper__inline {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+
+  .input-wrapper__inline-label {
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    min-height: var(--inline-label-height);
+  }
+
+  .input-wrapper__inline-input {
+    flex-grow: 1;
+    overflow: hidden;
   }
 }
 
-.input-wrapper__inline:not(.has-border) .input-wrapper__inline-border {
-  @apply border-none;
+[data-slot="input-wrapper"][data-size='xs'] > .input-wrapper__inline {
+  --inline-label-height: 1.75rem;
 }
 
-// Cell: flat until hovered, the primary border and a solid background when focused, read-only reads as plain text
-.input-wrapper__inline.is-cell {
-  .input-wrapper__inline-border {
-    @apply border-solid border-transparent bg-transparent;
-  }
+[data-slot="input-wrapper"][data-size='sm'] > .input-wrapper__inline {
+  --inline-label-height: 2rem;
+}
 
-  &:not(.is-readonly):not(.is-disabled):focus-within .input-wrapper__inline-border {
-    @apply bg-surface;
-  }
+[data-slot="input-wrapper"][data-size='md'] > .input-wrapper__inline {
+  --inline-label-height: 2.5rem;
+}
 
-  // An error keeps its border on hover and focus
-  &:not(.is-readonly):not(.is-disabled):not(.has-errors) {
-    &:hover .input-wrapper__inline-border {
-      @apply border-slate-200 dark:border-white/10;
-    }
-
-    &:focus-within .input-wrapper__inline-border {
-      @apply border-$borderColorFocus;
-    }
-  }
-
-  &.has-errors .input-wrapper__inline-border {
-    @apply border-negative;
-  }
+[data-slot="input-wrapper"][data-size='lg'] > .input-wrapper__inline {
+  --inline-label-height: 3rem;
 }
 </style>

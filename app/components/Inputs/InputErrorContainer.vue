@@ -8,13 +8,8 @@ defineOptions({
   inheritAttrs: false,
 })
 
-const props = withDefaults(defineProps<IProps>(), {
+withDefaults(defineProps<IProps>(), {
   errorTakesSpace: true,
-})
-
-// Validation
-const errorMessages = computed(() => {
-  return props.errors?.join('&nbsp; | &nbsp;')
 })
 </script>
 
@@ -22,20 +17,33 @@ const errorMessages = computed(() => {
   <Collapse
     :model-value="!!errors?.length"
     :floating="!errorTakesSpace"
-    z="$zMenu"
+    class="z-(--zMenu)"
     :ui="{
       contentClass: ({ defaults }) => `${defaults.base} ${defaults.floating}`,
-      contentInnerClass: () => 'p-x-1',
+      contentInnerClass: () => 'px-1',
     }"
   >
-    <div v-bind="$attrs">
-      <div
-        class="inline-block m-r-2 align-middle i-ci:error font-rem-16"
-      />
+    <!-- Text, not HTML: a message can quote what was typed or what a server sent -->
+    <div
+      v-bind="$attrs"
+      data-slot="error"
+      role="alert"
+    >
       <span
-        class="align-middle"
-        v-html="errorMessages"
+        class="i-ci:error mr-2 inline-block size-4 align-text-bottom"
+        aria-hidden="true"
       />
+      <span class="align-middle">
+        <template
+          v-for="(error, index) in errors"
+          :key="index"
+        >
+          <span
+            v-if="index"
+            aria-hidden="true"
+          >&nbsp; | &nbsp;</span>{{ error }}
+        </template>
+      </span>
     </div>
   </Collapse>
 </template>

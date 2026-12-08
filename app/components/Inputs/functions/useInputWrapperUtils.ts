@@ -2,8 +2,6 @@
 import type { IInputWrapperProps } from '../../InputWrapper/types/input-wrapper-props.type'
 
 export function useInputWrapperUtils() {
-  const { isDark } = useTheme()
-
   function getInputWrapperProps(props: IInputWrapperProps) {
     return reactivePick(
       props,
@@ -26,7 +24,8 @@ export function useInputWrapperUtils() {
       'required',
       'size',
       'stackLabel',
-      'noBorder',
+      'focusInputOnLabelClick',
+      'labelInlineWidth',
       'validation',
       'validationPath',
       'preferMargin',
@@ -34,35 +33,17 @@ export function useInputWrapperUtils() {
     )
   }
 
+  /**
+   * The control's font and spacing for the size, layout and label, as the variables the theme's `control` slot reads
+   * (`--fontSize`, `--lineHeight`, `--padding`, `--margin`); a table row's edited cell zeroes the last two
+   */
   function getInputWrapperStyleVariables(props: IInputWrapperProps) {
-    const borderColorBase = typeof props.ui?.borderColor?.base === 'function'
-      ? props.ui?.borderColor?.base(isDark.value)
-      : props.ui?.borderColor?.base
-
-    const borderColorFocus = typeof props.ui?.borderColor?.focus === 'function'
-      ? props.ui?.borderColor?.focus(isDark.value)
-      : props.ui?.borderColor?.focus
-
-    const borderColorHover = typeof props.ui?.borderColor?.hover === 'function'
-      ? props.ui?.borderColor?.hover(isDark.value)
-      : props.ui?.borderColor?.hover
-
     // (a variable no size sets stays out: the server would write an empty one the browser's render drops)
     const styleVariables: Record<string, string | undefined> = {
       '--fontSize': undefined,
-      '--labelFontSize': undefined,
       '--lineHeight': undefined,
       '--padding': undefined,
       '--margin': undefined,
-      '--bodyMargin': undefined,
-      '--borderColorBase': borderColorBase,
-      '--borderColorFocus': borderColorFocus || 'var(--color-primary)',
-      '--borderColorHover': borderColorHover || borderColorBase,
-
-      // This is a special case
-      // We could use the `extendNestedComponentProps` so the `ui` prop gets extended (not overwritten)
-      // but we want to have the default `borderRadius` applied basically 100% of the time
-      '--borderRadius': props.ui?.borderRadius,
     }
 
     const preferMargin = !!props.preferMargin

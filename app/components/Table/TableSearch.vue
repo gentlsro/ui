@@ -29,13 +29,7 @@ const searchableColumnLabels = computed(() => {
   <SearchInput
     v-model="search"
     class="table-search"
-    :ui="{
-      borderColor: {
-        base: (isDark: boolean) => isDark ? '#404040' : '#e5e5e5',
-        hover: (isDark: boolean) => isDark ? '#525252' : '#d4d4d4',
-      },
-      borderRadius: '0.5rem',
-    }"
+    :ui="{ base: '[--input-border:color-mix(in_oklab,var(--color-line)_60%,transparent)] [--input-border-hover:var(--color-line)] [--input-radius:0.5rem]' }"
     size="sm"
     :debounce="500"
     :loading="isDataLoading && !!search"

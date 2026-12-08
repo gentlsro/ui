@@ -1,5 +1,3 @@
-import { escape } from 'lodash-es'
-
 // Types
 import type { IInputWrapperProps } from '../../InputWrapper/types/input-wrapper-props.type'
 
@@ -43,8 +41,8 @@ export function useInputValidationUtils(props: IInputWrapperProps) {
 
   const issues = computed(() => {
     // Errors passed by the parent are always shown; validation messages once the validation is visible.
-    // The error container renders HTML, and the parent's errors can carry server or user text, so they are escaped
-    const errors = props.errors?.filter(Boolean).map(error => escape(error)) ?? []
+    // (the error container renders them as text)
+    const errors = props.errors?.filter(Boolean) ?? []
     const msgs = validationResult.value?.isValidationVisible
       ? validationResult.value.messages ?? []
       : []

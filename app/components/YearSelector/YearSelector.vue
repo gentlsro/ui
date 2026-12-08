@@ -206,8 +206,8 @@ const yearBtnStyle = computed(() => {
       grow
       no-border
       :ui="{
-        inputClass: () => 'text-center !focus:(bg-white dark:bg-dark-950) !p-x-0 font-rem-13!',
-        inputContainerClass: () => 'bg-transparent focus-within:bg-transparent',
+        control: 'px-0 text-center text-[0.8125rem] focus:bg-surface',
+        box: 'bg-transparent',
       }"
       @update:model-value="handleManualYearInputChange"
     />

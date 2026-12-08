@@ -57,9 +57,9 @@ defineExpose({
       />
       <div
         v-if="!$slots.prepend"
-        i-carbon:search
-        color="ca"
-        m="l-2"
+        data-slot="search-icon"
+        class="i-carbon:search ml-2 text-muted"
+        aria-hidden="true"
       />
     </template>
 

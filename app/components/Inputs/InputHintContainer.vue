@@ -11,7 +11,10 @@ const hint = computed(() => {
 </script>
 
 <template>
-  <span class="input-hint-container">
+  <span
+    data-slot="hint"
+    class="input-hint-container"
+  >
     <slot>
       {{ hint }}
     </slot>

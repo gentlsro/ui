@@ -21,28 +21,19 @@ function handleClick() {
   }
 }
 
+// (in a field, a small one's icon follows the field: `data-size` on its wrapper)
+const ICON_SIZES = {
+  xs: 'size-3.5',
+  sm: 'size-5',
+  md: 'size-6',
+  lg: 'size-7',
+} as const
+
 const iconClass = computed(() => {
-  const classes = [
-    'i-eva:close-fill',
-    'group-[.wrapper--sm]/wrapper:(h-4 w-4)',
+  return [
+    'i-eva:close-fill group-data-[size=sm]/wrapper:size-4',
+    ICON_SIZES[props.size as keyof typeof ICON_SIZES],
   ]
-
-  switch (props.size) {
-    case 'xs':
-      classes.push('w-3.5 h-3.5')
-      break
-    case 'sm':
-      classes.push('w-5 h-5')
-      break
-    case 'md':
-      classes.push('w-6 h-6')
-      break
-    case 'lg':
-      classes.push('w-7 h-7')
-      break
-  }
-
-  return classes
 })
 </script>
 
@@ -55,6 +46,7 @@ const iconClass = computed(() => {
     color="ca"
     size="auto"
     tabindex="-1"
+    data-slot="clear"
     :class="`size--${size}`"
     @click.stop.prevent="handleClick"
   />

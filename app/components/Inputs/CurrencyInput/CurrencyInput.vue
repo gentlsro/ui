@@ -9,10 +9,15 @@ import type { ICurrencyInputProps } from './types/currency-input-props.type'
 // Functions
 import { useInputUtils } from '../functions/useInputUtils'
 import { useInputValidationUtils } from '../functions/useInputValidationUtils'
+import { useNumberStep } from '../NumberInput/functions/number-step'
+
+// Theme
+import { cn } from '../../../theme/tv'
+import { inputAddonClass } from '../../InputWrapper/input-wrapper.theme'
+import { NUMBER_STEP_ADDON } from '../NumberInput/number-input-step.theme'
 
 // Constants
 import { CURRENCY_DEFAULT } from '#layers/utilities/app/i18n'
-import { INPUT_WRAPPER_DEFAULT_PROPS } from '../../InputWrapper/constants/input-wrapper-default-props'
 
 defineOptions({ inheritAttrs: false })
 
@@ -213,22 +218,41 @@ const currencyVisibility = computed(() => {
     : 'append'
 })
 
-// Wrapper class
-const wrapperClass = computed(() => {
-  return !isBlurred.value ? 'is-focused' : ''
+// Spinbutton: Up and Down step the amount as the buttons do (not in a cell: its arrows move between cells), and
+// assistive tech reads the amount and its bounds
+const hasStep = computed(() => !!props.step && isEditable.value)
+
+const { handleStepKey } = useNumberStep(model, {
+  step: () => props.step,
+  min: () => props.min,
+  max: () => props.max,
+  emptyValue: () => props.emptyValue,
 })
 
-// Styles - append
-const appendClass = computed(() => {
-  return mergedProps.value.ui?.appendClass?.({
-    defaults: INPUT_WRAPPER_DEFAULT_PROPS.ui.appendClass(),
-  })
+function handleInputKeydown(ev: KeyboardEvent) {
+  if (hasStep.value && props.variant !== 'cell' && handleStepKey(ev)) {
+    return
+  }
+
+  handleKeydown(ev)
+}
+
+const spinbuttonProps = computed(() => {
+  const value = Number(model.value)
+  const hasValue = !isNil(model.value) && model.value !== '' && Number.isFinite(value)
+
+  return {
+    'role': 'spinbutton',
+    'aria-valuenow': hasValue ? value : undefined,
+    'aria-valuetext': hasValue ? masked.value : undefined,
+    'aria-valuemin': Number.isFinite(props.min) ? props.min : undefined,
+    'aria-valuemax': Number.isFinite(props.max) ? props.max : undefined,
+  }
 })
 
-// Styles - append
-const appendStyle = computed(() => {
-  return mergedProps.value.ui?.appendStyle?.()
-})
+// Styles
+const SYMBOL_CLASS = 'pointer-events-none text-sm font-semibold tracking-wide text-muted'
+const addonClass = computed(() => cn(inputAddonClass(mergedProps.value.ui), hasStep.value && NUMBER_STEP_ADDON))
 
 defineExpose({
   isTouched: () => isTouched.value,
@@ -244,7 +268,7 @@ defineExpose({
   <InputWrapper
     v-bind="mergeProps(wrapperProps, $attrs)"
     :id="inputId"
-    :class="wrapperClass"
+    :data-focused="!isBlurred || undefined"
     :has-content="!hasNoValue"
     :ui="mergedProps.ui"
     .focus="focus"
@@ -268,7 +292,10 @@ defineExpose({
     >
       <span
         v-if="currencyVisibility === 'prepend'"
-        class="currency-input__symbol prepended"
+        data-slot="currency"
+        data-position="prepend"
+        class="currency-input__symbol ml-3"
+        :class="SYMBOL_CLASS"
       >
         {{ currency }}
       </span>
@@ -280,11 +307,10 @@ defineExpose({
       />
     </template>
 
-    <template #default="{ inputClass, inputStyle, ariaProps }">
+    <template #default="{ inputClass, ariaProps }">
       <input
         :id="inputId"
         ref="el"
-        flex="1"
         :value="masked"
         inputmode="numeric"
         :placeholder
@@ -292,28 +318,30 @@ defineExpose({
         :disabled
         :name="name || path || label || placeholder"
         class="control"
-        :class="inputClass"
-        :style="inputStyle"
-        v-bind="{ ...ariaProps, ...inputProps }"
+        :class="[inputClass, 'flex-1']"
+        v-bind="{ ...ariaProps, ...spinbuttonProps, ...inputProps }"
         @focus="handleFocusOrClick"
         @blur="handleBlur"
-        @keydown="handleKeydown"
+        @keydown="handleInputKeydown"
         @beforeinput="handleBeforeInput"
       >
     </template>
 
     <!-- Append -->
     <template
-      v-if="$slots.append || hasClearableBtn || (step && isEditable) || currencyVisibility === 'append'"
+      v-if="$slots.append || hasClearableBtn || hasStep || currencyVisibility === 'append'"
       #append
     >
       <div
-        :class="appendClass"
-        :style="appendStyle"
+        data-slot="addon"
+        :class="addonClass"
       >
         <span
           v-if="currencyVisibility === 'append'"
-          class="currency-input__symbol appended"
+          data-slot="currency"
+          data-position="append"
+          class="currency-input__symbol mr-3"
+          :class="SYMBOL_CLASS"
         >
           {{ currency }}
         </span>
@@ -334,7 +362,7 @@ defineExpose({
 
         <!-- Step -->
         <NumberInputStep
-          v-if="step && isEditable"
+          v-if="hasStep"
           v-bind="props"
           v-model="model"
         />
@@ -342,17 +370,3 @@ defineExpose({
     </template>
   </InputWrapper>
 </template>
-
-<style lang="scss" scoped>
-.currency-input__symbol {
-  @apply text-caption font-semibold pointer-events-none;
-
-  &.prepended {
-    @apply m-l-3;
-  }
-
-  &.appended {
-    @apply m-r-3;
-  }
-}
-</style>

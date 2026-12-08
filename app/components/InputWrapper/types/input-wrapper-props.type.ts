@@ -1,12 +1,8 @@
-import type { CSSProperties } from 'vue'
-
 // Types
 import type { IInputLabelProps } from '../../InputLabel/types/input-label-props.type'
+import type { IInputWrapperUi } from '../input-wrapper.theme'
 
-// Constants
-import type { INPUT_WRAPPER_DEFAULT_PROPS } from '../constants/input-wrapper-default-props'
-
-export type IInputWrapperProps = IInputLabelProps & {
+export type IInputWrapperProps = Omit<IInputLabelProps, 'ui'> & {
   /**
    * The cursor that will be shown when hovering over the input
    */
@@ -97,167 +93,13 @@ export type IInputWrapperProps = IInputLabelProps & {
   tooltip?: string
 
   /**
-   * Prop to handle the visuals of the component
+   * Classes for the parts, merged over `inputWrapperTheme`: `base` (the root), `body`, `label`, `box`, `border`,
+   * `prepend`, `field`, `control`, `loading`, `append`, `addon` (an input's row of buttons in the append), `hint`,
+   * `error`, `marker`. One that conflicts with a default replaces it (`{ box: 'bg-transparent' }` drops
+   * `bg-surface`). The border colours and radius are the variables `--input-border`, `--input-border-hover`,
+   * `--input-border-focus` and `--input-radius`: set them with a class in `ui.base` or a `style` on the input
    */
-  ui?: {
-    /**
-     * Class applied to the `append` slot
-     */
-    appendClass?: (payload: {
-      defaults: ReturnType<typeof INPUT_WRAPPER_DEFAULT_PROPS['ui']['appendClass']>
-    }) => ClassType
-
-    /**
-     * Style applied to the `append` slot
-     */
-    appendStyle?: () => CSSProperties
-
-    /**
-     * The border color of the input
-     */
-    borderColor?: {
-      /**
-       * The color of the border when the input is focused
-       *
-       * Note: This must be a valid CSS color string or a function that returns a valid CSS color string
-       * Not a unocss class
-       */
-      base?: string | ((isDark: boolean) => string)
-
-      /**
-       * The color of the border when the input is focused
-       *
-       * Note: This must be a valid CSS color string or a function that returns a valid CSS color string
-       * Not a unocss class
-       */
-      focus?: string | ((isDark: boolean) => string)
-
-      /**
-       * The color of the border when the input is hovered
-       *
-       * Note: This must be a valid CSS color string or a function that returns a valid CSS color string
-       * Not a unocss class
-       */
-      hover?: string | ((isDark: boolean) => string)
-    }
-
-    /**
-     * The border radius of the input (use actual CSS syntax)
-     */
-    borderRadius?: string
-
-    /**
-     * The class of the input wrapper (including label, ...)
-     */
-    contentClass?: (payload: {
-      defaults: ReturnType<typeof INPUT_WRAPPER_DEFAULT_PROPS['ui']['contentClass']>
-    }) => ClassType
-
-    /**
-     * The style of the input container
-     */
-    contentStyle?: () => CSSProperties
-
-    /**
-     * The class of the error container
-     */
-    errorClass?: (payload: {
-      defaults: ReturnType<typeof INPUT_WRAPPER_DEFAULT_PROPS['ui']['errorClass']>
-    }) => ClassType
-
-    /**
-     * The style of the error container
-     */
-    errorStyle?: () => CSSProperties
-
-    /**
-     * The class of the hint
-     */
-    hintClass?: (payload: {
-      defaults: ReturnType<typeof INPUT_WRAPPER_DEFAULT_PROPS['ui']['hintClass']>
-    }) => ClassType
-
-    /**
-     * The style of the hint
-     */
-    hintStyle?: () => CSSProperties
-
-    /**
-     * Class of the input container (excluding label, hint, error container, ...)
-     *
-     * Note: Primarily used for background color
-     */
-    inputContainerClass?: (payload: {
-      defaults: ReturnType<typeof INPUT_WRAPPER_DEFAULT_PROPS['ui']['inputContainerClass']>
-    }) => ClassType
-
-    /**
-     * Style of the input container
-     *
-     * Note: Primarily used for background color
-     */
-    inputContainerStyle?: () => CSSProperties
-
-    /**
-     * Style of the input container
-     *
-     * Note: You should probably not use this, this is for special cases when
-     * we are not able to pass actual function (= maybe we are passing some JSON-ified style object)
-     */
-    inputContainerStyleObj?: CSSProperties
-
-    /**
-     * Class of the inner container around the actual input tag
-     */
-    inputInnerContainerClass?: (payload: {
-      defaults: ReturnType<typeof INPUT_WRAPPER_DEFAULT_PROPS['ui']['inputInnerContainerClass']>
-    }) => ClassType
-
-    /**
-     * Style of the inner container around the actual input tag
-     */
-    inputInnerContainerStyle?: () => CSSProperties
-
-    /**
-     * Style of the inner container around the actual input tag
-     *
-     * Note: You should probably not use this, this is for special cases when
-     * we are not able to pass actual function (= maybe we are passing some JSON-ified style object)
-     */
-    inputInnerContainerStyleObj?: CSSProperties
-
-    /**
-     * The class of the input tag
-     */
-    inputClass?: (payload: {
-      defaults: ReturnType<typeof INPUT_WRAPPER_DEFAULT_PROPS['ui']['inputClass']>
-    }) => ClassType
-
-    /**
-     * The style of the input tag
-     */
-    inputStyle?: () => CSSProperties
-
-    /**
-     * The class of the label tag
-     *
-     * Note: You should probably not use this, this is for special cases when
-     * we are not able to pass actual function (= maybe we are passing some JSON-ified style object)
-     */
-    inputStyleObj?: CSSProperties
-
-    /**
-     * The class of the InputWrapper container
-     */
-    wrapperClass?: (payload: {
-      defaults: ReturnType<typeof INPUT_WRAPPER_DEFAULT_PROPS['ui']['wrapperClass']>
-    }) => ClassType
-
-    /**
-     * The style of the InputWrapper container
-     */
-    wrapperStyle?: () => CSSProperties
-  }
+  ui?: IInputWrapperUi
 
   /**
    * The input's appearance

@@ -6,13 +6,13 @@ import type { IInputWrapperProps } from './types/input-wrapper-props.type'
 import { useInputWrapperUtils } from '../Inputs/functions/useInputWrapperUtils'
 import { useInputValidationUtils } from '../Inputs/functions/useInputValidationUtils'
 
+// Theme
+import { inputWrapperTheme } from './input-wrapper.theme'
+
 // Components
 import InputWrapperInline from './InputWrapperInline.vue'
 import InputWrapperInside from './InputWrapperInside.vue'
 import InputWrapperRegular from './InputWrapperRegular.vue'
-
-// Constants
-import { INPUT_WRAPPER_DEFAULT_PROPS } from './constants/input-wrapper-default-props'
 
 const props = withDefaults(defineProps<IInputWrapperProps>(), {
   ...getComponentProps('inputWrapper'),
@@ -26,7 +26,6 @@ defineEmits<{
 const { getInputWrapperStyleVariables } = useInputWrapperUtils()
 const { issues, isRequired } = useInputValidationUtils(props)
 
-// Utils
 const mergedProps = computed(() => {
   return getComponentMergedProps('inputWrapper', props)
 })
@@ -34,6 +33,7 @@ const mergedProps = computed(() => {
 // Layout
 const wrapperEl = ref<HTMLDivElement>()
 const isCell = computed(() => props.variant === 'cell')
+const hasIssues = computed(() => !!issues.value.length)
 
 const isModified = computed(() => {
   // `undefined` means no original value was given; `0`, `false` and `''` are values to compare against
@@ -44,107 +44,6 @@ const isModified = computed(() => {
   return !isEqual(props.originalValue, props.modelValue)
 })
 
-const labelProps = computed(() => {
-  return {
-    focusInputOnLabelClick: mergedProps.value.ui?.focusInputOnLabelClick,
-    hasContent: props.hasContent,
-    hasError: !!issues.value.length,
-    id: props.id,
-    label: props.label,
-    labelHint: props.labelHint,
-    layout: props.layout,
-    placeholder: props.placeholder,
-    required: props.required,
-    size: props.size,
-    stackLabel: props.stackLabel,
-    ui: mergedProps.value.ui,
-  }
-})
-
-const wrapperClass = computed(() => {
-  const wrapperClass = mergedProps.value.ui?.wrapperClass?.({
-    defaults: INPUT_WRAPPER_DEFAULT_PROPS.ui.wrapperClass(),
-  })
-
-  return [
-    wrapperClass,
-    `wrapper--${props.size}`,
-    props.cursor,
-    {
-      'has-content': props.hasContent,
-      'has-label-inside': props.layout === 'label-inside',
-      'is-inline': props.layout === 'inline',
-      'is-cell': isCell.value,
-    },
-  ]
-})
-
-// Styles - Content
-const contentClassLocal = computed(() => {
-  return {
-    'is-readonly': props.readonly,
-    'is-disabled': props.disabled,
-    'has-error': !!issues.value.length,
-    'has-label': !!props.label,
-    'is-modified': isModified.value,
-  }
-})
-
-const contentClass = computed(() => {
-  return mergedProps.value.ui?.contentClass?.({
-    defaults: INPUT_WRAPPER_DEFAULT_PROPS.ui.contentClass(),
-  })
-})
-
-const contentStyle = computed(() => {
-  return mergedProps.value.ui?.contentStyle?.()
-})
-
-// Styles - Input
-const inputClass = computed(() => {
-  return mergedProps.value.ui?.inputClass?.({
-    defaults: INPUT_WRAPPER_DEFAULT_PROPS.ui.inputClass(),
-  })
-})
-
-const inputStyle = computed(() => {
-  if (props.ui?.inputStyleObj) {
-    return {
-      ...props.ui.inputStyleObj,
-      ...props.ui.inputStyle?.(),
-    }
-  }
-
-  return mergedProps.value.ui?.inputStyle?.()
-})
-
-const wrapperStyleVariables = computed(() => {
-  return getInputWrapperStyleVariables({ ...props, ...mergedProps.value })
-})
-
-// Accessibility: the input tag is rendered by the input component, so it gets these through the default slot
-const slots = useSlots()
-const errorId = computed(() => props.id ? `${props.id}-error` : undefined)
-const hintId = computed(() => props.id ? `${props.id}-hint` : undefined)
-
-const ariaProps = computed(() => {
-  const hasIssues = !!issues.value.length
-  // A consumer #hint slot replaces the hint container that carries the id, so
-  // only the built-in hint is referenced
-  const describedBy = [
-    hasIssues && props.errorVisible ? errorId.value : undefined,
-    props.hint && !slots.hint ? hintId.value : undefined,
-  ].filter(Boolean)
-
-  return {
-    'aria-invalid': hasIssues ? 'true' : undefined,
-    'aria-describedby': describedBy.length ? describedBy.join(' ') : undefined,
-  } as const
-})
-
-// A cell keeps its row height: errors float over the content below instead of taking space
-const isErrorTakingSpace = computed(() => !isCell.value && props.errorTakesSpace)
-
 const isInputRequired = computed(() => {
   if (!isNil(props.required)) {
     return props.required
@@ -153,27 +52,82 @@ const isInputRequired = computed(() => {
   return isRequired.value
 })
 
-// Styles - Hint
-const hintClass = computed(() => {
-  return mergedProps.value.ui?.hintClass?.({
-    defaults: INPUT_WRAPPER_DEFAULT_PROPS.ui.hintClass(),
+const labelProps = computed(() => {
+  return {
+    focusInputOnLabelClick: props.focusInputOnLabelClick,
+    hasContent: props.hasContent,
+    invalid: hasIssues.value,
+    id: props.id,
+    label: props.label,
+    labelHint: props.labelHint,
+    labelInlineWidth: props.labelInlineWidth,
+    layout: props.layout,
+    placeholder: props.placeholder,
+    required: props.required,
+    size: props.size,
+    stackLabel: props.stackLabel,
+    ui: mergedProps.value.ui?.label ? { base: mergedProps.value.ui.label } : undefined,
+  }
+})
+
+// Styles
+const theme = computed(() => {
+  return inputWrapperTheme({
+    layout: props.layout,
+    size: props.size,
+    cell: isCell.value,
+    readonly: !!props.readonly,
+    disabled: !!props.disabled,
+    invalid: hasIssues.value,
+    noBorder: !!props.noBorder,
   })
 })
 
-const hintStyle = computed(() => {
-  return mergedProps.value.ui?.hintStyle?.()
+const ui = computed(() => {
+  const own = mergedProps.value.ui
+
+  return {
+    base: theme.value.base({ class: [props.cursor, own?.base] }),
+    body: theme.value.body({ class: own?.body }),
+    box: theme.value.box({ class: own?.box }),
+    border: theme.value.border({ class: own?.border }),
+    prepend: theme.value.prepend({ class: own?.prepend }),
+    field: theme.value.field({ class: own?.field }),
+    control: theme.value.control({ class: own?.control }),
+    loading: theme.value.loading({ class: own?.loading }),
+    append: theme.value.append({ class: own?.append }),
+    hint: theme.value.hint({ class: own?.hint }),
+    error: theme.value.error({ class: own?.error }),
+    marker: theme.value.marker({ class: [own?.marker, props.marker?.color] }),
+  }
 })
 
-// Styles - Error
-const errorClass = computed(() => {
-  return mergedProps.value.ui?.errorClass?.({
-    defaults: INPUT_WRAPPER_DEFAULT_PROPS.ui.errorClass(),
-  })
+const wrapperStyleVariables = computed(() => {
+  return getInputWrapperStyleVariables(props)
 })
 
-const errorStyle = computed(() => {
-  return mergedProps.value.ui?.errorStyle?.()
+// Accessibility: the input tag is rendered by the input component, so it gets these through the default slot
+const slots = useSlots()
+const errorId = computed(() => props.id ? `${props.id}-error` : undefined)
+const hintId = computed(() => props.id ? `${props.id}-hint` : undefined)
+
+const ariaProps = computed(() => {
+  // A consumer #hint slot replaces the hint container that carries the id, so
+  // only the built-in hint is referenced
+  const describedBy = [
+    hasIssues.value && props.errorVisible ? errorId.value : undefined,
+    props.hint && !slots.hint ? hintId.value : undefined,
+  ].filter(Boolean)
+
+  return {
+    'aria-invalid': hasIssues.value ? 'true' : undefined,
+    'aria-describedby': describedBy.length ? describedBy.join(' ') : undefined,
+    'data-slot': 'control',
+  } as const
 })
+
+// A cell keeps its row height: errors float over the content below instead of taking space
+const isErrorTakingSpace = computed(() => !isCell.value && props.errorTakesSpace)
 
 // Wrapper
 const WrapperComponent = computed(() => {
@@ -189,37 +143,36 @@ const WrapperComponent = computed(() => {
   }
 })
 
-const wrapperProps = computed(() => {
-  return {
-    noBorder: props.noBorder,
-    readonly: props.readonly,
-    disabled: props.disabled,
-    hasErrors: !!issues.value.length,
-    hint: props.hint,
-    size: props.size,
-    hasLabel: !!props.label,
-    variant: props.variant,
-    ui: mergedProps.value.ui,
-  }
-})
 defineExpose({ element: wrapperEl })
 </script>
 
 <template>
+  <!-- `wrapper`, `wrapper--<size>`, `wrapper__body`, `control` and the layouts' `input-wrapper*` classes are hooks
+       (Selector, focus handling, Table): they carry no style of their own -->
   <div
     :id="id ? `${id}-wrapper` : undefined"
     ref="wrapperEl"
-    class="wrapper group/wrapper"
-    :class="wrapperClass"
+    data-slot="input-wrapper"
+    :data-layout="layout"
+    :data-size="size"
+    :data-variant="variant"
+    :data-filled="hasContent || undefined"
+    :data-invalid="hasIssues || undefined"
+    :data-disabled="disabled || undefined"
+    :data-readonly="readonly || undefined"
+    :data-modified="isModified || undefined"
+    :data-required="isInputRequired || undefined"
+    class="wrapper"
+    :class="[`wrapper--${size}`, ui.base]"
     :style="wrapperStyleVariables"
     data-cy="input-field"
   >
     <Component
       :is="WrapperComponent"
-      v-bind="wrapperProps"
+      :ui
+      :has-label="!!label"
       class="wrapper__body"
-      :class="[contentClassLocal, contentClass]"
-      :style="contentStyle"
+      :class="ui.body"
     >
       <!-- Label -->
       <template
@@ -250,8 +203,7 @@ defineExpose({ element: wrapperEl })
       <!-- Input -->
       <template #input>
         <slot
-          :input-class
-          :input-style
+          :input-class="ui.control"
           :aria-props
         />
       </template>
@@ -284,8 +236,7 @@ defineExpose({ element: wrapperEl })
           :id="errorId"
           :error-takes-space="isErrorTakingSpace"
           :errors="issues"
-          :class="errorClass"
-          :style="errorStyle"
+          :class="ui.error"
         />
       </template>
 
@@ -299,8 +250,7 @@ defineExpose({ element: wrapperEl })
             v-if="hint"
             :id="hintId"
             :hint
-            :class="hintClass"
-            :style="hintStyle"
+            :class="ui.hint"
           />
         </slot>
       </template>
@@ -309,8 +259,8 @@ defineExpose({ element: wrapperEl })
     <!-- Marker -->
     <div
       v-if="marker"
-      class="marker"
-      :class="marker?.color ?? 'bg-primary'"
+      data-slot="marker"
+      :class="ui.marker"
     >
       <Tooltip>
         {{ marker?.text }}
@@ -320,51 +270,3 @@ defineExpose({ element: wrapperEl })
     <slot name="menu" />
   </div>
 </template>
-
-<style lang="scss" scoped>
-.wrapper {
-  @apply relative flex flex-col;
-
-  .wrapper__body {
-    @apply relative;
-    margin: var(--bodyMargin);
-
-    &.is-readonly,
-    &.is-disabled {
-      :slotted(.control) {
-        @apply cursor-default;
-      }
-
-      &::after {
-        @apply border-dashed;
-      }
-    }
-
-    :slotted(.control) {
-      // WebKit's native control cursor must inherit the wrapper's editable state.
-      @apply bg-inherit outline-none rounded-$borderRadius min-h-inherit cursor-inherit;
-
-      font-size: var(--fontSize);
-      line-height: var(--lineHeight);
-      padding: var(--padding);
-      margin: var(--margin);
-    }
-  }
-
-  &:not(.has-content) {
-    :slotted(> .control) {
-      @apply color-true-gray-400;
-    }
-
-    &:not(:focus-within) {
-      :slotted(> .control) {
-        @apply '!color-transparent';
-      }
-    }
-  }
-
-  .marker {
-    @apply cursor-help z-15 absolute top-1 right-2 w-2 h-2 rounded-full;
-  }
-}
-</style>

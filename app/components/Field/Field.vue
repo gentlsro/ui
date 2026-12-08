@@ -7,8 +7,9 @@ import { useFieldUtils } from './functions/useFieldUtils'
 import { useInputWrapperUtils } from '../Inputs/functions/useInputWrapperUtils'
 import { useInputValidationUtils } from '../Inputs/functions/useInputValidationUtils'
 
-// Constants
-import { INPUT_WRAPPER_DEFAULT_PROPS } from '../InputWrapper/constants/input-wrapper-default-props'
+// Theme
+import { cn } from '../../theme/tv'
+import { fieldTheme } from './field.theme'
 
 const props = withDefaults(defineProps<IFieldProps>(), {
   ...getComponentProps('field'),
@@ -46,6 +47,20 @@ const hasContent = computed(() => {
   return !!(props.placeholder || !!props.modelValue)
 })
 
+const isPlaceholderShown = computed(() => !hasContent.value && !!props.placeholder)
+
+// Styles: Field's parts merge under the shell's `field` and `control`
+const theme = computed(() => fieldTheme({ size: props.size, placeholder: isPlaceholderShown.value }))
+
+const ui = computed(() => {
+  const own = mergedProps.value.ui
+
+  return {
+    ...own,
+    field: theme.value.field({ class: own?.field }),
+  }
+})
+
 defineExpose({
   element: computed(() => wrapperEl.value?.element),
   controlElement: el,
@@ -59,7 +74,7 @@ defineExpose({
     v-bind="wrapperProps"
     :id="inputId"
     ref="wrapperEl"
-    :ui="mergedProps.ui"
+    :ui
     error-visible
     :has-content
     @click="$emit('click', $event)"
@@ -83,21 +98,18 @@ defineExpose({
       <slot name="prepend" />
     </template>
 
-    <template #default="{ inputClass, inputStyle, ariaProps }">
+    <template #default="{ inputClass, ariaProps }">
       <span
         :id="inputId"
         ref="el"
-        class="control w-full"
-        :class="[
-          inputClass,
-          { 'is-placeholder': !hasContent && placeholder },
-        ]"
-        :style="inputStyle"
+        class="control"
+        :class="cn(inputClass, theme.control())"
         tabindex="0"
         v-bind="ariaProps"
         :readonly
         :disabled
         :data-placeholder="placeholder"
+        :data-placeholder-shown="isPlaceholderShown || undefined"
         :name="name || path || label || placeholder"
         @focus="$emit('focus', $event)"
         @blur="$emit('blur', $event)"
@@ -115,44 +127,3 @@ defineExpose({
     </template>
   </InputWrapper>
 </template>
-
-<style scoped lang="scss">
-.is-placeholder {
-  @apply relative;
-
-  &::after {
-    @apply absolute inset-0 flex items-center pointer-events-none color-[#9ca3af];
-
-    content: attr(data-placeholder);
-    font-size: inherit;
-    line-height: inherit;
-    padding: inherit;
-  }
-}
-
-.wrapper {
-  &--xs {
-    :deep(.input-wrapper__input) {
-      @apply min-h-7;
-    }
-  }
-
-  &--sm {
-    :deep(.input-wrapper__input) {
-      @apply min-h-8;
-    }
-  }
-
-  &--md {
-    :deep(.input-wrapper__input) {
-      @apply min-h-10;
-    }
-  }
-
-  &--lg {
-    :deep(.input-wrapper__input) {
-      @apply min-h-12;
-    }
-  }
-}
-</style>

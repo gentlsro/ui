@@ -9,8 +9,8 @@ import type { ITextAreaInputProps } from './types/text-area-props.type'
 import { useInputUtils } from '../functions/useInputUtils'
 import { useInputValidationUtils } from '../functions/useInputValidationUtils'
 
-// Constants
-import { INPUT_WRAPPER_DEFAULT_PROPS } from '../../InputWrapper/constants/input-wrapper-default-props'
+// Theme
+import { inputAddonClass } from '../../InputWrapper/input-wrapper.theme'
 
 defineOptions({ inheritAttrs: false })
 
@@ -59,9 +59,12 @@ const {
   maskRef: toRef(props, 'mask'),
 })
 
-// `autogrow` can change after setup: without it the autosize has no element
+// Autogrow: the browser sizes the textarea to its content (`field-sizing: content`); where it can't, the autosize
+// sets its height. `autogrow` can change after setup: without it the autosize has no element
+const hasFieldSizing = import.meta.client && CSS.supports('field-sizing', 'content')
+
 const autosizeElement = computed(() => {
-  return props.autogrow ? el.value as HTMLTextAreaElement | undefined : undefined
+  return props.autogrow && !hasFieldSizing ? el.value as HTMLTextAreaElement | undefined : undefined
 })
 
 useTextareaAutosize({ element: autosizeElement, input: masked })
@@ -73,26 +76,16 @@ watch(() => props.autogrow, autogrow => {
   }
 })
 
-const resizeClass = computed(() => {
-  return props.autogrow ? 'resize-none' : props.resize
-})
-
-// Wrapper class
-const wrapperClass = computed(() => {
-  return !isBlurred.value ? 'is-focused' : ''
-})
-
-// Styles - append
-const appendClass = computed(() => {
-  return mergedProps.value.ui?.appendClass?.({
-    defaults: INPUT_WRAPPER_DEFAULT_PROPS.ui.appendClass(),
-  })
+const textareaClass = computed(() => {
+  return [
+    // (no scrollbar: the field scrolls with the wheel and the keyboard, its frame stays clean)
+    'grow [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+    props.autogrow ? 'resize-none field-sizing-content' : props.resize,
+  ]
 })
 
 // Styles - append
-const appendStyle = computed(() => {
-  return mergedProps.value.ui?.appendStyle?.()
-})
+const addonClass = computed(() => inputAddonClass(mergedProps.value.ui))
 
 // Validation
 const { path } = useInputValidationUtils(props)
@@ -116,7 +109,7 @@ defineExpose({
   <InputWrapper
     v-bind="mergeProps(wrapperProps, $attrs)"
     :id="inputId"
-    :class="wrapperClass"
+    :data-focused="!isBlurred || undefined"
     :has-content
     :ui="mergedProps.ui"
     .focus="focus"
@@ -146,11 +139,10 @@ defineExpose({
     </template>
 
     <!-- Default -->
-    <template #default="{ inputClass, inputStyle, ariaProps }">
+    <template #default="{ inputClass, ariaProps }">
       <textarea
         :id="inputId"
         ref="el"
-        flex="grow"
         :value="masked"
         :placeholder="placeholder"
         :readonly="readonly"
@@ -159,8 +151,7 @@ defineExpose({
         :name="name || path || label || placeholder"
         class="control"
         :rows="rows"
-        :class="[inputClass, resizeClass]"
-        :style="inputStyle"
+        :class="[inputClass, textareaClass]"
         v-bind="{ ...ariaProps, ...inputProps }"
         @focus="handleFocusOrClick"
         @blur="handleBlur"
@@ -175,8 +166,8 @@ defineExpose({
       #append
     >
       <div
-        :class="appendClass"
-        :style="appendStyle"
+        data-slot="addon"
+        :class="addonClass"
       >
         <slot
           name="append"
@@ -188,7 +179,7 @@ defineExpose({
           v-if="hasClearableBtn"
           :clear-confirmation
           :size
-          class="self-start m-t-1.5"
+          class="mt-1.5 self-start"
           @clear="clear()"
         />
       </div>
@@ -226,14 +217,3 @@ defineExpose({
     </template>
   </InputWrapper>
 </template>
-
-<style lang="scss" scoped>
-textarea {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
-
-textarea::-webkit-scrollbar {
-  display: none;
-}
-</style>

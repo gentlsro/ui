@@ -10,9 +10,12 @@ import type { INumberInputProps } from './types/number-input-props.type'
 import { useInputUtils } from '../functions/useInputUtils'
 import { MaskedExactNumber } from './functions/masked-exact-number'
 import { useInputValidationUtils } from '../functions/useInputValidationUtils'
+import { useNumberStep } from './functions/number-step'
 
-// Constants
-import { INPUT_WRAPPER_DEFAULT_PROPS } from '../../InputWrapper/constants/input-wrapper-default-props'
+// Theme
+import { cn } from '../../../theme/tv'
+import { inputAddonClass } from '../../InputWrapper/input-wrapper.theme'
+import { NUMBER_STEP_ADDON } from './number-input-step.theme'
 
 defineOptions({ inheritAttrs: false })
 
@@ -99,33 +102,48 @@ const {
   maskRef: mask,
 })
 
-// Wrapper class
-const wrapperClass = computed(() => {
-  return !isBlurred.value ? 'is-focused' : ''
-})
-
-// Styles - append
-const appendClass = computed(() => {
-  return mergedProps.value.ui?.appendClass?.({
-    defaults: INPUT_WRAPPER_DEFAULT_PROPS.ui.appendClass(),
-  })
-})
-
-// Styles - append
-const appendStyle = computed(() => {
-  return mergedProps.value.ui?.appendStyle?.()
-})
-
 // Validation
 const { path } = useInputValidationUtils(props)
 
 // Layout
 const readonly = toRef(props, 'readonly')
 
-// A cell leaves out the step buttons
+// A cell leaves out the step buttons and the step keys (its arrows move between cells)
 const hasStep = computed(() => {
   return !!props.step && props.variant !== 'cell' && !readonly.value && !props.disabled
 })
+
+// Spinbutton: Up and Down step the value as the buttons do, and assistive tech reads the value and its bounds
+const { handleStepKey } = useNumberStep(originalModel, {
+  step: () => props.step,
+  min: () => props.min,
+  max: () => props.max,
+  emptyValue: () => props.emptyValue,
+})
+
+function handleInputKeydown(ev: KeyboardEvent) {
+  if (hasStep.value && handleStepKey(ev)) {
+    return
+  }
+
+  handleKeydown(ev)
+}
+
+const spinbuttonProps = computed(() => {
+  const value = Number(model.value)
+  const hasValue = !isNil(model.value) && model.value !== '' && Number.isFinite(value)
+
+  return {
+    'role': 'spinbutton',
+    'aria-valuenow': hasValue ? value : undefined,
+    'aria-valuetext': hasValue ? masked.value : undefined,
+    'aria-valuemin': Number.isFinite(props.min) ? props.min : undefined,
+    'aria-valuemax': Number.isFinite(props.max) ? props.max : undefined,
+  }
+})
+
+// Styles - append
+const addonClass = computed(() => cn(inputAddonClass(mergedProps.value.ui), hasStep.value && NUMBER_STEP_ADDON))
 
 function handlePaste(ev: ClipboardEvent) {
   const pastedText = ev.clipboardData?.getData('text')
@@ -156,7 +174,7 @@ defineExpose({
   <InputWrapper
     v-bind="mergeProps(wrapperProps, $attrs)"
     :id="inputId"
-    :class="wrapperClass"
+    :data-focused="!isBlurred || undefined"
     :has-content="!hasNoValue"
     :ui="mergedProps.ui"
     .focus="focus"
@@ -185,11 +203,10 @@ defineExpose({
       />
     </template>
 
-    <template #default="{ inputClass, inputStyle, ariaProps }">
+    <template #default="{ inputClass, ariaProps }">
       <input
         :id="inputId"
         ref="el"
-        flex="1"
         :value="masked"
         :inputmode="exact ? 'decimal' : 'numeric'"
         :placeholder="placeholder"
@@ -197,12 +214,11 @@ defineExpose({
         :disabled="disabled"
         :name="name || path || label || placeholder"
         class="control"
-        :class="inputClass"
-        :style="inputStyle"
-        v-bind="{ ...ariaProps, ...inputProps }"
+        :class="[inputClass, 'flex-1']"
+        v-bind="{ ...ariaProps, ...spinbuttonProps, ...inputProps }"
         @focus="handleFocusOrClick"
         @blur="handleBlur"
-        @keydown="handleKeydown"
+        @keydown="handleInputKeydown"
         @paste.stop.prevent="handlePaste"
         @keypress.enter="$emit('enter', $event)"
       >
@@ -222,8 +238,8 @@ defineExpose({
       #append
     >
       <div
-        :class="appendClass"
-        :style="appendStyle"
+        data-slot="addon"
+        :class="addonClass"
         data-cy="offset-buttons"
       >
         <slot

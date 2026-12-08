@@ -11,7 +11,7 @@ import { createDateTimeMask } from './functions/masked-datetime'
 
 // Constants
 import { $bp } from '../../../constants/breakpoints'
-import { INPUT_WRAPPER_DEFAULT_PROPS } from '../../InputWrapper/constants/input-wrapper-default-props'
+import { inputAddonClass } from '../../InputWrapper/input-wrapper.theme'
 
 const props = withDefaults(defineProps<IDateTimeFullInputProps>(), {
   ...getComponentProps('dateTimeFullInput'),
@@ -313,16 +313,7 @@ const wrapperClass = computed(() => {
 })
 
 // Styles - append
-const appendClass = computed(() => {
-  return mergedProps.value.ui?.appendClass?.({
-    defaults: INPUT_WRAPPER_DEFAULT_PROPS.ui.appendClass(),
-  })
-})
-
-// Styles - append
-const appendStyle = computed(() => {
-  return mergedProps.value.ui?.appendStyle?.()
-})
+const appendClass = computed(() => inputAddonClass(mergedProps.value.ui))
 
 defineExpose({
   isTouched: () => isTouched.value,
@@ -367,7 +358,7 @@ defineExpose({
       />
     </template>
 
-    <template #default="{ inputClass, inputStyle, ariaProps }">
+    <template #default="{ inputClass, ariaProps }">
       <input
         :id="inputId"
         ref="el"
@@ -382,7 +373,6 @@ defineExpose({
         class="control"
         :class="inputClass"
         :style="{
-          ...inputStyle,
           ...(hasNoValue && { color: 'var(--placeholder-color)' }),
         }"
         v-bind="{ ...ariaProps, ...inputProps }"
@@ -398,7 +388,6 @@ defineExpose({
       <div
         v-if="$slots.append || (!readonly && !disabled)"
         :class="appendClass"
-        :style="appendStyle"
       >
         <slot
           name="append"
