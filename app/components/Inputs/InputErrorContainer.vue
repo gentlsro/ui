@@ -14,11 +14,13 @@ withDefaults(defineProps<IProps>(), {
 </script>
 
 <template>
-  <Collapse
-    :model-value="!!errors?.length"
-    :floating="!errorTakesSpace"
-    class="z-(--zMenu)"
-    :ui="{ content: errorTakesSpace ? 'border-0 bg-transparent' : 'border-0', contentInner: 'block p-0 px-1' }"
+  <!-- The row grows in from nothing when an error appears (CSS: `@starting-style`; the height only where the browser
+       interpolates `auto`). Not taking space, it floats over what follows instead, as in a cell -->
+  <div
+    v-if="errors?.length"
+    class="input-error"
+    :class="errorTakesSpace ? 'px-1' : 'absolute inset-x-0 top-full z-(--zMenu) rounded-b-custom bg-surface px-2 shadow-sm'"
+    :data-floating="!errorTakesSpace || undefined"
   >
     <!-- Text, not HTML: a message can quote what was typed or what a server sent -->
     <div
@@ -42,5 +44,22 @@ withDefaults(defineProps<IProps>(), {
         </template>
       </span>
     </div>
-  </Collapse>
+  </div>
 </template>
+
+<style scoped>
+.input-error {
+  overflow: hidden;
+  interpolate-size: allow-keywords;
+  transition:
+    height 150ms ease,
+    opacity 150ms ease;
+}
+
+@starting-style {
+  .input-error {
+    height: 0;
+    opacity: 0;
+  }
+}
+</style>

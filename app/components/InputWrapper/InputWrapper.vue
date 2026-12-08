@@ -189,7 +189,7 @@ defineExpose({ element: wrapperEl })
     :class="[`wrapper--${size}`, ui.base]"
     data-cy="input-field"
   >
-    <!-- One grid for every layout: `data-layout` on the root places the parts (the style below) -->
+    <!-- The same parts in every layout: `data-layout` on the root places them (the style below) -->
     <div
       data-slot="body"
       class="wrapper__body input-wrapper__body"
@@ -205,7 +205,6 @@ defineExpose({ element: wrapperEl })
         v-if="label"
         data-slot="label-container"
         class="input-wrapper__label"
-        :class="ui.label"
       >
         <slot
           name="label"
@@ -435,6 +434,7 @@ defineExpose({ element: wrapperEl })
 }
 
 .input-wrapper__below {
+  position: relative;
   display: flex;
   flex-direction: column;
   grid-area: below;
