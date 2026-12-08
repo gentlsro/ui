@@ -11,10 +11,10 @@ export const defaultComponentsConfig = {
   // Badge
   badge: {
     props: {
+      color: undefined,
       counter: undefined,
-      ui: {
-        containerClass: ({ defaults }) => defaults.all,
-      },
+      inline: undefined,
+      ui: {},
     },
     merge: ['ui'],
   },
@@ -554,9 +554,8 @@ export const defaultComponentsConfig = {
     props: {
       filled: undefined,
       highlighted: false,
-      ui: {
-        containerClass: ({ defaults }) => defaults.all,
-      },
+      level: 6,
+      ui: {},
     },
     merge: ['ui'],
   },
@@ -1029,14 +1028,7 @@ export const defaultComponentsConfig = {
     props: {
       label: undefined,
       progress: undefined,
-      ui: {
-        containerClass: ({ defaults }) => defaults.all,
-        innerClass: ({ defaults }) => defaults.all,
-        colorClass: ({ defaults }) => defaults.all,
-        whiteBgClass: ({ defaults }) => defaults.all,
-        blackBgClass: ({ defaults }) => defaults.all,
-        textClass: ({ defaults }) => defaults.all,
-      },
+      ui: {},
     },
     merge: ['ui'],
   },
@@ -1243,12 +1235,11 @@ export const defaultComponentsConfig = {
   // Separator
   separator: {
     props: {
+      decorative: undefined,
       inset: undefined,
       spaced: undefined,
       vertical: undefined,
-      ui: {
-        containerClass: ({ defaults }) => defaults.all,
-      },
+      ui: {},
     },
     merge: ['ui'],
   },
@@ -1258,9 +1249,7 @@ export const defaultComponentsConfig = {
     props: {
       animationSpeed: 1500,
       variant: 'wave',
-      ui: {
-        containerClass: ({ defaults }) => defaults.all,
-      },
+      ui: {},
     },
     merge: ['ui'],
   },

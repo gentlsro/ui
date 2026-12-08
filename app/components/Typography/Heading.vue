@@ -2,8 +2,8 @@
 // Types
 import type { IHeadingProps } from './types/heading-props.type'
 
-// Constants
-import { HEADING_DEFAULT_PROPS } from './constants/heading-default-props.constant'
+// Theme
+import { headingTheme } from './heading.theme'
 
 const props = withDefaults(defineProps<IHeadingProps>(), {
   ...getComponentProps('heading'),
@@ -14,52 +14,37 @@ const mergedProps = computed(() => {
   return getComponentMergedProps('heading', props)
 })
 
-const classes = computed(() => {
-  return [
-    { 'is-filled': props.filled, 'is-highlighted': props.highlighted },
-  ]
-})
+// Styles
+const ui = computed(() => {
+  const theme = headingTheme({ filled: !!props.filled })
 
-// Styles - container
-const containerClass = computed(() => {
-  return mergedProps.value?.ui?.containerClass?.({
-    defaults: HEADING_DEFAULT_PROPS.ui.containerClass(),
-  })
-})
-
-const containerStyle = computed(() => {
-  return mergedProps.value?.ui?.containerStyle?.()
+  return {
+    base: theme.base({ class: mergedProps.value?.ui?.base }),
+  }
 })
 </script>
 
 <template>
-  <h6
-    class="heading group/heading"
-    :class="[classes, containerClass]"
-    :style="containerStyle"
+  <component
+    :is="`h${level ?? 6}`"
+    data-slot="heading"
+    :data-filled="filled || undefined"
+    :data-highlighted="(highlighted && !filled) || undefined"
+    :class="ui.base"
   >
     <slot />
-  </h6>
+  </component>
 </template>
 
-<style lang="scss" scoped>
-.heading.is-highlighted {
-  &::before {
-    @apply bottom--2 w-9/10 h-1 left-0 bg-primary content-empty absolute
-      rounded-full
-      bg-gradient-to-r from-primary to-true-gray-100;
-  }
-}
-
-.dark .heading {
-  &::before {
-    @apply to-true-gray-800;
-  }
-}
-
-.heading.is-filled {
-  &::before {
-    content: unset;
-  }
+<style scoped>
+[data-slot='heading'][data-highlighted]::before {
+  content: '';
+  position: absolute;
+  bottom: -0.5rem;
+  left: 0;
+  width: 90%;
+  height: 0.25rem;
+  border-radius: 9999px;
+  background-image: linear-gradient(to right, var(--color-primary-ink), transparent);
 }
 </style>

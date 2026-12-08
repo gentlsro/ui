@@ -1,28 +1,25 @@
-import type { CSSProperties } from 'vue'
-
-// Constants
-import type { BADGE_DEFAULT_PROPS } from '../constants/badge-default-props.constant'
+// Types
+import type { BadgeColor, IBadgeUi } from '../badge.theme'
 
 export type IBadgeProps = {
+  /**
+   * Fill colour preset; without one the badge takes its parent's colours
+   */
+  color?: BadgeColor
+
   /**
    * The counter of the badge
    */
   counter?: number | string
 
   /**
-   * Visual configuration
+   * Places the badge in the normal flow instead of on its parent's top-right corner
    */
-  ui?: {
-    /**
-     * Class to apply to the badge
-     */
-    containerClass?: (payload: {
-      defaults: ReturnType<typeof BADGE_DEFAULT_PROPS['ui']['containerClass']>
-    }) => ClassType
+  inline?: boolean
 
-    /**
-     * Style to apply to the container
-     */
-    containerStyle?: () => CSSProperties
-  }
+  /**
+   * Classes for the parts, merged over `badgeTheme`: `base` (the root). One that conflicts with a default replaces
+   * it. A part given here replaces that part's class from the app config (`badge.props.ui`)
+   */
+  ui?: IBadgeUi
 }

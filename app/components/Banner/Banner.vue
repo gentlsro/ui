@@ -3,6 +3,7 @@
 
 // Types
 import type { IBannerProps } from './types/banner-props.type'
+import { normalizeClass } from 'vue'
 
 // Constants
 import { BANNER_DEFAULT_PROPS } from './constants/banner-default-props.constant'
@@ -114,6 +115,9 @@ const badgeClass = computed(() => {
   })
 })
 
+// (merged over the Badge's own classes, so the banner's colours and corner replace its defaults)
+const badgeUi = computed(() => ({ base: normalizeClass(['border-0', badgeClass.value]) }))
+
 const badgeStyle = computed(() => {
   return mergedProps.value?.ui?.badgeStyle?.()
 })
@@ -165,8 +169,7 @@ const dismissStyle = computed(() => {
         v-if="counter"
         ref="counterEl"
         :counter
-        :ui="{ containerClass: ({ defaults }) => '' }"
-        :class="badgeClass"
+        :ui="badgeUi"
         :style="badgeStyle"
       />
 

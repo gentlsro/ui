@@ -1,77 +1,33 @@
 <script setup lang="ts" vapor>
-type IProps = {
-  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl' | number | string
-  color?: string
-}
+// Types
+import type { ILoaderVariantProps } from './types/loader-props.type'
 
-const props = withDefaults(defineProps<IProps>(), {
+// Theme
+import { useLoaderTheme } from './loader.theme'
+
+const props = withDefaults(defineProps<ILoaderVariantProps>(), {
   size: 'md',
-  color: 'fill-primary',
 })
 
-const isNumericSize = computed(() => {
-  return typeof props.size === 'number' || /^\d+(?:\.\d+)?$/.test(props.size)
-})
-
-const loaderClass = computed(() => {
-  switch (props.size) {
-    case 'xs':
-      return 'h-5 w-10'
-
-    case 'sm':
-      return 'h-10 w-20'
-
-    case 'xm':
-      return 'h-8 w-16'
-
-    case 'md':
-      return 'h-12 w-24'
-
-    case 'lg':
-      return 'h-16 w-32'
-
-    case 'xl':
-      return 'h-20 w-40'
-
-    default:
-      return isNumericSize.value ? undefined : props.size as string
-  }
-})
-
-// UnoCSS cannot extract a runtime `h-${size}` class, so numeric sizes keep
-// the spacing scale (1 unit = 0.25rem) through an inline style
-const loaderStyle = computed(() => {
-  if (!isNumericSize.value) {
-    return undefined
-  }
-
-  const size = `${Number(props.size) * 0.25}rem`
-
-  return { height: size, width: size }
-})
+const { ui, style } = useLoaderTheme('inline', props)
 </script>
 
 <template>
   <svg
-    id="L4"
-    version="1.1"
-    xmlns="http://www.w3.org/2000/svg"
-    xmlns:xlink="http://www.w3.org/1999/xlink"
-    x="0px"
-    y="0px"
     viewBox="0 0 100 100"
-    enable-background="new 0 0 0 0"
-    xml:space="preserve"
+    aria-hidden="true"
+    data-slot="loader"
+    data-variant="inline"
     data-cy="loader"
-    :class="loaderClass"
-    :style="loaderStyle"
+    :class="ui.base"
+    :style="style"
   >
     <circle
-      stroke="none"
+      data-slot="indicator"
+      :class="ui.indicator"
       cx="0"
       cy="50"
       r="14"
-      :class="color"
     >
       <animate
         attributeName="opacity"
@@ -83,11 +39,11 @@ const loaderStyle = computed(() => {
     </circle>
 
     <circle
-      stroke="none"
+      data-slot="indicator"
+      :class="ui.indicator"
       cx="50"
       cy="50"
       r="14"
-      :class="color"
     >
       <animate
         attributeName="opacity"
@@ -99,11 +55,11 @@ const loaderStyle = computed(() => {
     </circle>
 
     <circle
-      stroke="none"
+      data-slot="indicator"
+      :class="ui.indicator"
       cx="100"
       cy="50"
       r="14"
-      :class="color"
     >
       <animate
         attributeName="opacity"

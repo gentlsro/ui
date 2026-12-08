@@ -1,32 +1,25 @@
-import type { CSSProperties } from 'vue'
-
-// Constants
-import type { HEADING_DEFAULT_PROPS } from '../constants/heading-default-props.constant'
+// Types
+import type { HeadingLevel, IHeadingUi } from '../heading.theme'
 
 export type IHeadingProps = {
   /**
-   * When true, the Heading will have a "filled" background, ie. `bg-ca` will be applied
+   * The heading level (1 renders `<h1>`); 6 by default. Set the level that fits the page's heading order
+   */
+  level?: HeadingLevel
+
+  /**
+   * More inline padding for a heading on a filled background; a filled heading draws no highlight
    */
   filled?: boolean
 
   /**
-   * When true:
-   *  The filled title will have left highlight.
-   *  The unfilled title will have bottom highlight
+   * A short accent line under the text (not drawn when `filled`)
    */
   highlighted?: boolean
 
-  ui?: {
-    /**
-     * Class for the container
-     */
-    containerClass?: (payload: {
-      defaults: ReturnType<typeof HEADING_DEFAULT_PROPS['ui']['containerClass']>
-    }) => ClassType
-
-    /**
-     * Style for the container
-     */
-    containerStyle?: () => CSSProperties
-  }
+  /**
+   * Classes for the parts, merged over `headingTheme`: `base` (the root). One that conflicts with a default replaces
+   * it. A part given here replaces that part's class from the app config (`heading.props.ui`)
+   */
+  ui?: IHeadingUi
 }
