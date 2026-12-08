@@ -1,8 +1,8 @@
 <script setup lang="ts" vapor>
-// Types
+import { bindPanel } from '@ui-sdk/core'
+
 import type { ICollapseProps } from './types/collapse-props.type'
 
-// Theme
 import { collapseTheme } from './collapse.theme'
 
 type IProps = Pick<ICollapseProps, 'ui' | 'floating' | 'noTransition' | 'noHeightCalculation' | 'contentHeight' | 'maxContentHeight' | 'autoAdjustHeight'>
@@ -14,155 +14,150 @@ const emits = defineEmits<{
   (e: 'before-hide'): void
   (e: 'show'): void
   (e: 'hide'): void
+
+  /** Find in page matched text in the closed panel: the browser shows it, the Collapse opens */
+  (e: 'reveal'): void
 }>()
 
-// Layout
 const contentEl = useTemplateRef<HTMLDivElement>('contentEl')
 const contentInnerEl = useTemplateRef<HTMLDivElement>('contentInnerEl')
-const inTransition = ref(false)
-// Measures when the frame runs: on open, v-show reveals the element only after the
-// pre-flush watcher, and the forced layout of the read is the 0px start of the animation
-const heightTask = useRafTask((measure: () => number) => {
-  const el = contentEl.value
-  if (el?.isConnected && props.isOpen && !props.noHeightCalculation) {
-    el.style.height = `${measure()}px`
+
+// `noHeightCalculation` (the old switch for measuring in JS) opens and closes at once, as `noTransition` does
+const isAnimated = computed(() => !props.noTransition && !props.noHeightCalculation)
+
+// A closed panel stays shown while it folds away; the height animates while either runs
+const isExiting = ref(false)
+const isAnimating = ref(false)
+
+watch(() => props.isOpen, isOpen => {
+  emits(isOpen ? 'before-show' : 'before-hide')
+
+  // (a panel reopened while it folds away stops folding)
+  isExiting.value = !isOpen && isAnimated.value
+  isAnimating.value = isExiting.value
+}, { flush: 'sync' })
+
+/**
+ * `@ui-sdk/core`'s panel animates the height between 0 and `--collapse-height`
+ * (`data-starting-style` on its first frame, `data-ending-style` while it
+ * folds), keeps the closed panel findable (`hidden="until-found"`) and moves
+ * the focus out of a panel that closes around it
+ */
+let isMounted = false
+let unbindPanel: (() => void) | undefined
+
+/**
+ * The panel's open `block-size`: its content (a `contentHeight` caps it, and the overflow scrolls), plus the
+ * padding and border of a `border-box` panel. Its `scrollHeight` would count the overflow and leave out the border
+ */
+function getOpenHeight(panel: HTMLElement) {
+  const inner = contentInnerEl.value
+
+  if (!inner) {
+    return `${panel.scrollHeight}px`
   }
-})
 
-function handleTransition(when: 'before' | 'after') {
-  const toEmit = [
-    when === 'before' ? 'before-' : '',
-    props.isOpen ? 'show' : 'hide',
-  ]
+  const px = (style: CSSStyleDeclaration, ...names: (keyof CSSStyleDeclaration)[]) => {
+    return names.reduce((sum, name) => sum + (Number.parseFloat(style[name] as string) || 0), 0)
+  }
 
-  // @ts-expect-error
-  emits(toEmit.join(''))
+  const panelStyle = getComputedStyle(panel)
+  const isBorderBox = panelStyle.boxSizing === 'border-box'
+  // (`block-size` of a `content-box` panel leaves its padding and border out)
+  const edges = isBorderBox
+    ? px(panelStyle, 'paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth')
+    : 0
 
-  if (props.noHeightCalculation) {
+  return `${inner.offsetHeight + px(getComputedStyle(inner), 'marginTop', 'marginBottom') + edges}px`
+}
+
+onMounted(() => {
+  const el = contentEl.value
+
+  if (!el) {
     return
   }
 
-  if (when === 'before' && props.isOpen && !props.noTransition) {
-    inTransition.value = true
-  } else if (when === 'after') {
-    finishTransition()
-  }
-}
+  unbindPanel = bindPanel(el, {
+    // (an opening panel is measured by its `scrollHeight`)
+    size: (panel, height) => {
+      const isOpening = height !== '0px' && height === `${panel.scrollHeight}px`
+      const value = isOpening ? getOpenHeight(panel) : height
 
-watch(
-  () => props.isOpen,
-  async (isOpen, _, onCleanup) => {
-    let active = true
-    onCleanup(() => {
-      active = false
-      heightTask.cancel()
-    })
-    if (props.noHeightCalculation) {
-      return
-    }
-
-    const el = contentEl.value
-    if (!el?.isConnected) {
-      return
-    }
-
-    // Without the CSS transition, nothing animates the height or ends a transition
-    if (props.noTransition) {
-      el.style.height = ''
-
-      return
-    }
-
-    if (isOpen) {
-      el.style.height = '0px'
-
-      heightTask.schedule(() => getContentHeight(el.scrollHeight))
-    } else {
-      el.style.height = `${getContentHeight(el.scrollHeight)}px`
-
-      await nextTick()
-      if (active && el === contentEl.value && el.isConnected) {
-        el.style.height = '0px'
+      panel.style.setProperty('--collapse-height', value)
+    },
+    isOpen: () => props.isOpen,
+    isExiting: () => isExiting.value,
+    isFindable: () => true,
+    opening: () => {
+      if (!isMounted) {
+        return 'mount'
       }
+
+      isAnimating.value = isAnimated.value
+
+      return isAnimated.value ? 'animate' : 'instant'
+    },
+    reveal: () => emits('reveal'),
+    trigger: () => {
+      const root = el.closest('[data-slot="collapse"]')
+
+      return (root?.querySelector<HTMLElement>(`[aria-controls="${props.contentId}"]`)
+        ?? root?.querySelector<HTMLElement>('[data-slot="header"]')) || undefined
+    },
+    subscribe: listener => watch([() => props.isOpen, isExiting], listener, { flush: 'post' }),
+    settled: isOpen => {
+      isAnimating.value = false
+      emits(isOpen ? 'show' : 'hide')
+    },
+    exited: () => {
+      isExiting.value = false
+    },
+  })
+
+  isMounted = true
+})
+
+onBeforeUnmount(() => unbindPanel?.())
+
+// `autoAdjustHeight`: while open, a change of the content's height animates from the old height to the new one
+let lastHeight: number | undefined
+
+useResizeObserver(
+  () => props.autoAdjustHeight && props.isOpen && isAnimated.value ? contentInnerEl.value : undefined,
+  () => {
+    const el = contentEl.value
+
+    if (!el) {
+      return
     }
+
+    const height = el.offsetHeight
+    const from = lastHeight
+    lastHeight = height
+
+    // (only a settled panel: an opening one is already heading for the content's height)
+    if (from === undefined || from === height || isAnimating.value || el.style.getPropertyValue('--collapse-height') !== 'auto') {
+      return
+    }
+
+    el.style.setProperty('--collapse-height', `${from}px`)
+    void el.offsetHeight
+    el.style.setProperty('--collapse-height', `${height}px`)
   },
 )
 
-function getFrameHeight(el: HTMLElement) {
-  const style = getComputedStyle(el)
-
-  return style.boxSizing === 'border-box'
-    ? Number.parseFloat(style.borderTopWidth) + Number.parseFloat(style.borderBottomWidth)
-    + Number.parseFloat(style.paddingTop) + Number.parseFloat(style.paddingBottom)
-    : 0
-}
-
-// `contentHeight` sizes the inner box: target that box, not content overflowing it
-function getContentHeight(actualContentHeight: number) {
-  const maxContentHeight = props.maxContentHeight ?? Number.MAX_SAFE_INTEGER
-  const el = contentEl.value
-  const contentHeight = props.contentHeight !== undefined && el
-    ? props.contentHeight + getFrameHeight(el)
-    : actualContentHeight
-
-  return Math.min(maxContentHeight, contentHeight)
-}
-
-function getAutoContentHeight() {
-  const el = contentEl.value
-  const inner = contentInnerEl.value
-  if (!el || !inner) {
-    return 0
-  }
-
-  return getContentHeight(inner.scrollHeight + getFrameHeight(el))
-}
-
-function finishTransition() {
-  if (props.noHeightCalculation) {
-    return
-  }
-
-  const el = contentEl.value
-  inTransition.value = false
-
-  if (el) {
-    el.style.height = props.autoAdjustHeight && props.isOpen
-      ? `${getAutoContentHeight()}px`
-      : ''
-    el.style.maxHeight = props.maxContentHeight !== undefined ? `${props.maxContentHeight}px` : ''
-  }
-}
-
-// Ends the height animation of an open panel (also its auto-adjust resizes); after-leave
-// finishes closing. Transitions of descendants bubble here and are not ours.
+// An auto-adjust resize ended: follow the content again
 function onTransitionEnd(event: TransitionEvent) {
-  if (event.target === event.currentTarget && props.isOpen) {
-    finishTransition()
+  const el = contentEl.value
+
+  // (the browser may name the logical `block-size` by its physical `height`)
+  const isBlockSize = event.propertyName === 'block-size' || event.propertyName === 'height'
+
+  if (event.target === el && isBlockSize && props.isOpen && !isAnimating.value) {
+    el.style.setProperty('--collapse-height', 'auto')
   }
 }
-
-const resizeTarget = computed(() => props.autoAdjustHeight && props.isOpen && !props.noHeightCalculation
-  ? contentInnerEl.value
-  : undefined)
-useResizeObserver(resizeTarget, () => {
-  if (contentInnerEl.value) {
-    heightTask.schedule(getAutoContentHeight)
-  }
-})
-watch([() => props.contentHeight, () => props.maxContentHeight, () => props.autoAdjustHeight], () => {
-  if (props.autoAdjustHeight && contentInnerEl.value && props.isOpen) {
-    heightTask.schedule(getAutoContentHeight)
-  } else if (contentEl.value && !props.autoAdjustHeight) {
-    contentEl.value.style.height = ''
-  }
-})
-watch(() => props.noHeightCalculation, disabled => {
-  if (disabled && contentEl.value) {
-    heightTask.cancel()
-    contentEl.value.style.height = ''
-  }
-})
 
 // Styles
 const ui = computed(() => {
@@ -174,70 +169,67 @@ const ui = computed(() => {
   }
 })
 
-// The panel's own height is animated imperatively: a binding re-run would overwrite it,
-// so `contentHeight` lives on the inner box (also in server HTML and when starting open)
 const contentInnerStyle = computed(() => {
   return props.contentHeight !== undefined ? { height: `${props.contentHeight}px` } : undefined
 })
 </script>
 
 <template>
-  <Transition
-    :css="!noTransition && !noHeightCalculation"
-    @before-enter="handleTransition('before')"
-    @before-leave="handleTransition('before')"
-    @after-enter="handleTransition('after')"
-    @after-leave="handleTransition('after')"
+  <!-- `collapse__content` and `collapse__content-inner` are hooks (tests, consumers): no style of their own -->
+  <div
+    :id="contentId"
+    ref="contentEl"
+    data-slot="content"
+    class="collapse__content"
+    :class="ui.content"
+    :hidden.attr="isOpen || isExiting ? undefined : 'until-found'"
+    :data-state="isOpen ? 'open' : 'closed'"
+    :data-floating="floating || undefined"
+    :data-transitioning="isAnimating || undefined"
+    :data-auto-height="(autoAdjustHeight && isAnimated) || undefined"
+    :data-no-transition="!isAnimated || undefined"
+    :style="{ maxHeight: maxContentHeight !== undefined ? `${maxContentHeight}px` : undefined }"
+    @transitionend="onTransitionEnd"
   >
-    <!-- `collapse__content` and `collapse__content-inner` are hooks (tests, consumers): no style of their own -->
     <div
-      v-show="isOpen"
-      :id="contentId"
-      ref="contentEl"
-      data-slot="content"
-      class="collapse__content"
-      :class="ui.content"
-      :data-state="isOpen ? 'open' : 'closed'"
-      :data-floating="floating || undefined"
-      :data-transitioning="inTransition || undefined"
-      :data-auto-height="(autoAdjustHeight && !noTransition && !noHeightCalculation) || undefined"
-      :style="{ maxHeight: maxContentHeight !== undefined ? `${maxContentHeight}px` : undefined }"
-      @transitionend="onTransitionEnd"
+      ref="contentInnerEl"
+      data-slot="content-inner"
+      class="collapse__content-inner"
+      :class="ui.contentInner"
+      :style="contentInnerStyle"
     >
-      <div
-        ref="contentInnerEl"
-        data-slot="content-inner"
-        class="collapse__content-inner"
-        :class="ui.contentInner"
-        :style="contentInnerStyle"
-      >
-        <slot />
-      </div>
+      <slot />
     </div>
-  </Transition>
+  </div>
 </template>
 
 <style scoped>
-.collapse__content[data-auto-height] {
-  transition: height var(--transitionDuration) var(--transitionTimingFunction);
-}
+.collapse__content {
+  block-size: var(--collapse-height, auto);
+  transition:
+    block-size var(--transitionDuration) var(--transitionTimingFunction),
+    opacity var(--transitionDuration) var(--transitionTimingFunction);
 
-.collapse__content[data-transitioning] {
-  overflow: hidden;
-}
+  &:is([data-starting-style], [data-ending-style]) {
+    block-size: 0;
+    opacity: 0;
+  }
 
-/* Transition */
-.v-enter-active,
-.v-leave-active {
-  overflow: hidden;
-  transition-duration: var(--transitionDuration);
-  transition-property: height, opacity;
-  transition-timing-function: var(--transitionTimingFunction);
-}
+  &:is([data-transitioning], [data-starting-style], [data-ending-style]) {
+    overflow: clip;
+  }
 
-.v-enter-from,
-.v-leave-to {
-  overflow: hidden;
-  opacity: 0;
+  /* `until-found` hides only the content: the panel's own border would still paint */
+  &[hidden] {
+    border-width: 0;
+  }
+
+  &[data-no-transition] {
+    transition: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 }
 </style>

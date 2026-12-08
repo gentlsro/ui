@@ -128,41 +128,18 @@ watch(model, isOpen => {
   }
 })
 
-// Click outside
+// Escape and outside presses, through the layer stack every overlay shares
 const drawerEl = useTemplateRef<HTMLElement>('drawerEl')
 
-// The `click` ending a drag (panning, text selection…) must not close the drawer
-const { isDragRelease } = useDragRelease()
-
-// Only the topmost layer closes: a menu opened above the drawer closes first
-const { wasFloatingAbove } = useFloatingAbovePress(drawerEl)
-
-function handleClickOutside(ev: Event) {
-  if (
-    !model.value
-    || !props.closeOnClickOutside
-    || isDragRelease(ev)
-    || wasFloatingAbove()
-  ) {
-    return
-  }
-
-  const targetEl = ev.target as HTMLElement
-
-  // A floating UI (menu/dialog) opened on top of the drawer consumes the click,
-  // be it its content or the overlay rendered behind it
-  const isPartOfFloatingUI = !!targetEl.closest('.floating-element, .floating-overlay')
-  const isNotifications = !!targetEl.closest('[data-slot="notifications"]')
-
-  if (isPartOfFloatingUI || isNotifications) {
-    return
-  }
-
-  model.value = false
-}
-
-onClickOutside(drawerEl, handleClickOutside, {
-  ignore: props.ignoreClickOutside,
+useDrawerLayer({
+  el: () => drawerEl.value,
+  isOpen: () => model.value,
+  closeOnPressOutside: () => props.closeOnClickOutside,
+  closeOnEscape: () => isAbsolute.value,
+  ignore: () => props.ignoreClickOutside,
+  onClose: () => {
+    model.value = false
+  },
 })
 </script>
 

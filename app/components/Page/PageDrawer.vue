@@ -122,72 +122,21 @@ const fillerStyle = computed(() => {
   return mergedProps.value?.ui?.fillerStyle?.({ isMini: isMini.value })
 })
 
-// Click outside
-const drawerEl = useTemplateRef<HTMLElement>('drawerEl')
-
-// The `click` ending a drag (panning, text selection…) must not close the drawer
-const { isDragRelease } = useDragRelease()
-
-// Only the topmost layer closes: a menu opened above the drawer closes first
-const { wasFloatingAbove } = useFloatingAbovePress(drawerEl)
-
-function handleClickOutside(ev: Event) {
-  if (
-    !model.value
-    || !props.closeOnClickOutside
-    || isDragRelease(ev)
-    || wasFloatingAbove()
-  ) {
-    return
-  }
-
-  const targetEl = ev.target as HTMLElement
-
-  // A floating UI (menu/dialog) opened on top of the drawer consumes the click,
-  // be it its content or the overlay rendered behind it
-  const isPartOfFloatingUI = !!targetEl.closest('.floating-element, .floating-overlay')
-  const isNotifications = !!targetEl.closest('[data-slot="notifications"]')
-
-  if (isPartOfFloatingUI || isNotifications) {
-    return
-  }
-
-  model.value = false
-}
-
-onClickOutside(drawerEl, handleClickOutside, {
-  ignore: props.ignoreClickOutside,
-})
-
 // Below the absolute breakpoint the drawer is a sheet over the page, which Escape dismisses
 const isOverlay = $bp.smaller(() => props.absoluteBreakpoint ?? 'md')
 
-// The floating UI plugin hides the topmost menu on the same Escape before the
-// handler below runs, so whether one was open is sampled as the key goes down
-let wasFloatingOpen = false
+// Escape and outside presses, through the layer stack every overlay shares
+const drawerEl = useTemplateRef<HTMLElement>('drawerEl')
 
-useEventListener(
-  window,
-  'keydown',
-  (ev: KeyboardEvent) => {
-    if (ev.key === 'Escape') {
-      wasFloatingOpen = !!document.querySelector('.floating-element')
-    }
+useDrawerLayer({
+  el: () => drawerEl.value,
+  isOpen: () => model.value,
+  closeOnPressOutside: () => props.closeOnClickOutside,
+  closeOnEscape: () => isOverlay.value,
+  ignore: () => props.ignoreClickOutside,
+  onClose: () => {
+    model.value = false
   },
-  { passive: true, capture: true },
-)
-
-onKeyStroke('Escape', ev => {
-  if (!model.value || !isOverlay.value || ev.defaultPrevented) {
-    return
-  }
-
-  // A floating UI (menu/dialog) opened on top of the drawer is dismissed first
-  if (wasFloatingOpen) {
-    return
-  }
-
-  model.value = false
 })
 
 // Breakpoints are instance props, so media queries cannot live in the SFC stylesheet.

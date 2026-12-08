@@ -1,83 +1,52 @@
-import type { CSSProperties } from 'vue'
-
-// Constants
-import type { KEYBOARD_SHORTCUT_DEFAULT_PROPS } from '../constants/keyboard-shortcut-default-props.constant'
+// Types
+import type { IKeyboardShortcutUi } from '../keyboard-shortcut.theme'
 
 export type IKeyboardShortcutProps = {
   /**
-   * The icon of the keyboard shortcut
+   * The shortcut in ui-sdk syntax (`'mod+shift+k'`, `'enter'`); `mod` is Command on Apple and Ctrl elsewhere (as
+   * `withCtrl`). The key shows as ui-sdk formats it (`↩` on Apple, `Enter` elsewhere). Adds to the `with*` props;
+   * `char` replaces its key.
    */
-  icon?: ClassType
+  shortcut?: string
 
   /**
-   * The character of the keyboard shortcut
+   * The key's character or label (`'K'`)
    */
   char?: string
 
   /**
-   * We can force the visibility of the keyboard shortcut even if the user has
-   * the state in cookie (`genera.keyboardShortcuts`) set to `false`
+   * Icon classes shown in the key's keycap (a mouse click…)
+   */
+  icon?: ClassType
+
+  /**
+   * Shows the hint whatever the `keyboardShortcuts` UI state and the last pointer
    */
   forceVisibility?: boolean
 
   /**
-   * Whether the keyboard shortcut should have the CTRL modifier
+   * Shows Control, or Command on Apple
    */
   withCtrl?: boolean
 
   /**
-   * Whether the keyboard shortcut should have the ALT modifier
+   * Shows Alt, or Option on Apple
    */
   withAlt?: boolean
 
   /**
-   * Whether the keyboard shortcut should have the SHIFT modifier
+   * Shows Shift
    */
   withShift?: boolean
 
   /**
-   * When true, the `+` between modifier and key will not be shown
+   * Leaves out the `+` between the modifiers and the key
    */
   noPlus?: boolean
 
   /**
-   * Visual configuration
+   * Classes merged over the theme's slots (`base`, `key`, `separator`, `icon`); also set in the config
+   * (`keyboardShortcut.props.ui`)
    */
-  ui?: {
-    /**
-     * Class to apply to the container
-     */
-    containerClass?: (payload: {
-      defaults: ReturnType<typeof KEYBOARD_SHORTCUT_DEFAULT_PROPS['ui']['containerClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the container
-     */
-    containerStyle?: () => CSSProperties
-
-    /**
-     * Class to apply to each key wrapper
-     */
-    wrapperClass?: (payload: {
-      defaults: ReturnType<typeof KEYBOARD_SHORTCUT_DEFAULT_PROPS['ui']['wrapperClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to each key wrapper
-     */
-    wrapperStyle?: () => CSSProperties
-
-    /**
-     * Class to apply to the icons
-     */
-    iconClass?: (payload: {
-      defaults: ReturnType<typeof KEYBOARD_SHORTCUT_DEFAULT_PROPS['ui']['iconClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the icons
-     */
-    iconStyle?: () => CSSProperties
-  }
+  ui?: IKeyboardShortcutUi
 }

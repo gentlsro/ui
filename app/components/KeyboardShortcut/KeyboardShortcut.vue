@@ -1,154 +1,148 @@
 <script setup lang="ts" vapor>
+import { ariaKeyshortcuts, formatShortcut } from '@ui-sdk/core'
+
 // Types
 import type { IKeyboardShortcutProps } from './types/keyboard-shortcut-props.type'
 
-// Constants
-import { KEYBOARD_SHORTCUT_DEFAULT_PROPS } from './constants/keyboard-shortcut-default-props.constant'
+// Theme
+import { keyboardShortcutTheme } from './keyboard-shortcut.theme'
 
 const props = withDefaults(defineProps<IKeyboardShortcutProps>(), {
   ...getComponentProps('keyboardShortcut'),
 })
 
 // Utils
-const { lastPointerDownType, uiState } = storeToRefs(useUIStore())
-const { isApple } = useDevice()
-
 const mergedProps = computed(() => {
   return getComponentMergedProps('keyboardShortcut', props)
 })
 
-const hasAnyModifier = computed(() => {
-  if (props.noPlus) {
-    return false
+const { lastPointerDownType, uiState } = storeToRefs(useUIStore())
+
+// (from the user agent, on the server too, so the hydrated keycaps match)
+const { isApple } = useDevice()
+
+const MODIFIERS = new Set(['Meta', 'Control', 'Alt', 'Shift'])
+
+/**
+ * The keycaps of a ui-sdk shortcut string; `ariaKeyshortcuts` names its keys
+ * on this platform, `formatShortcut` gives the key's label (`↩`, `Esc`)
+ */
+const parsed = computed(() => {
+  // (`ariaKeyshortcuts` throws on an empty key, like `'mod+'`)
+  const tokens = props.shortcut?.split('+').map(token => token.trim()).filter(Boolean) ?? []
+
+  if (!tokens.length) {
+    return
   }
 
-  return props.withCtrl || props.withAlt || props.withShift
+  const keys = ariaKeyshortcuts(tokens.join('+'), isApple).split('+')
+  const key = keys.filter(name => !MODIFIERS.has(name)).at(-1)
+
+  return {
+    ctrl: keys.includes(isApple ? 'Meta' : 'Control'),
+    alt: keys.includes('Alt'),
+    shift: keys.includes('Shift'),
+
+    // (`formatShortcut` wraps its text in a left-to-right isolate; a keycap is left to right already)
+    key: key && formatShortcut(key, isApple).replace(/[⁦⁩]/g, ''),
+  }
 })
 
+const withCtrl = computed(() => !!(props.withCtrl || parsed.value?.ctrl))
+const withAlt = computed(() => !!(props.withAlt || parsed.value?.alt))
+const withShift = computed(() => !!(props.withShift || parsed.value?.shift))
+const char = computed(() => props.char || parsed.value?.key)
+
+const hasPlus = computed(() => {
+  return !props.noPlus && (withCtrl.value || withAlt.value || withShift.value) && !!(char.value || props.icon)
+})
+
+// Hints are for mouse users who turned them on in the UI state
 const isVisible = computed(() => {
-  const { keyboardShortcuts } = uiState.value.general ?? {}
-  const isVisible = keyboardShortcuts || props.forceVisibility
+  const isEnabled = props.forceVisibility || uiState.value.general?.keyboardShortcuts
 
-  return lastPointerDownType.value === 'mouse' && isVisible
+  return lastPointerDownType.value === 'mouse' && !!isEnabled
 })
 
-// Styles - container
-const containerClass = computed(() => {
-  return mergedProps.value?.ui?.containerClass?.({
-    defaults: KEYBOARD_SHORTCUT_DEFAULT_PROPS.ui.containerClass(),
-  })
-})
+// Styles
+const ui = computed(() => {
+  const own = mergedProps.value?.ui
+  const theme = keyboardShortcutTheme()
 
-const containerStyle = computed(() => {
-  return mergedProps.value?.ui?.containerStyle?.()
-})
-
-// Styles - wrapper
-const wrapperClass = computed(() => {
-  return mergedProps.value?.ui?.wrapperClass?.({
-    defaults: KEYBOARD_SHORTCUT_DEFAULT_PROPS.ui.wrapperClass(),
-  })
-})
-
-const wrapperStyle = computed(() => {
-  return mergedProps.value?.ui?.wrapperStyle?.()
-})
-
-// Styles - icon
-const iconClass = computed(() => {
-  return mergedProps.value?.ui?.iconClass?.({
-    defaults: KEYBOARD_SHORTCUT_DEFAULT_PROPS.ui.iconClass(),
-  })
-})
-
-const iconStyle = computed(() => {
-  return mergedProps.value?.ui?.iconStyle?.()
+  return {
+    base: theme.base({ class: own?.base }),
+    key: theme.key({ class: own?.key }),
+    separator: theme.separator({ class: own?.separator }),
+    icon: theme.icon({ class: own?.icon }),
+  }
 })
 </script>
 
 <template>
-  <div
+  <span
     v-if="isVisible"
-    class="keyboard-shortcut"
-    :class="containerClass"
-    :style="containerStyle"
+    data-slot="keyboard-shortcut"
+    :class="ui.base"
   >
-    <!-- Modifier - CTRL -->
-    <div
+    <kbd
       v-if="withCtrl"
-      class="keyboard-shortcut__wrapper"
-      :class="wrapperClass"
-      :style="wrapperStyle"
+      data-slot="key"
+      data-key="ctrl"
+      :title="isApple ? 'Command' : 'Ctrl'"
+      :class="ui.key"
     >
-      <div
-        v-if="isApple"
-        i-ph:command
-        class="icon"
-        :class="iconClass"
-        :style="iconStyle"
+      <span
+        data-slot="icon"
+        :class="[ui.icon, isApple ? 'i-ph:command' : 'i-fluent:control-button-20-regular']"
       />
-      <div
-        v-else
-        i-fluent:control-button-20-regular
-        class="icon"
-        :class="iconClass"
-        :style="iconStyle"
-      />
-    </div>
+    </kbd>
 
-    <!-- Modifier - ALT -->
-    <div
+    <kbd
       v-if="withAlt"
-      class="keyboard-shortcut__wrapper"
-      :class="wrapperClass"
-      :style="wrapperStyle"
+      data-slot="key"
+      data-key="alt"
+      :title="isApple ? 'Option' : 'Alt'"
+      :class="ui.key"
     >
-      <div
-        v-if="isApple"
-        i-ph:option
-        class="icon"
-        :class="iconClass"
-        :style="iconStyle"
+      <span
+        data-slot="icon"
+        :class="[ui.icon, isApple ? 'i-ph:option' : 'i-tabler:alt']"
       />
-      <div
-        v-else
-        i-tabler:alt
-        class="icon"
-        :class="iconClass"
-        :style="iconStyle"
-      />
-    </div>
+    </kbd>
 
-    <!-- Modifier - SHIFT -->
-    <div
+    <kbd
       v-if="withShift"
-      class="keyboard-shortcut__wrapper"
-      :class="wrapperClass"
-      :style="wrapperStyle"
+      data-slot="key"
+      data-key="shift"
+      title="Shift"
+      :class="ui.key"
     >
-      <div
-        i-fluent:keyboard-shift-uppercase-16-filled
-        class="icon !h-3 !w-3"
-        :style="iconStyle"
+      <span
+        data-slot="icon"
+        class="size-3 i-fluent:keyboard-shift-uppercase-16-filled"
+        :class="ui.icon"
       />
-    </div>
+    </kbd>
 
-    <div v-if="hasAnyModifier">
-      +
-    </div>
+    <span
+      v-if="hasPlus"
+      data-slot="separator"
+      aria-hidden="true"
+      :class="ui.separator"
+    >+</span>
 
-    <!-- Key -->
-    <div
-      class="keyboard-shortcut__wrapper"
-      :class="wrapperClass"
-      :style="wrapperStyle"
+    <kbd
+      v-if="char || icon"
+      data-slot="key"
+      :class="ui.key"
     >
-      <div
-        :class="icon"
-        font="rem-14"
-      >
-        {{ char }}
-      </div>
-    </div>
-  </div>
+      <span
+        v-if="icon"
+        data-slot="icon"
+        aria-hidden="true"
+        :class="[ui.icon, icon]"
+      />
+      {{ char }}
+    </kbd>
+  </span>
 </template>

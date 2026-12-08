@@ -107,6 +107,7 @@ const baseClass = computed(() => collapseTheme().base({ class: mergedProps.value
         @hide="$emit('hide')"
         @before-show="$emit('before-show')"
         @show="$emit('show')"
+        @reveal="isOpen = true"
       >
         <slot />
       </CollapseContent>

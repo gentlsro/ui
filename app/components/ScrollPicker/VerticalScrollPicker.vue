@@ -1,4 +1,5 @@
 <script setup lang="ts" vapor>
+import { bindScrollPicker } from '@ui-sdk/core'
 import type { CSSProperties } from 'vue'
 
 // Types
@@ -17,14 +18,7 @@ const emits = defineEmits<{
 
 const items = computed(() => props.items ?? [])
 const scrollEl = useTemplateRef<HTMLElement>('scrollEl')
-const isJumping = ref(false)
-let active = true
-
-// Dragging – the scrollbar is hidden, so the wheel is also dragged with the mouse
-const DRAG_THRESHOLD = 4
-const isDragging = ref(false)
-let dragState: { startY: number, startTop: number, moved: boolean } | null = null
-let suppressClick = false
+const listId = useId()
 
 const overscan = computed(() => Math.floor(props.maxVisible / 2))
 
@@ -39,29 +33,9 @@ const spacerStyle = computed<CSSProperties>(() => {
   return { height: `${overscan.value * props.itemHeight}px` }
 })
 
-function indexForValue(value: any) {
-  return items.value.findIndex(item => item === value)
-}
+const selectedIndex = computed(() => items.value.findIndex(item => item === props.modelValue))
 
-function indexFromScrollTop(scrollTop: number) {
-  return Math.round(scrollTop / props.itemHeight)
-}
-
-function scrollToIndex(index: number) {
-  const el = scrollEl.value
-
-  if (!active || !el || !el.isConnected || !el.clientHeight || index < 0) {
-    return
-  }
-
-  isJumping.value = true
-  el.scrollTop = index * props.itemHeight
-  requestAnimationFrame(() => {
-    isJumping.value = false
-  })
-}
-
-function emitIndex(index: number) {
+function select(index: number) {
   const value = items.value[index]
 
   if (!isNil(value) && value !== props.modelValue) {
@@ -69,142 +43,50 @@ function emitIndex(index: number) {
   }
 }
 
-function settle() {
-  if (!active || !scrollEl.value?.isConnected || !scrollEl.value.clientHeight || isJumping.value) {
-    return
-  }
+/**
+ * `@ui-sdk/core`'s scroll picker: a scroll, a mouse drag or a flick selects the
+ * option passing the centre and settles on the nearest one; a value selected
+ * from outside (a click, a key, the model) scrolls there smoothly, as it
+ * follows `aria-selected`
+ */
+let unbind: (() => void) | undefined
 
-  emitIndex(indexFromScrollTop(scrollEl.value.scrollTop))
+function bind() {
+  unbind?.()
+  unbind = scrollEl.value ? bindScrollPicker(scrollEl.value, { onSelect: select }) : undefined
 }
 
-function handleItemClick(index: number) {
-  // A drag ends with the pointer over an item – that is not a click
-  if (suppressClick) {
-    suppressClick = false
+onMounted(bind)
+onActivated(bind)
+onDeactivated(() => unbind?.())
+onBeforeUnmount(() => unbind?.())
 
-    return
+// Arrow keys, Home and End select through the list (the picker handles Page Up and Page Down)
+function handleKeydown(ev: KeyboardEvent) {
+  const last = items.value.length - 1
+  const current = selectedIndex.value
+  const next = { ArrowDown: current + 1, ArrowUp: current - 1, Home: 0, End: last }[ev.key]
+
+  if (next !== undefined) {
+    ev.preventDefault()
+    select(Math.min(Math.max(next, 0), last))
   }
-
-  scrollToIndex(index)
-  emitIndex(index)
 }
-
-function handlePointerDown(ev: PointerEvent) {
-  // Touch and pen scroll natively
-  if (ev.pointerType !== 'mouse' || ev.button !== 0 || !scrollEl.value) {
-    return
-  }
-
-  suppressClick = false
-  dragState = { startY: ev.clientY, startTop: scrollEl.value.scrollTop, moved: false }
-
-  window.addEventListener('pointermove', handlePointerMove)
-  window.addEventListener('pointerup', handlePointerUp)
-  window.addEventListener('pointercancel', handlePointerUp)
-}
-
-function handlePointerMove(ev: PointerEvent) {
-  const el = scrollEl.value
-
-  if (!el || !dragState) {
-    return
-  }
-
-  const deltaY = ev.clientY - dragState.startY
-
-  if (!dragState.moved) {
-    if (Math.abs(deltaY) < DRAG_THRESHOLD) {
-      return
-    }
-
-    dragState.moved = true
-    isDragging.value = true
-  }
-
-  el.scrollTop = dragState.startTop - deltaY
-}
-
-function handlePointerUp() {
-  removeDragListeners()
-
-  const el = scrollEl.value
-  const wasDragging = dragState?.moved ?? false
-
-  dragState = null
-  isDragging.value = false
-
-  if (!el || !wasDragging) {
-    return
-  }
-
-  suppressClick = true
-
-  const index = indexFromScrollTop(el.scrollTop)
-
-  scrollToIndex(index)
-  emitIndex(index)
-}
-
-function removeDragListeners() {
-  window.removeEventListener('pointermove', handlePointerMove)
-  window.removeEventListener('pointerup', handlePointerUp)
-  window.removeEventListener('pointercancel', handlePointerUp)
-}
-
-onBeforeUnmount(removeDragListeners)
-
-function sync() {
-  scrollToIndex(indexForValue(props.modelValue))
-}
-
-useScroll(scrollEl, {
-  onStop: settle,
-  idle: 240,
-})
-
-watch(() => props.modelValue, value => {
-  if (!active) {
-    return
-  }
-
-  const current = items.value[indexFromScrollTop(scrollEl.value?.scrollTop ?? 0)]
-
-  if (current === value) {
-    return
-  }
-
-  sync()
-})
-
-onMounted(() => {
-  nextTick(sync)
-})
-
-onActivated(() => {
-  active = true
-  nextTick(sync)
-})
-
-onDeactivated(() => {
-  active = false
-  removeDragListeners()
-  dragState = null
-  isDragging.value = false
-})
 
 defineExpose({
-  sync: () => nextTick(sync),
+  // Centres the selected value again at once, like after the picker was shown
+  sync: () => nextTick(bind),
 })
 </script>
 
 <template>
   <div
     class="scroll-picker"
-    :class="{ 'is-dragging': isDragging }"
     :style="containerStyle"
   >
     <div
       v-if="title"
+      :id="`${listId}-title`"
       class="scroll-picker__title"
     >
       {{ title }}
@@ -213,8 +95,13 @@ defineExpose({
     <div class="scroll-picker__frame">
       <div
         ref="scrollEl"
+        role="listbox"
+        tabindex="0"
+        aria-orientation="vertical"
+        :aria-labelledby="title ? `${listId}-title` : undefined"
+        :aria-activedescendant="selectedIndex >= 0 ? `${listId}-${selectedIndex}` : undefined"
         class="scroll-picker__scroller hide-scrollbar"
-        @pointerdown="handlePointerDown"
+        @keydown="handleKeydown"
       >
         <div
           class="scroll-picker__spacer"
@@ -223,9 +110,12 @@ defineExpose({
 
         <div
           v-for="(item, index) in items"
+          :id="`${listId}-${index}`"
           :key="index"
+          role="option"
+          :aria-selected="index === selectedIndex"
           class="scroll-picker__item"
-          @click="handleItemClick(index)"
+          @click="select(index)"
         >
           {{ item }}
         </div>
@@ -259,14 +149,18 @@ defineExpose({
     @apply h-full overflow-y-auto select-none;
 
     cursor: grab;
-    scroll-snap-type: y proximity;
+    scroll-snap-type: y mandatory;
+    outline: none;
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
   }
 
-  &.is-dragging &__scroller {
+  &__scroller:active {
     cursor: grabbing;
-    scroll-snap-type: none;
+  }
+
+  &__scroller:focus-visible + &__indicator {
+    @apply border-primary;
   }
 
   &__item {

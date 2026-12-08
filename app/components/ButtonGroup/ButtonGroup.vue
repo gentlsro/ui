@@ -6,6 +6,9 @@ import type { IButtonGroupProps } from './types/button-group-props.type'
 import { cn } from '../../theme/tv'
 import { buttonGroupTheme } from './button-group.theme'
 
+// Functions
+import { rovingTarget } from '../../functions/roving-target'
+
 const props = withDefaults(defineProps<IButtonGroupProps>(), {
   ...getComponentProps('buttonGroup'),
 })
@@ -54,15 +57,13 @@ const tabStop = computed(() => {
 
 // Arrow keys move the choice and the focus to the next enabled option, wrapping around
 function handleKeydown(ev: KeyboardEvent) {
-  const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[ev.key]
-
-  if (!isSegmented.value || !step) {
+  if (!isSegmented.value) {
     return
   }
 
   const enabled = props.buttons.filter((btn: IButton) => !isDisabled(btn))
   const current = enabled.findIndex((btn: IButton) => btn.value === model.value)
-  const next = enabled[(current + step + enabled.length) % enabled.length]
+  const next = rovingTarget(enabled, current, ev, { el: rootEl.value })
 
   if (!next) {
     return

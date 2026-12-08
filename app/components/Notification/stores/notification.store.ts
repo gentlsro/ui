@@ -1,3 +1,4 @@
+import { announce } from '@ui-sdk/core'
 import { defineStore } from 'pinia'
 
 // Types
@@ -36,6 +37,16 @@ export const useNotificationStore = defineStore('notification', () => {
         { ...notification, counter: 1, id: generateUUID() },
         ...notifications.value,
       ]
+    }
+
+    // The notifications are not a live region: screen readers hear each one through ui-sdk's announcer, which
+    // stays readable while a modal dialog makes the rest of the page inert
+    if (import.meta.client) {
+      const subtitle = [notification.subtitle ?? []].flat().filter(Boolean)
+
+      announce([notification.title, ...subtitle].join('. '), {
+        priority: notification.type === 'negative' || notification.type === 'warning' ? 'assertive' : 'polite',
+      })
     }
 
     notificationsHistory.value = [

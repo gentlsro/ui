@@ -144,6 +144,8 @@ const ui = computed(() => {
     data-cy="notification-row"
     @mouseenter="canCountDown && pause()"
     @mouseleave="handleResume()"
+    @focusin="canCountDown && pause()"
+    @focusout="!notificationEl?.contains($event.relatedTarget as Node) && handleResume()"
   >
     <slot name="before" />
 

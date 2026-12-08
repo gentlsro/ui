@@ -7,6 +7,9 @@ import type { useTabsUtils } from './composables/useTabsUtils'
 // Theme
 import { getTabsUi } from './tabs.theme'
 
+// Functions
+import { rovingTarget } from '../../functions/roving-target'
+
 type IProps = {
   modelValue?: string | number
   tabs: ReturnType<typeof useTabsUtils>['navigation']['value']
@@ -66,15 +69,7 @@ function handleKeydown(event: KeyboardEvent) {
   }
   const tabs = enabledTabs.value
   const index = tabs.findIndex(tab => tab.tabId === element.id)
-  let next: IProps['tabs'][number] | undefined
-  if (event.key === 'Home') {
-    next = tabs[0]
-  } else if (event.key === 'End') {
-    next = tabs.at(-1)
-  } else if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
-    const direction = event.key === 'ArrowRight' ? 1 : -1
-    next = tabs[(index + direction + tabs.length) % tabs.length]
-  }
+  const next = rovingTarget(tabs, index, event, { orientation: 'horizontal', el: listEl.value })
   if (next) {
     event.preventDefault()
     focusTab(next)

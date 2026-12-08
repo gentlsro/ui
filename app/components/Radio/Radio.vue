@@ -9,6 +9,9 @@ import { radioGroupKey } from './provide/radio-group.provide'
 import { colorStyle, colorVariant } from '../../theme/control'
 import { radioTheme } from './radio.theme'
 
+// Functions
+import { rovingTarget } from '../../functions/roving-target'
+
 const props = withDefaults(defineProps<IRadioProps>(), {
   ...getComponentProps('radio'),
 })
@@ -83,10 +86,9 @@ function handleKeydown(ev: KeyboardEvent) {
  * first and the last
  */
 function handleArrow(ev: KeyboardEvent) {
-  const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1, Home: -Infinity, End: Infinity }[ev.key]
   const el = rootEl.value
 
-  if (!step || !el || isDisabled.value) {
+  if (!el || isDisabled.value) {
     return
   }
 
@@ -98,15 +100,16 @@ function handleArrow(ev: KeyboardEvent) {
 
   const byName = el.closest('[role="radiogroup"]') || !name.value ? '' : `[data-name="${CSS.escape(name.value)}"]`
   const radios = [...scope.querySelectorAll<HTMLElement>(`[data-slot="radio"]${byName}:not([data-disabled])`)]
-  const index = radios.indexOf(el)
-  const next = Number.isFinite(step)
-    ? radios[(index + step + radios.length) % radios.length]
-    : radios[step > 0 ? radios.length - 1 : 0]
+  const next = rovingTarget(radios, radios.indexOf(el), ev, { el })
+
+  if (!next) {
+    return
+  }
 
   ev.preventDefault()
   ev.stopPropagation()
 
-  if (next && next !== el) {
+  if (next !== el) {
     next.focus()
     next.click()
   }
