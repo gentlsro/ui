@@ -1,10 +1,6 @@
-import type { CSSProperties } from 'vue'
-
 // Types
+import type { IBreadcrumbsUi } from '../breadcrumbs.theme'
 import type { IBreadcrumb } from './breadcrumb.type'
-
-// Constants
-import type { BREADCRUMBS_DEFAULT_PROPS } from '../constants/breadcrumbs-default-props.constant'
 
 export type IBreadcrumbsProps = {
   /**
@@ -20,31 +16,8 @@ export type IBreadcrumbsProps = {
   breadcrumbs?: IBreadcrumb[]
 
   /**
-   * Visual configuration
+   * Classes for the parts (`base`, `nav`, `list`, `item`, `separator`, `link`), merged over `breadcrumbsTheme`: a
+   * class that conflicts with a default replaces it
    */
-  ui?: {
-    /**
-     * Class to apply to the breadcrumbs wrapper
-     */
-    containerClass?: (payload: {
-      defaults: ReturnType<typeof BREADCRUMBS_DEFAULT_PROPS['ui']['containerClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the breadcrumbs wrapper
-     */
-    containerStyle?: () => CSSProperties
-
-    /**
-     * Class to apply to the breadcrumbs
-     */
-    breadcrumbsClass?: (payload: {
-      defaults: ReturnType<typeof BREADCRUMBS_DEFAULT_PROPS['ui']['breadcrumbsClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the breadcrumbs
-     */
-    breadcrumbsStyle?: () => CSSProperties
-  }
+  ui?: IBreadcrumbsUi
 }

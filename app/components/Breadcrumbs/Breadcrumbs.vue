@@ -2,6 +2,7 @@
 import { uiConfig } from '$uiConfig'
 
 // Types
+import type { IBreadcrumb } from './types/breadcrumb.type'
 import type { IBreadcrumbsProps } from './types/breadcrumbs-props.type'
 
 // Functions
@@ -9,7 +10,9 @@ import { useBreadcrumbs } from './functions/useBreadcrumbs'
 
 // Constants
 import { BUTTON_PRESET } from '../Button/constants/button-preset.constant'
-import { BREADCRUMBS_DEFAULT_PROPS } from './constants/breadcrumbs-default-props.constant'
+
+// Theme
+import { breadcrumbsTheme } from './breadcrumbs.theme'
 
 const props = withDefaults(defineProps<IBreadcrumbsProps>(), {
   ...getComponentProps('breadcrumbs'),
@@ -22,32 +25,10 @@ const mergedProps = computed(() => {
   return getComponentMergedProps('breadcrumbs', props)
 })
 
-// Styles - wrapper
-const containerClass = computed(() => {
-  return mergedProps.value?.ui?.containerClass?.({
-    defaults: BREADCRUMBS_DEFAULT_PROPS.ui.containerClass(),
-  })
-})
-
-const containerStyle = computed(() => {
-  return mergedProps.value?.ui?.containerStyle?.()
-})
-
-// Styles - breadcrumbs
-const breadcrumbsClass = computed(() => {
-  return mergedProps.value?.ui?.breadcrumbsClass?.({
-    defaults: BREADCRUMBS_DEFAULT_PROPS.ui.breadcrumbsClass(),
-  })
-})
-
-const breadcrumbsStyle = computed(() => {
-  return mergedProps.value?.ui?.breadcrumbsStyle?.()
-})
-
 // Layout
 const usedBreadcrumbs = computed(() => props.breadcrumbs ?? breadcrumbs.value)
 
-const breadcrumbsItems = computed(() => {
+const breadcrumbsItems = computed<IBreadcrumb[]>(() => {
   const homePathSource = props.homePath ?? uiConfig.breadcrumbs.home.path
   const homePath = typeof homePathSource === 'function'
     ? homePathSource()
@@ -59,7 +40,7 @@ const breadcrumbsItems = computed(() => {
     : homeLabelSource
 
   // The home crumb is icon-only by default, so its destination names it
-  const homeBreacrumb = uiConfig.breadcrumbs.home.component
+  const homeBreadcrumb = uiConfig.breadcrumbs.home.component
     ? { component: uiConfig.breadcrumbs.home.component }
     : {
         to: homePath,
@@ -68,71 +49,82 @@ const breadcrumbsItems = computed(() => {
         ...(homeLabel ? {} : { 'aria-label': $t('general.home') }),
       }
 
-  return [
-    homeBreacrumb,
-    ...usedBreadcrumbs.value,
-  ]
-    .flatMap(breadcrumb => [breadcrumb, 'splitter'])
-    .slice(0, -1)
+  return [homeBreadcrumb, ...usedBreadcrumbs.value]
+})
+
+// Styles
+const theme = breadcrumbsTheme()
+
+const ui = computed(() => {
+  const own = mergedProps.value?.ui
+
+  return {
+    base: theme.base({ class: own?.base }),
+    nav: theme.nav({ class: own?.nav }),
+    list: theme.list({ class: own?.list }),
+    item: theme.item({ class: own?.item }),
+    separator: theme.separator({ class: [BUTTON_PRESET.CHEVRON_RIGHT.icon, own?.separator] }),
+    link: theme.link({ class: own?.link }),
+  }
 })
 </script>
 
 <template>
   <div
-    class="breadcrumbs-wrapper group/breadcrumbs"
-    :class="containerClass"
-    :style="containerStyle"
+    data-slot="breadcrumbs"
+    :class="ui.base"
   >
-    <div
+    <nav
       v-if="breadcrumbsItems.length > 1"
-      class="breadcrumbs"
-      :class="breadcrumbsClass"
-      :style="breadcrumbsStyle"
+      :aria-label="$t('breadcrumbs.label')"
+      data-slot="nav"
+      :class="ui.nav"
     >
       <HorizontalScroller
         class="min-w-0 flex-1"
-        :ui="{ contentClass: ({ defaults }) => `${defaults.all} min-w-0 gap-1 items-center` }"
+        :ui="{ contentClass: ({ defaults }) => `${defaults.all} min-w-0 items-center` }"
       >
-        <template
-          v-for="(breadcrumb, idx) in breadcrumbsItems"
-          :key="idx"
+        <ol
+          data-slot="list"
+          :class="ui.list"
         >
-          <!-- Chevron -->
-          <span
-            v-if="typeof breadcrumb === 'string'"
-            :class="BUTTON_PRESET.CHEVRON_RIGHT.icon"
-            class="breadcrumb-item shrink-0"
-          />
+          <li
+            v-for="(breadcrumb, idx) in breadcrumbsItems"
+            :key="idx"
+            data-slot="item"
+            :class="ui.item"
+          >
+            <span
+              v-if="idx > 0"
+              aria-hidden="true"
+              data-slot="separator"
+              :class="ui.separator"
+            />
 
-          <!-- Component -->
-          <Component
-            :is="breadcrumb.component"
-            v-else-if="'component' in breadcrumb && breadcrumb.component"
-          />
+            <Component
+              :is="breadcrumb.component"
+              v-if="breadcrumb.component"
+            />
 
-          <!-- Button -->
-          <Btn
-            v-else
-            v-bind="breadcrumb"
-            no-active-link
-            color="!dark !dark:light"
-            size="sm"
-            class="breadcrumb-item shrink-0"
-            no-truncate
-            :class="[{ 'is-last': breadcrumb === usedBreadcrumbs[usedBreadcrumbs.length - 1] }]"
-            :no-dim="breadcrumb === usedBreadcrumbs[usedBreadcrumbs.length - 1]"
-            no-uppercase
-          />
-        </template>
+            <Btn
+              v-else
+              v-bind="breadcrumb"
+              no-active-link
+              size="sm"
+              no-truncate
+              no-uppercase
+              data-slot="link"
+              :aria-current="idx === breadcrumbsItems.length - 1 ? 'page' : undefined"
+              :no-dim="idx === breadcrumbsItems.length - 1"
+              :class="ui.link"
+            />
+          </li>
+        </ol>
       </HorizontalScroller>
 
       <slot name="append" />
-    </div>
+    </nav>
 
     <slot name="right" />
   </div>
 </template>
-
-<style lang="scss">
-// No styles needed - all moved to default-props constant
-</style>

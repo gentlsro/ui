@@ -102,6 +102,9 @@
     "removeCondition": "Odebrat podmínku {field}",
     "removeGroup": "Odebrat skupinu"
   },
+  "breadcrumbs": {
+    "label": "Drobečková navigace"
+  },
   "tabs": {
     "label": "Záložky"
   },

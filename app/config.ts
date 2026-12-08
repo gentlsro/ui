@@ -57,10 +57,7 @@ export const defaultComponentsConfig = {
   // Breadcrumbs
   breadcrumbs: {
     props: {
-      ui: {
-        containerClass: ({ defaults }) => defaults.all,
-        breadcrumbsClass: ({ defaults }) => defaults.all,
-      },
+      ui: {},
     },
     home: {
       icon: 'i-lucide:home',

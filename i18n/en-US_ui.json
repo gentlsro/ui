@@ -102,6 +102,9 @@
     "removeCondition": "Remove condition {field}",
     "removeGroup": "Remove group"
   },
+  "breadcrumbs": {
+    "label": "Breadcrumb"
+  },
   "tabs": {
     "label": "Tabs"
   },
