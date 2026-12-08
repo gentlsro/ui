@@ -1,9 +1,14 @@
 <script setup lang="ts" vapor>
+// Theme
+import { datePickerTheme } from './date-picker.theme'
+import type { IDatePickerUi } from './date-picker.theme'
+
 type IProps = {
   view: 'months' | 'years'
   date: Datetime
   years: number[]
   utc?: boolean
+  ui?: IDatePickerUi
 }
 
 const props = defineProps<IProps>()
@@ -14,6 +19,7 @@ const emits = defineEmits<{
 
 // Utils
 const { formatDate } = useDateUtils()
+const theme = datePickerTheme()
 
 const transitionName = ref('years-next')
 watch(() => props.years[0], (year, previous) => {
@@ -66,21 +72,22 @@ const options = computed(() => {
 <template>
   <div
     ref="period"
-    class="date-picker-period"
-    :class="{ 'date-picker-period--years': view === 'years' }"
+    data-slot="period"
+    :data-view="view"
+    :class="theme.period({ class: ui?.period })"
     @click.capture="handleClick"
   >
     <Btn
       v-if="view === 'years'"
       size="auto"
-      icon="i-majesticons:chevron-left w-5 h-5"
-      :ui="{ containerClass: ({ defaults }) => `${defaults.all} w-8 h-8 shrink-0 self-center p-0` }"
+      icon="i-majesticons:chevron-left size-5"
+      :class="theme.pageBtn({ class: ui?.pageBtn })"
       :aria-label="$t('dateSelectors.earlierYears')"
       data-picker-previous-years
       @click="$emit('navigate', -1)"
     />
 
-    <div class="date-picker-pages">
+    <div :class="theme.pages({ class: ui?.pages })">
       <Transition
         :name="transitionName"
         :css="view === 'years'"
@@ -89,8 +96,9 @@ const options = computed(() => {
       >
         <div
           :key="view === 'years' ? years[0] : view"
-          class="date-picker-choices"
-          :class="{ 'date-picker-choices--years': view === 'years' }"
+          data-slot="choices"
+          :data-view="view"
+          :class="theme.choices({ class: ui?.choices })"
           :data-picker-month-grid="view === 'months' ? '' : undefined"
           :data-picker-year-grid="view === 'years' ? '' : undefined"
         >
@@ -99,10 +107,11 @@ const options = computed(() => {
             :key="option.value"
             no-uppercase
             size="auto"
-            :ui="{ containerClass: ({ defaults }) => `${defaults.all} capitalize min-w-0 p-0` }"
+            data-slot="choice"
+            :class="theme.choice({ class: ui?.choice })"
             :label="option.label"
             :aria-pressed="selected === option.value"
-            :class="{ 'is-selected': selected === option.value }"
+            :data-selected="selected === option.value || undefined"
             :data-picker-month="view === 'months' ? option.value : undefined"
             :data-picker-year="view === 'years' ? option.value : undefined"
             @click="$emit('select', option.value)"
@@ -114,8 +123,8 @@ const options = computed(() => {
     <Btn
       v-if="view === 'years'"
       size="auto"
-      icon="i-majesticons:chevron-right w-5 h-5"
-      :ui="{ containerClass: ({ defaults }) => `${defaults.all} w-8 h-8 shrink-0 self-center p-0` }"
+      icon="i-majesticons:chevron-right size-5"
+      :class="theme.pageBtn({ class: ui?.pageBtn })"
       :aria-label="$t('dateSelectors.laterYears')"
       data-picker-next-years
       @click="$emit('navigate', 1)"
@@ -123,25 +132,7 @@ const options = computed(() => {
   </div>
 </template>
 
-<style scoped lang="scss">
-.date-picker-period {
-  @apply flex min-w-0;
-
-  &--years {
-    @apply px-2;
-
-    touch-action: pan-y;
-  }
-}
-
-.date-picker-pages {
-  @apply grid flex-1 min-w-0 overflow-hidden;
-
-  > * {
-    grid-area: 1 / 1;
-  }
-}
-
+<style scoped>
 .years-next-enter-active,
 .years-next-leave-active,
 .years-previous-enter-active,
@@ -174,18 +165,6 @@ const options = computed(() => {
   .years-previous-enter-active,
   .years-previous-leave-active {
     transition: none;
-  }
-}
-
-.date-picker-choices {
-  @apply grid min-w-0 grid-cols-3 grid-rows-4 gap-1 p-2;
-
-  &--years {
-    @apply grid-cols-4 grid-rows-6 px-0;
-  }
-
-  .is-selected {
-    @apply bg-primary color-on-primary;
   }
 }
 </style>

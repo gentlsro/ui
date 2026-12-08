@@ -95,13 +95,15 @@ export function useDatePickerSelection(
     },
   })
 
-  function handleDaySelect(day: Day, event: MouseEvent) {
+  function handleDaySelect(day: Day, event: MouseEvent | KeyboardEvent) {
     if (isDayDisabled(day)) {
       return
     }
 
     if (props.multi) {
-      const isTouch = uiStore.lastPointerDownEvent?.pointerType !== 'mouse'
+      // A tap toggles like a Ctrl click (there is no Ctrl on a phone); a key
+      // takes its modifiers as they are
+      const isTouch = event instanceof MouseEvent && uiStore.lastPointerDownEvent?.pointerType !== 'mouse'
       const isCtrl = event.ctrlKey || event.metaKey || isTouch
       const isShift = event.shiftKey
       const _isSelected = isSelected(day)

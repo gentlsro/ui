@@ -8,7 +8,7 @@ import { getYearMonthModelValue } from './functions/get-year-month-model-value'
 
 // Constants
 import { inputAddonClass } from '../InputWrapper/input-wrapper.theme'
-import { YEAR_MONTH_SELECTOR_DEFAULT_PROPS } from './constants/year-month-selector-default-props.constant'
+import { yearMonthSelectorTheme } from './year-month-selector.theme'
 
 const props = withDefaults(defineProps<IYearMonthSelectorProps>(), {
   ...getComponentProps('yearMonthSelector'),
@@ -135,13 +135,8 @@ const appendClass = computed(() => inputAddonClass(mergedProps.value.ui))
 
 // Styles - picker icon
 const pickerIconClass = computed(() => {
-  return mergedProps.value.ui?.pickerIconClass?.({
-    defaults: YEAR_MONTH_SELECTOR_DEFAULT_PROPS.ui.pickerIconClass(),
-  })
-})
-
-const pickerIconStyle = computed(() => {
-  return mergedProps.value.ui?.pickerIconStyle?.()
+  return yearMonthSelectorTheme({ editable: !props.readonly && !props.disabled })
+    .pickerIcon({ class: mergedProps.value.ui?.pickerIcon })
 })
 
 watch(
@@ -159,8 +154,8 @@ watch(
     :id="inputId"
     ref="fieldEl"
     v-bind="fieldProps"
-    class="year-month-selector group/year-month-selector"
-    :class="{ 'is-readonly': readonly, 'is-disabled': disabled }"
+    data-slot="year-month-selector"
+    class="year-month-selector"
     :ui="mergedProps.ui"
     :has-content="!!model"
     .focus="handleFocusOrClick"
@@ -182,10 +177,7 @@ watch(
       :ignore-click-outside="ignoredEls"
       position="top"
       placement="bottom-start"
-      h="!auto"
-      w="!auto"
-      min-w="!280px"
-      max-w="!400px"
+      class="h-auto! w-auto! max-w-[400px]! min-w-[280px]!"
       tabindex="-1"
       no-uplift
     >
@@ -205,24 +197,22 @@ watch(
 
     <template #append>
       <div
+        data-slot="addon"
         :class="appendClass"
       >
         <Btn
           v-if="clearable && model && !readonly && !disabled"
-          icon="i-eva:close-fill h-6 w-6"
+          icon="i-eva:close-fill size-6"
           color="ca"
           size="auto"
-          h="7"
-          w="7"
+          class="size-7"
           :aria-label="$t('general.clear')"
           @click.stop.prevent="handleClear"
         />
 
         <div
-          i-formkit:month
-          class="picker-icon"
+          data-slot="picker-icon"
           :class="pickerIconClass"
-          :style="pickerIconStyle"
         />
       </div>
     </template>

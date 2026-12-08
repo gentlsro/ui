@@ -40,8 +40,6 @@ export * from '../components/Crud/types/crud-action.type'
 export * from '../components/Crud/types/crud-btn-props.type'
 
 // DatePicker
-export * from '../components/DatePicker/types/datepicker-day-props.type'
-export * from '../components/DatePicker/types/datepicker-day-separators-props.type'
 export * from '../components/DatePicker/types/datepicker-navigation-props.type'
 export * from '../components/DatePicker/types/datepicker-props.type'
 export * from '../components/DatePicker/types/DayEvent.type'

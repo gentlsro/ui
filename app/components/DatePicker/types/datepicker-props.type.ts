@@ -1,20 +1,9 @@
-import type { CSSProperties } from 'vue'
-
 // Types
 import type { DayEvent } from './DayEvent.type'
-
-// Constants
-import type { DATE_PICKER_DEFAULT_PROPS } from '../constants/datepicker-default-props.constant'
+import type { IDatePickerUi } from '../date-picker.theme'
 
 // Models
-import type { Day } from '#layers/utilities/app/models/day.model'
 import type { DayEnum } from '#layers/utilities/app/enums/day.enum'
-
-export type DatePickerDayState = {
-  day: Day
-  isSelected?: boolean
-  disabled?: boolean
-}
 
 export type IDatePickerProps = {
   /**
@@ -67,78 +56,7 @@ export type IDatePickerProps = {
   utc?: boolean
 
   /**
-   * Visual configuration
+   * Classes for the picker's parts, merged over `datePickerTheme` (a class that conflicts with a default replaces it)
    */
-  ui?: {
-    dayClass?: (payload: DatePickerDayState & {
-      defaults: ReturnType<typeof DATE_PICKER_DEFAULT_PROPS['ui']['dayClass']>
-    }) => ClassType
-    dayStyle?: () => CSSProperties
-
-    dayNumberClass?: (payload: DatePickerDayState & {
-      defaults: ReturnType<typeof DATE_PICKER_DEFAULT_PROPS['ui']['dayNumberClass']>
-    }) => ClassType
-    dayNumberStyle?: () => CSSProperties
-
-    dayEdgeClass?: (payload: DatePickerDayState & {
-      defaults: ReturnType<typeof DATE_PICKER_DEFAULT_PROPS['ui']['dayEdgeClass']>
-    }) => ClassType
-    dayEdgeStyle?: () => CSSProperties
-
-    dayNumberWrapperClass?: (payload: {
-      defaults: ReturnType<typeof DATE_PICKER_DEFAULT_PROPS['ui']['dayNumberWrapperClass']>
-    }) => ClassType
-    dayNumberWrapperStyle?: () => CSSProperties
-
-    dayEventsClass?: (payload: {
-      defaults: ReturnType<typeof DATE_PICKER_DEFAULT_PROPS['ui']['dayEventsClass']>
-    }) => ClassType
-    dayEventsStyle?: () => CSSProperties
-
-    dayEventsContainerClass?: (payload: {
-      defaults: ReturnType<typeof DATE_PICKER_DEFAULT_PROPS['ui']['dayEventsContainerClass']>
-    }) => ClassType
-    dayEventsContainerStyle?: () => CSSProperties
-
-    dayEventClass?: (payload: {
-      defaults: ReturnType<typeof DATE_PICKER_DEFAULT_PROPS['ui']['dayEventClass']>
-    }) => ClassType
-    dayEventStyle?: () => CSSProperties
-
-    /**
-     * Class to apply to the container
-     */
-    containerClass?: (payload: {
-      defaults: ReturnType<typeof DATE_PICKER_DEFAULT_PROPS['ui']['containerClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the container
-     */
-    containerStyle?: () => CSSProperties
-
-    /**
-     * Class to apply to the days grid
-     */
-    daysGridClass?: (payload: {
-      defaults: ReturnType<typeof DATE_PICKER_DEFAULT_PROPS['ui']['daysGridClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the days grid
-     */
-    daysGridStyle?: () => CSSProperties
-
-    /**
-     * Class to apply to the controls
-     */
-    controlsClass?: (payload: {
-      defaults: ReturnType<typeof DATE_PICKER_DEFAULT_PROPS['ui']['controlsClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the controls
-     */
-    controlsStyle?: () => CSSProperties
-  }
+  ui?: IDatePickerUi
 }

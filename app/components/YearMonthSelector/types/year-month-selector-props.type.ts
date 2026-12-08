@@ -1,10 +1,6 @@
-import type { CSSProperties } from 'vue'
-
 // Types
 import type { IFieldProps } from '../../Field/types/field-props.type'
-
-// Constants
-import type { YEAR_MONTH_SELECTOR_DEFAULT_PROPS } from '../constants/year-month-selector-default-props.constant'
+import type { IYearMonthSelectorUi } from '../year-month-selector.theme'
 
 export type YearMonthValueFormat = 'timestamp' | 'year-month'
 
@@ -16,19 +12,7 @@ export type IYearMonthSelectorProps = IFieldProps & {
   valueFormat?: YearMonthValueFormat
 
   /**
-   * Visual configuration
+   * Classes for the field's parts (`inputWrapperTheme`) and the picker icon (`yearMonthSelectorTheme`)
    */
-  ui?: IFieldProps['ui'] & {
-    /**
-     * Class to apply to the picker icon
-     */
-    pickerIconClass?: (payload: {
-      defaults: ReturnType<typeof YEAR_MONTH_SELECTOR_DEFAULT_PROPS['ui']['pickerIconClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the picker icon
-     */
-    pickerIconStyle?: () => CSSProperties
-  }
+  ui?: IFieldProps['ui'] & IYearMonthSelectorUi
 }

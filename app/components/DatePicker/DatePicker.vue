@@ -12,8 +12,8 @@ import { useDatePickerView } from './functions/useDatePickerView'
 import DatePickerCalendar from './DatePickerCalendar.vue'
 import DatePickerPeriodGrid from './DatePickerPeriodGrid.vue'
 
-// Constants
-import { DATE_PICKER_DEFAULT_PROPS } from './constants/datepicker-default-props.constant'
+// Theme
+import { datePickerTheme } from './date-picker.theme'
 
 const props = withDefaults(defineProps<IDatePickerProps>(), {
   ...getComponentProps('datePicker'),
@@ -28,6 +28,8 @@ const emits = defineEmits<{
 
 // Utils
 const mergedProps = computed(() => getComponentMergedProps('datePicker', props))
+const theme = datePickerTheme()
+const ui = computed(() => mergedProps.value.ui ?? {})
 
 // Constants
 const MIN_COUNT_OF_WEEKS = 6
@@ -98,12 +100,34 @@ const eventsByDay = computed(() => {
   }, {} as Record<string, DayEvent[]>)
 })
 
+// Keyboard focus ~ the calendar date (`YYYY-MM-DD`) the grid's tab stop is on,
+// once a key or a click has moved it; until then the grid picks one itself
+const focusedDate = ref<string>()
+const calendarEl = useTemplateRef('calendarEl')
+
+// A key moved the focus into another month: show that month
+function handleFocusMove(date: string) {
+  focusedDate.value = date
+
+  const month = $date(date, { utc: props.utc }).startOf('month')
+
+  if (!month.isSame(navigationDate.value, 'month')) {
+    internalValue.value = month
+  }
+}
+
 function handleSelectToday() {
   const today = getCalendarDateValue($date(), { utc: props.utc })
 
   view.value = 'days'
   internalValue.value = today.startOf('month')
+  focusedDate.value = today.format('YYYY-MM-DD')
   selectToday()
+}
+
+function syncView() {
+  focusedDate.value = undefined
+  sync()
 }
 
 // A primitive guard: a VDOM parent's re-render can invalidate prop reads of a
@@ -129,45 +153,23 @@ watch(
   { immediate: true },
 )
 
-// Styles
-const containerClass = computed(() => {
-  return mergedProps.value?.ui?.containerClass?.({
-    defaults: DATE_PICKER_DEFAULT_PROPS.ui.containerClass(),
-  })
-})
+defineExpose({
+  sync: syncView,
 
-const containerStyle = computed(() => {
-  return mergedProps.value?.ui?.containerStyle?.()
+  /** Moves the keyboard focus onto the calendar's tab stop (the selected day, today or the 1st) */
+  focus: () => {
+    view.value = 'days'
+    nextTick(() => calendarEl.value?.focus())
+  },
 })
-
-const daysGridClass = computed(() => {
-  return mergedProps.value?.ui?.daysGridClass?.({
-    defaults: DATE_PICKER_DEFAULT_PROPS.ui.daysGridClass(),
-  })
-})
-
-const daysGridStyle = computed(() => {
-  return mergedProps.value?.ui?.daysGridStyle?.()
-})
-
-const controlsClass = computed(() => {
-  return mergedProps.value?.ui?.controlsClass?.({
-    defaults: DATE_PICKER_DEFAULT_PROPS.ui.controlsClass(),
-  })
-})
-
-const controlsStyle = computed(() => {
-  return mergedProps.value?.ui?.controlsStyle?.()
-})
-
-defineExpose({ sync })
 </script>
 
 <template>
   <div
+    data-slot="date-picker"
+    :data-view="view"
     class="date-picker"
-    :class="containerClass"
-    :style="containerStyle"
+    :class="theme.base({ class: ui.base })"
   >
     <!-- Shortcuts -->
     <slot
@@ -176,34 +178,40 @@ defineExpose({ sync })
     />
 
     <div
-      flex="~ 1 col grow"
-      overflow="hidden"
+      data-slot="main"
+      :class="theme.main({ class: ui.main })"
     >
       <DatePickerNavigation
         v-model:view="view"
         :model-value="internalValue"
         :utc
-        p="x-2 t-1"
+        :ui
         @navigate="navigate"
         @year="inputYear"
       />
 
-      <div class="date-picker-body">
+      <div
+        data-slot="body"
+        :class="theme.body({ class: ui.body })"
+      >
         <DatePickerCalendar
-          :ui="mergedProps.ui"
+          ref="calendarEl"
+          :ui
           :month="navigationDate.format('YYYY-MM')"
           :days="daysInPeriod"
           :days-count="daysCount"
+          :excluded-days
           :utc
+          :focused-date
           :events-by-day="eventsByDay"
           :is-selected="isSelected"
           :is-day-disabled="isDayDisabled"
-          :grid-class="daysGridClass"
-          :grid-style="daysGridStyle"
           :style="{ visibility: view === 'days' ? 'visible' : 'hidden' }"
           :inert="view !== 'days'"
           :aria-hidden="view !== 'days'"
           @select="handleDaySelect"
+          @focus-move="handleFocusMove"
+          @update:focused-date="focusedDate = $event"
           @navigate="view === 'days' && navigate($event, 'month')"
         >
           <template
@@ -223,6 +231,7 @@ defineExpose({ sync })
           :date="navigationDate"
           :years
           :utc
+          :ui
           @select="view === 'months' ? selectMonth($event) : selectYear($event)"
           @navigate="navigate($event, 'year')"
         />
@@ -232,42 +241,22 @@ defineExpose({ sync })
     <!-- Footer / Controls -->
     <div
       v-if="!noControls || $slots.controls"
+      data-slot="controls"
       class="date-picker-controls"
-      :class="controlsClass"
-      :style="controlsStyle"
+      :class="theme.controls({ class: ui.controls })"
     >
       <slot name="controls" />
 
       <Btn
         v-if="!noControls"
+        data-slot="today"
         data-onboarding="date-picker-today"
         size="sm"
-        m="l-auto"
         no-uppercase
+        :class="theme.today({ class: ui.today })"
         :label="$t('general.today')"
         @click="handleSelectToday"
       />
     </div>
   </div>
 </template>
-
-<style lang="scss" scoped>
-.date-picker,
-.date-picker :deep(input),
-.date-picker :deep(button) {
-  font-variant-numeric: tabular-nums;
-}
-
-.date-picker {
-  width: min(90vw, 400px);
-  max-width: 100%;
-}
-
-.date-picker-body {
-  display: grid;
-
-  > * {
-    grid-area: 1 / 1;
-  }
-}
-</style>

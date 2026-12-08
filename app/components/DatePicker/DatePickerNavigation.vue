@@ -2,6 +2,9 @@
 // Types
 import type { IDatePickerNavigationProps } from './types/datepicker-navigation-props.type'
 
+// Theme
+import { datePickerTheme } from './date-picker.theme'
+
 const props = defineProps<IDatePickerNavigationProps>()
 const emits = defineEmits<{
   navigate: [direction: number, unit: 'month' | 'year']
@@ -10,6 +13,7 @@ const emits = defineEmits<{
 
 // Utils
 const { formatDate } = useDateUtils()
+const theme = datePickerTheme()
 
 // The server's zone while hydrating its text, then the browser's
 const timeZone = useDisplayTimeZone()
@@ -52,20 +56,16 @@ function finishYear() {
 
 <template>
   <div
-    class="date-picker-navigation"
-    flex="~ items-center gap-1"
-    w="full"
+    data-slot="nav"
+    :class="theme.nav({ class: ui?.nav })"
   >
     <!-- Month controls -->
-    <div
-      flex="~ items-center grow"
-      min-w="0"
-    >
+    <div class="flex min-w-0 grow items-center">
       <!-- Previous -->
       <Btn
         size="auto"
-        class="w-8 h-8 shrink-0 p-0"
-        icon="i-majesticons:chevron-left w-5 h-5"
+        :class="theme.navBtn({ class: ui?.navBtn })"
+        icon="i-majesticons:chevron-left size-5"
         :aria-label="$t('dateSelectors.previousMonth')"
         data-picker-previous-month
         @click="$emit('navigate', -1, 'month')"
@@ -75,8 +75,8 @@ function finishYear() {
       <Btn
         size="sm"
         no-uppercase
-        class="capitalize"
-        grow
+        data-slot="month"
+        :class="theme.month({ class: ui?.month })"
         :label="formatDate(modelValue, utc ? 'utcMonth' : 'month', timeZone)"
         :aria-pressed="view === 'months'"
         data-picker-months
@@ -86,8 +86,8 @@ function finishYear() {
       <!-- Next -->
       <Btn
         size="auto"
-        class="w-8 h-8 shrink-0 p-0"
-        icon="i-majesticons:chevron-right w-5 h-5"
+        :class="theme.navBtn({ class: ui?.navBtn })"
+        icon="i-majesticons:chevron-right size-5"
         :aria-label="$t('dateSelectors.nextMonth')"
         data-picker-next-month
         @click="$emit('navigate', 1, 'month')"
@@ -95,12 +95,12 @@ function finishYear() {
     </div>
 
     <!-- Year controls -->
-    <div flex="~ items-center shrink-0">
+    <div class="flex shrink-0 items-center">
       <!-- Previous -->
       <Btn
         size="auto"
-        class="w-8 h-8 shrink-0 p-0"
-        icon="i-majesticons:chevron-left w-5 h-5"
+        :class="theme.navBtn({ class: ui?.navBtn })"
+        icon="i-majesticons:chevron-left size-5"
         :aria-label="$t('dateSelectors.previousYear')"
         data-picker-previous
         @click="$emit('navigate', -1, 'year')"
@@ -110,10 +110,10 @@ function finishYear() {
         v-if="isTouch"
         size="auto"
         tabindex="-1"
+        class="h-8 w-16 p-0"
         :label="String(year)"
         :aria-label="`${$t('dateSelectors.year')} ${year}`"
         :aria-expanded="view === 'years'"
-        :ui="{ containerClass: ({ defaults }) => `${defaults.all} w-16 h-8 p-0` }"
         data-picker-years
         @mousedown.prevent
         @click="view = view === 'years' ? 'days' : 'years'"
@@ -129,7 +129,9 @@ function finishYear() {
         maxlength="4"
         :aria-label="$t('dateSelectors.year')"
         :aria-expanded="view === 'years'"
-        class="date-picker-year input-wrapper__focusable"
+        data-slot="year"
+        class="input-wrapper__focusable"
+        :class="theme.year({ class: ui?.year })"
         data-picker-years
         @mousedown.stop
         @focus="view = 'years'"
@@ -143,8 +145,8 @@ function finishYear() {
       <!-- Next -->
       <Btn
         size="auto"
-        class="w-8 h-8 shrink-0 p-0"
-        icon="i-majesticons:chevron-right w-5 h-5"
+        :class="theme.navBtn({ class: ui?.navBtn })"
+        icon="i-majesticons:chevron-right size-5"
         :aria-label="$t('dateSelectors.nextYear')"
         data-picker-next
         @click="$emit('navigate', 1, 'year')"
@@ -152,15 +154,3 @@ function finishYear() {
     </div>
   </div>
 </template>
-
-<style scoped lang="scss">
-.date-picker-year {
-  @apply w-16 h-8 border-0 rounded-4px bg-transparent color-inherit text-center
-    font-inherit font-size-13px;
-
-  &:focus-visible {
-    outline: 2px solid var(--color-primary);
-    outline-offset: -2px;
-  }
-}
-</style>
