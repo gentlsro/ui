@@ -283,6 +283,7 @@ const rootLabel = computed(() => {
     >
       <div
         v-if="label"
+        data-slot="label"
         class="btn-label"
         :class="[appearance.labelClass, noTruncate ? 'overflow-hidden' : 'truncate']"
         :style="appearance.labelStyle"
@@ -403,6 +404,7 @@ const rootLabel = computed(() => {
     >
       <div
         v-if="label"
+        data-slot="label"
         class="btn-label"
         :class="[appearance.labelClass, noTruncate ? 'overflow-hidden' : 'truncate']"
         :style="appearance.labelStyle"

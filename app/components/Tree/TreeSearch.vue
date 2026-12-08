@@ -5,29 +5,15 @@ import type { ITreeProps } from './types/tree-props.type'
 // Store
 import { useTreeStore } from './stores/tree.store'
 
-// Constants
-import { TREE_DEFAULT_PROPS } from './constants/tree-default-props.constant'
+type IProps = Pick<ITreeProps<T>, 'search' | 'searchConfig' | 'actionsConfig'>
 
-type IProps = Pick<ITreeProps<T>, 'search' | 'searchConfig' | 'ui' | 'actionsConfig'>
-
-const props = defineProps<IProps>()
+defineProps<IProps>()
 
 // Store
-const { searchEl } = useTreeStore()
+const { searchEl, classes } = useTreeStore()
 
 // Layout
 const search = defineModel<string>('search')
-
-// Styles - Search
-const searchClass = computed(() => {
-  return props.ui?.searchClass?.({
-    defaults: TREE_DEFAULT_PROPS.ui.searchClass(),
-  })
-})
-
-const searchStyle = computed(() => {
-  return props.ui?.searchStyle?.()
-})
 
 defineExpose({
   focus: () => searchEl.value?.focus(),
@@ -36,15 +22,14 @@ defineExpose({
 
 <template>
   <div
+    data-slot="search"
     class="tree-search"
-    :class="searchClass"
-    :style="searchStyle"
+    :class="classes.search"
   >
     <SearchInput
       ref="searchEl"
       v-model="search"
       autofocus
-      grow
       data-tree-search
       :ui="{ base: 'min-w-0 flex-1' }"
       v-bind="searchConfig?.inputProps"
@@ -53,7 +38,6 @@ defineExpose({
     <slot name="actions">
       <TreeActions
         v-if="actionsConfig?.enabled"
-        :ui
         :actions-config
       />
     </slot>

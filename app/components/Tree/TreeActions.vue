@@ -9,33 +9,20 @@ import { treeExpandAll } from './functions/tree-expand-all'
 // Store
 import { useTreeStore } from './stores/tree.store'
 
-// Constants
-import { TREE_DEFAULT_PROPS } from './constants/tree-default-props.constant'
+type IProps = Pick<ITreeProps<T>, 'actionsConfig'>
 
-type IProps = Pick<ITreeProps<T>, 'ui' | 'actionsConfig'>
-
-const props = defineProps<IProps>()
+defineProps<IProps>()
 
 // Store
 const store = useTreeStore()
-
-// Styles - Actions
-const actionsClass = computed(() => {
-  return props.ui?.actionsClass?.({
-    defaults: TREE_DEFAULT_PROPS.ui.actionsClass(),
-  })
-})
-
-const actionsStyle = computed(() => {
-  return props.ui?.actionsStyle?.()
-})
+const { classes } = store
 </script>
 
 <template>
   <div
+    data-slot="actions"
     class="tree__actions"
-    :class="actionsClass"
-    :style="actionsStyle"
+    :class="classes.actions"
   >
     <slot name="prepend" />
 

@@ -305,14 +305,14 @@ export function useTreeDragAndDrop<T extends IItem>(config: IConfig<T>) {
 
         cancelActiveDrag?.()
         cancelActiveDrag = drag.cancel
-        scrollElement.classList.add('hide-scrollbar')
+        scrollElement.dataset.dragging = ''
         activeDraggable.value = { stop: drag.cancel }
         handleDragStart({ item: getItem?.() ?? item, el })
       },
       onMove: handleDragMove,
       onEnd: (canceled, point) => {
         onEnd?.()
-        scrollElement.classList.remove('hide-scrollbar')
+        delete scrollElement.dataset.dragging
         activeDraggable.value = null
         cancelActiveDrag = undefined
         handleDragEnd(canceled, point)

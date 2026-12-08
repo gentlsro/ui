@@ -21,7 +21,7 @@ const props = defineProps<IProps>()
 const treeStore = useTreeStore()
 const treeDmsStore = useTreeDmsStore()
 const { labelKey, removeNode, isNodeCollapsed } = treeStore
-const { nodeEditing, isLoadingByNodeId, hasNodeIcon, isCurrentlyAddingItem } = treeDmsStore
+const { nodeEditing, isLoadingByNodeId, hasNodeIcon, isCurrentlyAddingItem, classes } = treeDmsStore
 
 // Layout
 const inputEl = useTemplateRef('inputEl')
@@ -120,7 +120,10 @@ defineExpose({ focus, select })
 
 <template>
   <div
+    data-slot="item"
+    data-kind="folder"
     class="folder"
+    :class="classes.item"
     :title="node.ref.name"
   >
     <template v-if="hasNodeIcon.folder">
@@ -130,8 +133,9 @@ defineExpose({ focus, select })
       />
       <div
         v-else
-        class="shrink-0 self-start m-t-px w-5 h-5"
-        :class="{ 'i-hugeicons:folder-01': isCollapsed, 'i-hugeicons:folder-02': !isCollapsed }"
+        data-slot="icon"
+        aria-hidden="true"
+        :class="[classes.icon, isCollapsed ? 'i-hugeicons:folder-01' : 'i-hugeicons:folder-02']"
       />
     </template>
 
@@ -143,6 +147,7 @@ defineExpose({ focus, select })
     <span
       :key="triggerKey"
       ref="inputEl"
+      data-slot="name"
       class="folder__name"
       :contenteditable="nodeEditing?.id === node.id"
       autocomplete="off"
@@ -150,7 +155,7 @@ defineExpose({ focus, select })
       autocapitalize="off"
       spellcheck="false"
       tabindex="0"
-      :class="{ 'line-clamp-2': nodeEditing?.id !== node.id }"
+      :class="[classes.name, { 'line-clamp-2': nodeEditing?.id !== node.id }]"
       @blur="handleBlur"
       @keydown="handleKeyPress"
     >
@@ -162,8 +167,9 @@ defineExpose({ focus, select })
       v-if="node.ref.__isNew"
       size="auto"
       class="cancel-btn"
+      :class="classes.cancelBtn"
       :label="$t('general.cancel')"
-      :ui="{ labelClass: ({ defaults }) => `${defaults.base} !font-rem-10 p-x-1.5` }"
+      :ui="{ labelClass: ({ defaults }) => `${defaults.base} ${classes.cancelBtnLabel}` }"
       @mousedown.stop.prevent="handleCancel"
     />
 
@@ -173,21 +179,3 @@ defineExpose({ focus, select })
     />
   </div>
 </template>
-
-<style lang="scss" scoped>
-.folder {
-  @apply flex items-center gap-x-2 gap-y-2px;
-
-  &__name {
-    @apply relative font-rem-14 outline-none rounded-custom p-x-1
-    overflow-hidden;
-  }
-
-  .cancel-btn {
-    @apply m-l-auto m-r-1 shrink-0
-      color-negative
-      bg-white dark:bg-black
-      p-x-1.5;
-  }
-}
-</style>

@@ -49,6 +49,8 @@ const {
   nodeContextMenu,
   isContextMenuOpen,
   folderKey,
+  ui,
+  classes,
 } = treeDmsStore
 
 // Layout
@@ -58,6 +60,7 @@ const treeEl = useTemplateRef('treeEl')
 
 syncRefs(toRef(() => mergedProps.value?.modifiers), modifiers)
 syncRefs(toRef(() => mergedProps.value?.contextMenuConfig), contextMenuConfig)
+syncRefs(toRef(() => mergedProps.value?.ui), ui)
 
 // Menu
 function handleNodeClick(payload: { node: ITreeNode<T>, ev?: MouseEvent }) {
@@ -136,12 +139,15 @@ const getParentNode: NonUndefined<ITreeProps<T>['dndConfig']>['getParentNode'] =
     @click:node="handleNodeClick"
     @contextmenu="handleContextMenuClick"
   >
-    <template #search="searchProps">
-      <div flex="~ col">
+    <template #search="{ searchConfig, actionsConfig }">
+      <div
+        data-slot="search-area"
+        :class="classes.searchArea"
+      >
         <TreeDmsSearch
           v-model:search="search"
-          v-bind="searchProps"
-          :dms-ui="mergedProps.ui"
+          :search-config
+          :actions-config
           :label
         >
           <template #label>

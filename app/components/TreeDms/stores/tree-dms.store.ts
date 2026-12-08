@@ -1,6 +1,10 @@
 // Types
 import type { ITreeDmsProps } from '../types/tree-dms-props.type'
 import type { ITreeNode } from '../../Tree/types/tree-node.type'
+import type { ITreeDmsUi } from '../tree-dms.theme'
+
+// Theme
+import { getTreeDmsClasses } from '../tree-dms.theme'
 
 type IConfig<T extends IItem = IItem> = {
   injectionKey?: string
@@ -27,6 +31,10 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
      * Configuration for the context menu
      */
     const contextMenuConfig = ref(props?.contextMenuConfig)
+
+    // Styles: every part's classes, `ui` merged over the theme, resolved once for all nodes
+    const ui = ref(props?.ui) as Ref<ITreeDmsUi | undefined>
+    const classes = computed(() => getTreeDmsClasses(ui.value))
 
     // State
     const nodeSelected = ref<T>()
@@ -57,6 +65,8 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
       folderKey,
       modifiers,
       contextMenuConfig,
+      ui,
+      classes,
 
       // State
       nodeEditing,

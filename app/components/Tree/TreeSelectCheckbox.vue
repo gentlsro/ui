@@ -1,7 +1,6 @@
 <script setup lang="ts" vapor generic="T extends IItem = IItem">
 // Types
 import type { ITreeNode } from './types/tree-node.type'
-import type { ITreeProps } from './types/tree-props.type'
 
 // Store
 import { useTreeStore } from './stores/tree.store'
@@ -10,7 +9,7 @@ import { useTreeStore } from './stores/tree.store'
 import { selectNode } from './functions/select-node'
 import { isNodeSelected } from './functions/is-node-selected'
 
-type IProps = Pick<ITreeProps<T>, 'ui'> & {
+type IProps = {
   node: ITreeNode<T>
 }
 

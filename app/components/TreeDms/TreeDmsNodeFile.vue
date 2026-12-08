@@ -21,7 +21,7 @@ const props = defineProps<IProps>()
 const treeStore = useTreeStore()
 const treeDmsStore = useTreeDmsStore()
 const { labelKey, removeNode } = treeStore
-const { nodeEditing, isLoadingByNodeId, hasNodeIcon, isCurrentlyAddingItem } = treeDmsStore
+const { nodeEditing, isLoadingByNodeId, hasNodeIcon, isCurrentlyAddingItem, classes } = treeDmsStore
 
 // Layout
 const inputEl = useTemplateRef('inputEl')
@@ -125,7 +125,10 @@ defineExpose({ focus, select })
 
 <template>
   <div
+    data-slot="item"
+    data-kind="file"
     class="file"
+    :class="classes.item"
     :title="node.ref.name"
   >
     <template v-if="hasNodeIcon.file">
@@ -139,7 +142,10 @@ defineExpose({ focus, select })
         name="icon"
       >
         <div
-          class="i-hugeicons:file-01 shrink-0 w-5 h-5 self-start m-t-px"
+          data-slot="icon"
+          aria-hidden="true"
+          class="i-hugeicons:file-01"
+          :class="classes.icon"
         />
       </slot>
     </template>
@@ -152,6 +158,7 @@ defineExpose({ focus, select })
     <span
       :key="triggerKey"
       ref="inputEl"
+      data-slot="name"
       class="file__name"
       :contenteditable="nodeEditing?.id === node.id"
       autocomplete="off"
@@ -159,7 +166,7 @@ defineExpose({ focus, select })
       autocapitalize="off"
       spellcheck="false"
       tabindex="0"
-      :class="{ truncate: nodeEditing?.id !== node.id }"
+      :class="[classes.name, { truncate: nodeEditing?.id !== node.id }]"
       @blur="handleBlur"
       @keydown="handleKeyPress"
     >
@@ -171,8 +178,9 @@ defineExpose({ focus, select })
       v-if="node.ref.__isNew"
       size="auto"
       class="cancel-btn"
+      :class="classes.cancelBtn"
       :label="$t('general.cancel')"
-      :ui="{ labelClass: ({ defaults }) => `${defaults.base} !font-rem-10 p-x-1.5` }"
+      :ui="{ labelClass: ({ defaults }) => `${defaults.base} ${classes.cancelBtnLabel}` }"
       @mousedown.stop.prevent="handleCancel"
     />
 
@@ -182,21 +190,3 @@ defineExpose({ focus, select })
     />
   </div>
 </template>
-
-<style lang="scss" scoped>
-.file {
-  @apply flex items-center gap-x-2 gap-y-2px;
-
-  &__name {
-    @apply relative font-rem-14 outline-none rounded-custom p-x-1
-    overflow-hidden;
-  }
-
-  .cancel-btn {
-    @apply m-l-auto m-r-1 shrink-0 self-start
-      color-negative
-      bg-white dark:bg-black
-      p-x-1.5;
-  }
-}
-</style>

@@ -3,7 +3,7 @@ import { defaultRangeExtractor, useVirtualizer } from '@tanstack/vue-virtual'
 import type { Range, VirtualItem } from '@tanstack/vue-virtual'
 import type { IVirtualScrollEvent } from './types/virtual-scroll-event.type'
 import type { IVirtualScrollerVerticalProps } from './types/virtual-scroller-vertical-props.type'
-import { VIRTUAL_SCROLLER_VERTICAL_DEFAULT_PROPS } from './constants/virtual-scroller-vertical-default-props'
+import { getVirtualScrollerClasses } from './virtual-scroller.theme'
 import { addActiveStickyIndex, getActiveStickyIndex, normalizeStickyIndices } from './functions/virtual-scroller-sticky'
 
 const props = withDefaults(defineProps<IVirtualScrollerVerticalProps<T>>(), {
@@ -199,8 +199,8 @@ function scrollTo(index: number) {
   }
 }
 
-const rowClass = computed(() => mergedProps.value.ui?.rowClass?.({ defaults: VIRTUAL_SCROLLER_VERTICAL_DEFAULT_PROPS.ui.rowClass() }))
-const rowStyle = computed(() => mergedProps.value.ui?.rowStyle?.())
+// Styles: every part's classes, `ui` merged over the theme, resolved once for all rows
+const classes = computed(() => getVirtualScrollerClasses(mergedProps.value.ui))
 const slotStyle = computed(() => ({ minHeight: `${props.rowHeight}px` }))
 
 /**
@@ -247,12 +247,17 @@ onMounted(() => {
 <template>
   <div
     ref="containerEl"
+    data-slot="virtual-scroller"
+    data-virtual
     class="virtual-scroll"
+    :class="classes.base"
     tabindex="0"
   >
     <div
       ref="contentEl"
+      data-slot="content"
       class="virtual-scroll__content"
+      :class="classes.content"
       :style="contentStyle"
     >
       <template
@@ -261,24 +266,19 @@ onMounted(() => {
       >
         <div
           :ref="measureElement"
+          data-slot="row"
           :data-index="virtualRow.index"
           :data-idx="virtualRow.index"
           :data-key="virtualRow.key"
+          :data-sticky="virtualRow.isSticky || undefined"
+          :data-sticky-active="virtualRow.isActiveSticky || undefined"
           class="virtual-scroll__row content-row"
-          :class="[
-            rowClass,
-            {
-              'is-sticky': virtualRow.isSticky,
-              'is-sticky-active': virtualRow.isActiveSticky,
-            },
-          ]"
+          :class="classes.row"
           :style="{
-            ...rowStyle,
             ...(rowHeight && { minHeight: `${rowHeight}px` }),
             ...virtualRow.positionStyle,
             'top': 0,
             'left': 0,
-            'display': 'flex',
             '--rowHeight': virtualRow.size,
           }"
         >
@@ -300,24 +300,13 @@ onMounted(() => {
   </div>
 </template>
 
-<style lang="scss" scoped>
-.virtual-scroll {
-  @apply relative overflow-auto outline-none;
+<style scoped>
+/* The row geometry (the look is in the theme). `virtual-scroll*` and `content-row` stay as unstyled hooks */
+[data-slot='content'] > [data-slot='row']:not([data-sticky-active]) {
+  transform: translateY(calc(var(--translateY) * 1px));
 }
 
-.virtual-scroll__content {
-  @apply relative;
-}
-
-.virtual-scroll__content .virtual-scroll__row {
-  @apply w-full;
-
-  &:not(.is-sticky-active) {
-    transform: translateY(calc(var(--translateY) * 1px));
-  }
-}
-
-.virtual-scroll__content .virtual-scroll__row.is-sticky {
-  @apply z-1;
+[data-slot='content'] > [data-slot='row'][data-sticky] {
+  z-index: 1;
 }
 </style>

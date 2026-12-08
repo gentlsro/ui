@@ -18,6 +18,9 @@ import { insertNodes } from '../functions/insert-nodes'
 import { removeNodes } from '../functions/remove-nodes'
 import { flattenTreeNodes } from '../functions/flatten-tree-nodes'
 
+// Theme
+import { getTreeClasses } from '../tree.theme'
+
 // Constants
 import { TREE_INJECTION_KEY } from '../constants/tree-injection-key.constant'
 import { toggleNodeCollapse } from '../functions/toggle-node-collapse'
@@ -58,6 +61,12 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
     const collapseConfig = ref(treeProps?.collapseConfig) as Ref<ITreeProps<T>['collapseConfig']>
     const sortingConfig = ref(treeProps?.sortingConfig) as Ref<ITreeProps<T>['sortingConfig']>
     const ui = ref(treeProps?.ui) as Ref<ITreeProps<T>['ui']>
+    const nodePadding = ref(treeProps?.nodePadding) as Ref<ITreeProps<T>['nodePadding']>
+    const nodeClass = ref(treeProps?.nodeClass) as Ref<ITreeProps<T>['nodeClass']>
+    const nodeStyle = ref(treeProps?.nodeStyle) as Ref<ITreeProps<T>['nodeStyle']>
+
+    // Styles: every part's classes, `ui` merged over the theme, resolved once for all nodes
+    const classes = computed(() => getTreeClasses(ui.value))
 
     // Layout
     const treeEl = ref<HTMLElement>()
@@ -529,6 +538,25 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
       },
     })
 
+    // Accessibility: the scroller is the tree, each node a treeitem named by its index among the visible nodes
+    const treeId = `tree-${useId()}`
+
+    function getNodeElId(index: number) {
+      return `${treeId}-node-${index}`
+    }
+
+    const activeDescendantId = computed(() => {
+      const focusedId = nodeFocused.value?.id
+
+      if (focusedId === undefined) {
+        return
+      }
+
+      const index = nodesVisible.value.findIndex(node => node.id === focusedId)
+
+      return index === -1 ? undefined : getNodeElId(index)
+    })
+
     const returnedData = {
       // Utils
       idKey,
@@ -549,6 +577,10 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
       actionsConfig,
       sortingConfig,
       ui,
+      classes,
+      nodePadding,
+      nodeClass,
+      nodeStyle,
 
       // Layout
       treeEl,
@@ -569,6 +601,9 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
       // Focusing
       nodeFocused,
       nodeHovered,
+      treeId,
+      getNodeElId,
+      activeDescendantId,
 
       // D'n'D
       createDraggable,
@@ -583,6 +618,7 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
       nodesVisible,
       nodeMetaById,
       nodesFlattened,
+      parentIdByNodeId,
 
       // Helper functions
       insertNode,

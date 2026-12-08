@@ -1,9 +1,6 @@
 // Types
-import type { CSSProperties } from 'vue'
 import type { ITreeProps } from '../../Tree/types/tree-props.type'
-
-// Constants
-import type { TREE_DMS_DEFAULT_PROPS } from '../constants/tree-dms-default-props.constant'
+import type { ITreeDmsUi } from '../tree-dms.theme'
 
 export type ITreeDmsProps<T extends IItem = IItem> = {
   /**
@@ -142,19 +139,8 @@ export type ITreeDmsProps<T extends IItem = IItem> = {
   }
 
   /**
-   * Visual configuration
+   * Classes for the TreeDms's own parts, merged over the theme (`tree-dms.theme.ts`). The Tree's parts go through
+   * `treeProps.ui`
    */
-  ui?: {
-    /**
-     * Class to apply to the label
-     */
-    labelClass?: (payload: {
-      defaults: ReturnType<typeof TREE_DMS_DEFAULT_PROPS['ui']['labelClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the label
-     */
-    labelStyle?: () => CSSProperties
-  }
+  ui?: ITreeDmsUi
 }

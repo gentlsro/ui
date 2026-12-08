@@ -3,13 +3,13 @@ import { tv } from '../../theme/tv'
 
 /**
  * The CrudBtns bar. Below `lg` its buttons (the slots' included) drop their labels and side padding to save room;
- * with `labels` the gap grows. (`.btn-label` is Btn's label hook: one of its two label branches has no `data-slot`)
+ * with `labels` the gap grows
  */
 export const crudBtnsTheme = tv({
   slots: {
     base: [
       'relative flex items-center gap-x-1 rounded-custom border border-dashed border-line bg-surface p-1 hover:border-faint',
-      'max-lg:[&_[data-slot=btn]]:px-1 max-lg:[&_[data-slot=btn]_.btn-label]:hidden',
+      'max-lg:[&_[data-slot=btn]]:px-1 max-lg:[&_[data-slot=btn]_[data-slot=label]]:hidden',
     ].join(' '),
   },
   variants: {

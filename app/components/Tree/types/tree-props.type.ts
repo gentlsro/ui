@@ -9,8 +9,8 @@ import type { ICheckboxProps } from '../../Checkbox/types/checkbox-props.type'
 import type { ITextInputProps } from '../../Inputs/TextInput/types/text-input-props.type'
 import type { IVirtualScrollerProps } from '../../VirtualScroller/types/virtual-scroller-props.type'
 
-// Constants
-import type { TREE_DEFAULT_PROPS } from '../constants/tree-default-props.constant'
+// Theme
+import type { ITreeUi } from '../tree.theme'
 
 /** Tree owns its flattened node data and stable IDs; callers configure layout and scrolling. */
 export type ITreeScrollerConfig<T extends IItem = IItem> = Partial<Omit<
@@ -430,106 +430,35 @@ export type ITreeProps<T extends IItem = IItem> = {
   }
 
   /**
-   * Visual configuration
+   * The tree's accessible name (`aria-label` on the element with `role="tree"`)
    */
-  ui?: {
-    /**
-     * Class to apply to the tree container
-     */
-    containerClass?: (payload: {
-      defaults: ReturnType<typeof TREE_DEFAULT_PROPS['ui']['containerClass']>
-    }) => ClassType
+  ariaLabel?: string
 
-    /**
-     * Style to apply to the tree container (wrapper)
-     */
-    containerStyle?: () => CSSProperties
+  /**
+   * The id of the element that names the tree (`aria-labelledby` on the element with `role="tree"`)
+   */
+  ariaLabelledby?: string
 
-    /**
-     * Class to apply to the tree content (the section containing the nodes)
-     */
-    contentClass?: (payload: {
-      defaults: ReturnType<typeof TREE_DEFAULT_PROPS['ui']['contentClass']>
-    }) => ClassType
+  /**
+   * Classes for the parts, merged over the theme (`tree.theme.ts`): a class that conflicts with a default replaces
+   * it. A style for the root goes on the component itself (`style` falls through to it)
+   */
+  ui?: ITreeUi
 
-    /**
-     * Style to apply to the content
-     */
-    contentStyle?: () => CSSProperties
+  /**
+   * Classes for one node, added after `ui.node`
+   */
+  nodeClass?: (payload: { node: ITreeNode<T>, index: number }) => ClassType
 
-    /**
-     * Class to apply to the nodes
-     */
-    nodeClass?: ((payload: {
-      node: T
-      index: number
-      defaults: ReturnType<typeof TREE_DEFAULT_PROPS['ui']['nodeClass']>
-    }) => ClassType)
+  /**
+   * Styles for one node
+   */
+  nodeStyle?: (payload: { node: ITreeNode<T>, index: number }) => CSSProperties
 
-    /**
-     * Style to apply to the nodes
-     */
-    nodeStyle?: ((payload: {
-      node: T
-      index: number
-    }) => CSSProperties)
-
-    /**
-     * Class to apply to the node content (excluding the collapse button)
-     */
-    nodeContentClass?: ((payload: {
-      node: T
-      index: number
-      defaults: ReturnType<typeof TREE_DEFAULT_PROPS['ui']['nodeContentClass']>
-    }) => ClassType)
-
-    /**
-     * Style to apply to the node content (excluding the collapse button)
-     */
-    nodeContentStyle?: ((payload: {
-      node: T
-      index: number
-    }) => CSSProperties)
-
-    /**
-     * Class to apply to the no data component
-     */
-    noDataClass?: (payload: {
-      defaults: ReturnType<typeof TREE_DEFAULT_PROPS['ui']['noDataClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the no data component
-     */
-    noDataStyle?: () => CSSProperties
-
-    /**
-     * Class to apply to the tree actions (wrapper)
-     */
-    actionsClass?: (payload: {
-      defaults: ReturnType<typeof TREE_DEFAULT_PROPS['ui']['actionsClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the tree actions (wrapper)
-     */
-    actionsStyle?: () => CSSProperties
-
-    /**
-     * Class to apply to the tree search
-     */
-    searchClass?: (payload: {
-      defaults: ReturnType<typeof TREE_DEFAULT_PROPS['ui']['searchClass']>
-    }) => ClassType
-
-    /**
-     * Class to apply to the tree search
-     */
-    searchStyle?: () => CSSProperties
-
-    /**
-     * Margin (left) for the tree nodes. Uses regular CSS `margin-left` syntax
-     */
-    nodePadding?: string
-  }
+  /**
+   * How far each level is indented (a CSS length)
+   *
+   * @default '1rem'
+   */
+  nodePadding?: string
 }

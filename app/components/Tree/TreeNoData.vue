@@ -1,31 +1,15 @@
-<script setup lang="ts" vapor generic="T extends IItem = IItem">
-// Types
-import type { ITreeProps } from './types/tree-props.type'
+<script setup lang="ts" vapor>
+// Store
+import { useTreeStore } from './stores/tree.store'
 
-// Constants
-import { TREE_DEFAULT_PROPS } from './constants/tree-default-props.constant'
-
-type IProps = Pick<ITreeProps<T>, 'ui'>
-
-const props = defineProps<IProps>()
-
-// Styles - No Data
-const noDataClass = computed(() => {
-  return props.ui?.noDataClass?.({
-    defaults: TREE_DEFAULT_PROPS.ui.noDataClass(),
-  })
-})
-
-const noDataStyle = computed(() => {
-  return props.ui?.noDataStyle?.()
-})
+const { classes } = useTreeStore()
 </script>
 
 <template>
   <div
+    data-slot="no-data"
     class="tree-no-data"
-    :class="noDataClass"
-    :style="noDataStyle"
+    :class="classes.noData"
   >
     {{ $t('general.noData') }}
   </div>

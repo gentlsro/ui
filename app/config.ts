@@ -1047,9 +1047,7 @@ export const defaultComponentsConfig = {
       listProps: {
         clearable: false,
         scrollerConfig: {
-          ui: {
-            rowClass: ({ defaults }) => `${defaults.all} p-b-px`,
-          },
+          ui: { row: 'pb-px' },
         },
       },
       loadData: {
@@ -1365,7 +1363,7 @@ export const defaultComponentsConfig = {
         expandedLevelOnInit: 0,
         showCollapsedWhenSearched: true,
         btnTakesSpace: true,
-        btnProps: { size: 'xs', noHoverEffect: true, class: 'self-start m-t-1.5 color-ca' },
+        btnProps: { size: 'xs', noHoverEffect: true, class: 'mt-1.5 self-start text-muted' },
       },
       connectors: true,
       loadChildrenConfig: undefined,
@@ -1385,22 +1383,13 @@ export const defaultComponentsConfig = {
       selectionConfig: {
         multi: false,
         emitKey: false,
-        checkboxProps: { size: 'sm', noHoverEffect: true, class: 'm-t-2px m-l--2' },
+        checkboxProps: { size: 'sm', noHoverEffect: true, class: 'mt-[2px] -ml-2' },
       },
       dndConfig: { enabled: false, dropMode: 'parent' },
-      ui: {
-        containerClass: ({ defaults }) => defaults.all,
-        contentClass: ({ defaults }) => defaults.all,
-        nodeClass: ({ defaults }) => defaults.all,
-        nodeContentClass: ({ defaults }) => defaults.base,
-        noDataClass: ({ defaults }) => defaults.all,
-        actionsClass: ({ defaults }) => defaults.all,
-        searchClass: ({ defaults }) => defaults.all,
-        nodePadding: '1rem',
-      },
+      ui: {},
+      nodePadding: '1rem',
       scrollerConfig: {
         rowHeight: 36,
-        ui: { rowClass: ({ defaults }) => defaults.all },
       },
       actionsConfig: {
         enabled: true,
@@ -1433,7 +1422,7 @@ export const defaultComponentsConfig = {
           expandedLevelOnInit: 0,
           showCollapsedWhenSearched: true,
           btnTakesSpace: true,
-          btnProps: { size: 'xs', noHoverEffect: true, class: 'self-start m-t-1.5 color-ca' },
+          btnProps: { size: 'xs', noHoverEffect: true, class: 'mt-1.5 self-start text-muted' },
         },
         connectors: true,
         loadChildrenConfig: undefined,
@@ -1453,22 +1442,13 @@ export const defaultComponentsConfig = {
         selectionConfig: {
           multi: false,
           emitKey: false,
-          checkboxProps: { size: 'sm', noHoverEffect: true, class: 'm-t-2px m-l--2' },
+          checkboxProps: { size: 'sm', noHoverEffect: true, class: 'mt-[2px] -ml-2' },
         },
         dndConfig: { enabled: false, dropMode: 'parent' },
-        ui: {
-          containerClass: ({ defaults }) => defaults.all,
-          contentClass: ({ defaults }) => defaults.all,
-          nodeClass: ({ defaults }) => defaults.all,
-          nodeContentClass: ({ defaults }) => defaults.base,
-          noDataClass: ({ defaults }) => defaults.all,
-          actionsClass: ({ defaults }) => defaults.all,
-          searchClass: ({ defaults }) => defaults.all,
-          nodePadding: '1rem',
-        },
+        ui: {},
+        nodePadding: '1rem',
         scrollerConfig: {
           rowHeight: 36,
-          ui: { rowClass: ({ defaults }) => defaults.all },
         },
         actionsConfig: {
           enabled: true,
@@ -1482,9 +1462,7 @@ export const defaultComponentsConfig = {
         enabled: undefined,
         fnc: undefined,
       },
-      ui: {
-        labelClass: ({ defaults }) => defaults.all,
-      },
+      ui: {},
     },
     merge: ['treeProps', 'contextMenuConfig', 'modifiers', 'dropZoneConfig', 'ui'],
   },
@@ -1512,11 +1490,7 @@ export const defaultComponentsConfig = {
       rowKey: 'id' as any,
       threshold: 80,
       watchWidth: undefined,
-      ui: {
-        rowClass: ({ defaults }) => defaults.all,
-        containerClass: ({ defaults }) => defaults.all,
-        contentClass: ({ defaults }) => defaults.all,
-      },
+      ui: {},
     },
     merge: ['ui'],
   },
@@ -1531,9 +1505,7 @@ export const defaultComponentsConfig = {
       virtualizerOptions: {
         overscan: 5,
       },
-      ui: {
-        rowClass: ({ defaults }) => defaults.all,
-      },
+      ui: {},
     },
     merge: ['virtualizerOptions', 'ui'],
   },

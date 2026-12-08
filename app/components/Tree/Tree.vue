@@ -16,7 +16,6 @@ import { useTreeStore } from './stores/tree.store'
 
 // Constants
 import { TREE_INJECTION_KEY } from './constants/tree-injection-key.constant'
-import { TREE_DEFAULT_PROPS } from './constants/tree-default-props.constant'
 
 const props = withDefaults(
   defineProps<ITreeProps<T>>(),
@@ -53,6 +52,12 @@ const {
   actionsConfig,
   sortingConfig,
   ui,
+  classes,
+  nodePadding,
+  nodeClass,
+  nodeStyle,
+  treeId,
+  activeDescendantId,
 } = useTreeStore({ treeProps: props })
 
 const nodeFocused = defineModel<ITreeNode<T> | undefined>('nodeFocused')
@@ -65,6 +70,9 @@ syncRef(nodeHovered, storeNodeHovered, { direction: 'both' })
 // the callback, which re-triggers a parent's render when it passes inline
 // config objects (a new object on every render => endless re-render)
 syncRefs(toRef(() => mergedProps.value.ui), ui)
+syncRefs(toRef(props, 'nodePadding'), nodePadding)
+syncRefs(toRef(props, 'nodeClass'), nodeClass)
+syncRefs(toRef(props, 'nodeStyle'), nodeStyle)
 syncRefs(toRef(() => mergedProps.value.searchConfig), searchConfig)
 syncRefs(toRef(() => mergedProps.value.actionsConfig), actionsConfig)
 syncRefs(toRef(() => mergedProps.value.dndConfig), dndConfig)
@@ -101,36 +109,14 @@ watch(searchError, error => {
 const initialization = init()
 onVaporServerPrefetch(() => initialization)
 onMounted(() => initialization)
-
-// Styles - Container
-const containerClass = computed(() => {
-  return mergedProps.value.ui?.containerClass?.({
-    defaults: TREE_DEFAULT_PROPS.ui.containerClass(),
-  })
-})
-
-const containerStyle = computed(() => {
-  return mergedProps.value.ui?.containerStyle?.()
-})
-
-// Styles - Content
-const contentClass = computed(() => {
-  return mergedProps.value.ui?.contentClass?.({
-    defaults: TREE_DEFAULT_PROPS.ui.contentClass(),
-  })
-})
-
-const contentStyle = computed(() => {
-  return mergedProps.value.ui?.contentStyle?.()
-})
 </script>
 
 <template>
   <div
     ref="treeEl"
+    data-slot="tree"
     class="tree"
-    :class="containerClass"
-    :style="containerStyle"
+    :class="classes.base"
   >
     <slot
       v-if="searchConfig?.enabled"
@@ -143,7 +129,6 @@ const contentStyle = computed(() => {
         v-model:search="search"
         :search-config="mergedProps.searchConfig"
         :actions-config="mergedProps.actionsConfig"
-        :ui="mergedProps.ui"
       >
         <template #actions>
           <slot name="actions" />
@@ -151,15 +136,22 @@ const contentStyle = computed(() => {
       </TreeSearch>
     </slot>
 
+    <!-- The tree: focus stays on it, `aria-activedescendant` names the node the keyboard is on -->
     <VirtualScroller
       v-if="!loading && !isInitializing"
+      :id="treeId"
       ref="scrollerEl"
       v-bind="mergedProps.scrollerConfig"
+      role="tree"
+      :aria-label="ariaLabel"
+      :aria-labelledby="ariaLabelledby"
+      :aria-multiselectable="selectionConfig?.enabled && selectionConfig?.multi ? 'true' : undefined"
+      :aria-activedescendant="activeDescendantId"
+      data-tree-content
       class="tree__content"
+      :class="classes.content"
       :rows="nodesVisible"
       row-key="id"
-      :class="contentClass"
-      :style="contentStyle"
       :row-height="mergedProps.scrollerConfig?.rowHeight"
     >
       <template #default="{ row, index }">
@@ -167,7 +159,6 @@ const contentStyle = computed(() => {
           :node="row"
           :index
           :connectors
-          :ui="mergedProps.ui"
           :node-el
         >
           <template
@@ -196,9 +187,7 @@ const contentStyle = computed(() => {
           v-if="nodesVisible.length === 0 && !loading && !searchError"
           name="no-data"
         >
-          <TreeNoData
-            :ui="mergedProps.ui"
-          />
+          <TreeNoData />
         </slot>
         <slot name="content-inner" />
       </template>
@@ -227,13 +216,3 @@ const contentStyle = computed(() => {
     <slot name="inner" />
   </div>
 </template>
-
-<style scoped>
-.tree {
-  @apply flex flex-col overflow-auto;
-}
-
-.tree__content {
-  @apply flex flex-col grow overflow-auto;
-}
-</style>

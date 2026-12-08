@@ -9,7 +9,7 @@ import { useTreeStore } from '../stores/tree.store'
 import { getParentsFromPath } from '../functions/get-parents-from-path'
 
 export function useTreeNode<T extends IItem = IItem>(payload: ITreeNodeProps<T>) {
-  const { node, ui, index } = payload
+  const { node } = payload
   const store = useTreeStore()
   const {
     idKey,
@@ -25,6 +25,7 @@ export function useTreeNode<T extends IItem = IItem>(payload: ITreeNodeProps<T>)
     nodeById,
     dndConfig,
     emits,
+    nodePadding,
   } = store
 
   const nodeMeta = computed(() => {
@@ -79,36 +80,38 @@ export function useTreeNode<T extends IItem = IItem>(payload: ITreeNodeProps<T>)
     return isSearched.value && !searchConfig.value?.keepParents
   })
 
+  const isCollapsible = computed(() => {
+    const { isChildrenLoaded } = nodeMeta.value ?? {}
+
+    return !isChildrenLoaded || !!get(payload.node.ref, childrenKey.value)?.length
+  })
+
   // Styles
   const treeNodeStyle = computed(() => {
     return {
       '--level': nodeMeta.value?.level,
-      '--treePadding': usesFlatSearchView.value ? '0' : ui?.nodePadding,
+      '--treePadding': usesFlatSearchView.value ? '0' : nodePadding.value,
     }
   })
 
-  const treeNodeClass = computed(() => {
-    const { isChildrenLoaded, level } = nodeMeta.value ?? {}
-    const { ref } = payload.node
-    const isCollapsible = !isChildrenLoaded || get(ref, childrenKey.value)?.length
+  // State as data and ARIA attributes, which the theme and selectors read
+  const treeNodeAttrs = computed(() => {
+    const level = nodeMeta.value?.level ?? 0
+    const isSelectable = !!selectionConfig.value?.enabled
 
-    return [
-      `level-${level}`,
-      {
-        'is-root': level === 0,
-        'is-padded': level !== 0 && !isCollapsible,
-        'is-collapsed': isCollapsed.value,
-        'is-searched': isSearched.value,
-        'is-selected': isSelected.value,
-        'is-multi': selectionConfig.value?.multi,
-        'is-selectable': selectionConfig.value?.enabled && !selectionConfig.value?.multi,
-        'is-focused': isFocused.value,
-        'is-hovered': isHovered.value,
-        'is-open': !isCollapsed.value,
-        'is-collapsible': isCollapsible,
-        'uses-checkbox': hasMultiSelect.value,
-      },
-    ]
+    return {
+      'role': 'treeitem',
+      'aria-level': level + 1,
+      'aria-expanded': isCollapsible.value && !usesFlatSearchView.value ? String(!isCollapsed.value) : undefined,
+      'aria-selected': isSelectable ? String(isSelected.value) : undefined,
+      'data-level': level,
+      'data-state': isCollapsible.value ? (isCollapsed.value ? 'closed' : 'open') : undefined,
+      'data-searched': isSearched.value || undefined,
+      'data-selectable': (isSelectable && !selectionConfig.value?.multi) || undefined,
+      'data-multi': hasMultiSelect.value || undefined,
+      'data-focused': isFocused.value || undefined,
+      'data-hovered': isHovered.value || undefined,
+    }
   })
 
   return {
@@ -122,7 +125,7 @@ export function useTreeNode<T extends IItem = IItem>(payload: ITreeNodeProps<T>)
     nodeMeta,
     nodeHovered,
     treeNodeStyle,
-    treeNodeClass,
+    treeNodeAttrs,
     nodePath,
     getStore: () => store,
   }

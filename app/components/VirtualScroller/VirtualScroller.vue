@@ -5,7 +5,7 @@ import type { Range, ScrollToOptions, VirtualItem } from '@tanstack/vue-virtual'
 import type { IVirtualScrollEvent } from './types/virtual-scroll-event.type'
 import type { IVirtualScrollerColumn, IVirtualScrollerProps } from './types/virtual-scroller-props.type'
 import { getElementSize } from '#layers/utilities/app/functions/get-element-size'
-import { VIRTUAL_SCROLLER_DEFAULT_PROPS } from './constants/virtual-scroller-default-props'
+import { getVirtualScrollerClasses } from './virtual-scroller.theme'
 import {
   addActiveStickyIndex,
   getActiveStickyIndex,
@@ -380,24 +380,13 @@ onMounted(() => {
   scrollTask.schedule()
 })
 
-// Styles
-const containerClass = computed(() => mergedProps.value.ui?.containerClass?.({
-  defaults: VIRTUAL_SCROLLER_DEFAULT_PROPS.ui.containerClass(),
-}))
-const containerStyle = computed(() => mergedProps.value.ui?.containerStyle?.())
-const contentClass = computed(() => mergedProps.value.ui?.contentClass?.({
-  defaults: VIRTUAL_SCROLLER_DEFAULT_PROPS.ui.contentClass(),
-}))
+// Styles: every part's classes, `ui` merged over the theme, resolved once for all rows
+const classes = computed(() => getVirtualScrollerClasses(mergedProps.value.ui))
 const contentStyle = computed(() => ({
-  ...mergedProps.value.ui?.contentStyle?.(),
   minHeight: `${totalHeight.value}px`,
   ...(totalWidth.value === undefined ? {} : { width: `${totalWidth.value}px` }),
 }))
-const rowClass = computed(() => mergedProps.value.ui?.rowClass?.({
-  defaults: VIRTUAL_SCROLLER_DEFAULT_PROPS.ui.rowClass(),
-}))
 const rowStyle = computed(() => ({
-  ...mergedProps.value.ui?.rowStyle?.(),
   ...(hasVirtualColumns.value ? columnPadding.value : {}),
   minHeight: `${props.rowHeight}px`,
 }))
@@ -419,30 +408,32 @@ function getRowStyle(item: VirtualItem) {
   <div
     ref="virtualScrollEl"
     v-bind="$attrs"
+    data-slot="virtual-scroller"
+    :data-virtual="isMounted && isVirtual || undefined"
     class="virtual-scroll"
-    :class="[containerClass, { 'is-virtual': isMounted && isVirtual }]"
-    :style="containerStyle"
+    :class="classes.base"
     tabindex="0"
   >
     <div
       ref="contentEl"
+      data-slot="content"
       class="virtual-scroll__content"
-      :class="contentClass"
+      :class="classes.content"
       :style="contentStyle"
     >
       <div
         v-for="item in virtualRows"
         :key="String(item.key)"
         :ref="measureRow"
+        data-slot="row"
         :data-index="item.index"
         :data-idx="item.index"
         :data-key="String(item.key)"
+        :data-sticky="item.isSticky || undefined"
+        :data-sticky-active="item.isActiveSticky || undefined"
+        :data-stuck="item.isStuck || undefined"
         class="virtual-scroll__row content-row"
-        :class="[rowClass, {
-          'is-sticky': item.isSticky,
-          'is-sticky-active': item.isActiveSticky,
-          'is-stuck': item.isStuck,
-        }]"
+        :class="classes.row"
         :style="getRowStyle(item)"
       >
         <slot
@@ -463,38 +454,28 @@ function getRowStyle(item: VirtualItem) {
   </div>
 </template>
 
-<style lang="scss" scoped>
-.virtual-scroll {
-  @apply relative overflow-auto outline-none;
-}
-
-.virtual-scroll__content {
-  @apply relative;
-}
-
-.virtual-scroll__row {
-  @apply flex w-full;
-
+<style scoped>
+/* The row geometry (the look is in the theme). `virtual-scroll*` and `content-row` stay as unstyled hooks */
+[data-slot='row'] {
   transform: translate3d(var(--translate3D, 0, 0, 0));
 }
 
-.virtual-scroll.is-virtual .virtual-scroll__row {
-  @apply absolute left-0 top-0;
-
+[data-slot='virtual-scroller'][data-virtual] > [data-slot='content'] > [data-slot='row'] {
+  position: absolute;
+  top: 0;
+  left: 0;
   transform: translateY(calc(var(--translateY) * 1px)) translate3d(var(--translate3D, 0, 0, 0));
 }
 
-// Only the active sticky row sticks, so consumers can tell which row is pinned (`isStuck`).
-// Virtualized, it leaves absolute positioning: it is rendered first, so in flow it sits at the top of the content
-// and sticks to the viewport while the rows after it scroll by. In normal flow (below the threshold) it sticks
-// from its own position.
-.virtual-scroll__row.is-sticky-active {
-  @apply sticky top-0 z-1;
-}
-
-.virtual-scroll.is-virtual .virtual-scroll__row.is-sticky-active {
-  @apply sticky top-0;
-
+/*
+ * Only the active sticky row sticks, so consumers can tell which row is pinned (`isStuck`). Virtualized, it leaves
+ * absolute positioning: it is rendered first, so in flow it sits at the top of the content and sticks to the viewport
+ * while the rows after it scroll by. In normal flow (below the threshold) it sticks from its own position.
+ */
+[data-slot='virtual-scroller'] > [data-slot='content'] > [data-slot='row'][data-sticky-active] {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   transform: translate3d(var(--translate3D, 0, 0, 0));
 }
 </style>

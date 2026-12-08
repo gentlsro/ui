@@ -21,6 +21,7 @@ const {
   childrenKey,
   collapseConfig,
   maxLevel,
+  classes,
 } = store
 
 // Layout
@@ -77,23 +78,17 @@ function handleToggleCollapse() {
   <Btn
     :aria-label="ariaLabel"
     :aria-expanded="collapseBtnClass === 'visible' ? String(!isCollapsed) : undefined"
+    tabindex="-1"
     v-bind="collapseConfig?.btnProps"
     :icon="collapseBtnClass === 'visible' || !collapseBtnClass
       ? 'i-flowbite:chevron-right-outline !h-5 !w-5'
       : ['!h-5', '!w-5']"
+    data-slot="collapse-btn"
     class="tree-collapse-btn"
-    :class="collapseBtnClass"
+    :class="[classes.collapseBtn, collapseBtnClass]"
     :loading="nodeMeta?.isLoading"
     @keydown.enter.stop
     @mousedown.stop.prevent
     @click.stop.prevent="handleToggleCollapse"
   />
 </template>
-
-<style scoped>
-.tree-node:not(.is-collapsed) {
-  .tree-collapse-btn {
-    @apply rotate-90;
-  }
-}
-</style>

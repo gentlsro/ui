@@ -1,14 +1,16 @@
 <script setup lang="ts" vapor>
+// Store
+import { useTreeStore } from './stores/tree.store'
+
+const { classes } = useTreeStore()
 </script>
 
 <template>
-  <div class="tree__loading">
+  <div
+    data-slot="loading"
+    class="tree__loading"
+    :class="classes.loading"
+  >
     <LoaderBlock size="lg" />
   </div>
 </template>
-
-<style lang="scss" scoped>
-.tree__loading {
-  @apply flex flex-center p-6;
-}
-</style>

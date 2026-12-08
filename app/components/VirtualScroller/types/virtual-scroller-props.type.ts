@@ -1,8 +1,6 @@
-import type { CSSProperties } from 'vue'
 import type { TableColumn } from '../../Table/models/table-column.model'
 
-// Constants
-import type { VIRTUAL_SCROLLER_DEFAULT_PROPS } from '../constants/virtual-scroller-default-props'
+import type { IVirtualScrollerUi } from '../virtual-scroller.theme'
 
 /** What horizontal virtualization needs from a column: its width (`_width` in px, or `width` like `120px`) */
 export type IVirtualScrollerColumn = {
@@ -81,43 +79,8 @@ export type IVirtualScrollerProps<T, C extends IVirtualScrollerColumn = TableCol
   watchWidth?: boolean
 
   /**
-   * Visual configuration
+   * Classes for the parts (`base`, `content`, `row`), merged over the theme: a class that conflicts with a default
+   * replaces it. A style for the viewport goes on the component itself (`style` falls through to it)
    */
-  ui?: {
-    /**
-     * Class applied to the container
-     */
-    containerClass?: (payload: {
-      defaults: ReturnType<typeof VIRTUAL_SCROLLER_DEFAULT_PROPS['ui']['containerClass']>
-    }) => ClassType
-
-    /**
-     * Style applied to the container
-     */
-    containerStyle?: () => CSSProperties
-
-    /**
-     * Class applied to the content
-     */
-    contentClass?: (payload: {
-      defaults: ReturnType<typeof VIRTUAL_SCROLLER_DEFAULT_PROPS['ui']['contentClass']>
-    }) => ClassType
-
-    /**
-     * Style applied to the content
-     */
-    contentStyle?: () => CSSProperties
-
-    /**
-     * Class applied to the row
-     */
-    rowClass?: (payload: {
-      defaults: ReturnType<typeof VIRTUAL_SCROLLER_DEFAULT_PROPS['ui']['rowClass']>
-    }) => ClassType
-
-    /**
-     * Style applied to the row
-     */
-    rowStyle?: () => CSSProperties
-  }
+  ui?: IVirtualScrollerUi
 }

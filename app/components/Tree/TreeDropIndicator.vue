@@ -5,7 +5,15 @@ import type { ITreeNode } from './types/tree-node.type'
 // Store
 import { useTreeStore } from './stores/tree.store'
 
-const { treeEl, dragMeta, nodeMetaById, childrenKey } = useTreeStore<T>()
+// Theme
+import { treeTheme } from './tree.theme'
+
+const { treeEl, dragMeta, nodeMetaById, childrenKey, classes, ui } = useTreeStore<T>()
+
+// The icon turns with the placement, so it is the one part resolved per drag
+const iconClass = computed(() => {
+  return treeTheme({ placement: dragMeta.value?.placement }).dropIndicatorIcon({ class: ui.value?.dropIndicatorIcon })
+})
 
 function getCss(node: Pick<ITreeNode<T>, 'id'>) {
   const path = nodeMetaById.value[node.id]?.path
@@ -54,7 +62,7 @@ const parentDropIndicatorCss = computed(() => {
   }
 
   const treeElDom = treeEl.value
-  const visibleNodeEls = treeElDom?.querySelectorAll<HTMLElement>('.content-row')
+  const visibleNodeEls = treeElDom?.querySelectorAll<HTMLElement>('[data-slot="virtual-scroller"] > [data-slot="content"] > [data-slot="row"]')
   const lastVisibleEl = visibleNodeEls?.[visibleNodeEls.length - 1]
   if (!lastVisibleEl) {
     return
@@ -74,52 +82,24 @@ const parentDropIndicatorCss = computed(() => {
 <template>
   <div
     v-if="isDropIndicator"
+    data-slot="drop-indicator"
     class="tree-drop-indicator"
+    :class="classes.dropIndicator"
     :style="dragMeta?.dropIndicatorCSS"
   >
     <div
-      class="tree-drop-indicator__icon"
-      :class="{
-        'rotate-y-180 -top-9px': dragMeta.placement === 'below',
-        'rotate-180 -top-5px': dragMeta.placement === 'above',
-      }"
+      data-slot="drop-indicator-icon"
+      :class="iconClass"
     >
-      <div class="tree-drop-indicator__arrow" />
+      <div :class="classes.dropIndicatorArrow" />
     </div>
   </div>
 
   <div
     v-else-if="parentDropIndicatorCss"
+    data-slot="drop-parent"
     class="tree-drop-indicator__parent"
+    :class="classes.dropParent"
     :style="parentDropIndicatorCss"
   />
 </template>
-
-<style lang="scss" scoped>
-.tree-drop-indicator {
-  @apply absolute z-1 right-0 h-2px bg-primary pointer-events-none top-0;
-
-  transform: translateY(calc(var(--translateY) * 1px));
-  left: var(--left, 12px);
-}
-
-.tree-drop-indicator__icon {
-  @apply w-4 h-4 relative left--3 rounded-custom
-  color-primary bg-white dark:bg-darker;
-}
-
-.tree-drop-indicator__arrow {
-  @apply i-tabler:arrow-back w-full h-full;
-}
-
-.tree-drop-indicator__parent {
-  @apply absolute z-1 pointer-events-none rounded-custom
-  bg-primary/32 dark:bg-primary/20;
-
-  top: 0;
-  left: calc(var(--left) * 1px);
-  right: 0;
-  transform: translateY(calc(var(--translateY) * 1px));
-  height: calc(var(--height) * 1px);
-}
-</style>

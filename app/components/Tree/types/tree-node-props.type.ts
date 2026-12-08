@@ -2,7 +2,7 @@
 import type { ITreeNode } from './tree-node.type'
 import type { ITreeProps } from './tree-props.type'
 
-export type ITreeNodeProps<T extends IItem = IItem> = Pick<ITreeProps<T>, 'nodeEl' | 'ui' | 'connectors'> & {
+export type ITreeNodeProps<T extends IItem = IItem> = Pick<ITreeProps<T>, 'nodeEl' | 'connectors'> & {
   /**
    * The node
    */

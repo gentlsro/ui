@@ -1,18 +1,13 @@
 <script setup lang="ts" vapor generic="T extends IItem = IItem">
 // Types
 import type { ITreeProps } from '../Tree/types/tree-props.type'
-import type { ITreeDmsProps } from './types/tree-dms-props.type'
 
 // Store
 import { useTreeStore } from '../Tree/stores/tree.store'
 import { useTreeDmsStore } from './stores/tree-dms.store'
 
-// Constants
-import { TREE_DMS_DEFAULT_PROPS } from './constants/tree-dms-default-props.constant'
-
-type IProps = Pick<ITreeProps<T>, 'search' | 'searchConfig' | 'ui' | 'actionsConfig'>
+type IProps = Pick<ITreeProps<T>, 'search' | 'searchConfig' | 'actionsConfig'>
   & { label?: string | (() => string) }
-  & { dmsUi?: ITreeDmsProps<T>['ui'] }
 
 const props = defineProps<IProps>()
 defineEmits<{
@@ -20,7 +15,7 @@ defineEmits<{
 }>()
 
 // Store
-const { fileKey, folderKey, nodeEditing, isCurrentlyAddingItem } = useTreeDmsStore()
+const { fileKey, folderKey, nodeEditing, isCurrentlyAddingItem, classes } = useTreeDmsStore()
 const { insertNode, idKey, labelKey, childrenKey } = useTreeStore()
 
 // Layout
@@ -28,16 +23,6 @@ const search = defineModel<string>('search')
 
 const label = computed(() => {
   return typeof props.label === 'function' ? props.label() : props.label
-})
-
-const labelClass = computed(() => {
-  return props.dmsUi?.labelClass?.({
-    defaults: TREE_DMS_DEFAULT_PROPS.ui.labelClass(),
-  })
-})
-
-const labelStyle = computed(() => {
-  return props.dmsUi?.labelStyle?.()
 })
 
 async function handleCreateItem(type: string) {
@@ -65,20 +50,21 @@ async function handleCreateItem(type: string) {
 <template>
   <TreeSearch
     v-model:search="search"
-    :ui
     :search-config
     :actions-config
   >
     <template #actions>
       <div
         v-if="label || actionsConfig?.enabled"
+        data-slot="header"
         class="tree-dms__header"
+        :class="classes.header"
       >
         <slot name="label">
           <h6
             v-if="label"
-            :class="labelClass"
-            :style="labelStyle"
+            data-slot="label"
+            :class="classes.label"
           >
             {{ label }}
           </h6>
@@ -86,9 +72,8 @@ async function handleCreateItem(type: string) {
 
         <TreeActions
           v-if="actionsConfig?.enabled"
-          :ui
           :actions-config
-          m="l-auto"
+          :class="classes.actions"
         >
           <template #append>
             <!-- Add file -->
@@ -118,10 +103,3 @@ async function handleCreateItem(type: string) {
     </template>
   </TreeSearch>
 </template>
-
-<style scoped lang="scss">
-.tree-dms__header {
-  @apply flex items-center order-first p-l-3 p-r-2 p-y-1 rounded-t-custom m-b-1
-    bg-slate-700 dark:bg-black color-white;
-}
-</style>

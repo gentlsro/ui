@@ -33,6 +33,7 @@ const {
   modifiers,
   isCurrentlyAddingItem,
   contextMenuConfig,
+  classes,
 } = useTreeDmsStore()
 
 // Layout
@@ -105,7 +106,7 @@ const menuItems = computed<Array<IBtnContextMenuOption>>(() => {
     id: 'delete',
     label: $t('general.delete'),
     preset: 'TRASH',
-    class: 'color-negative',
+    class: 'text-danger-ink',
     onClick: () => {
       isDelete.value = true
     },
@@ -208,33 +209,31 @@ async function handleDelete() {
     <!-- To delete -->
     <div
       v-if="isDelete"
-      flex="~ col gap-2 p-4"
-      max-w="60"
-      relative
+      data-slot="confirm"
+      :class="classes.confirm"
     >
       <Btn
         preset="BACK"
         :aria-label="$t('general.back')"
         size="sm"
-        class="!absolute top-0 left-0"
+        class="absolute! top-0 left-0"
         @click="isDelete = false"
       />
 
-      <div flex="~ center">
-        <div class="i-clarity:warning-solid w-8 h-8 color-negative" />
+      <div class="flex items-center justify-center">
+        <div
+          aria-hidden="true"
+          :class="classes.confirmIcon"
+        />
       </div>
 
-      <span
-        text="caption center"
-        font="rem-12"
-      >
+      <span :class="classes.confirmText">
         {{ $t('general.deleteItemConfirmation') }}
       </span>
 
       <Btn
         :label="$t('general.delete')"
-        bg="negative"
-        color="white"
+        class="bg-danger text-white"
         size="sm"
         @click="handleDelete"
       />
