@@ -310,6 +310,11 @@ defineExpose({ element: wrapperEl })
   --field-h: 2.75rem;
 }
 
+/* (without a label an extra small one keeps the row control's line: the theme's min height makes the box 36 px) */
+[data-slot='input-wrapper'][data-layout='label-inside'][data-size='xs'] {
+  --field-h: 1.75rem;
+}
+
 [data-slot='input-wrapper'][data-layout='label-inside'][data-size='sm'] {
   --field-h: 2.5rem;
 }
