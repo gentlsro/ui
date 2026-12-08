@@ -565,11 +565,7 @@ export const defaultComponentsConfig = {
       preferMargin: undefined,
       tooltip: undefined,
       variant: 'regular',
-      ui: {
-        hintClass: ({ defaults }) => defaults.all,
-        errorClass: ({ defaults }) => defaults.all,
-        wrapperClass: ({ defaults }) => defaults.all,
-      },
+      ui: {},
     },
     merge: ['ui'],
   },

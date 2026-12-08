@@ -43,16 +43,15 @@ describe('configured props and store models', () => {
     }
   })
 
-  it('retains configured UI callbacks when instance overrides change', () => {
-    const callback = () => 'instance-label'
-    const input = reactive<ISelectorProps>({ ui: { labelClass: callback } })
+  it('retains configured UI classes when instance overrides change', () => {
+    const input = reactive<ISelectorProps>({ ui: { label: 'instance-label' } })
     const props = computed(() => getComponentMergedProps('selector', input))
     const configuredUI = getComponentProps('selector').ui()
-    expect(props.value.ui?.labelClass).toBe(callback)
-    expect(props.value.ui?.inputClass).toBe(configuredUI.inputClass)
-    expect(input.ui).toEqual({ labelClass: callback })
-    input.ui = { borderRadius: '2rem' }
-    expect(props.value.ui?.borderRadius).toBe('2rem')
-    expect(props.value.ui?.labelClass).toBe(configuredUI.labelClass)
+    expect(props.value.ui?.label).toBe('instance-label')
+    expect(props.value.ui?.control).toBe(configuredUI.control)
+    expect(input.ui).toEqual({ label: 'instance-label' })
+    input.ui = { border: 'rounded-2xl' }
+    expect(props.value.ui?.border).toBe('rounded-2xl')
+    expect(props.value.ui?.label).toBeUndefined()
   })
 })

@@ -205,7 +205,7 @@ defineExpose({
           :mask="maskHours"
           :label="$t('general.hour', 1)"
           inputmode="decimal"
-          :ui="{ inputClass: () => 'text-center w-full' }"
+          :ui="{ control: 'w-full text-center' }"
           @update:model-value="setValue($event, 'h')"
         />
         <TextInput
@@ -215,7 +215,7 @@ defineExpose({
           :mask="maskMinutes"
           :label="$t('general.minute', 1)"
           inputmode="decimal"
-          :ui="{ inputClass: () => 'text-center w-full' }"
+          :ui="{ control: 'w-full text-center' }"
           @update:model-value="setValue($event, 'm')"
         />
       </div>
