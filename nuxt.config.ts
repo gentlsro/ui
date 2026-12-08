@@ -72,6 +72,7 @@ export default defineNuxtConfig({
     resolve('./app/css/zindex.scss'),
     resolve('./app/css/ripple.scss'),
     resolve('./app/css/colors.scss'),
+    resolve('./app/css/theme.css'),
     resolve('./app/css/hover-on-desktop-mixin.scss'),
   ],
 

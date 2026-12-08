@@ -1,0 +1,103 @@
+/*
+ * gentl UI's old UnoCSS names, for an app that has moved to Tailwind 4 but still has templates to migrate. Opt in
+ * after the UI theme (`@import '@gentl/ui/theme.css'; @import '@gentl/ui/legacy.css';`) and delete the import once the
+ * app's spelling guard is clean. UI itself never imports this file (the guard checks it).
+ *
+ * Tailwind 4 syntax: it is inert under UnoCSS, where `gentlUIPreset` still provides these names.
+ */
+
+@theme {
+  /* gentl's status swatches, which the role tokens replaced (`positive` → `positive` / `positive-ink`, `negative` →
+     `danger` / `danger-ink`) */
+  --color-positive: #95cd41;
+  --color-negative: #fc4f4f;
+  --color-warning: #fb923c;
+  --color-info: #60a5fa;
+
+  /* UnoCSS's palette aliases: `true-gray` is Tailwind's `neutral`, `cool-gray` its `gray` */
+  --color-true-gray-50: var(--color-neutral-50);
+  --color-true-gray-100: var(--color-neutral-100);
+  --color-true-gray-200: var(--color-neutral-200);
+  --color-true-gray-300: var(--color-neutral-300);
+  --color-true-gray-400: var(--color-neutral-400);
+  --color-true-gray-500: var(--color-neutral-500);
+  --color-true-gray-600: var(--color-neutral-600);
+  --color-true-gray-700: var(--color-neutral-700);
+  --color-true-gray-800: var(--color-neutral-800);
+  --color-true-gray-900: var(--color-neutral-900);
+  --color-true-gray-950: var(--color-neutral-950);
+  --color-true-gray: var(--color-neutral-400);
+  --color-cool-gray: var(--color-gray-400);
+
+  /* The surface / border / muted-text tokens scopes set, under their old names */
+  --color-ui-surface: var(--color-surface);
+  --color-ui-surface-muted: var(--color-hover);
+  --color-ui-border: var(--color-line);
+  --color-ui-text-muted: var(--color-muted);
+}
+
+/* Color adjusted */
+@utility bg-ca {
+  background-color: var(--color-hover);
+}
+@utility color-ca {
+  color: var(--color-muted);
+}
+@utility border-ca {
+  border-color: var(--color-line);
+}
+@utility outline-ca {
+  outline-color: var(--color-line);
+}
+@utility shadow-ca {
+  --tw-shadow-color: light-dark(rgb(212 212 212 / 0.5), rgb(64 64 64 / 0.3));
+}
+
+/* Layout and text shortcuts */
+@utility flex-center {
+  align-items: center;
+  justify-content: center;
+}
+@utility fit {
+  width: 100%;
+  height: 100%;
+}
+@utility text-caption {
+  color: var(--color-muted);
+  letter-spacing: 0.025em;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+@utility text-subtitle {
+  color: var(--color-muted);
+  font-size: 0.75rem;
+  font-style: italic;
+  line-height: 1.25;
+}
+@utility disabled {
+  background-color: light-dark(var(--color-neutral-100), var(--color-neutral-900));
+  color: light-dark(var(--color-neutral-300), var(--color-neutral-600));
+}
+@utility border-custom {
+  border-width: 1px;
+}
+@utility rounded-custom {
+  border-radius: var(--radius-custom, 0.5rem);
+}
+@utility font-rem-* {
+  font-size: calc(--value(integer) / 16 * 1rem);
+}
+@utility hide-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+@utility flex-grow-max {
+  flex: 10000 1 0%;
+}
+@utility text-last-center {
+  text-align-last: center;
+}

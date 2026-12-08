@@ -25,6 +25,60 @@ const UI_TOKEN_COLORS = {
   'text-muted-dark': 'rgb(var(--color-text-muted-rgb, 163 163 163))',
 }
 
+/**
+ * The colour role tokens of `app/css/theme.css` (gentl-solid's), as theme colours: `text-ink`, `border-line`,
+ * `bg-hover`, `text-primary-ink`, … The brand and status base colours, `on-*` and `surface` keep their UnoCSS
+ * definitions above until the component families move to the roles
+ */
+const ROLE_COLORS = [
+  'surface-alt',
+  'hover',
+  'selected',
+  'raised',
+  'raised-ring',
+  'ink',
+  'muted',
+  'subtle',
+  'faint',
+  'fainter',
+  'line',
+  'line-soft',
+  'field-border',
+  'scrim',
+  'halo',
+  'focus',
+  'primary-ink',
+  'primary-hover',
+  'primary-line',
+  'on-primary-ink',
+  'secondary-ink',
+  'secondary-hover',
+  'neutral-ink',
+  'neutral-hover',
+  'danger',
+  'danger-ink',
+  'danger-strong',
+  'info-ink',
+  'info-hover',
+  'info-soft',
+  'positive-ink',
+  'positive-hover',
+  'warning-ink',
+  'warning-hover',
+  'control-secondary',
+  'control-positive',
+  'control-warning',
+  'control-info',
+  'control-light',
+  'control-dark',
+  'control-darker',
+  'qb-level-0',
+  'qb-level-1',
+  'qb-level-2',
+  'qb-level-3',
+  'qb-level-4',
+] as const
+
 /** The border radius `rounded-custom` and the inputs take: a scope sets `--radius-custom` */
 export const CUSTOM_RADIUS = 'var(--radius-custom,0.5rem)'
 
@@ -54,30 +108,8 @@ export function gentlUIPreset(): Preset {
         warning: '#FB923C',
         info: '#60A5FA',
       },
-      boxShadow: {
+      shadow: {
         consistent: '0px 0px 12px 8px rgba(0, 0, 0, 0.05)',
-      },
-      font: {
-        size: {
-          '2xs': '0.625rem',
-          'xs': '0.75rem',
-          'sm': '0.875rem',
-          'md': '1rem',
-          'lg': '1.125rem',
-          'xl': '1.25rem',
-          '2xl': '1.5rem',
-        },
-        weight: {
-          thin: '100',
-          extralight: '200',
-          light: '300',
-          normal: '400',
-          medium: '500',
-          semibold: '600',
-          bold: '700',
-          extrabold: '800',
-          black: '900',
-        },
       },
     },
     // (on the theme every preset merged into, so the brand colours' defaults are the last preset's: Platform's)
@@ -90,6 +122,21 @@ export function gentlUIPreset(): Preset {
         if (typeof value === 'string' && HEX_COLOR.test(value)) {
           colors[name] = `rgb(var(--color-${name}-rgb, ${hexToChannels(value)}))`
         }
+      }
+
+      // (UnoCSS's legacy palette names, gone in Tailwind 4: kept until the templates use `neutral` / `gray`; the
+      // spelling guard lists the uses left)
+      colors['true-gray'] ??= colors.neutral
+      colors.truegray ??= colors.neutral
+      colors.coolGray ??= colors.gray
+
+      for (const name of ROLE_COLORS) {
+        colors[name] ??= `var(--color-${name})`
+      }
+
+      // (`neutral` is both Tailwind's grey scale and the role: a grey fill under white text)
+      if (typeof colors.neutral === 'object' && colors.neutral !== null) {
+        colors.neutral = { ...colors.neutral, DEFAULT: 'var(--color-neutral)' }
       }
 
       // (the text on a brand fill: white unless a scope sets it; keep any keys a consumer already defined)
@@ -131,6 +178,10 @@ export function gentlUIPreset(): Preset {
         `
         },
       ],
+      // The focus indicator (docs/ui-colour-roles.md): a 2px outline in `--color-focus`, outside the control, or
+      // inside it where an outside outline would be cut off (a grid, list or clipped row)
+      ['focus-ring', { 'outline': '2px solid var(--color-focus)', 'outline-offset': '2px' }],
+      ['focus-ring-inset', { 'outline': '2px solid var(--color-focus)', 'outline-offset': '-2px' }],
       [
         /^(reset-autofill)$/,
         (_, { rawSelector }) => {

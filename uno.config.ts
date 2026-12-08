@@ -3,7 +3,7 @@ import {
   presetAttributify,
   presetIcons,
   presetTypography,
-  presetWind3,
+  presetWind4,
   toEscapedSelector,
   transformerDirectives,
   transformerVariantGroup,
@@ -18,6 +18,28 @@ import { gentlUIPreset } from './app/constants/unocss-preset'
 import { iconAssetProcessor } from './modules/icon-assets/processor'
 
 const fontSize = 16
+
+/**
+ * Wind4 without its reset (`app/css/reset.scss` is the reset); theme variables are emitted only for the tokens a class
+ * uses. `focus-ring` and `focus-ring-inset` are utilities, as in Tailwind 4 (`gentlUIPreset`), not the `focus-`
+ * variant over `ring`, so the pseudo-class variant leaves those two names alone
+ */
+function presetWind() {
+  const preset = presetWind4({ preflights: { reset: false } })
+  const focusRing = /^focus-ring(?:-inset)?$/
+
+  preset.variants = preset.variants?.map(variant => {
+    if (typeof variant === 'function' || variant.name !== 'pseudo') {
+      return variant
+    }
+
+    const match = variant.match
+
+    return { ...variant, match: (matcher, context) => focusRing.test(matcher) ? undefined : match(matcher, context) }
+  })
+
+  return preset
+}
 
 export default defineConfig({
   rules: [
@@ -79,7 +101,7 @@ export default defineConfig({
     // (the other shortcuts, the colour, border and radius tokens among them: `gentlUIPreset`)
   ],
   presets: [
-    presetWind3(),
+    presetWind(),
     presetIcons({
       scale: 1.2,
       unit: 'rem',
@@ -96,7 +118,7 @@ export default defineConfig({
     {
       name: 'local',
       theme: {
-        breakpoints: BREAKPOINTS_PX,
+        breakpoint: BREAKPOINTS_PX,
       },
     },
   ],
