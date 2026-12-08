@@ -52,18 +52,17 @@ defineExpose({
 <template>
   <div
     v-if="model && !hidden && mode === 'inside'"
+    data-slot="confirmation"
     class="confirmation__inside"
   >
     <Checkmark
       v-if="type === 'positive'"
-      w="full"
-      h="full"
+      class="size-full"
     />
 
     <Close
       v-else
-      w="full"
-      h="full"
+      class="size-full"
     />
   </div>
 
@@ -73,9 +72,8 @@ defineExpose({
   >
     <span
       v-if="model && !hidden"
-      class="confirmation__labeled"
-      color="positive"
-      bg="white dark:bg-darker"
+      data-slot="confirmation"
+      class="confirmation__labeled text-positive-ink"
       :class="`confirmation__labeled--${position}`"
     >
       {{ label }}
@@ -85,64 +83,85 @@ defineExpose({
 
 <style lang="scss" scoped>
 .confirmation__inside {
-  @apply absolute bg-white dark:bg-darker inset-0 p-2;
+  position: absolute;
+  inset: 0;
+  padding: 0.5rem;
+  background-color: var(--color-surface);
 }
 
 .confirmation__labeled {
-  @apply bg-white dark:bg-darker absolute pointer-events-none
-    rounded-custom p-x-2 text-sm tracking-wide z-$zMax h-full
-    flex flex-center font-normal font-rem-14;
-
+  position: absolute;
+  z-index: var(--zMax);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding-inline: 0.5rem;
+  border-radius: var(--radius-custom, 0.5rem);
+  background-color: var(--color-surface);
+  font-size: 0.875rem;
+  font-weight: 400;
+  letter-spacing: 0.025em;
   text-transform: none;
+  pointer-events: none;
 
   &--left {
-    @apply -left-12px translate-x--100% top-0;
+    top: 0;
+    left: -12px;
+    translate: -100% 0;
   }
 
   &--right {
-    @apply -right-12px translate-x-100% top-0;
+    top: 0;
+    right: -12px;
+    translate: 100% 0;
   }
 
   &--top {
-    @apply -top-12px translate-y--100%;
+    top: -12px;
+    translate: 0 -100%;
   }
 
   &--bottom {
-    @apply -bottom-12px translate-y-100%;
+    bottom: -12px;
+    translate: 0 100%;
   }
 
   &--center {
-    @apply top-1/2 left-1/2 translate-x--50% translate-y--50%;
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
   }
 }
 
 .v-enter-active,
 .v-leave-active {
-  transition: all 0.25s ease;
+  transition: all 0.25s;
 }
 
+// (it slides in from 12px closer to the button)
 .v-enter-from,
 .v-leave-to {
-  @apply opacity-0;
+  opacity: 0;
 
-  &.tooltip--left {
-    @apply left-12px;
+  &.confirmation__labeled--left {
+    left: 12px;
   }
 
-  &.tooltip--right {
-    @apply right-12px;
+  &.confirmation__labeled--right {
+    right: 12px;
   }
 
-  &.tooltip--top {
-    @apply top-12px;
+  &.confirmation__labeled--top {
+    top: 12px;
   }
 
-  &.tooltip--bottom {
-    @apply bottom-12px;
+  &.confirmation__labeled--bottom {
+    bottom: 12px;
   }
 
-  &.tooltip--center {
-    @apply scale-50;
+  &.confirmation__labeled--center {
+    scale: 0.5;
   }
 }
 </style>

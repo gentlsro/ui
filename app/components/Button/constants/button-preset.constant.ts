@@ -3,71 +3,71 @@
 export const BUTTON_PRESET = {
   ADD: {
     icon: 'i-eva:plus-fill',
-    color: 'color-primary',
+    color: 'text-primary-ink',
   },
   ARCHIVE: {
     icon: 'i-material-symbols:archive',
-    color: 'color-ca',
+    color: 'text-muted',
   },
   BACK: {
     icon: 'i-material-symbols:arrow-back-rounded',
-    color: 'color-ca',
+    color: 'text-muted',
   },
   CHEVRON_DOUBLE_RIGHT: {
     icon: 'i-flowbite:chevron-double-right-outline',
-    color: 'color-ca',
+    color: 'text-muted',
   },
   CHEVRON_RIGHT: {
     icon: 'i-flowbite:chevron-right-outline',
-    color: 'color-ca',
+    color: 'text-muted',
   },
   CLOSE: {
     icon: 'i-ion:close',
-    color: 'color-negative',
+    color: 'text-danger',
   },
   DONE: {
     icon: 'i-akar-icons:circle-check',
-    color: 'color-positive',
+    color: 'text-positive-ink',
   },
   EDIT: {
     icon: 'i-material-symbols:edit-rounded',
-    color: 'color-primary',
+    color: 'text-primary-ink',
   },
   FILTER: {
     icon: 'i-ic:round-filter-alt',
-    color: 'color-ca',
+    color: 'text-muted',
   },
   FORWARD: {
     icon: 'i-material-symbols:arrow-forward-rounded',
-    color: 'color-ca',
+    color: 'text-muted',
   },
   HELP: {
     icon: 'i-mdi:help-circle',
-    color: 'color-info',
+    color: 'text-info-ink',
   },
   LAUNCH: {
     icon: 'i-mdi:launch',
-    color: 'color-true-gray',
+    color: 'text-subtle',
   },
   MORE: {
     icon: 'i-mdi:dots-vertical',
-    color: 'color-ca',
+    color: 'text-muted',
   },
   RESTORE: {
     icon: 'i-material-symbols:unarchive',
-    color: 'color-blue-500',
+    color: 'text-info-ink',
   },
   SAVE: {
     icon: 'i-material-symbols:save',
-    color: 'color-positive',
+    color: 'text-positive-ink',
   },
   TRASH: {
     icon: 'i-iconamoon:trash',
-    color: 'color-negative',
+    color: 'text-danger',
   },
   SEARCH: {
     icon: 'i-carbon:search',
-    color: 'color-ca',
+    color: 'text-muted',
   },
 }
 

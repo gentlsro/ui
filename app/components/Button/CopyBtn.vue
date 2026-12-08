@@ -71,16 +71,13 @@ async function handleCopy() {
     :disabled
     :loading
     :no-uppercase
-    bg="white dark:darker"
     no-dim
     :ripple="false"
     no-hover-effect
-    outline="1px"
-    :class="[
-      copied
-        ? '!outline-positive !outline-solid'
-        : '!outline-dotted !outline-ca',
-    ]"
+    data-slot="copy-btn"
+    :data-state="copied ? 'copied' : 'idle'"
+    class="copy-btn bg-surface outline-1"
+    :class="copied ? 'outline-solid! outline-positive-ink!' : 'outline-dotted! outline-line!'"
     @click.stop.prevent="handleCopy"
   >
     <template #icon>
@@ -104,28 +101,28 @@ async function handleCopy() {
   </Btn>
 </template>
 
-<style lang="scss" scoped>
-.btn {
-  .icon {
-    @apply w-4 h-4 color-ca;
-  }
+<style scoped>
+.copy-btn .icon {
+  width: 1rem;
+  height: 1rem;
+  color: var(--color-muted);
+}
 
-  &--xs {
-    .icon {
-      @apply w-3 h-3 m-x-2px;
-    }
-  }
+.copy-btn[data-size='xs'] .icon {
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-inline: 2px;
+}
 
-  &--sm {
-    .icon {
-      @apply w-3.5 h-3.5 m-x-2px;
-    }
-  }
+.copy-btn[data-size='sm'] .icon {
+  width: 0.875rem;
+  height: 0.875rem;
+  margin-inline: 2px;
+}
 
-  &--md {
-    .icon {
-      @apply w-4.5 h-4.5 m-x-2px;
-    }
-  }
+.copy-btn[data-size='md'] .icon {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin-inline: 2px;
 }
 </style>

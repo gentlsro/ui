@@ -1,0 +1,59 @@
+// @unocss-include
+import { tv } from '../../theme/tv'
+
+/**
+ * The Btn look. Btn keeps its `ui` callbacks (`containerClass: ({ defaults }) => …`): `defaults.all` of each part is
+ * the class this theme resolves for the button's props, and what a callback returns is merged so a class that
+ * conflicts with a default replaces it (`${defaults.all} p-0` drops the label padding)
+ */
+export const btnTheme = tv({
+  slots: {
+    base: 'relative flex items-center tracking-wide select-none [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none]',
+    icon: 'flex shrink-0',
+    label: 'max-w-full tracking-wider',
+    // (the hover tint over the whole button, its border included: the component measures the border)
+    focusHelper: 'pointer-events-none absolute inset-0 z-3 cursor-pointer rounded-[inherit] group-hover/btn:bg-current group-hover/btn:opacity-10',
+    loading: 'absolute top-0 left-0 z-4 flex size-full cursor-wait items-center justify-center rounded-[inherit] bg-surface opacity-95',
+    loader: '',
+  },
+  variants: {
+    size: {
+      xs: { base: 'min-h-6 min-w-6 gap-x-2', icon: 'size-3.5', label: 'py-1 text-[0.625rem] leading-none', loader: 'size-3.5' },
+      xm: { base: 'min-h-7 min-w-7 gap-x-2', icon: 'size-4', label: 'py-[5px] text-[0.6875rem] leading-none', loader: 'size-4' },
+      sm: { base: 'min-h-8 min-w-8 gap-x-2 gap-y-1', icon: 'size-4.5', label: 'py-1.5 text-[0.75rem]', loader: 'size-4.5' },
+      md: { base: 'min-h-10 min-w-10 gap-x-2.5 gap-y-1', icon: 'size-5.5', label: 'py-2 text-[0.875rem]', loader: 'size-5.5' },
+      lg: { base: 'min-h-12 min-w-12 gap-x-3 gap-y-1.5', icon: 'size-6.5', label: 'py-2.5 text-[1rem]', loader: 'size-6.5' },
+      auto: { label: 'text-[0.75rem]' },
+    },
+    align: {
+      left: { base: 'justify-start', label: 'text-left' },
+      center: { base: 'justify-center', label: 'text-center' },
+      right: { base: 'justify-end', label: 'text-right' },
+    },
+    hasLabel: { true: {}, false: { base: 'px-0' } },
+    interactive: { true: { base: 'cursor-pointer' } },
+    uppercase: { true: { base: 'uppercase' } },
+    bold: { true: { base: 'font-semibold' } },
+    dimmed: { true: { base: 'opacity-80 hover:opacity-100' } },
+    round: { true: { base: 'rounded-full' } },
+    rounded: { true: { base: 'rounded-custom' } },
+    outlined: { true: { base: 'bg-surface outline-2 outline-current outline-solid' } },
+    stacked: { true: { base: 'flex-col items-center justify-center py-1' } },
+    disabled: { true: { base: 'cursor-not-allowed *:cursor-not-allowed' } },
+    disableStyle: { filled: {}, flat: {} },
+  },
+  compoundVariants: [
+    { hasLabel: true, size: ['xs', 'xm'], class: { base: 'px-2' } },
+    { hasLabel: true, size: 'sm', class: { base: 'px-2.5' } },
+    { hasLabel: true, size: 'md', class: { base: 'px-3' } },
+    { hasLabel: true, size: 'lg', class: { base: 'px-3.5' } },
+    { rounded: true, size: 'xs', class: { base: 'rounded-md' } },
+    // (`round` wins over `rounded`)
+    { round: true, rounded: true, class: { base: 'rounded-full' } },
+    { disabled: true, disableStyle: 'filled', class: { base: 'border-none bg-hover text-faint' } },
+    { disabled: true, disableStyle: 'flat', class: { base: 'opacity-40!' } },
+  ],
+  defaultVariants: { size: 'md' },
+})
+
+export type BtnSize = keyof typeof btnTheme.variants.size

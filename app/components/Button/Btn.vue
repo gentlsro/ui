@@ -6,6 +6,10 @@ import type { CustomPresets, IBtnProps } from './types/btn-props.type'
 // Constants
 import { BTN_DEFAULT_PROPS } from './constants/btn-default-props.constant'
 
+// Theme
+import { normalizeClass } from 'vue'
+import { cn } from '../../theme/tv'
+
 import IconRenderer from '../Icon/IconRenderer.vue'
 import { useUILink } from '../Link/composables/useUILink'
 
@@ -101,24 +105,11 @@ const labelBreakpointClass = computed(() => {
     : undefined
 })
 
+// Marker classes kept for selectors outside (`.btn.has-label`); the state is in the `data-*` attributes
 const classes = computed(() => {
   return [
-    `btn--${props.size}`,
     labelBreakpointClass.value,
-    { 'is-stacked': props.stacked },
-    { 'is-dimmed': !props.noDim },
-    { 'is-round': props.round },
-    { 'is-rounded': props.rounded && !props.round },
-    { 'is-outlined': props.outlined },
-    { 'is-bold': !props.noBold },
-    { [`is-disabled is-disabled--${props.disableStyle}`]: props.disabled },
     { 'has-label': label.value || slots.label },
-    { 'has-icon': props.icon || preset.value?.icon || slots.icon },
-    { 'is-center': props.align === 'center' },
-    { 'is-left': props.align === 'left' },
-    { 'is-right': props.align === 'right' },
-    { 'is-uppercase': !props.noUppercase },
-    ...(preset.value?.color ? [preset.value.color] : []),
   ]
 })
 
@@ -155,47 +146,48 @@ onMounted(() => {
   nextTick(syncFocusHelperInset)
 })
 
-// Resolve each visual surface through the existing component configuration API.
+// Each part's class: its `ui` callback over the theme's defaults (`BTN_DEFAULT_PROPS`), merged so a class that
+// conflicts with a default replaces it. The preset's colour goes first, so a disabled button's colour wins over it
+function resolve(callback: ((payload: { defaults: any }) => ClassType) | undefined, defaults: { all: string }, before?: string) {
+  return cn(normalizeClass([before, callback ? callback({ defaults }) : defaults.all]))
+}
+
 const appearance = computed(() => {
   const ui = mergedProps.value.ui
   const defaults = BTN_DEFAULT_PROPS.ui
   const size = props.size ?? 'md'
 
   return {
-    containerClass: ui?.containerClass?.({
-      defaults: defaults.containerClass({
-        align: props.align,
-        noUppercase: props.noUppercase,
-        noBold: props.noBold,
-        noDim: props.noDim,
-        round: props.round,
-        rounded: props.rounded,
-        outlined: props.outlined,
-        stacked: props.stacked,
-        disabled: props.disabled,
-        disableStyle: props.disableStyle,
-        hasLabel: !!(label.value || slots.label),
-        size,
-      }),
-    }),
+    containerClass: resolve(ui?.containerClass, defaults.containerClass({
+      align: props.align,
+      noUppercase: props.noUppercase,
+      noBold: props.noBold,
+      noDim: props.noDim,
+      round: props.round,
+      rounded: props.rounded,
+      outlined: props.outlined,
+      stacked: props.stacked,
+      disabled: props.disabled,
+      disableStyle: props.disableStyle,
+      hasLabel: !!(label.value || slots.label),
+      size,
+    }), preset.value?.color),
     containerStyle: ui?.containerStyle?.(),
-    iconClass: ui?.iconClass?.({ defaults: defaults.iconClass({ size }) }),
+    iconClass: resolve(ui?.iconClass, defaults.iconClass({ size })),
     iconStyle: ui?.iconStyle?.(),
-    labelClass: ui?.labelClass?.({ defaults: defaults.labelClass({ align: props.align, size }) }),
+    labelClass: resolve(ui?.labelClass, defaults.labelClass({ align: props.align, size })),
     labelStyle: { ...ui?.labelStyleObj, ...ui?.labelStyle?.() },
-    focusHelperClass: ui?.focusHelperClass?.({ defaults: defaults.focusHelperClass() }),
+    focusHelperClass: resolve(ui?.focusHelperClass, defaults.focusHelperClass()),
     focusHelperStyle: [focusHelperInset.value, ui?.focusHelperStyle?.()],
-    loadingClass: ui?.loadingClass?.({ defaults: defaults.loadingClass() }),
+    loadingClass: resolve(ui?.loadingClass, defaults.loadingClass()),
     loadingStyle: ui?.loadingStyle?.(),
-    loaderClass: ui?.loaderClass?.({ defaults: defaults.loaderClass({ size }) }),
+    loaderClass: resolve(ui?.loaderClass, defaults.loaderClass({ size })),
     loaderStyle: ui?.loaderStyle?.(),
   }
 })
 
 const loaderSize = computed(() => {
-  const size = props.size ?? 'md'
-
-  return BTN_DEFAULT_PROPS.ui.loaderClass({ size }).sizes[size] || undefined
+  return BTN_DEFAULT_PROPS.ui.loaderClass({ size: props.size ?? 'md' }).all || undefined
 })
 
 const iconValue = computed(() => {
@@ -234,6 +226,10 @@ const rootLabel = computed(() => {
     v-bind="rootProps"
     :name="rootName"
     :aria-label="rootLabel"
+    data-slot="btn"
+    :data-size="size"
+    :data-disabled="disabled || undefined"
+    :data-loading="loading || undefined"
     class="btn group/btn"
     :class="[classes, appearance.containerClass]"
     :style="appearance.containerStyle"
@@ -243,6 +239,7 @@ const rootLabel = computed(() => {
       <IconRenderer
         v-if="resolvedIcon.name"
         :name="resolvedIcon.name"
+        data-slot="icon"
         class="btn-icon"
         :class="[resolvedIcon.classes, appearance.iconClass]"
         :style="appearance.iconStyle"
@@ -250,6 +247,7 @@ const rootLabel = computed(() => {
 
       <div
         v-else-if="iconValue"
+        data-slot="icon"
         class="btn-icon"
         :class="[resolvedIcon.classes, appearance.iconClass]"
         :style="appearance.iconStyle"
@@ -267,6 +265,7 @@ const rootLabel = computed(() => {
       >
         <div
           v-if="label"
+          data-slot="label"
           class="btn-label"
           :class="[appearance.labelClass, noTruncate ? 'overflow-hidden' : 'truncate']"
           :style="appearance.labelStyle"
@@ -311,6 +310,7 @@ const rootLabel = computed(() => {
     <!-- Loading -->
     <div
       v-if="loading"
+      data-slot="loading"
       class="btn-loading"
       :class="appearance.loadingClass"
       :style="appearance.loadingStyle"
@@ -320,6 +320,7 @@ const rootLabel = computed(() => {
         :variant="loaderVariant"
         :color="loadingColor"
         :size="loaderSize"
+        data-slot="loader"
         class="btn-loader"
         :class="appearance.loaderClass"
         :style="appearance.loaderStyle"
@@ -329,6 +330,7 @@ const rootLabel = computed(() => {
     <!-- Hover focus helper -->
     <span
       v-if="!noHoverEffect"
+      data-slot="focus-helper"
       class="btn-focus-helper"
       :class="appearance.focusHelperClass"
       :style="appearance.focusHelperStyle"
@@ -343,6 +345,10 @@ const rootLabel = computed(() => {
     v-bind="rootProps"
     :name="rootName"
     :aria-label="rootLabel"
+    data-slot="btn"
+    :data-size="size"
+    :data-disabled="disabled || undefined"
+    :data-loading="loading || undefined"
     class="btn group/btn"
     :class="[classes, appearance.containerClass]"
     :style="appearance.containerStyle"
@@ -352,6 +358,7 @@ const rootLabel = computed(() => {
       <IconRenderer
         v-if="resolvedIcon.name"
         :name="resolvedIcon.name"
+        data-slot="icon"
         class="btn-icon"
         :class="[resolvedIcon.classes, appearance.iconClass]"
         :style="appearance.iconStyle"
@@ -359,6 +366,7 @@ const rootLabel = computed(() => {
 
       <div
         v-else-if="iconValue"
+        data-slot="icon"
         class="btn-icon"
         :class="[resolvedIcon.classes, appearance.iconClass]"
         :style="appearance.iconStyle"
@@ -376,6 +384,7 @@ const rootLabel = computed(() => {
       >
         <div
           v-if="label"
+          data-slot="label"
           class="btn-label"
           :class="[appearance.labelClass, noTruncate ? 'overflow-hidden' : 'truncate']"
           :style="appearance.labelStyle"
@@ -420,6 +429,7 @@ const rootLabel = computed(() => {
     <!-- Loading -->
     <div
       v-if="loading"
+      data-slot="loading"
       class="btn-loading"
       :class="appearance.loadingClass"
       :style="appearance.loadingStyle"
@@ -429,6 +439,7 @@ const rootLabel = computed(() => {
         :variant="loaderVariant"
         :color="loadingColor"
         :size="loaderSize"
+        data-slot="loader"
         class="btn-loader"
         :class="appearance.loaderClass"
         :style="appearance.loaderStyle"
@@ -438,6 +449,7 @@ const rootLabel = computed(() => {
     <!-- Hover focus helper -->
     <span
       v-if="!noHoverEffect"
+      data-slot="focus-helper"
       class="btn-focus-helper"
       :class="appearance.focusHelperClass"
       :style="appearance.focusHelperStyle"
@@ -448,14 +460,14 @@ const rootLabel = computed(() => {
 
 <style lang="scss" scoped>
 a.btn:not(.no-underline):hover {
-  @apply underline;
+  text-decoration-line: underline;
 }
 
 .no-active {
-  @apply color-black dark:color-white;
+  color: var(--color-ink);
 }
 
-// The UnoCSS container sizes, so a label goes where the container's `@…:` classes switch
+// The container sizes, so a label goes where the container's `@…:` classes switch
 $label-breakpoints: (
   'xs': 20rem,
   'sm': 24rem,
