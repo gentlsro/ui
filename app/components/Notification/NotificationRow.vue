@@ -2,8 +2,8 @@
 // Types
 import type { INotificationRowProps } from './types/notification-row-props.type'
 
-// Constants
-import { NOTIFICATION_ROW_DEFAULT_PROPS } from './constants/notification-row-default-props.constant'
+// Theme
+import { notificationRowTheme } from './notification.theme'
 
 const props = withDefaults(defineProps<INotificationRowProps>(), {
   ...getComponentProps('notificationRow'),
@@ -89,13 +89,13 @@ const counterEl = useTemplateRef<HTMLSpanElement>('counterEl')
 
 // Animations
 function removeAnimation() {
-  counterEl.value?.classList.remove('bounce')
+  counterEl.value?.removeAttribute('data-bounce')
   counterEl.value?.removeEventListener('animationend', removeAnimation)
 }
 
 function bounce() {
   counterEl.value?.addEventListener('animationend', removeAnimation)
-  counterEl.value?.classList.add('bounce')
+  counterEl.value?.setAttribute('data-bounce', '')
 }
 
 // Reset timeout on notification counter change
@@ -115,104 +115,32 @@ const progress = computed(() => {
     : '100%'
 })
 
-// Styles - container
-const containerClass = computed(() => {
-  return mergedProps.value?.ui?.containerClass?.({
-    defaults: NOTIFICATION_ROW_DEFAULT_PROPS.ui.containerClass(),
-  })
-})
+// Styles
+const ui = computed(() => {
+  const own = mergedProps.value?.ui
+  const theme = notificationRowTheme({ type: props.notification.type, hasSubtitle: !!props.notification.subtitle })
 
-const containerStyle = computed(() => {
-  return mergedProps.value?.ui?.containerStyle?.()
-})
-
-// Styles - title row
-const titleRowClass = computed(() => {
-  return mergedProps.value?.ui?.titleRowClass?.({
-    defaults: NOTIFICATION_ROW_DEFAULT_PROPS.ui.titleRowClass(),
-  })
-})
-
-const titleRowStyle = computed(() => {
-  return mergedProps.value?.ui?.titleRowStyle?.()
-})
-
-// Styles - icon
-const iconClass = computed(() => {
-  return mergedProps.value?.ui?.iconClass?.({
-    defaults: NOTIFICATION_ROW_DEFAULT_PROPS.ui.iconClass(),
-  })
-})
-
-const iconStyle = computed(() => {
-  return mergedProps.value?.ui?.iconStyle?.()
-})
-
-// Styles - title
-const titleClass = computed(() => {
-  return mergedProps.value?.ui?.titleClass?.({
-    defaults: NOTIFICATION_ROW_DEFAULT_PROPS.ui.titleClass(),
-  })
-})
-
-const titleStyle = computed(() => {
-  return mergedProps.value?.ui?.titleStyle?.()
-})
-
-// Styles - title text
-const titleTextClass = computed(() => {
-  return mergedProps.value?.ui?.titleTextClass?.({
-    defaults: NOTIFICATION_ROW_DEFAULT_PROPS.ui.titleTextClass(),
-  })
-})
-
-const titleTextStyle = computed(() => {
-  return mergedProps.value?.ui?.titleTextStyle?.()
-})
-
-// Styles - subtitle
-const subtitleClass = computed(() => {
-  return mergedProps.value?.ui?.subtitleClass?.({
-    defaults: NOTIFICATION_ROW_DEFAULT_PROPS.ui.subtitleClass(),
-  })
-})
-
-const subtitleStyle = computed(() => {
-  return mergedProps.value?.ui?.subtitleStyle?.()
-})
-
-// Styles - subtitle item
-const subtitleItemClass = computed(() => {
-  return mergedProps.value?.ui?.subtitleItemClass?.({
-    defaults: NOTIFICATION_ROW_DEFAULT_PROPS.ui.subtitleItemClass(),
-  })
-})
-
-const subtitleItemStyle = computed(() => {
-  return mergedProps.value?.ui?.subtitleItemStyle?.()
-})
-
-// Styles - counter
-const counterClass = computed(() => {
-  return mergedProps.value?.ui?.counterClass?.({
-    defaults: NOTIFICATION_ROW_DEFAULT_PROPS.ui.counterClass(),
-  })
-})
-
-const counterStyle = computed(() => {
-  return mergedProps.value?.ui?.counterStyle?.()
+  return {
+    base: theme.base({ class: own?.base }),
+    titleRow: theme.titleRow({ class: own?.titleRow }),
+    icon: theme.icon({ class: [props.notification.icon || icon.value, own?.icon] }),
+    title: theme.title({ class: own?.title }),
+    titleText: theme.titleText({ class: own?.titleText }),
+    close: theme.close({ class: own?.close }),
+    subtitle: theme.subtitle({ class: own?.subtitle }),
+    subtitleItem: theme.subtitleItem({ class: own?.subtitleItem }),
+    counter: theme.counter({ class: own?.counter }),
+  }
 })
 </script>
 
 <template>
   <div
     ref="notificationEl"
-    class="notification-row"
-    :class="[`is-${notification.type}`, containerClass]"
-    :style="[
-      { '--progress': progress },
-      containerStyle,
-    ]"
+    data-slot="notification"
+    :data-type="notification.type"
+    :class="ui.base"
+    :style="{ '--progress': progress }"
     data-cy="notification-row"
     @mouseenter="canCountDown && pause()"
     @mouseleave="handleResume()"
@@ -221,27 +149,23 @@ const counterStyle = computed(() => {
 
     <!-- Title row -->
     <div
-      class="notification-row__title-row"
-      :class="titleRowClass"
-      :style="titleRowStyle"
+      data-slot="title-row"
+      :class="ui.titleRow"
     >
       <!-- Icon -->
       <div
-        class="notification-row__icon"
-        :class="[notification.icon || icon, iconClass]"
-        :style="iconStyle"
+        data-slot="icon"
+        :class="ui.icon"
       />
 
       <!-- Title -->
       <div
-        class="notification-row__title"
-        :class="[{ 'has-subtitle': notification.subtitle }, titleClass]"
-        :style="titleStyle"
+        data-slot="title"
+        :class="ui.title"
       >
         <p
-          class="notification-row__title-text"
-          :class="titleTextClass"
-          :style="titleTextStyle"
+          data-slot="title-text"
+          :class="ui.titleText"
         >
           {{ notification.title }}
         </p>
@@ -252,7 +176,8 @@ const counterStyle = computed(() => {
         v-if="!noClose"
         preset="CLOSE"
         :aria-label="$t('general.close')"
-        class="color-red-500 self-start"
+        data-slot="close"
+        :class="ui.close"
         size="sm"
         data-cy="close-notification"
         @click="handleHide"
@@ -262,16 +187,14 @@ const counterStyle = computed(() => {
     <!-- Subtitle -->
     <ul
       v-if="subtitleArr"
-      class="notification-row__subtitle"
-      :class="subtitleClass"
-      :style="subtitleStyle"
+      data-slot="subtitle"
+      :class="ui.subtitle"
     >
       <li
         v-for="(subtitle, idx) in subtitleArr"
         :key="idx"
-        class="notification-row__subtitle-item"
-        :class="subtitleItemClass"
-        :style="subtitleItemStyle"
+        data-slot="subtitle-item"
+        :class="ui.subtitleItem"
       >
         {{ subtitle }}
       </li>
@@ -288,22 +211,20 @@ const counterStyle = computed(() => {
     <span
       v-if="notificationCounter && notificationCounter > 1"
       ref="counterEl"
-      class="notification-row__counter"
-      :class="counterClass"
-      :style="counterStyle"
+      data-slot="counter"
+      :class="ui.counter"
     >
       {{ notificationCounter }}
     </span>
   </div>
 </template>
 
-<style lang="scss" scoped>
-// Bounce animation
-.bounce {
-  animation: myBounce 100ms ease-in-out 0s 2 alternate forwards;
+<style scoped>
+[data-slot='counter'][data-bounce] {
+  animation: notification-bounce 100ms ease-in-out 0s 2 alternate forwards;
 }
 
-@keyframes myBounce {
+@keyframes notification-bounce {
   0% {
     transform: scale(1);
   }

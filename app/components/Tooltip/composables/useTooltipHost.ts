@@ -1,5 +1,6 @@
-import type { CSSProperties, HTMLAttributes } from 'vue'
+import type { CSSProperties } from 'vue'
 import type { ITooltipProps } from '../types/tooltip-props.type'
+import type { ITooltipUi } from '../tooltip.theme'
 
 type TooltipOwner = {
   /** The bubble's id while this owner shows it (the trigger's `aria-describedby`) */
@@ -8,10 +9,9 @@ type TooltipOwner = {
   props: Readonly<Ref<ITooltipProps>>
   attrs: Readonly<Ref<Record<string, unknown>>>
   appearance: Readonly<Ref<{
-    containerClass: HTMLAttributes['class']
-    containerStyle: CSSProperties | undefined
-    arrowClass: HTMLAttributes['class']
-    arrowStyle: CSSProperties | undefined
+    ui: ITooltipUi | undefined
+    scopeClass: string | undefined
+    scopeStyle: CSSProperties | undefined
   }>>
   setModel: (value: boolean) => void
 }

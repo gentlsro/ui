@@ -1,4 +1,3 @@
-import type { CSSProperties } from 'vue'
 import type { FloatingTarget } from '../../../composables/useFloatingUIUtils'
 
 import type {
@@ -6,8 +5,8 @@ import type {
   Placement,
 } from '@floating-ui/dom'
 
-// Constants
-import type { TOOLTIP_DEFAULT_PROPS } from '../constants/tooltip-default-props.constant'
+// Theme
+import type { ITooltipUi } from '../tooltip.theme'
 
 export type ITooltipProps = {
   /**
@@ -69,73 +68,13 @@ export type ITooltipProps = {
   placement?: Placement
 
   /**
-   * DOM element, selector, getter, or component exposing `element`.
-   * Defaults to the declaration-site parent when omitted.
+   * What the tooltip opens from and points at, when it has no `#trigger`: a DOM element, selector, getter, or
+   * component exposing `element`
    */
   referenceTarget?: FloatingTarget
 
   /**
-   * Visual configuration
+   * Classes for the bubble's parts, merged over `tooltipTheme`
    */
-  ui?: {
-    /**
-     * Class for the tooltip container
-     */
-    containerClass?: (payload: {
-      defaults: ReturnType<typeof TOOLTIP_DEFAULT_PROPS['ui']['containerClass']>
-    }) => ClassType
-
-    /**
-     * Style for the tooltip container
-     */
-    containerStyle?: () => CSSProperties
-
-    /**
-     * Class for the tooltip content
-     */
-    contentClass?: (payload: {
-      defaults: ReturnType<typeof TOOLTIP_DEFAULT_PROPS['ui']['contentClass']>
-    }) => ClassType
-
-    /**
-     * Style for the tooltip content
-     */
-    contentStyle?: () => CSSProperties
-
-    /**
-     * Class for the tooltip title
-     */
-    titleClass?: (payload: {
-      defaults: ReturnType<typeof TOOLTIP_DEFAULT_PROPS['ui']['titleClass']>
-    }) => ClassType
-
-    /**
-     * Style for the tooltip title
-     */
-    titleStyle?: () => CSSProperties
-
-    /**
-     * Class for the tooltip description
-     */
-    descriptionClass?: (payload: {
-      defaults: ReturnType<typeof TOOLTIP_DEFAULT_PROPS['ui']['descriptionClass']>
-    }) => ClassType
-
-    /**
-     * Style for the tooltip description
-     */
-    descriptionStyle?: () => CSSProperties
-
-    /**
-     * Class for the arrow
-     */
-    arrowClass?: (payload: {
-      defaults: ReturnType<typeof TOOLTIP_DEFAULT_PROPS['ui']['arrowClass']>
-    }) => ClassType
-
-    /**
-     * Style for the arrow
-     */
-    arrowStyle?: () => CSSProperties
-  }
+  ui?: ITooltipUi
 }

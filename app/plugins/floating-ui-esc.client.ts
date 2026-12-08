@@ -9,12 +9,12 @@ export default defineNuxtPlugin(() => {
   // phase, before the layer stack (`useLayer`) sees the key, and marks the key
   // handled, so the same press doesn't also close the topmost menu or dialog.
   useEventListener(document, 'keydown', (event: KeyboardEvent) => {
-    if (event.key !== 'Escape' || !document.querySelector('.notification-row')) {
+    if (event.key !== 'Escape' || !document.querySelector('[data-slot="notification"]')) {
       return
     }
 
     event.preventDefault()
-    const notificationsElement = document.querySelector('.notifications') as Hideable | null
+    const notificationsElement = document.querySelector('[data-slot="notifications"]') as Hideable | null
     notificationsElement?.hide?.()
   }, { capture: true })
 

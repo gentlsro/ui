@@ -3,6 +3,7 @@ import { autoUpdate } from '@floating-ui/dom'
 import { arrow, flip, offset, shift, useFloating } from '@floating-ui/vue'
 
 import { useTooltipHost } from './composables/useTooltipHost'
+import { tooltipTheme } from './tooltip.theme'
 
 const shared = useTooltipHost()
 const { active, contentTarget } = shared
@@ -50,6 +51,19 @@ const arrowPosition = computed(() => {
   }
 })
 
+// The side the bubble landed on turns its arrow towards the trigger
+const side = computed(() => placement.value.split('-')[0] as 'top' | 'bottom' | 'left' | 'right')
+
+const ui = computed(() => {
+  const own = appearance.value?.ui
+  const theme = tooltipTheme({ side: side.value, plainFont: !!props.value?.noInheritFontStyle })
+
+  return {
+    base: theme.base({ class: [appearance.value?.scopeClass, own?.base] }),
+    arrow: theme.arrow({ class: own?.arrow }),
+  }
+})
+
 onBeforeUnmount(shared.dispose)
 </script>
 
@@ -59,58 +73,30 @@ onBeforeUnmount(shared.dispose)
       v-if="active"
       :id="active.id"
       ref="tooltipEl"
-      class="tooltip group/tooltip"
       role="tooltip"
-      :class="[
-        appearance?.containerClass,
-        { 'no-inherit-font-style': props?.noInheritFontStyle },
-      ]"
+      data-slot="tooltip"
+      data-state="open"
+      :data-side="side"
+      :class="ui.base"
       :style="{
         ...floatingStyles,
-        ...appearance?.containerStyle,
+        ...appearance?.scopeStyle,
         '--zIndex': zIndex,
       }"
-      :placement
       v-bind="active.attrs.value"
     >
       <div
         v-if="!props?.noArrow"
         ref="arrowEl"
-        class="arrow"
-        :class="appearance?.arrowClass"
-        :style="{ ...appearance?.arrowStyle, ...arrowPosition }"
+        data-slot="arrow"
+        :class="ui.arrow"
+        :style="arrowPosition"
       />
 
       <div
         ref="contentTarget"
-        display="contents"
+        class="contents"
       />
     </div>
   </Teleport>
 </template>
-
-<style lang="scss" scoped>
-.tooltip {
-  z-index: var(--zIndex);
-}
-
-.arrow.has-header {
-  @apply bg-inherit;
-}
-
-.tooltip[placement^='top'] > .arrow {
-  @apply bottom--4px border-b-custom border-r-custom border-ca;
-}
-
-.tooltip[placement^='bottom'] > .arrow {
-  @apply top--4px border-t-custom border-l-custom border-ca;
-}
-
-.tooltip[placement^='left'] > .arrow {
-  @apply right--4px border-r-custom border-t-custom border-ca;
-}
-
-.tooltip[placement^='right'] > .arrow {
-  @apply left--4px border-l-custom border-b-custom border-ca;
-}
-</style>

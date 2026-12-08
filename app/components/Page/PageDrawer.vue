@@ -146,7 +146,7 @@ function handleClickOutside(ev: Event) {
   // A floating UI (menu/dialog) opened on top of the drawer consumes the click,
   // be it its content or the overlay rendered behind it
   const isPartOfFloatingUI = !!targetEl.closest('.floating-element, .floating-overlay')
-  const isNotifications = !!targetEl.closest('.notifications')
+  const isNotifications = !!targetEl.closest('[data-slot="notifications"]')
 
   if (isPartOfFloatingUI || isNotifications) {
     return

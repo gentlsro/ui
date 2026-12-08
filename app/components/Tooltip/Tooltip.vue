@@ -2,8 +2,8 @@
 // Types
 import type { ITooltipProps } from './types/tooltip-props.type'
 
-// Constants
-import { TOOLTIP_DEFAULT_PROPS } from './constants/tooltip-default-props.constant'
+// Theme
+import { tooltipTheme } from './tooltip.theme'
 
 // Composables
 import { useTooltipHost } from './composables/useTooltipHost'
@@ -49,10 +49,9 @@ const owner = {
   props: computed(() => props),
   attrs: forwardedAttrs,
   appearance: computed(() => ({
-    containerClass: [uiThemeScope.value?.class, containerClass.value],
-    containerStyle: uiThemeScope.value ? { ...uiThemeScope.value.style, ...containerStyle.value } : containerStyle.value,
-    arrowClass: arrowClass.value,
-    arrowStyle: arrowStyle.value,
+    ui: mergedProps.value?.ui,
+    scopeClass: uiThemeScope.value?.class,
+    scopeStyle: uiThemeScope.value?.style,
   })),
   setModel: (value: boolean) => {
     model.value = value
@@ -73,7 +72,8 @@ watchEffect(onCleanup => {
   }
 
   const parentEl = hostAnchor.value?.parentElement ?? undefined
-  const target = getElement({ elRef: props.referenceTarget ?? trigger.getEl() ?? parentEl, parentEl })
+  // (the host only scopes a selector `referenceTarget`, it is never the trigger itself)
+  const target = getElement({ elRef: props.referenceTarget ?? trigger.getEl(), parentEl })
 
   referenceEl.value = target instanceof Element ? target : undefined
 
@@ -81,7 +81,6 @@ watchEffect(onCleanup => {
     return
   }
 
-  target.classList.add('has-tooltip')
   const manual = props.manual
   let wasOpenOnPointerDown = false
 
@@ -90,7 +89,6 @@ watchEffect(onCleanup => {
       return
     }
 
-    target.classList.add('tooltip-hovered')
     shared.enter(owner)
   }
 
@@ -98,8 +96,6 @@ watchEffect(onCleanup => {
     if (props.mode !== 'hover') {
       return
     }
-
-    target.classList.remove('tooltip-hovered')
 
     if (!target.matches(':focus-visible')) {
       shared.leave(owner)
@@ -164,7 +160,6 @@ watchEffect(onCleanup => {
     target.removeEventListener('blur', blur)
     target.removeEventListener('keydown', keydown)
     document.removeEventListener('pointerdown', clickOutside)
-    target.classList.remove('has-tooltip', 'tooltip-hovered')
 
     // Retarget an open bubble in place; only cancel work tied to the old target.
     shared.cancelPending(owner)
@@ -185,6 +180,14 @@ watch([model, referenceEl], ([open, target]) => {
 // Lifecycle
 onMounted(() => {
   isMounted.value = true
+
+  if (import.meta.dev) {
+    nextTick(() => {
+      if (props.referenceTarget === undefined && !trigger.getEl()) {
+        console.warn('[Tooltip] No trigger: render it through the `#trigger` slot or pass `referenceTarget`; the parent element is not the trigger anymore', hostAnchor.value?.parentElement)
+      }
+    })
+  }
 })
 
 onUpdated(() => {
@@ -195,59 +198,16 @@ onUpdated(() => {
 
 onBeforeUnmount(() => shared.release(owner))
 
-// Styles - container
-const containerClass = computed(() => {
-  return mergedProps.value?.ui?.containerClass?.({
-    defaults: TOOLTIP_DEFAULT_PROPS.ui.containerClass(),
-  })
-})
+// Styles (the bubble's own parts, `base` and `arrow`, are drawn by the TooltipHost with the side it lands on)
+const ui = computed(() => {
+  const own = mergedProps.value?.ui
+  const theme = tooltipTheme()
 
-const containerStyle = computed(() => {
-  return mergedProps.value?.ui?.containerStyle?.()
-})
-
-// Styles - content
-const contentClass = computed(() => {
-  return mergedProps.value?.ui?.contentClass?.({
-    defaults: TOOLTIP_DEFAULT_PROPS.ui.contentClass(),
-  })
-})
-
-const contentStyle = computed(() => {
-  return mergedProps.value?.ui?.contentStyle?.()
-})
-
-// Styles - title
-const titleClass = computed(() => {
-  return mergedProps.value?.ui?.titleClass?.({
-    defaults: TOOLTIP_DEFAULT_PROPS.ui.titleClass(),
-  })
-})
-
-const titleStyle = computed(() => {
-  return mergedProps.value?.ui?.titleStyle?.()
-})
-
-// Styles - description
-const descriptionClass = computed(() => {
-  return mergedProps.value?.ui?.descriptionClass?.({
-    defaults: TOOLTIP_DEFAULT_PROPS.ui.descriptionClass(),
-  })
-})
-
-const descriptionStyle = computed(() => {
-  return mergedProps.value?.ui?.descriptionStyle?.()
-})
-
-// Styles - arrow
-const arrowClass = computed(() => {
-  return mergedProps.value?.ui?.arrowClass?.({
-    defaults: TOOLTIP_DEFAULT_PROPS.ui.arrowClass(),
-  })
-})
-
-const arrowStyle = computed(() => {
-  return mergedProps.value?.ui?.arrowStyle?.()
+  return {
+    content: theme.content({ class: own?.content }),
+    title: theme.title({ class: own?.title }),
+    description: theme.description({ class: own?.description }),
+  }
 })
 </script>
 
@@ -268,33 +228,27 @@ const arrowStyle = computed(() => {
     :to="contentTarget"
   >
     <slot
-      :content-class
-      :content-style
-      :description-class
-      :description-style
-      :title-class
-      :title-style
+      :content-class="ui.content"
+      :title-class="ui.title"
+      :description-class="ui.description"
     >
       <div
         v-if="content"
-        class="tooltip__content"
-        :class="contentClass"
-        :style="contentStyle"
+        data-slot="content"
+        :class="ui.content"
       >
         <span
           v-if="content.title"
-          class="tooltip__content-title"
-          :class="titleClass"
-          :style="titleStyle"
+          data-slot="title"
+          :class="ui.title"
         >
           {{ content.title }}
         </span>
 
         <span
           v-if="content.description"
-          class="tooltip__content-description"
-          :class="descriptionClass"
-          :style="descriptionStyle"
+          data-slot="description"
+          :class="ui.description"
         >
           {{ content.description }}
         </span>

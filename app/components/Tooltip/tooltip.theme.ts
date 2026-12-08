@@ -1,0 +1,30 @@
+// @unocss-include
+import { tv } from '../../theme/tv'
+
+/**
+ * The Tooltip bubble. Every Tooltip shares one bubble (TooltipHost); the declaration that shows it brings its `ui`.
+ * The side the bubble sits on (`data-side` on the root) turns its arrow towards the trigger
+ */
+export const tooltipTheme = tv({
+  slots: {
+    base: 'z-(--zIndex) rounded-custom border border-line bg-surface px-2 py-1 text-[0.8125rem] text-ink',
+    arrow: 'absolute size-2 rotate-45 border-line bg-inherit',
+    content: 'flex max-w-60 flex-col gap-[2px]',
+    title: 'text-sm font-semibold',
+    description: 'text-xs leading-tight text-muted',
+  },
+  variants: {
+    side: {
+      top: { arrow: '-bottom-1 border-r border-b' },
+      bottom: { arrow: '-top-1 border-t border-l' },
+      left: { arrow: '-right-1 border-t border-r' },
+      right: { arrow: '-left-1 border-b border-l' },
+    },
+    // (inside a Btn the bubble would inherit its weight and case)
+    plainFont: { true: { base: 'font-normal normal-case leading-normal' } },
+  },
+  defaultVariants: { side: 'top', plainFont: false },
+})
+
+/** Classes for the Tooltip's parts, merged over `tooltipTheme` */
+export type ITooltipUi = Partial<Record<keyof typeof tooltipTheme.slots, string>>

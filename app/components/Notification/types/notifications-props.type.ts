@@ -1,7 +1,5 @@
-import type { CSSProperties } from 'vue'
-
-// Constants
-import type { NOTIFICATIONS_DEFAULT_PROPS } from '../constants/notifications-default-props.constant'
+// Theme
+import type { INotificationsUi } from '../notification.theme'
 
 export type INotificationsProps = {
   /**
@@ -18,19 +16,7 @@ export type INotificationsProps = {
     | 'bottom-right'
 
   /**
-   * Visual configuration
+   * Classes for the host, merged over `notificationsTheme`
    */
-  ui?: {
-    /**
-     * Class to apply to the container
-     */
-    containerClass?: (payload: {
-      defaults: ReturnType<typeof NOTIFICATIONS_DEFAULT_PROPS['ui']['containerClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the container
-     */
-    containerStyle?: () => CSSProperties
-  }
+  ui?: INotificationsUi
 }
