@@ -100,6 +100,8 @@ export default defineConfig({
     ['g-section', 'flex flex-col gap-2 bg-white dark:bg-darker border-1 rounded-custom border-ca border-solid hover:border-dashed'],
     // (the other shortcuts, the colour, border and radius tokens among them: `gentlUIPreset`)
   ],
+  // Wind4 (like Tailwind 4) reads `collapse` as `visibility: collapse`; here it is the Collapse component's class
+  blocklist: ['collapse'],
   presets: [
     presetWind(),
     presetIcons({
