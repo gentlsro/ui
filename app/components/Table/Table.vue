@@ -14,7 +14,6 @@ import { tableGetStorageOwner } from './functions/table-get-storage-owner'
 import { tableGetExposed } from './functions/table-get-exposed'
 
 // Constants
-import { TABLE_DEFAULT_PROPS } from './constants/table-default-props.constant'
 import { TABLE_EXPORTS_DEFAULT } from './constants/table-exports-default.constant'
 
 // Stores
@@ -65,20 +64,6 @@ const queryBuilder = defineModel<IQueryBuilderRow[]>('queryBuilder', { default: 
 const selection = defineModel<ITableProps['selection']>('selection')
 const isLoading = defineModel<boolean>('isLoading', { default: false })
 
-const tableClass = computed(() => {
-  return [
-    mergedProps.value?.ui?.containerClass?.({
-      defaults: TABLE_DEFAULT_PROPS.ui.containerClass(),
-    }),
-    `separator--${props.separator}`,
-    {
-      'is-bordered': props.bordered,
-      'can-scroll-left': !store.scrollArrivedState.left,
-      'can-scroll-right': !store.scrollArrivedState.right,
-    },
-  ]
-})
-
 // Stores
 const store = useTableStore({
   tableProps: { ...props, ...mergedProps.value },
@@ -120,6 +105,10 @@ const {
   rowClickable,
   initialSchemaConfig,
   uiConfig,
+  separator: separatorStore,
+  rowClassFnc,
+  rowStyleFnc,
+  classes,
   rowEditConfig,
   displayTimeZone,
 } = store
@@ -173,6 +162,9 @@ syncRefs(toRef(props, 'rowClickable'), rowClickable)
 syncRefs(toRef(props, 'rowEdit'), rowEditConfig)
 syncRefs(toRef(() => mergedProps.value.initialSchemaConfig), initialSchemaConfig)
 syncRefs(toRef(() => mergedProps.value.ui), uiConfig, { immediate: false })
+syncRefs(toRef(props, 'separator'), separatorStore)
+syncRefs(toRef(props, 'rowClass'), rowClassFnc)
+syncRefs(toRef(props, 'rowStyle'), rowStyleFnc)
 
 // When columns or their resolved widths change, make sure to get their real widths
 watch([visibleColumns, () => visibleColumns.value.map(store.getColumnWidth)], ([cols]) => {
@@ -244,7 +236,12 @@ onMounted(() => {
 <template>
   <div
     ref="tableEl"
-    :class="tableClass"
+    data-slot="table"
+    :class="classes.base"
+    :data-separator="separator"
+    :data-bordered="bordered || undefined"
+    :data-scroll-left="!store.scrollArrivedState.left || undefined"
+    :data-scroll-right="!store.scrollArrivedState.right || undefined"
   >
     <!-- Top -->
     <slot
@@ -260,7 +257,6 @@ onMounted(() => {
         v-model:query-builder="queryBuilderStore"
         :query-builder-props="mergedProps.queryBuilderProps"
         :features
-        :ui="mergedProps.ui"
       >
         <!-- Replaces the export button (e.g. an export of every matching row, not only the loaded ones) -->
         <template
@@ -290,7 +286,6 @@ onMounted(() => {
       <TableToolbar
         v-if="hasToolbar"
         :features
-        :ui="mergedProps.ui"
       >
         <template #selection-menu="{ selection: selectionValue }">
           <slot
@@ -309,7 +304,6 @@ onMounted(() => {
     >
       <TableHeader
         v-if="!noHeader"
-        :ui="mergedProps.ui"
         :freeze
         :has-row-actions="hasRowActions()"
       />
@@ -318,7 +312,6 @@ onMounted(() => {
     <!-- Content -->
     <TableContent
       v-if="rows?.length && !isMetaLoading"
-      :ui="mergedProps.ui"
       :editable
       :freeze
       :to
@@ -398,13 +391,12 @@ onMounted(() => {
       <TableTotals
         :totals
         :has-row-actions="hasRowActions()"
-        :ui="mergedProps.ui"
       />
     </slot>
 
     <!-- Bottom -->
     <slot name="bottom">
-      <TableBottom :ui="mergedProps.ui">
+      <TableBottom>
         <!-- Replaces the row count, for tables whose rows are not a flat list (e.g. a tree) -->
         <template
           v-if="slots['total-rows']"
@@ -450,35 +442,28 @@ onMounted(() => {
   </div>
 </template>
 
-<style scoped lang="scss">
-// Bordered tables frame the header, rows and totals as one rounded block
-.is-bordered {
-  --table-frame-border: #e5e5e5;
-
-  > :deep(.table-header),
-  > :deep(.table-content),
-  > :deep(.table-empty),
-  > :deep(.table-totals) {
-    @apply m-x-3 border-x-1 border-solid;
-
-    border-color: var(--table-frame-border);
-  }
-
-  > :deep(.table-header) {
-    @apply border-t-1 rounded-t-lg;
-  }
-
-  // Whichever block comes last closes the frame
-  > :deep(:is(.table-content, .table-empty, .table-totals):not(:has(+ .table-totals))) {
-    @apply border-b-1 rounded-b-lg m-b-2;
-  }
-
-  > :deep(.table-bottom) {
-    @apply border-t-0;
-  }
+<style scoped>
+/* Bordered tables frame the header, rows and totals as one rounded block */
+[data-bordered] > :deep(:is(.table-header, .table-content, .table-empty, .table-totals)) {
+  margin-inline: 0.75rem;
+  border-inline: 1px solid color-mix(in srgb, var(--color-line) 60%, transparent);
 }
 
-.dark .is-bordered {
-  --table-frame-border: #262626;
+[data-bordered] > :deep(.table-header) {
+  border-top: 1px solid color-mix(in srgb, var(--color-line) 60%, transparent);
+  border-top-left-radius: 0.5rem;
+  border-top-right-radius: 0.5rem;
+}
+
+/* Whichever block comes last closes the frame */
+[data-bordered] > :deep(:is(.table-content, .table-empty, .table-totals):not(:has(+ .table-totals))) {
+  margin-bottom: 0.5rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-line) 60%, transparent);
+  border-bottom-left-radius: 0.5rem;
+  border-bottom-right-radius: 0.5rem;
+}
+
+[data-bordered] > :deep(.table-bottom) {
+  border-top-width: 0;
 }
 </style>

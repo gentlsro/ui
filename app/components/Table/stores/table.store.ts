@@ -28,6 +28,9 @@ import { tableBuildFetchPayload } from '../functions/table-build-fetch-payload'
 import { tableSerializePagination } from '../functions/table-serialize-pagination'
 import { queryBuilderInitializeItems } from '../../QueryBuilder/functions/query-builder-initialize-items'
 
+// Theme
+import { getTableClasses } from '../table.theme'
+
 // Composables
 import { useTableCellEditing } from '../composables/useTableCellEditing'
 
@@ -91,6 +94,10 @@ const [
       splitRowsConfig,
       initialSchemaConfig,
       uiConfig,
+      separator,
+      rowClassFnc,
+      rowStyleFnc,
+      classes,
 
       // General
       rowKey,
@@ -353,6 +360,12 @@ const [
   // SECTION Configs
   const modifiers = ref<ITableProps['modifiers']>(tableProps?.modifiers)
   const uiConfig = ref<ITableProps['ui']>(tableProps?.ui)
+  const separator = ref<ITableProps['separator']>(tableProps?.separator)
+  const rowClassFnc = ref<ITableProps['rowClass']>(tableProps?.rowClass)
+  const rowStyleFnc = ref<ITableProps['rowStyle']>(tableProps?.rowStyle)
+
+  // Every part's classes, resolved once per table (not per row or cell)
+  const classes = computed(() => getTableClasses(uiConfig.value, separator.value))
   const splitRowsConfig = ref<ITableProps['splitRows']>(tableProps?.splitRows ?? [])
   const loadMetaData = ref<ITableProps['loadMetaData']>(tableProps?.loadMetaData)
   const loadData = ref<ITableProps['loadData']>(tableProps?.loadData)
@@ -1151,6 +1164,10 @@ const [
     splitRowsConfig,
     initialSchemaConfig,
     uiConfig,
+    separator,
+    rowClassFnc,
+    rowStyleFnc,
+    classes,
 
     // General
     rowKey,

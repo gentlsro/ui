@@ -14,6 +14,7 @@ const {
   currentPage,
   rows,
   totalRows,
+  classes,
 } = useTableStore()
 
 const pageSize = computed(() => paginationConfig.value?.pageSize ?? 1)
@@ -30,26 +31,30 @@ const pageRange = computed(() => {
 <template>
   <div
     v-if="paginationConfig?.enabled"
+    data-slot="total-rows"
     class="total-rows"
+    :class="classes.totalRows"
   >
-    <span font="semibold">
+    <span :class="classes.totalRowsValue">
       {{ formatNumber(pageRange.from) }} -
       {{ formatNumber(pageRange.to) }}
     </span>
 
     {{ $t('general.outOf') }}
 
-    <span font="semibold">{{ formatNumber(totalRows) }}</span>
+    <span :class="classes.totalRowsValue">{{ formatNumber(totalRows) }}</span>
 
     {{ $t('general.row', totalRows || 0) }}
   </div>
 
   <div
     v-else
+    data-slot="total-rows"
     class="total-rows"
+    :class="classes.totalRows"
   >
     <span
-      font="semibold"
+      :class="classes.totalRowsValue"
       data-cy="current-rows"
     >
       {{ formatNumber(rows.length) }}
@@ -58,7 +63,7 @@ const pageRange = computed(() => {
     {{ $t('general.outOf') }}
 
     <span
-      font="semibold"
+      :class="classes.totalRowsValue"
       data-cy="total-rows"
     >
       {{ formatNumber(totalRows) }}
@@ -67,9 +72,3 @@ const pageRange = computed(() => {
     {{ $t('general.row', totalRows || 0) }}
   </div>
 </template>
-
-<style scoped lang="scss">
-.total-rows {
-  @apply text-caption font-rem-13 lowercase;
-}
-</style>

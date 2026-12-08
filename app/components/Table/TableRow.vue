@@ -22,13 +22,10 @@ import { tableIsNumericColumn } from './functions/table-is-numeric-column'
 // Composables
 import { useTableRowEditing } from './composables/useTableRowEditing'
 
-// Constants
-import { TABLE_DEFAULT_PROPS } from './constants/table-default-props.constant'
-
 // Store
 import { useTableStore } from './stores/table.store'
 
-type IProps = Pick<ITableProps, 'ui' | 'editable' | 'freeze' | 'to' | 'showCopyBtn' | 'toLinkProps'> & {
+type IProps = Pick<ITableProps, 'editable' | 'freeze' | 'to' | 'showCopyBtn' | 'toLinkProps'> & {
   row: any | any[]
   index: number
   visibleColumns: TableColumn[]
@@ -79,6 +76,9 @@ const {
   rowClickable,
   customData,
   displayTimeZone,
+  classes,
+  rowClassFnc,
+  rowStyleFnc,
 } = tableStore
 
 const {
@@ -108,12 +108,6 @@ function getCellSlotProps(row: IItem, column: IRowColumn) {
 
 function getRowInsideSlotProps(row: IItem, mode: 'card' | 'row') {
   return { mode, row, index: props.index, customData: customData.value }
-}
-
-function getRowActionsClass(row: IItem) {
-  const defaults = TABLE_DEFAULT_PROPS.ui.rowActionsClass()
-
-  return props.ui?.rowActionsClass?.({ row, defaults }) ?? defaults.all
 }
 
 function getRowActions(rowData: typeof rowDataArray.value[number]) {
@@ -180,41 +174,13 @@ const rowDataArray = computed(() => {
             }
           }
 
-          // Visuals - Styles
-          // Cell
           const columnCellStyle = typeof col.cellStyle === 'function'
             ? col.cellStyle(row)
             : col.cellStyle
 
-          const uiCellStyle = props.ui?.cellStyle?.({
-            row,
-            column: col,
-          })
-
-          // Cell inner
-          const uiCellInnerStyle = props.ui?.cellInnerStyle?.({
-            row,
-            column: col,
-          })
-
-          // Visuals - Classes
-          // Cell
           const columnCellClass = typeof col.cellClass === 'function'
             ? col.cellClass(row)
             : col.cellClass
-
-          const uiCellClass = props.ui?.cellClass?.({
-            row,
-            column: col,
-            defaults: TABLE_DEFAULT_PROPS.ui.cellClass(),
-          })
-
-          // Cell inner
-          const uiCellInnerClass = props.ui?.cellInnerClass?.({
-            row,
-            column: col,
-            defaults: TABLE_DEFAULT_PROPS.ui.cellInnerClass(),
-          })
 
           return {
             id: col.field,
@@ -223,10 +189,9 @@ const rowDataArray = computed(() => {
             valueFormatted: cellFormattedValue,
             column: col,
             isEditable,
-            cellStyle: Object.assign({}, columnCellStyle, uiCellStyle, tableStore.getFrozenStyle(col), { '--colWidth': tableStore.getColumnWidth(col) }),
-            cellInnerStyle: uiCellInnerStyle,
-            cellClass: [columnCellClass, uiCellClass, { 'is-editable': isEditable, 'is-numeric': tableIsNumericColumn(col) }],
-            cellInnerClass: uiCellInnerClass,
+            isNumeric: tableIsNumericColumn(col),
+            cellStyle: Object.assign({}, columnCellStyle, tableStore.getFrozenStyle(col), { '--colWidth': tableStore.getColumnWidth(col) }),
+            cellClass: columnCellClass,
             link: {
               to: col.link?.(row) || undefined,
               ...col.linkProps,
@@ -243,30 +208,13 @@ const rowClassArray = computed(() => {
     ? props.row
     : [props.row]
 
-  const alternateRowClass = props.ui?.alternateRowClass?.({
-    defaults: TABLE_DEFAULT_PROPS.ui.alternateRowClass(),
-  })
+  const isAlternate = !!(props.index % 2) && !isCardView.value
 
-  return rowArray.map((row, idx) => {
-    const rowData = rowDataArray.value[idx]
-    const isEven = props.index % 2
-
-    return [
-      typeof props.ui?.rowClass === 'function'
-        ? props.ui?.rowClass({
-            row,
-            defaults: TABLE_DEFAULT_PROPS.ui.rowClass(),
-          })
-        : undefined,
-      {
-        'is-card': isCardView.value,
-        'is-even': isEven,
-        'is-editable': isEditableRow.value,
-        'is-selectable': rowData?.isSelectable,
-      },
-      ...(alternateRowClass && isEven && !isCardView.value ? [alternateRowClass] : []),
-    ]
-  })
+  return rowArray.map(row => [
+    isCardView.value ? classes.value.rowCard : classes.value.row,
+    isAlternate && classes.value.alternateRow,
+    rowClassFnc.value?.(row),
+  ])
 })
 
 const rowStyleArray = computed(() => {
@@ -274,9 +222,7 @@ const rowStyleArray = computed(() => {
     ? props.row
     : [props.row]
 
-  return rowArray.map(row => [
-    props.ui?.rowStyle?.({ row }),
-  ])
+  return rowArray.map(row => rowStyleFnc.value?.(row))
 })
 
 // Whole-row and cell links must be sibling anchors. Wrapping cells in an
@@ -328,8 +274,10 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
 <template>
   <div
     v-if="isCardView"
+    data-slot="split"
     class="tr-split"
-    :class="{ 'is-card-editing': cellEdit.length > 0 }"
+    :class="classes.split"
+    :data-card-editing="cellEdit.length > 0 || undefined"
     :style="{ '--cols': rowsColumnCount }"
   >
     <!-- Card view -->
@@ -337,9 +285,16 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
       v-for="(rowData, idx) in rowDataArray"
       :key="idx"
       v-bind="$attrs"
+      data-slot="row"
       class="tr"
-      :class="[rowClassArray[idx], { 'is-selected': isSelected(rowData.row), 'is-clickable': rowClickable, 'has-row-link': !!rowTargets[idx] }]"
+      :class="rowClassArray[idx]"
       :style="rowStyleArray[idx]"
+      data-view="card"
+      :data-selected="isSelected(rowData.row) || undefined"
+      :data-selectable="rowData.isSelectable || undefined"
+      :data-clickable="rowClickable || undefined"
+      :data-editable="isEditableRow || undefined"
+      :data-row-link="!!rowTargets[idx] || undefined"
       @keydown="handleRowEditKeydown(rowData.row, $event)"
       @click="[
         handleSelectToggle(rowData.row, $event),
@@ -351,7 +306,9 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
         v-bind="toLinkProps"
         :to="rowTargets[idx]"
         :aria-label="getRowLinkLabel(rowData)"
+        data-slot="row-link"
         class="row-link"
+        :class="classes.rowLink"
         @click.stop="handleRowClick({ row: rowData.row, ev: $event })"
       />
       <template
@@ -360,8 +317,9 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
       >
         <div
           v-if="$slots['row-actions'] || actions.canEdit"
+          data-slot="row-actions"
           class="row-actions card-row-actions"
-          :class="getRowActionsClass(actions.row)"
+          :class="classes.rowActions"
           @click.capture="handleRowActionsClick"
           @click.stop
           @dblclick.stop
@@ -419,19 +377,21 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
       <div
         v-for="column in rowData.columns"
         :key="column.id"
+        data-slot="card-cell"
         class="td"
         :style="column.cellStyle"
-        :class="[
-          column.cellClass,
-          {
-            'is-editing': !!getCellEdit(rowData.row, column.column.field),
-          },
-        ]"
+        :class="[classes.cardCell, column.cellClass]"
         :data-field="column.column.field"
         :data-key="rowData.rowKey"
+        :data-editable="column.isEditable || undefined"
+        :data-editing="!!getCellEdit(rowData.row, column.column.field) || undefined"
       >
         <!-- Label -->
-        <span class="td-label">
+        <span
+          data-slot="card-label"
+          class="td-label"
+          :class="classes.cardLabel"
+        >
           {{ column.column._label }}
 
           <!-- Edit button -->
@@ -439,6 +399,7 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
             v-if="column.isEditable && !isFullRowEdit"
             size="xs"
             class="edit-btn"
+            :class="classes.cardEditBtn"
             icon="i-material-symbols:edit-rounded"
             :aria-label="$t('general.edit')"
             @click.stop.prevent="handleEditCell(rowData, column)"
@@ -449,6 +410,7 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
             v-if="column.isEditable && !isFullRowEdit"
             size="xs"
             class="cancel-edit-btn"
+            :class="classes.cardCancelBtn"
             preset="CLOSE"
             :aria-label="$t('general.cancel')"
             no-dim
@@ -457,7 +419,11 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
         </span>
 
         <!-- Value -->
-        <div class="td-value">
+        <div
+          data-slot="card-value"
+          class="td-value"
+          :class="classes.cardValue"
+        >
           <!-- Editing -->
           <template v-if="!!getCellEdit(rowData.row, column.column.field)">
             <Component
@@ -478,7 +444,7 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
               size="xs"
               preset="SAVE"
               :aria-label="$t('general.save')"
-              bg="white dark:black"
+              :class="classes.cardSaveBtn"
               @click.stop.prevent="handleSaveCellEditValue"
             />
           </template>
@@ -519,16 +485,14 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
               v-else-if="column.link?.to"
               v-bind="column.link"
               class="link"
-              :style="column.cellInnerStyle"
-              :class="column.cellInnerClass"
+              :class="classes.link"
               @click.stop
             >
               {{ column.valueFormatted }}
             </UILink>
             <span
               v-else
-              :style="column.cellInnerStyle"
-              :class="column.cellInnerClass"
+              :class="classes.cellInner"
             >
               {{ column.valueFormatted }}
             </span>
@@ -547,12 +511,17 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
   <div
     v-else-if="rowDataArray[0]"
     v-bind="$attrs"
-    class="tr is-row"
-    :class="[
-      rowClassArray[0],
-      { 'is-selected': isSelected(rowDataArray[0].row), 'is-clickable': rowClickable, 'has-row-link': !!rowTargets[0] },
-    ]"
+    data-slot="row"
+    class="tr"
+    :class="rowClassArray[0]"
     :style="rowStyleArray[0]"
+    data-view="row"
+    :data-selected="isSelected(rowDataArray[0].row) || undefined"
+    :data-selectable="rowDataArray[0].isSelectable || undefined"
+    :data-clickable="rowClickable || undefined"
+    :data-editable="isEditableRow || undefined"
+    :data-even="!!(index % 2) || undefined"
+    :data-row-link="!!rowTargets[0] || undefined"
     @click="handleRowClick({ row: rowDataArray[0].row, ev: $event })"
     @keydown="handleRowEditKeydown(rowDataArray[0].row, $event)"
   >
@@ -562,22 +531,24 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
       v-bind="toLinkProps"
       :to="rowTargets[0]"
       :aria-label="getRowLinkLabel(rowDataArray[0])"
+      data-slot="row-link"
       class="row-link"
+      :class="classes.rowLink"
       @click.stop="handleRowClick({ row: rowDataArray[0].row, ev: $event })"
     />
     <div
       v-for="column in rowDataArray[0].columns"
       :key="column.id"
-      class="td"
+      data-slot="cell"
+      class="td group/cell"
       :style="column.cellStyle"
-      :class="[
-        column.cellClass,
-        {
-          'is-cell-selected': isSelectedCell(rowDataArray[0].row, column),
-          'is-frozen': column.column.field in tableStore.frozenOffsets.value,
-          'is-frozen-edge': column.column.frozen,
-        },
-      ]"
+      :class="[classes.cell, column.cellClass]"
+      :data-numeric="column.isNumeric || undefined"
+      :data-editable="column.isEditable || undefined"
+      :data-editing="!!getCellEdit(rowDataArray[0].row, column.column.field) || undefined"
+      :data-cell-selected="isSelectedCell(rowDataArray[0].row, column) || undefined"
+      :data-frozen="column.column.field in tableStore.frozenOffsets.value || undefined"
+      :data-frozen-edge="column.column.frozen || undefined"
       :tabindex="column.isEditable ? -1 : undefined"
       :data-field="column.column.field"
       :data-key="rowDataArray[0].rowKey"
@@ -634,16 +605,14 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
           v-else-if="column.link?.to"
           v-bind="column.link"
           class="link"
-          :style="column.cellInnerStyle"
-          :class="column.cellInnerClass"
+          :class="classes.link"
           @click.stop
         >
           {{ column.valueFormatted }}
         </UILink>
         <span
           v-else
-          :style="column.cellInnerStyle"
-          :class="column.cellInnerClass"
+          :class="classes.cellInner"
         >
           {{ column.valueFormatted }}
         </span>
@@ -654,6 +623,7 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
           && !getCellEdit(rowDataArray[0].row, column.column.field)"
         size="xs"
         class="cell-edit-btn"
+        :class="classes.cellEditBtn"
         icon="i-material-symbols:edit-rounded"
         :name="`${$t('general.edit')} ${column.column._label}`"
         :aria-label="`${$t('general.edit')} ${column.column._label}`"
@@ -668,6 +638,7 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
           && !isEditingRow(rowDataArray[0].row) && !getCellEdit(rowDataArray[0].row, column.column.field)"
         size="sm"
         class="copy-btn"
+        :class="classes.copyBtn"
         :model-value="column.valueFormatted"
         no-text
         :transform="handleCopyBtnFormat"
@@ -681,11 +652,10 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
     >
       <div
         v-if="$slots['row-actions'] || actions.canEdit || isFullRowEdit"
+        data-slot="row-actions"
         class="row-actions desktop-row-actions"
-        :class="[
-          getRowActionsClass(actions.row),
-          { 'is-frozen': freeze?.rowActions },
-        ]"
+        :class="classes.rowActions"
+        :data-frozen="freeze?.rowActions || undefined"
         @click.capture="handleRowActionsClick"
         @click.stop
         @dblclick.stop
@@ -752,14 +722,9 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
 <style scoped lang="scss">
 @use './styles/frozen-edge-shadow' as *;
 
-.can-scroll-right .desktop-row-actions.is-frozen {
-  border-left-width: 1px;
-  @include frozen-edge-shadow(-1);
-}
-
-.can-scroll-left .is-row .td.is-frozen-edge {
-  border-right-width: 1px;
-  @include frozen-edge-shadow(1);
+// Frozen cells and row actions inherit the row's (opaque) background, so they hide the content scrolling underneath
+.td[data-frozen] {
+  background-color: inherit;
 }
 
 .desktop-row-actions {
@@ -767,32 +732,28 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
   min-width: 0;
   margin-left: auto;
 
-  &.is-frozen {
+  &[data-frozen] {
     position: sticky;
     right: 0;
     z-index: 1;
   }
 }
 
-:where(.is-row .td.is-frozen) {
-  background-color: inherit;
+[data-scroll-right] .desktop-row-actions[data-frozen] {
+  border-left-width: 1px;
+  @include frozen-edge-shadow(-1);
 }
 
-.separator--vertical .desktop-row-actions,
-.separator--cell .desktop-row-actions {
+[data-scroll-left] .td[data-frozen-edge] {
   border-right-width: 1px;
+  @include frozen-edge-shadow(1);
 }
 
-.separator--horizontal .desktop-row-actions,
-.separator--cell .desktop-row-actions {
-  border-bottom-width: 1px;
-}
-
-.tr-split .active-edit-cell[data-slot="checkbox"] {
+.tr-split .active-edit-cell[data-slot='checkbox'] {
   flex-grow: 0;
 }
 
-.is-row .active-edit-cell {
+[data-view='row'] .active-edit-cell {
   --padding: 0 !important;
   --margin: 0 !important;
 
@@ -801,112 +762,44 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
   }
 }
 
-.is-row .is-cell-selected {
-  @apply outline-2 outline-primary outline-offset--2;
-  outline-style: solid;
-}
-
-// The edit and copy buttons overlay the value on hover instead of reserving space,
-// which would squeeze narrow columns
-.is-row .cell-edit-btn {
-  @apply rounded-md bg-white dark:bg-true-gray-900 shadow-sm color-true-gray-500 dark:color-true-gray-400;
-
-  position: absolute;
-  right: 0.25rem;
-  top: 50%;
-  transform: translateY(-50%);
-  display: none;
-}
-
-.is-row .td:hover > .cell-edit-btn,
-.is-row .td:focus-within > .cell-edit-btn {
-  display: flex;
-}
-
-// A hairline instead of the dotted outline (the copied state keeps its own)
-.is-row .copy-btn.\!outline-dotted {
+// A hairline instead of the copy button's dotted outline (the copied state keeps its own)
+.copy-btn.\!outline-dotted {
   outline-style: solid !important;
-  outline-color: #e5e5e5 !important;
+  outline-color: color-mix(in srgb, var(--color-line) 60%, transparent) !important;
 }
 
-.dark .is-row .copy-btn.\!outline-dotted {
-  outline-color: #404040 !important;
-}
-
-.is-row .cell-edit-btn + .copy-btn {
+// With both buttons, the copy button steps aside
+.cell-edit-btn + .copy-btn {
   right: 2rem;
 }
 
-// Numbers sit on the right, so the edit / copy buttons move to the left
-.is-row .td.is-numeric {
-  justify-content: flex-end;
-  font-variant-numeric: tabular-nums;
+.td[data-numeric] > .cell-edit-btn + .copy-btn {
+  right: auto;
+  left: 2rem;
+}
 
-  > .cell-edit-btn,
-  > .copy-btn {
-    right: auto;
-    left: 0.25rem;
+// Whole-row links paint under the cells without changing their pointer layering
+.tr[data-row-link] {
+  &:has(> .row-link:focus-visible) {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
   }
 
-  > .cell-edit-btn + .copy-btn {
-    left: 2rem;
+  > .row-link {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
   }
-}
 
-// Opaque, so frozen cells and row actions (which inherit the row's background)
-// hide the content scrolling underneath them
-.tr.is-row.is-selected {
-  background-color: color-mix(in srgb, var(--color-primary, #737373) 8%, #fff);
-}
-
-.dark .tr.is-row.is-selected {
-  background-color: color-mix(in srgb, var(--color-primary, #737373) 22%, var(--color-darker, #121212));
-}
-
-// Keep cells at their width like header cells do
-.tr.is-row > .td {
-  flex-shrink: 0;
-}
-
-.tr {
-  &.has-row-link {
+  > .td,
+  > .row-actions {
     position: relative;
-
-    // Paint above the cell surfaces without changing their pointer layering.
-    &:has(> .row-link:focus-visible) {
-      outline: 2px solid currentColor;
-      outline-offset: -2px;
-    }
-
-    > .row-link {
-      position: absolute;
-      inset: 0;
-      z-index: 1;
-    }
-
-    > .td,
-    > .row-actions {
-      position: relative;
-      z-index: 2;
-      pointer-events: none;
-    }
-
-    :deep(a),
-    :deep(button),
-    :deep(input),
-    :deep(select),
-    :deep(textarea),
-    :deep(label),
-    :deep([role='button']),
-    :deep([contenteditable]) {
-      pointer-events: auto;
-    }
+    z-index: 2;
+    pointer-events: none;
   }
 
-  &-split {
-    @apply grid w-full;
-
-    grid-template-columns: repeat(var(--cols), 1fr);
+  :deep(:is(a, button, input, select, textarea, label, [role='button'], [contenteditable])) {
+    pointer-events: auto;
   }
 }
 </style>

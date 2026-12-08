@@ -4,13 +4,16 @@ import type { ITableProps } from './types/table-props.type'
 import type { TableFeature } from './types/table-feature.type'
 import type { IQueryBuilderRow } from '../QueryBuilder/types/query-builder-row-props.type'
 
-// Constants
-import { TABLE_DEFAULT_PROPS } from './constants/table-default-props.constant'
+// Store
+import { useTableStore } from './stores/table.store'
 
-type IProps = Pick<ITableProps, 'queryBuilder' | 'queryBuilderProps' | 'search' | 'features' | 'ui'>
+type IProps = Pick<ITableProps, 'queryBuilder' | 'queryBuilderProps' | 'search' | 'features'>
   & { forceVisibility?: boolean }
 
 const props = defineProps<IProps>()
+
+// Store
+const { classes } = useTableStore()
 
 // Layout
 const search = defineModel<string>('search', { default: '' })
@@ -32,27 +35,21 @@ const isTableTopVisible = computed(() => {
     || featuresEnabledByName.value.search
     || featuresEnabledByName.value.export
 })
-
-const topClass = computed(() => {
-  return props.ui?.topClass?.({
-    defaults: TABLE_DEFAULT_PROPS.ui.topClass(),
-  })
-})
-
-const topStyle = computed(() => {
-  return props.ui?.topStyle?.()
-})
 </script>
 
 <template>
   <div
     v-if="isTableTopVisible"
+    data-slot="top"
     class="table-top"
-    :class="topClass"
-    :style="topStyle"
+    :class="classes.top"
   >
     <!-- Left -->
-    <div class="table-top__left">
+    <div
+      data-slot="top-left"
+      class="table-top__left"
+      :class="classes.topLeft"
+    >
       <slot name="left">
         <!-- Query builder dialog -->
         <TableQueryBuilderBtn
@@ -64,7 +61,11 @@ const topStyle = computed(() => {
     </div>
 
     <!-- Center -->
-    <div class="table-top__center">
+    <div
+      data-slot="top-center"
+      class="table-top__center"
+      :class="classes.topCenter"
+    >
       <slot name="search">
         <TableSearch
           v-if="featuresEnabledByName.search"
@@ -90,14 +91,18 @@ const topStyle = computed(() => {
     <!-- Right -->
     <!-- Remove filters -->
     <TableTopRemoveFiltersBtn
+      data-slot="top-remove-filters"
       class="table-top__remove-filters"
+      :class="classes.topRemoveFilters"
       :features-enabled-by-name
     />
 
     <!-- Export data -->
     <div
       v-if="$slots.export || featuresEnabledByName.export"
+      data-slot="top-export"
       class="table-top__export"
+      :class="classes.topExport"
     >
       <slot name="export">
         <TableExportBtn />
@@ -107,7 +112,9 @@ const topStyle = computed(() => {
     <!-- At the end of the row, after the export (e.g. a create button) -->
     <div
       v-if="$slots.append"
+      data-slot="top-append"
       class="table-top__append"
+      :class="classes.topAppend"
     >
       <slot name="append" />
     </div>
@@ -116,51 +123,11 @@ const topStyle = computed(() => {
   </div>
 </template>
 
-<style scoped lang="scss">
-.table-top {
-  &__left {
-    @apply flex items-center shrink-0 order-10 min-h-9;
-  }
-
-  // Search and the inline conditions share one row, chips wrap below
-  &__center {
-    @apply grow min-w-0 flex flex-wrap items-start gap-x-2 gap-y-1 order-20 min-h-9;
-
-    > :deep(*) {
-      @apply min-w-0;
-    }
-
-    // Stays on the first line when the conditions wrap to more lines
-    > :deep(.table-search) {
-      @apply m-t-0.5;
-    }
-
-    > :deep(.scroller-vertical) {
-      @apply grow basis-48;
-    }
-
-    > :deep(.table-filter-chips) {
-      @apply basis-full;
-    }
-  }
-
-  &__remove-filters {
-    @apply order-30 m-t-0.5 shrink-0;
-  }
-
-  &__export {
-    @apply order-40 m-t-0.5 shrink-0;
-  }
-
-  &__append {
-    @apply order-50 m-t-0.5 shrink-0 flex items-center gap-1;
-  }
-
-  // The table is the container (`@container`), as for the toolbar's `@…:` classes
-  @container (width < 32rem) {
-    &__query-builder--dialog {
-      display: none !important;
-    }
+<style scoped>
+/* The table is the container (`@container`), as for the toolbar's `@…:` classes */
+@container (width < 32rem) {
+  .table-top__query-builder--dialog {
+    display: none !important;
   }
 }
 </style>

@@ -38,8 +38,8 @@ import type { tableExtractPaginationFromUrl } from '../functions/table-extract-p
 import type { tableSerializePagination } from '../functions/table-serialize-pagination'
 import type { tableGetLayoutMeta } from '../functions/table-get-layout-meta'
 
-// Constants
-import type { TABLE_DEFAULT_PROPS } from '../constants/table-default-props.constant'
+// Theme
+import type { ITableUi } from '../table.theme'
 
 // Store
 import type { useTableStore } from '../stores/table.store'
@@ -648,191 +648,19 @@ export type ITableProps<
   showCopyBtn?: boolean
 
   /**
-   * Visual configuration
+   * Classes for the table's parts, merged over the theme (`table.theme.ts`): a class that conflicts with a default
+   * replaces it. Per column, use the column's `cellClass` / `cellStyle` / `headerClass` / `headerStyle` /
+   * `totalsCellClass` / `totalsCellStyle`
    */
-  ui?: {
-    /** Class applied to the action area in card and desktop rows. */
-    rowActionsClass?: (payload: {
-      row: IItem
-      defaults: ReturnType<typeof TABLE_DEFAULT_PROPS['ui']['rowActionsClass']>
-    }) => ClassType
+  ui?: ITableUi
 
-    /** Class applied to the desktop action-column header. */
-    rowActionsHeaderClass?: (payload: {
-      defaults: ReturnType<typeof TABLE_DEFAULT_PROPS['ui']['rowActionsHeaderClass']>
-    }) => ClassType
+  /**
+   * Class for one row (a row, or a card in card view), added to `ui.row` / `ui.rowCard`
+   */
+  rowClass?: (row: IItem) => ClassType
 
-    /**
-     * Class applied to the alternate row
-     */
-    alternateRowClass?: (payload: {
-      defaults: ReturnType<typeof TABLE_DEFAULT_PROPS['ui']['alternateRowClass']>
-    }) => ClassType
-
-    /**
-     * Class applied to the header cell
-     */
-    headerCellClass?: (payload: {
-      column: TableColumn
-      defaults: ReturnType<typeof TABLE_DEFAULT_PROPS['ui']['headerCellClass']>
-    }) => ClassType
-
-    /**
-     * Style applied to the header cell
-     */
-    headerCellStyle?: (payload: {
-      column: TableColumn
-    }) => CSSProperties
-
-    /**
-     * Class applied to the header cell inner container (the `span` element)
-     */
-    headerCellInnerClass?: (payload: {
-      column: TableColumn
-      defaults: ReturnType<typeof TABLE_DEFAULT_PROPS['ui']['headerCellInnerClass']>
-    }) => ClassType
-
-    /**
-     * Style applied to the header cell inner container (the `span` element)
-     */
-    headerCellInnerStyle?: (payload: {
-      column: TableColumn
-    }) => CSSProperties
-
-    /**
-     * Class applied to the cell
-     */
-    rowClass?: (payload: {
-      row: IItem
-      defaults: ReturnType<typeof TABLE_DEFAULT_PROPS['ui']['rowClass']>
-    }) => ClassType
-
-    /**
-     * Style applied to the cell
-     */
-    rowStyle?: (payload: {
-      row: IItem
-    }) => CSSProperties
-
-    /**
-     * Class applied to the cell
-     */
-    cellClass?: (payload: {
-      row: IItem
-      column: TableColumn
-      defaults: ReturnType<typeof TABLE_DEFAULT_PROPS['ui']['cellClass']>
-    }) => ClassType
-
-    /**
-     * Style applied to the cell
-     */
-    cellStyle?: (payload: {
-      row: IItem
-      column: TableColumn
-    }) => CSSProperties
-
-    /**
-     * Class applied to the inner cell element (most likely the `span` element)
-     */
-    cellInnerClass?: (payload: {
-      row: IItem
-      column: TableColumn
-      defaults: ReturnType<typeof TABLE_DEFAULT_PROPS['ui']['cellInnerClass']>
-    }) => ClassType
-
-    /**
-     * Style applied to the inner cell element (most likely the `span` element)
-     */
-    cellInnerStyle?: (payload: {
-      row: IItem
-      column: TableColumn
-    }) => CSSProperties
-
-    /**
-     * Class applied to the table content
-     */
-    contentClass?: (payload: {
-      defaults: ReturnType<typeof TABLE_DEFAULT_PROPS['ui']['contentClass']>
-    }) => ClassType
-
-    /**
-     * Style applied to the table content
-     */
-    contentStyle?: () => CSSProperties
-
-    /**
-     * Class applied to the header
-     */
-    headerClass?: (payload: {
-      defaults: ReturnType<typeof TABLE_DEFAULT_PROPS['ui']['headerClass']>
-    }) => ClassType
-
-    /**
-     * Style applied to the header
-     */
-    headerStyle?: () => CSSProperties
-
-    /**
-     * Class applied to the TableToolbar
-     */
-    toolbarClass?: (payload: {
-      defaults: ReturnType<typeof TABLE_DEFAULT_PROPS['ui']['toolbarClass']>
-    }) => ClassType
-
-    /**
-     * Style applied to the TableToolbar
-     */
-    toolbarStyle?: () => CSSProperties
-
-    /**
-     * Class applied to the TableTop
-     */
-    topClass?: (payload: {
-      defaults: ReturnType<typeof TABLE_DEFAULT_PROPS['ui']['topClass']>
-    }) => ClassType
-
-    /**
-     * Style applied to the TableTop
-     */
-    topStyle?: () => CSSProperties
-
-    /**
-     * Class applied to the TableBottom
-     */
-    bottomClass?: (payload: {
-      defaults: ReturnType<typeof TABLE_DEFAULT_PROPS['ui']['bottomClass']>
-    }) => ClassType
-
-    /**
-     * Style applied to the TableBottom
-     */
-    bottomStyle?: () => CSSProperties
-
-    /**
-     * Class applied to the table itself
-     */
-    containerClass?: (payload: {
-      defaults: ReturnType<typeof TABLE_DEFAULT_PROPS['ui']['containerClass']>
-    }) => ClassType
-
-    /**
-     * Style applied to the table itself
-     */
-    containerStyle?: () => CSSProperties
-
-    /**
-     * Class applied to the cell
-     */
-    totalsCellClass?: (payload: {
-      column: TableColumn
-      defaults: ReturnType<typeof TABLE_DEFAULT_PROPS['ui']['totalsCellClass']>
-    }) => ClassType
-
-    /**
-     * Style applied to the cell
-     */
-    totalsCellStyle?: (payload: {
-      column: TableColumn
-    }) => CSSProperties
-  }
+  /**
+   * Style for one row (a row, or a card in card view)
+   */
+  rowStyle?: (row: IItem) => CSSProperties
 }

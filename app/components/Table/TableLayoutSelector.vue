@@ -24,6 +24,7 @@ const {
   modifiers,
   onDataFetchQueue,
   customData,
+  classes,
 } = store
 
 const {
@@ -73,9 +74,9 @@ function handleLayoutApply(layout?: ITableLayout) {
       <Btn
         icon="i-lucide:layout-template"
         :aria-label="$t('table.useLayout')"
-        p="!x-2"
         size="sm"
-        class="table-toolbar-btn"
+        class="table-toolbar-btn px-2!"
+        :class="[classes.toolbarBtn]"
         no-uppercase
         v-bind="props2"
       >

@@ -9,10 +9,7 @@ import { useTableStore } from './stores/table.store'
 // Functions
 import { tableSetColumnSort } from './functions/table-set-column-sort'
 
-// Constants
-import { TABLE_DEFAULT_PROPS } from './constants/table-default-props.constant'
-
-type IProps = Pick<ITableProps, 'features' | 'ui'>
+type IProps = Pick<ITableProps, 'features'>
 
 const props = defineProps<IProps>()
 
@@ -22,6 +19,7 @@ const {
   selection,
   selectionConfig,
   isCardView,
+  classes,
 } = useTableStore()
 
 // Layout
@@ -37,16 +35,6 @@ const selectionCount = computed(() => {
   return Array.isArray(selection.value)
     ? selection.value.length
     : (selection.value ? 1 : 0)
-})
-
-const toolbarClass = computed(() => {
-  return props.ui?.toolbarClass?.({
-    defaults: TABLE_DEFAULT_PROPS.ui.toolbarClass(),
-  })
-})
-
-const toolbarStyle = computed(() => {
-  return props.ui?.toolbarStyle?.()
 })
 
 // Sorting
@@ -73,15 +61,15 @@ function handleRemoveSort(field: string) {
 
 <template>
   <div
+    data-slot="toolbar"
     class="table-toolbar"
-    :class="toolbarClass"
-    :style="toolbarStyle"
+    :class="classes.toolbar"
   >
     <slot name="prepend" />
 
     <div
-      flex="~ items-center gap-2 grow"
-      overflow="auto"
+      data-slot="toolbar-main"
+      :class="classes.toolbarMain"
     >
       <!-- Selection -->
       <slot
@@ -93,11 +81,12 @@ function handleRemoveSort(field: string) {
           size="sm"
           icon="i-lucide:list-checks"
           class="table-toolbar-btn"
+          :class="classes.toolbarBtn"
           no-uppercase
           :label="`${$t('general.selected')}: ${selectionCount}`"
           :ui="{ labelClass: ({ defaults }) => `${defaults.all} hidden md:flex` }"
         >
-          <div class="i-lucide:chevron-down w-3.5 h-3.5 opacity-60 shrink-0" />
+          <div class="i-lucide:chevron-down size-3.5 shrink-0 opacity-60" />
 
           <slot
             name="selection-menu"
@@ -110,15 +99,19 @@ function handleRemoveSort(field: string) {
       <slot name="sorting">
         <HorizontalScroller
           v-if="featuresEnabledByName.sorting && tableSorting.length"
-          :ui="{ contentClass: ({ defaults }) => `${defaults.all} items-center gap-1 p-y-1.5 p-r-2` }"
+          :ui="{ contentClass: ({ defaults }) => `${defaults.all} items-center gap-1 py-1.5 pr-2` }"
           grow
         >
-          <span class="table-toolbar__sorting-label">
+          <span
+            data-slot="sorting-label"
+            :class="classes.sortingLabel"
+          >
             {{ $t('general.sorting.self') }}
           </span>
 
           <div
-            class="table-toolbar__sorting"
+            data-slot="sorting"
+            :class="classes.sorting"
             data-cy="sort-active-fields"
           >
             <!-- Removable like tags: hover shows the remove badge, click removes the sort -->
@@ -126,13 +119,14 @@ function handleRemoveSort(field: string) {
               v-for="sort in tableSorting"
               :key="sort.field"
               type="button"
-              class="table-toolbar__sorting-chip"
+              data-slot="sorting-chip"
+              :class="classes.sortingChip"
               :title="$t('general.remove')"
               data-cy="remove-sorting"
               @click="handleRemoveSort(sort.field)"
             >
               <span
-                class="w-3.5 h-3.5 shrink-0"
+                class="size-3.5 shrink-0"
                 :class="sort.direction === 'asc' ? 'i-lucide:arrow-up' : 'i-lucide:arrow-down'"
               />
 
@@ -140,8 +134,11 @@ function handleRemoveSort(field: string) {
                 {{ sort.label }}
               </span>
 
-              <span class="table-toolbar__sorting-remove">
-                <span class="i-lucide:x w-3 h-3" />
+              <span
+                data-slot="sorting-remove"
+                :class="classes.sortingRemove"
+              >
+                <span class="i-lucide:x size-3" />
               </span>
             </button>
           </div>
@@ -149,7 +146,10 @@ function handleRemoveSort(field: string) {
       </slot>
     </div>
 
-    <div flex="~ items-center @2xl:gap-2">
+    <div
+      data-slot="toolbar-actions"
+      :class="classes.toolbarActions"
+    >
       <!-- Auto-fit -->
       <slot
         v-if="!isCardView"
@@ -157,7 +157,7 @@ function handleRemoveSort(field: string) {
       >
         <TableAutofitBtn
           v-if="featuresEnabledByName.autofit"
-          order="10"
+          class="order-10"
         />
       </slot>
 
@@ -165,7 +165,7 @@ function handleRemoveSort(field: string) {
       <slot name="columns">
         <TableColumnSelectionBtn
           v-if="featuresEnabledByName.columnSelection"
-          order="20"
+          class="order-20"
         />
       </slot>
 
@@ -173,7 +173,7 @@ function handleRemoveSort(field: string) {
       <slot name="layout">
         <TableLayoutSelector
           v-if="featuresEnabledByName.layouts"
-          order="30"
+          class="order-30"
         />
       </slot>
 
@@ -181,46 +181,3 @@ function handleRemoveSort(field: string) {
     </div>
   </div>
 </template>
-
-<style scoped lang="scss">
-@use '#layers/ui/app/css/hover-on-desktop-mixin.scss' as hover;
-
-.table-toolbar {
-  @apply flex items-center gap-2 p-b-1 p-x-3;
-
-  // Labels never wrap; the sorting chips scroll instead
-  :deep(.table-toolbar-btn) {
-    @apply color-true-gray-600 dark:color-true-gray-300 rounded-lg font-medium shrink-0 whitespace-nowrap;
-
-    &:hover {
-      @apply bg-true-gray-100 dark:bg-true-gray-800 color-true-gray-900 dark:color-white;
-    }
-  }
-
-  &__sorting {
-    @apply flex gap-1 items-center;
-
-    &-label {
-      @apply font-medium text-xs color-true-gray-500 dark:color-true-gray-400 p-r-1 shrink-0;
-    }
-
-    &-chip {
-      @apply relative flex items-center gap-1 h-5 p-x-2 rounded-md text-xs font-medium cursor-pointer
-        bg-primary/10 color-primary dark:bg-primary/40 dark:color-white;
-
-      @include hover.on-desktop {
-        @apply outline-1 outline-offset-1 outline-solid outline-negative z-1;
-
-        .table-toolbar__sorting-remove {
-          @apply flex;
-        }
-      }
-    }
-
-    &-remove {
-      @apply absolute hidden flex-center top--1.25 right--2 w-4 h-4 rounded-1.5
-        bg-negative color-white;
-    }
-  }
-}
-</style>

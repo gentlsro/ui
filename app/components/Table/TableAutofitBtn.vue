@@ -2,8 +2,12 @@
 // Functions
 import { useTableAutoFit } from './composables/useTableAutoFit'
 
+// Store
+import { useTableStore } from './stores/table.store'
+
 // Utils
 const { fitColumns } = useTableAutoFit()
+const { classes } = useTableStore()
 </script>
 
 <template>
@@ -18,8 +22,8 @@ const { fitColumns } = useTableAutoFit()
         no-uppercase
         icon="i-lucide:move-horizontal"
         :aria-label="$t('table.fitColumns')"
-        p="!x-2"
-        class="table-toolbar-btn"
+        class="table-toolbar-btn px-2!"
+        :class="[classes.toolbarBtn]"
         v-bind="props"
         @click="fitColumns"
       >

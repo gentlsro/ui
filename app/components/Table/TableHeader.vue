@@ -7,12 +7,9 @@ import type { ITableSplitter } from './types/table-splitter.type'
 import { useTableStore } from './stores/table.store'
 import { useTableColumnResizing } from './composables/useTableColumnResizing'
 
-// Constants
-import { TABLE_DEFAULT_PROPS } from './constants/table-default-props.constant'
+type IProps = Pick<ITableProps, 'freeze'> & { hasRowActions?: boolean }
 
-type IProps = Pick<ITableProps, 'ui' | 'freeze'> & { hasRowActions?: boolean }
-
-const props = defineProps<IProps>()
+defineProps<IProps>()
 
 // Store
 const {
@@ -22,6 +19,7 @@ const {
   visibleColumns,
   isCardView,
   frozenOffsets,
+  classes,
 } = useTableStore()
 
 // Utils
@@ -30,22 +28,6 @@ const { activeSplitter, columnSplitters, handleSplitterPointerDown } = useTableC
 
 const contentClass = computed(() => {
   return isCardView.value ? 'relative gap-1 m-l-1' : 'relative'
-})
-
-const headerClass = computed(() => {
-  return props.ui?.headerClass?.({
-    defaults: TABLE_DEFAULT_PROPS.ui.headerClass(),
-  })
-})
-
-const headerStyle = computed(() => {
-  return props.ui?.headerStyle?.()
-})
-
-const rowActionsHeaderClass = computed(() => {
-  const defaults = TABLE_DEFAULT_PROPS.ui.rowActionsHeaderClass()
-
-  return props.ui?.rowActionsHeaderClass?.({ defaults }) ?? defaults.all
 })
 
 function getSplitterLeft(splitter: ITableSplitter) {
@@ -63,9 +45,9 @@ function getSplitterLeft(splitter: ITableSplitter) {
   <HorizontalScroller
     ref="headerEl"
     v-model:scroll-position="headerX"
+    data-slot="header"
     class="table-header"
-    :class="headerClass"
-    :style="headerStyle"
+    :class="classes.header"
     :ui="{ contentClass: ({ defaults }) => `${defaults.all} ${contentClass}` }"
   >
     <!-- Vapor needs a nonempty forwarded slot to hydrate the scroller with zero columns. -->
@@ -78,15 +60,11 @@ function getSplitterLeft(splitter: ITableSplitter) {
       v-for="(col, idx) in visibleColumns"
       :key="col.field"
       :column="col"
-      :ui
     >
       <TableHeaderCell
         :column="col"
-        :ui
-        :class="{
-          'is-last': idx === visibleColumns.length - 1 && (isCardView || !hasRowActions),
-          'rounded-custom border-1': isCardView,
-        }"
+        :last="idx === visibleColumns.length - 1 && (isCardView || !hasRowActions)"
+        :class="{ 'rounded-custom border': isCardView }"
       />
     </slot>
 
@@ -95,8 +73,10 @@ function getSplitterLeft(splitter: ITableSplitter) {
       <div
         v-if="hasRowActions"
         aria-hidden="true"
+        data-slot="row-actions-header"
         class="row-actions-header"
-        :class="[rowActionsHeaderClass, { 'is-frozen': freeze?.rowActions }]"
+        :class="classes.rowActionsHeader"
+        :data-frozen="freeze?.rowActions || undefined"
       />
       <!-- Filler -->
       <div
@@ -112,7 +92,9 @@ function getSplitterLeft(splitter: ITableSplitter) {
         to="body"
       >
         <span
+          data-slot="splitter-active"
           class="splitter splitter--active"
+          :class="classes.splitterActive"
           :style="{
             left: `${activeSplitter.left - 4}px`,
             top: `${activeSplitter.top}px`,
@@ -126,8 +108,10 @@ function getSplitterLeft(splitter: ITableSplitter) {
         <div
           v-for="splitter in columnSplitters"
           :key="splitter.field"
+          data-slot="splitter"
           class="splitter"
-          :class="{ 'splitter--last': splitter.column === visibleColumns[visibleColumns.length - 1] }"
+          :class="classes.splitter"
+          :data-last="splitter.column === visibleColumns[visibleColumns.length - 1] || undefined"
           :style="{ left: getSplitterLeft(splitter) }"
           @pointerdown.stop.prevent="handleSplitterPointerDown(splitter, $event)"
         />
@@ -139,48 +123,18 @@ function getSplitterLeft(splitter: ITableSplitter) {
 <style scoped lang="scss">
 @use './styles/frozen-edge-shadow' as *;
 
-.can-scroll-right .row-actions-header.is-frozen {
-  border-left-width: 1px;
-  @include frozen-edge-shadow(-1);
-}
-
 .row-actions-header {
   flex: 0 0 var(--table-row-actions-width, 5.25rem);
-}
 
-.separator--vertical .row-actions-header,
-.separator--cell .row-actions-header {
-  border-right-width: 1px;
-}
-
-.separator--horizontal .row-actions-header,
-.separator--cell .row-actions-header {
-  border-bottom-width: 1px;
-}
-
-.row-actions-header.is-frozen {
-  position: sticky;
-  right: 0;
-  z-index: 1;
-}
-
-.splitter {
-  @apply absolute top-0 bottom-0 w-7px z-5;
-
-  &--active {
-    @apply fixed z-$zMax border-x-2px border-transparent bg-primary bg-clip-padding
-      cursor-col-resize;
+  &[data-frozen] {
+    position: sticky;
+    right: 0;
+    z-index: 1;
   }
+}
 
-  &:hover {
-    @apply border-x-2px border-transparent bg-primary bg-clip-padding cursor-col-resize;
-  }
-
-  // Keep the final hit area inside the table without moving its visible stripe.
-  &--last,
-  &--last:hover {
-    width: 4px;
-    border-right-width: 0;
-  }
+[data-scroll-right] .row-actions-header[data-frozen] {
+  border-left-width: 1px;
+  @include frozen-edge-shadow(-1);
 }
 </style>

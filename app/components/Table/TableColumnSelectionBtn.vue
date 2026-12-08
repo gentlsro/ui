@@ -22,6 +22,7 @@ const {
   onDataFetchQueue,
   emits,
   columnSelectionDialogProps,
+  classes,
 } = useTableStore()
 
 // Utils
@@ -167,11 +168,10 @@ function handleRemove(idx: number) {
   <Btn
     icon="i-lucide:columns-3"
     :aria-label="$t('general.column', 2)"
-    class="table-toolbar-btn"
-    self-center
+    class="table-toolbar-btn self-center px-2!"
+    :class="[classes.toolbarBtn]"
     no-uppercase
     size="sm"
-    p="!x-2"
     data-cy="columns-button"
   >
     <!-- Label -->

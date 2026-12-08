@@ -8,14 +8,11 @@ import type { IVirtualScrollEvent } from '../VirtualScroller/types/virtual-scrol
 import { useTableStore } from './stores/table.store'
 import { useTableCellNavigation } from './composables/useTableCellNavigation'
 
-// Constants
-import { TABLE_DEFAULT_PROPS } from './constants/table-default-props.constant'
-
 // Components
 import VirtualScroller from '../VirtualScroller/VirtualScroller.vue'
 import VirtualScrollerVertical from '../VirtualScroller/VirtualScrollerVertical.vue'
 
-type IProps = Pick<ITableProps, 'editable' | 'freeze' | 'ui' | 'to' | 'scrollerConfig' | 'showCopyBtn' | 'toLinkProps'>
+type IProps = Pick<ITableProps, 'editable' | 'freeze' | 'to' | 'scrollerConfig' | 'showCopyBtn' | 'toLinkProps'>
 
 const props = defineProps<IProps>()
 const scrollerConfig = toRef(props, 'scrollerConfig')
@@ -45,6 +42,7 @@ const {
   paginationConfig,
   isDataLoading,
   loadData,
+  classes,
 } = tableStore
 
 // Layout
@@ -77,16 +75,6 @@ const scrollerProps = computed(() => {
   const { scrollerComponent: _, ...rest } = config
 
   return rest
-})
-
-const contentClass = computed(() => {
-  return props.ui?.contentClass?.({
-    defaults: TABLE_DEFAULT_PROPS.ui.contentClass(),
-  })
-})
-
-const contentStyle = computed(() => {
-  return props.ui?.contentStyle?.()
 })
 
 async function handleVirtualScroll(ev: IVirtualScrollEvent) {
@@ -148,11 +136,11 @@ useTableCellNavigation(tableStore, toRef(props, 'editable'))
     v-bind="scrollerProps"
     :rows="rowsSplit"
     :columns="isCardView ? undefined : visibleColumns"
-    class="table-content grow min-h-0"
+    data-slot="content"
+    class="table-content"
+    :class="classes.content"
     :row-key
     :fetch-more="isFetchMore"
-    :class="contentClass"
-    :style="contentStyle"
     @virtual-scroll="handleVirtualScroll"
   >
     <template #default="slotProps: SlotProps">
@@ -164,7 +152,6 @@ useTableCellNavigation(tableStore, toRef(props, 'editable'))
       >
         <TableRow
           :row="slotProps.row"
-          :ui
           :index="slotProps.index"
           :editable
           :freeze

@@ -10,9 +10,8 @@ export type IRowColumn = {
   displayComponent: any
   isEditable: boolean
   column: TableColumn
+  isNumeric: boolean
   cellStyle: CSSProperties
-  cellInnerStyle: CSSProperties
   cellClass: ClassType
-  cellInnerClass: ClassType
   link: { to?: string } & IItem
 }

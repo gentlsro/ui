@@ -1,7 +1,7 @@
 <script setup lang="ts" vapor>
 import type { ITableProps } from './types/table-props.type'
 import type { TableMeasurementRequest } from './composables/useRenderTemporaryTableCell'
-import { TABLE_DEFAULT_PROPS } from './constants/table-default-props.constant'
+import { getTableClasses } from './table.theme'
 import Checkbox from '../Checkbox/Checkbox.vue'
 import { isBooleanDataType, parseBool } from '#imports'
 
@@ -15,6 +15,7 @@ const element = useTemplateRef<HTMLElement>('element')
 const { currentLocaleCode } = useLocale()
 const column = computed(() => props.request.col)
 const ui = computed<ITableProps['ui']>(() => props.request.ui ?? getComponentProps('table').ui?.())
+const classes = computed(() => getTableClasses(ui.value))
 const isHeader = computed(() => props.request.kind === 'header')
 const value = computed(() => isHeader.value
   ? undefined
@@ -39,45 +40,22 @@ const cellProps = computed(() => ({
 const cellClass = computed(() => {
   const col = column.value
   if (isHeader.value) {
-    return [col.headerClass, ui.value?.headerCellClass?.({
-      column: col,
-      defaults: TABLE_DEFAULT_PROPS.ui.headerCellClass(),
-    })]
+    return [classes.value.headerCell, col.headerClass]
   }
 
-  return [
-    typeof col.cellClass === 'function' ? col.cellClass(props.request.row) : col.cellClass,
-    ui.value?.cellClass?.({
-      ...cellProps.value,
-      defaults: TABLE_DEFAULT_PROPS.ui.cellClass(),
-    }),
-  ]
+  return [classes.value.cell, typeof col.cellClass === 'function' ? col.cellClass(props.request.row) : col.cellClass]
 })
 
 const cellStyle = computed(() => {
   const col = column.value
   if (isHeader.value) {
-    return { ...ui.value?.headerCellStyle?.({ column: col }), ...col.headerStyle }
+    return col.headerStyle
   }
 
-  return {
-    ...(typeof col.cellStyle === 'function' ? col.cellStyle(props.request.row) : col.cellStyle),
-    ...ui.value?.cellStyle?.(cellProps.value),
-  }
+  return typeof col.cellStyle === 'function' ? col.cellStyle(props.request.row) : col.cellStyle
 })
 
-const innerClass = computed(() => isHeader.value
-  ? ui.value?.headerCellInnerClass?.({
-      column: column.value,
-      defaults: TABLE_DEFAULT_PROPS.ui.headerCellInnerClass(),
-    })
-  : ui.value?.cellInnerClass?.({
-      ...cellProps.value,
-      defaults: TABLE_DEFAULT_PROPS.ui.cellInnerClass(),
-    }))
-const innerStyle = computed(() => isHeader.value
-  ? ui.value?.headerCellInnerStyle?.({ column: column.value })
-  : ui.value?.cellInnerStyle?.(cellProps.value))
+const innerClass = computed(() => isHeader.value ? classes.value.headerCellInner : classes.value.cellInner)
 
 // Preserve the two-line header sizing policy used by autofit.
 const headerLabel = computed(() => {
@@ -121,7 +99,6 @@ onMounted(() => {
     <template v-if="isHeader">
       <span
         :class="innerClass"
-        :style="innerStyle"
       >{{ headerLabel }}</span>
       <div
         v-if="hasFilterButton"
@@ -149,7 +126,6 @@ onMounted(() => {
       <span
         v-else
         :class="innerClass"
-        :style="innerStyle"
       >{{ formattedValue }}</span>
     </slot>
   </div>

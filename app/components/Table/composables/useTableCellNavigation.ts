@@ -47,7 +47,7 @@ export function useTableCellNavigation(
 
   // Keep a rendered cell tabbable when the selected cell scrolls out of view.
   function updateTabStop() {
-    const cells = Array.from(tableEl.value?.querySelectorAll<HTMLElement>('.td.is-editable[data-key][data-field]') ?? [])
+    const cells = Array.from(tableEl.value?.querySelectorAll<HTMLElement>('.td[data-editable][data-key][data-field]') ?? [])
 
     const selected = findSelectedCell()
     const tabStop = isCardView.value ? undefined : selected && cells.includes(selected) ? selected : cells[0]
@@ -179,7 +179,7 @@ export function useTableCellNavigation(
       return
     }
 
-    const cell = el.closest<HTMLElement>('.td.is-editable')
+    const cell = el.closest<HTMLElement>('.td[data-editable]')
 
     if (!cell) {
       return

@@ -5,7 +5,7 @@ import type { ITableProps } from './types/table-props.type'
 // Store
 import { useTableStore } from './stores/table.store'
 
-type IProps = Pick<ITableProps, 'totals' | 'ui'> & { hasRowActions?: boolean }
+type IProps = Pick<ITableProps, 'totals'> & { hasRowActions?: boolean }
 
 const props = defineProps<IProps>()
 
@@ -22,6 +22,7 @@ const {
   totalsEl,
   totalsX,
   visibleColumns,
+  classes,
 } = tableStore
 
 // Layout
@@ -79,19 +80,21 @@ async function getTotals() {
     v-if="hasVisibleTotals"
     ref="totalsEl"
     v-model:scroll-position="totalsX"
-    class="table-totals shrink-0"
+    data-slot="totals"
+    class="table-totals"
+    :class="classes.totals"
   >
     <TableTotalsCell
       v-for="col in visibleColumns"
       :key="col.field"
       :column="col"
-      :ui
       :total="totalsByField?.[col.field]"
-      :class="{ 'is-label': col.field === labelField }"
+      :label="col.field === labelField"
     >
       <span
         v-if="col.field === labelField"
-        class="table-totals__label"
+        data-slot="totals-label"
+        :class="classes.totalsLabel"
       >
         {{ $t('table.totalsLabel') }}
       </span>
@@ -104,9 +107,3 @@ async function getTotals() {
     />
   </HorizontalScroller>
 </template>
-
-<style scoped lang="scss">
-.table-totals__label {
-  @apply font-medium color-true-gray-500 dark:color-true-gray-400;
-}
-</style>

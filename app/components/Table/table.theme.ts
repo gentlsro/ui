@@ -1,0 +1,136 @@
+// @unocss-include
+import { tv } from '../../theme/tv'
+
+/**
+ * The Table look. The `ui` prop merges over these slots: a class that conflicts with a default replaces it
+ * (`:ui="{ cell: 'px-0' }"` drops the cell padding), the rest stays. A class for one row goes through the `rowClass`
+ * prop, which gets the row; a class for the cells of one column through the column's `cellClass` / `headerClass` /
+ * `totalsCellClass`.
+ *
+ * State is on the elements as data attributes, which the classes read. The root: `data-separator`, `data-bordered`,
+ * `data-scroll-left` / `data-scroll-right` (columns are hidden on that side). A row (`.tr`): `data-view` (`row` /
+ * `card`), `data-selected`, `data-selectable`, `data-clickable`, `data-editable`, `data-even`, `data-row-link`. A
+ * cell (`.td`): `data-numeric`, `data-editable`, `data-editing`, `data-cell-selected`, `data-frozen`,
+ * `data-frozen-edge`. A header cell (`.th`): `data-numeric`, `data-helper`, `data-last`, `data-frozen`,
+ * `data-frozen-edge`
+ */
+export const tableTheme = tv({
+  slots: {
+    // The root (the table is the container of its `@…:` classes)
+    base: '@container relative flex grow flex-col overflow-auto bg-surface dark:bg-transparent',
+
+    // Top: search, conditions, chips, export
+    top: 'flex items-start gap-1 px-3 py-2',
+    topLeft: 'order-10 flex min-h-9 shrink-0 items-center',
+    // (search and the inline conditions share one row, chips wrap below; the search stays on the first line when the conditions wrap to more lines)
+    topCenter: 'order-20 flex min-h-9 min-w-0 grow flex-wrap items-start gap-x-2 gap-y-1 *:min-w-0 [&>.scroller-vertical]:grow [&>.scroller-vertical]:basis-48 [&>.table-filter-chips]:basis-full [&>.table-search]:mt-0.5',
+    topRemoveFilters: 'order-30 mt-0.5 shrink-0',
+    topExport: 'order-40 mt-0.5 shrink-0',
+    topAppend: 'order-50 mt-0.5 flex shrink-0 items-center gap-1',
+
+    // Toolbar: selection, sorting, autofit, columns, layouts
+    toolbar: 'flex items-center gap-2 px-3 pb-1',
+    toolbarMain: 'flex grow items-center gap-2 overflow-auto',
+    toolbarActions: 'flex items-center @2xl:gap-2',
+    // (the toolbar's buttons: never wrapping, the sorting chips scroll instead)
+    toolbarBtn: 'shrink-0 rounded-lg font-medium whitespace-nowrap text-muted hover:bg-hover hover:text-ink',
+    sortingLabel: 'shrink-0 pr-1 text-xs font-medium text-subtle',
+    sorting: 'flex items-center gap-1',
+    sortingChip: 'group/chip relative flex h-5 cursor-pointer items-center gap-1 rounded-md bg-primary/10 px-2 text-xs font-medium text-primary-ink dark:bg-primary/40 dark:text-white [@media(hover:hover)]:hover:z-1 [@media(hover:hover)]:hover:outline-1 [@media(hover:hover)]:hover:outline-offset-1 [@media(hover:hover)]:hover:outline-danger [@media(hover:hover)]:hover:outline-solid',
+    sortingRemove: 'absolute -top-1.25 -right-2 hidden size-4 items-center justify-center rounded-md bg-danger text-white [@media(hover:hover)]:group-hover/chip:flex',
+
+    // Header
+    header: 'relative shrink-0',
+    headerCell: 'flex min-h-9 w-(--colWidth) shrink-0 items-center gap-1 border-line/60 bg-surface pr-1 pl-2 text-subtle transition-colors not-data-[helper]:hover:bg-hover not-data-[helper]:has-[.filter-btn.is-open]:bg-hover data-[numeric]:flex-row-reverse data-[numeric]:pr-2 data-[numeric]:pl-1 dark:bg-darker dark:text-muted',
+    headerCellInner: 'line-clamp-2 grow text-xs leading-tight font-medium in-data-[numeric]:text-right',
+    headerActions: 'relative flex items-center',
+    rowActionsHeader: 'border-line/60 bg-surface px-1 dark:bg-darker',
+    splitter: 'absolute top-0 bottom-0 z-5 w-[7px] hover:cursor-col-resize hover:border-x-2 hover:border-transparent hover:bg-primary-ink hover:bg-clip-padding data-[last]:w-1 data-[last]:border-r-0',
+    splitterActive: 'fixed z-(--zMax) w-[7px] cursor-col-resize border-x-2 border-transparent bg-primary-ink bg-clip-padding',
+
+    // Rows
+    content: 'min-h-0 grow',
+    row: 'relative flex bg-surface hover:bg-hover data-[clickable]:hover:cursor-pointer data-[selected]:bg-selected dark:bg-darker dark:data-[selected]:bg-selected',
+    // (card view: a row is a card, `split` lays the cards of one virtual row out side by side)
+    split: 'grid w-full grid-cols-[repeat(var(--cols),1fr)]',
+    rowCard: 'relative m-1.5 flex flex-col gap-y-1 overflow-auto rounded-xl bg-surface p-3 shadow-sm outline-1 outline-line/60 outline-solid data-[clickable]:cursor-pointer data-[selectable]:cursor-pointer data-[selected]:bg-primary/8 data-[selected]:outline-2 data-[selected]:outline-primary-ink dark:bg-darker dark:shadow-none',
+    // (a class for every other row; empty by default)
+    alternateRow: '',
+    rowActions: 'flex flex-wrap items-center justify-end gap-2 border-line/60 bg-inherit px-1',
+    rowLink: '',
+
+    // Cells
+    cell: 'relative flex w-(--colWidth) shrink-0 items-center overflow-hidden border-line/60 px-2 data-[cell-selected]:outline-2 data-[cell-selected]:-outline-offset-2 data-[cell-selected]:outline-primary-ink data-[cell-selected]:outline-solid data-[numeric]:justify-end data-[numeric]:tabular-nums',
+    cellInner: 'truncate py-1 text-[0.8125rem]',
+    link: 'truncate text-[0.8125rem] underline decoration-line underline-offset-3 hover:decoration-current',
+    cardCell: 'group/cell relative grid min-h-6 w-full grid-cols-[80px_3fr] items-start rounded-custom',
+    cardLabel: 'relative min-h-6 truncate pt-1 text-right text-xs text-subtle group-data-[card-editing]/split:in-data-[editable]:text-ink',
+    cardValue: 'flex items-center gap-1 self-center overflow-auto px-2 leading-tight',
+    cardEditBtn: 'absolute! top-1/2 right-0 hidden -translate-y-1/2 bg-surface group-hover/cell:flex',
+    cardCancelBtn: 'absolute! top-1/2 right-0 hidden -translate-y-1/2 bg-surface group-data-[editing]/cell:flex',
+    cardSaveBtn: 'bg-surface',
+    // (the edit / copy buttons overlay the value on hover instead of reserving space, which would squeeze narrow
+    // columns; numbers sit on the right, so the buttons move to the left)
+    cellEditBtn: 'absolute top-1/2 right-1 hidden -translate-y-1/2 rounded-md bg-surface text-subtle shadow-sm group-hover/cell:flex group-focus-within/cell:flex in-data-[numeric]:right-auto in-data-[numeric]:left-1',
+    copyBtn: 'absolute top-1/2 right-1 hidden -translate-y-1/2 rounded-md bg-surface shadow-sm group-hover/cell:flex in-data-[numeric]:right-auto in-data-[numeric]:left-1',
+
+    // Totals
+    totals: 'shrink-0',
+    totalsCell: 'flex w-(--colWidth) shrink-0 border-t border-line/60 bg-surface p-2 text-[0.8125rem] font-semibold data-[numeric]:justify-end data-[numeric]:tabular-nums data-[label]:justify-start dark:bg-darker',
+    totalsInner: 'flex items-center gap-2',
+    totalsLabel: 'font-medium text-subtle',
+
+    // Bottom
+    bottom: 'relative grid min-h-10 grid-cols-[1fr_auto_1fr] items-center gap-2 border-t border-line/60 px-3 text-xs text-subtle',
+    bottomLeft: 'flex min-w-0 items-center',
+    bottomCenter: 'relative flex items-center justify-center',
+    bottomRight: 'flex min-w-0 items-center justify-end gap-2',
+    bottomLimit: 'flex h-6 cursor-default items-center gap-1.5 rounded-full bg-warning/10 px-2.5 font-medium whitespace-nowrap text-warning-ink',
+    bottomLimitTooltip: 'w-120 max-w-120 text-center text-[0.8125rem] text-subtle',
+    bottomLoading: 'flex items-center justify-center',
+    // (over the pagination or the limit notice: swallows their clicks while loading)
+    bottomLoadingOverlay: 'absolute inset-0 z-1 cursor-wait rounded-lg bg-surface/75 backdrop-blur-[1px]',
+    totalRows: 'text-[0.8125rem] text-subtle lowercase',
+    totalRowsValue: 'font-semibold',
+
+    // States
+    empty: 'flex grow flex-col items-center justify-center gap-2 py-10',
+    emptyIcon: 'flex size-10 items-center justify-center rounded-full bg-hover text-faint',
+    emptyLabel: 'text-sm text-subtle',
+    loading: 'absolute inset-0 flex items-center justify-center bg-surface/70 backdrop-blur-sm',
+    skeleton: 'min-h-0 grow overflow-hidden',
+    // (rows are not interactive while loading)
+    skeletonRow: 'relative flex h-9 bg-surface dark:bg-darker',
+    skeletonBar: 'h-3 max-w-60 rounded-full',
+  },
+  variants: {
+    // The lines between rows and columns (`separator` prop); card view has none
+    separator: {
+      none: {},
+      horizontal: { cell: 'border-b', headerCell: 'border-b', rowActions: 'border-b', rowActionsHeader: 'border-b' },
+      vertical: { cell: 'border-r', headerCell: 'border-r data-[last]:border-r-0', rowActions: 'border-r', rowActionsHeader: 'border-r' },
+      cell: {
+        cell: 'border-r border-b',
+        headerCell: 'border-r border-b data-[last]:border-r-0',
+        rowActions: 'border-r border-b',
+        rowActionsHeader: 'border-r border-b',
+      },
+    },
+  },
+  defaultVariants: { separator: 'horizontal' },
+})
+
+/** Classes for the Table's parts, merged over `tableTheme` */
+export type ITableUi = Partial<Record<keyof typeof tableTheme.slots, string>>
+
+/** The table's line style between rows and columns */
+export type ITableSeparator = keyof typeof tableTheme.variants.separator
+
+/** Every part's classes, `ui` merged over the theme, for one separator style */
+export function getTableClasses(ui?: ITableUi, separator: ITableSeparator = 'horizontal') {
+  const theme = tableTheme({ separator })
+
+  return Object.fromEntries(
+    (Object.keys(tableTheme.slots) as Array<keyof ITableUi>).map(slot => [slot, theme[slot]({ class: ui?.[slot] })]),
+  ) as Required<ITableUi>
+}
