@@ -41,7 +41,7 @@ const size = toRef(props, 'size')
 const readonly = toRef(props, 'readonly')
 
 const ignoredEls = computed(() => [
-  `#${inputId}-wrapper .input-wrapper__focusable`,
+  `#${inputId}-wrapper [data-focusable]`,
 ])
 
 const colorSelected = computed(() => {
@@ -210,7 +210,6 @@ defineExpose({
         autocapitalize="off"
         spellcheck="false"
         :name="name || path || label || placeholder"
-        class="control"
         :class="inputClass"
         v-bind="{ ...ariaProps, ...inputProps }"
         @mousedown="handleMouseDown"

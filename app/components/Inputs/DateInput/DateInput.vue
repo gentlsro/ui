@@ -160,7 +160,7 @@ const readonly = toRef(props, 'readonly')
 const preventSync = autoResetRef(false, 50)
 
 const ignoredEls = computed(() => [
-  `#${inputId}-wrapper .input-wrapper__focusable`,
+  `#${inputId}-wrapper [data-focusable]`,
 ])
 
 // Closing the picker commits only a value picked in it. A bound value the
@@ -315,7 +315,7 @@ defineExpose({
         :disabled
         autocomplete="off"
         :name="name || path || label || placeholder"
-        class="control flex-1 tabular-nums"
+        class="flex-1 tabular-nums"
         :class="inputClass"
         :style="{
           ...(hasNoValue && { color: 'var(--placeholder-color)' }),

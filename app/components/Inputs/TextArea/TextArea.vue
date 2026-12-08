@@ -149,7 +149,6 @@ defineExpose({
         :disabled="disabled"
         autocomplete="off"
         :name="name || path || label || placeholder"
-        class="control"
         :rows="rows"
         :class="[inputClass, textareaClass]"
         v-bind="{ ...ariaProps, ...inputProps }"

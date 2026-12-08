@@ -16,12 +16,12 @@ export function focusFirstInput(payload: {
     const inputElements = el?.querySelectorAll('.wrapper__body') || []
 
     const firstEditableField = Array.from(inputElements).find(el => {
-      const inputChild = el.querySelector('.control:not([readonly]):not([disabled])') as HTMLElement
+      const inputChild = el.querySelector('[data-slot="control"]:not([readonly]):not([disabled])') as HTMLElement
 
       return !!inputChild
     }) as HTMLElement
 
-    const firstEditableInput = firstEditableField?.querySelector('.control:not([readonly]):not([disabled])') as HTMLElement
+    const firstEditableInput = firstEditableField?.querySelector('[data-slot="control"]:not([readonly]):not([disabled])') as HTMLElement
 
     if (firstEditableInput) {
       const isInViewPort = isElementInViewport(firstEditableInput)

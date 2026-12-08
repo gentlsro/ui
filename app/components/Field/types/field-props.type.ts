@@ -1,5 +1,3 @@
-import type { CSSProperties } from 'vue'
-
 // Types
 import type { IInputProps } from '../../Inputs/types/input-props.type'
 import type { IInputWrapperUi } from '../../InputWrapper/input-wrapper.theme'
@@ -8,17 +6,7 @@ export type IFieldProps = Omit<IInputProps, 'ui'> & {
   /**
    * Classes for the parts, merged over `inputWrapperTheme` (see InputWrapper's `ui`)
    */
-  ui?: IInputWrapperUi & {
-    /**
-     * The append row in the old callback shape, read by Selector only until it moves to the theme's `addon`
-     *
-     * @deprecated Use `addon`
-     */
-    appendClass?: (payload: { defaults: { base: string, all: string } }) => ClassType
-
-    /** @deprecated Use `addon` */
-    appendStyle?: () => CSSProperties
-  }
+  ui?: IInputWrapperUi
 
   /**
    * Attributes for the control (the focusable element), such as the roles and states of a component built on Field:

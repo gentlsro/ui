@@ -66,7 +66,7 @@ const {
 })
 
 const ignoredEls = computed(() => [
-  `#${inputId}-wrapper .input-wrapper__focusable`,
+  `#${inputId}-wrapper [data-focusable]`,
 ])
 
 // Wrapper class
@@ -157,7 +157,6 @@ defineExpose({
         autocapitalize="off"
         spellcheck="false"
         :name="name || path || label || placeholder"
-        class="control"
         :class="inputClass"
         v-bind="{ ...ariaProps, ...inputProps }"
         @pointerdown="handlePointerDown"

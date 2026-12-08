@@ -40,7 +40,6 @@ defineExpose({
     ref="searchEl"
     v-bind="mergeProps($props, $attrs)"
     v-model="model"
-    class="control"
     name="_search"
     :ui="mergedProps.ui"
     :placeholder="placeholder || $t('general.search')"

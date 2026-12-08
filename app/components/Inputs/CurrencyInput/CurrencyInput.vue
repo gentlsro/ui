@@ -317,8 +317,8 @@ defineExpose({
         :readonly
         :disabled
         :name="name || path || label || placeholder"
-        class="control"
-        :class="[inputClass, 'flex-1']"
+        class="flex-1"
+        :class="inputClass"
         v-bind="{ ...ariaProps, ...spinbuttonProps, ...inputProps }"
         @focus="handleFocusOrClick"
         @blur="handleBlur"

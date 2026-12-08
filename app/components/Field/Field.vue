@@ -102,7 +102,6 @@ defineExpose({
       <span
         :id="inputId"
         ref="el"
-        class="control"
         :class="cn(inputClass, theme.control())"
         tabindex="0"
         v-bind="{ ...ariaProps, ...controlAttrs }"

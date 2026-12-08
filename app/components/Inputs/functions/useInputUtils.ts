@@ -183,8 +183,7 @@ export function useInputUtils(options: IInputUtilsOptions) {
     const lastTarget = uiStore.lastPointerDownEl
     const isProgrammatic = uiStore.activeElement === document.body
 
-    const isFocusable = lastTarget?.classList.contains('input-wrapper__focusable')
-      || !!lastTarget?.closest('.input-wrapper__focusable')
+    const isFocusable = !!lastTarget?.closest('[data-focusable]')
 
     const isSameWrapper = inputElement.value?.closest('.wrapper__body') === lastTarget?.closest('.wrapper__body')
     const relatedTargetWrapper = relatedTarget?.closest('.wrapper__body')
@@ -281,12 +280,11 @@ export function useInputUtils(options: IInputUtilsOptions) {
     }
   }
 
-  // In some cases, we click into the wrapper but not directly in the `.control`
+  // In some cases, we click into the wrapper but not directly in the control
   // element, so the `focus` does not get triggered. We need to handle this case manually
   function handleClickWrapper(ev: MouseEvent) {
     const target = ev.target as HTMLElement
-    const isFocusable = target.classList.contains('input-wrapper__focusable')
-      || !!target.closest('.input-wrapper__focusable')
+    const isFocusable = !!target.closest('[data-focusable]')
     const isTouchLabel = preventFocusOnTouch
       && isTouchPointer(ev)
       && target.closest('label')?.control === inputElement.value

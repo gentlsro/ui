@@ -198,13 +198,13 @@ export function useTableCellNavigation(
       // The editor is mounted by now, but `useTableRowEditing` focuses it one
       // tick later, so the control cannot be looked up through `activeElement`
       const editor = findSelectedCell()?.querySelector('.active-edit-cell')
-      const input = editor?.matches('.control')
+      const input = editor?.matches('[data-slot="control"]')
         ? editor
-        : editor?.querySelector('.control')
+        : editor?.querySelector('[data-slot="control"]')
 
       if (
         (input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement)
-        && input.matches('.control:not([disabled]):not([readonly])')
+        && input.matches('[data-slot="control"]:not([disabled]):not([readonly])')
       ) {
         input.value = text
         input.dispatchEvent(new Event('input', { bubbles: true }))
@@ -249,7 +249,7 @@ export function useTableCellNavigation(
       }
 
       void nextTick(() => {
-        findSelectedCell()?.querySelector<HTMLElement>('.active-edit-cell .control, .active-edit-cell [tabindex]')?.focus({ preventScroll: true })
+        findSelectedCell()?.querySelector<HTMLElement>('.active-edit-cell [data-slot="control"], .active-edit-cell [tabindex]')?.focus({ preventScroll: true })
       })
 
       return true

@@ -168,8 +168,9 @@ defineExpose({ element: wrapperEl })
 </script>
 
 <template>
-  <!-- `wrapper`, `wrapper--<size>`, `wrapper__body`, `control` and the layouts' `input-wrapper*` classes are hooks
-       (Selector, focus handling, Table): they carry no style of their own -->
+  <!-- `wrapper`, `wrapper--<size>`, `wrapper__body` and the layouts' `input-wrapper*` classes are hooks: they carry no
+       style of their own. Focus handling reads `data-slot="control"` (the control, through `ariaProps`) and
+       `data-focusable` (the parts a click focuses the control from) -->
   <div
     :id="id ? `${id}-wrapper` : undefined"
     ref="wrapperEl"
@@ -230,7 +231,8 @@ defineExpose({ element: wrapperEl })
       <div
         ref="prependEl"
         data-slot="prepend"
-        class="input-wrapper__prepend input-wrapper__focusable"
+        class="input-wrapper__prepend"
+        data-focusable
         :class="ui.prepend"
       >
         <slot name="prepend" />
@@ -239,7 +241,8 @@ defineExpose({ element: wrapperEl })
       <!-- Input -->
       <div
         data-slot="field"
-        class="input-wrapper__input input-wrapper__focusable"
+        class="input-wrapper__input"
+        data-focusable
         :class="ui.field"
       >
         <slot
@@ -251,7 +254,8 @@ defineExpose({ element: wrapperEl })
       <!-- Loading -->
       <div
         data-slot="loading"
-        class="input-wrapper__loading input-wrapper__focusable"
+        class="input-wrapper__loading"
+        data-focusable
         :class="ui.loading"
       >
         <LoaderBlock
@@ -264,7 +268,8 @@ defineExpose({ element: wrapperEl })
       <!-- Append -->
       <div
         data-slot="append"
-        class="input-wrapper__append input-wrapper__focusable"
+        class="input-wrapper__append"
+        data-focusable
         :class="ui.append"
       >
         <slot name="append" />

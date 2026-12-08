@@ -130,7 +130,7 @@ function finishYear() {
         :aria-label="$t('dateSelectors.year')"
         :aria-expanded="view === 'years'"
         data-slot="year"
-        class="input-wrapper__focusable"
+        data-focusable
         :class="theme.year({ class: ui?.year })"
         data-picker-years
         @mousedown.stop

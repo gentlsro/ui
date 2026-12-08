@@ -31,7 +31,7 @@ export function useFieldUtils(options?: {
   })
 
   const controlElement = computed(() => {
-    return inputElement.value?.closest('.control') as HTMLElement | undefined
+    return inputElement.value?.closest('[data-slot="control"]') as HTMLElement | undefined
       ?? inputElement.value
   })
 
@@ -53,7 +53,7 @@ export function useFieldUtils(options?: {
     )
   })
 
-  // In some cases, we click into the wrapper but not directly in the `.control`
+  // In some cases, we click into the wrapper but not directly in the control
   // element, so the `focus` does not get triggered. We need to handle this case manually
   function handlePointerDown(ev: PointerEvent) {
     const target = ev.target as HTMLElement
@@ -66,8 +66,7 @@ export function useFieldUtils(options?: {
 
   function handleClickWrapper(ev: MouseEvent) {
     const target = ev.target as HTMLElement
-    const isFocusable = target.classList.contains('input-wrapper__focusable')
-      || !!target.closest('.input-wrapper__focusable')
+    const isFocusable = !!target.closest('[data-focusable]')
     // Focus can change control geometry before pointer-up. Firefox then sends
     // the click to a shared ancestor; it still belongs to the opening gesture.
     const isInitialControlClick = skipNextControlClick

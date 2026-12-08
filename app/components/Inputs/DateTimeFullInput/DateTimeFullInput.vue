@@ -159,7 +159,7 @@ const {
 })
 
 const ignoredEls = computed(() => [
-  `#${inputId}-wrapper .input-wrapper__focusable`,
+  `#${inputId}-wrapper [data-focusable]`,
 ])
 
 const { path } = useInputValidationUtils(props)
@@ -375,7 +375,7 @@ defineExpose({
         :disabled
         autocomplete="off"
         :name="name || path || label || placeholder"
-        class="control flex-1 tabular-nums"
+        class="flex-1 tabular-nums"
         :class="inputClass"
         :style="{
           ...(hasNoValue && { color: 'var(--placeholder-color)' }),

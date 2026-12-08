@@ -127,7 +127,7 @@ const {
 const fieldProps = getFieldProps(props)
 
 const ignoredEls = computed(() => [
-  `#${inputId}-wrapper .input-wrapper__focusable`,
+  `#${inputId}-wrapper [data-focusable]`,
 ])
 
 // Styles - append

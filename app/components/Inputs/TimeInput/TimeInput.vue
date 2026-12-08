@@ -195,7 +195,7 @@ const {
 })
 
 const ignoredEls = computed(() => [
-  `#${inputId}-wrapper .input-wrapper__focusable`,
+  `#${inputId}-wrapper [data-focusable]`,
 ])
 
 function handleInput(ev: Event) {
@@ -325,7 +325,7 @@ defineExpose({
         :readonly="readonly"
         :disabled="disabled"
         :name="name || path || label || placeholder"
-        class="control flex-1 tabular-nums"
+        class="flex-1 tabular-nums"
         :class="inputClass"
         :style="{
           ...(hasNoValue && { color: 'var(--placeholder-color)' }),

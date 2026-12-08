@@ -188,7 +188,7 @@ export function useTableRowEditing(
     // A custom editor can expose a native control as its root rather than a wrapper.
     const controlEl = el?.matches('input, textarea, select')
       ? el
-      : el?.querySelector<HTMLElement>('.control, input, textarea, select')
+      : el?.querySelector<HTMLElement>('[data-slot="control"], input, textarea, select')
     const focusEl = controlEl ?? (el?.matches('[tabindex]') ? el : el?.querySelector<HTMLElement>('[tabindex]:not([tabindex="-1"])'))
 
     focusEl?.focus({ preventScroll: true })

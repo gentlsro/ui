@@ -192,10 +192,10 @@ export function gentlUIPreset(): Preset {
           ${selector} input:-webkit-autofill:hover,
           ${selector} input:-webkit-autofill:focus,
           ${selector} input:-webkit-autofill:active,
-          ${selector}.control:-webkit-autofill,
-          ${selector}.control:-webkit-autofill:hover,
-          ${selector}.control:-webkit-autofill:focus,
-          ${selector}.control:-webkit-autofill:active {
+          ${selector}[data-slot="control"]:-webkit-autofill,
+          ${selector}[data-slot="control"]:-webkit-autofill:hover,
+          ${selector}[data-slot="control"]:-webkit-autofill:focus,
+          ${selector}[data-slot="control"]:-webkit-autofill:active {
             -webkit-text-fill-color: #111827 !important;
             color: #111827 !important;
             caret-color: #111827 !important;
@@ -214,10 +214,10 @@ export function gentlUIPreset(): Preset {
           .dark ${selector} input:-webkit-autofill:hover,
           .dark ${selector} input:-webkit-autofill:focus,
           .dark ${selector} input:-webkit-autofill:active,
-          .dark ${selector}.control:-webkit-autofill,
-          .dark ${selector}.control:-webkit-autofill:hover,
-          .dark ${selector}.control:-webkit-autofill:focus,
-          .dark ${selector}.control:-webkit-autofill:active {
+          .dark ${selector}[data-slot="control"]:-webkit-autofill,
+          .dark ${selector}[data-slot="control"]:-webkit-autofill:hover,
+          .dark ${selector}[data-slot="control"]:-webkit-autofill:focus,
+          .dark ${selector}[data-slot="control"]:-webkit-autofill:active {
             -webkit-text-fill-color: #f5f5f5 !important;
             color: #f5f5f5 !important;
             caret-color: #f5f5f5 !important;
