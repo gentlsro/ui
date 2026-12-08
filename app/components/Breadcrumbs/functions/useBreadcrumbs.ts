@@ -1,5 +1,5 @@
 import { uiConfig } from '$uiConfig'
-import { isNil } from 'lodash-es'
+import { isNil } from '#layers/utilities/shared/utils/object-path'
 
 // Types
 import type { IBreadcrumb } from '../types/breadcrumb.type'

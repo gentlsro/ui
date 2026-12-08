@@ -1,6 +1,5 @@
 <script setup lang="ts" vapor>
 import type { CSSProperties } from 'vue'
-import { lowerCase } from 'lodash-es'
 import colors from '../../../constants/colors.json'
 
 // Types
@@ -116,7 +115,7 @@ const opacity = computed({
     const channels = model.value?.match(RGBA_CHANNELS)
 
     if (channels) {
-      const [, r, g, b] = channels.map(trim)
+      const [, r, g, b] = channels.map(channel => channel.trim())
 
       model.value = `rgba(${r}, ${g}, ${b}, ${(val ?? 0) / 100})`
 
@@ -200,7 +199,7 @@ function setColor(color: { tw: string, hex: string, rgba: string }) {
             :data-color="themeColor.tw"
             :style="{ backgroundColor: themeColor.hex, ...themeColor.style }"
             class="color-block"
-            :class="{ 'is-selected': lowerCase(colorSelected) === lowerCase(themeColor.hex) }"
+            :class="{ 'is-selected': colorSelected?.toLowerCase() === themeColor.hex?.toLowerCase() }"
             @click="setColor(themeColor)"
           />
         </div>

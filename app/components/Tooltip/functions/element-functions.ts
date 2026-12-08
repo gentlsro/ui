@@ -149,8 +149,7 @@ export async function waitForElementVisibility(target: any, maxAttempts = 50): P
       }
     }
 
-    const throttledCheck = throttle(checkVisibility, 100)
-    const { pause: stop } = useIntervalFn(throttledCheck, 200)
+    const { pause: stop } = useIntervalFn(checkVisibility, 200)
   })
 }
 

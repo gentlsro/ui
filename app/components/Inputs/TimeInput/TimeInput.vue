@@ -65,7 +65,7 @@ function localizeTime(time?: string | undefined) {
 
   const [hh = '00', mm = '00'] = time!.split(':')
 
-  return `${toPickerHour(hh)}:${padStart(mm, 2, '0')}`
+  return `${toPickerHour(hh)}:${mm.padStart(2, '0')}`
 }
 
 // The stored 24h `HH:mm`, padded and without seconds: the value the mask's
@@ -77,7 +77,7 @@ function normalizeTime(time?: string | undefined) {
 
   const [hh = '00', mm = '00'] = time!.split(':')
 
-  return `${padStart(hh, 2, '0')}:${padStart(mm, 2, '0')}`
+  return `${hh.padStart(2, '0')}:${mm.padStart(2, '0')}`
 }
 
 function delocalizeTime(time?: string | undefined) {
@@ -87,7 +87,7 @@ function delocalizeTime(time?: string | undefined) {
 
   const [hh = '00', mm = '00'] = time!.split(':')
 
-  return `${toStoredHour(hh)}:${padStart(mm, 2, '0')}`
+  return `${toStoredHour(hh)}:${mm.padStart(2, '0')}`
 }
 
 // Constants
@@ -233,7 +233,7 @@ function currentDisplayParts() {
 
   return {
     hh: toPickerHour(parts.hh),
-    mm: padStart(parts.mm, 2, '0'),
+    mm: parts.mm.padStart(2, '0'),
   }
 }
 

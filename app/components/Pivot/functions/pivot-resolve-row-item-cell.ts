@@ -1,4 +1,4 @@
-import { get } from 'lodash-es'
+import { get } from '#layers/utilities/shared/utils/object-path'
 
 import type { IPivotRowItemCell } from '../types/pivot-row-item-cell.type'
 import type { PivotItem } from '../models/pivot-item.model'

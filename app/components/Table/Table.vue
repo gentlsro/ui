@@ -1,6 +1,5 @@
 <script setup lang="ts" vapor>
 // Utils
-import { isObject } from 'lodash-es'
 
 // Types
 import type { ITableProps } from './types/table-props.type'
@@ -46,7 +45,7 @@ function hasRowActions() {
 
   const editable = props.editable
 
-  return isObject(editable) && editable.mode === 'row' && editable.view !== 'card'
+  return typeof editable === 'object' && editable.mode === 'row' && editable.view !== 'card'
 }
 
 provideLocal(tableSlotsKey, slots)

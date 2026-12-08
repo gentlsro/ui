@@ -1,5 +1,5 @@
-// The autoimported mergeWith is a Utilities list helper with another signature.
-import { mergeWith } from 'lodash-es'
+// Functions
+import { mergeDeepWith } from '#layers/utilities/shared/utils/merge'
 
 // Types
 import type { ITableStateColumn } from '../types/table-state-column.type'
@@ -11,7 +11,7 @@ import { TableColumn } from '../models/table-column.model'
 // definition and drop markRaw, so the reactive column store would hand Vue a
 // reactive component. Keep the latest source's component itself.
 function keepComponentRaw(_value: unknown, source: unknown, key: string) {
-  if (key === 'component' && isObject(source)) {
+  if (key === 'component' && ((typeof source === 'object' && source !== null) || typeof source === 'function')) {
     return markRaw(toRaw(source))
   }
 }
@@ -31,8 +31,8 @@ export function tableMergeColumns(payload: {
     useState = true,
   } = payload
 
-  const colFields = uniq([...propsColumns, ...apiColumns, ...stateColumns]
-    .map(col => col.field))
+  const colFields = [...new Set([...propsColumns, ...apiColumns, ...stateColumns]
+    .map(col => col.field))]
 
   return colFields.map(colField => {
     const propsCol = (propsColumns.find(col => col.field === colField))
@@ -52,7 +52,7 @@ export function tableMergeColumns(payload: {
     }
 
     // Merge the column objects, with given priority: state > props > api
-    const col = mergeWith({}, apiCol, propsCol, stateCol, keepComponentRaw) as TableColumn<any>
+    const col = mergeDeepWith({}, [apiCol, propsCol, stateCol], keepComponentRaw) as TableColumn<any>
 
     col.misc = {
       ...col.misc,

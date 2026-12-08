@@ -307,10 +307,10 @@ export function useTableCellNavigation(
 
     const editMode = editable.value ?? false
     const enabled = editMode === true
-      || (isObject(editMode) && (!editMode.view || editMode.view === 'row'))
+      || (typeof editMode === 'object' && (!editMode.view || editMode.view === 'row'))
 
     const editing = cellEdit.value.length > 0
-    const isRowEdit = editing ? store.cellEditMode.value === 'row' : isObject(editMode) && editMode.mode === 'row'
+    const isRowEdit = editing ? store.cellEditMode.value === 'row' : typeof editMode === 'object' && editMode.mode === 'row'
 
     if (!enabled || isRowEdit || !selectedCell.value) {
       return

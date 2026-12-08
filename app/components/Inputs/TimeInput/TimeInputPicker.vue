@@ -24,12 +24,12 @@ const model = defineModel<any>()
 
 // Options
 const minuteOptions = computed(() =>
-  [...Array.from({ length: 60 }).keys()].map(val => padStart(String(val), 2, '0')),
+  [...Array.from({ length: 60 }).keys()].map(val => String(val).padStart(2, '0')),
 )
 const hourOptions = computed(() =>
   props.is12h
-    ? [...Array.from({ length: 12 }).keys()].map(val => padStart(String(val || 12), 2, '0'))
-    : [...Array.from({ length: 24 }).keys()].map(val => padStart(String(val), 2, '0')),
+    ? [...Array.from({ length: 12 }).keys()].map(val => String(val || 12).padStart(2, '0'))
+    : [...Array.from({ length: 24 }).keys()].map(val => String(val).padStart(2, '0')),
 )
 
 // Masks
@@ -104,7 +104,7 @@ const localizedTimeParts = computed(() => {
 
   return {
     hh: toPickerHour(hh),
-    mm: padStart(mm, 2, '0'),
+    mm: mm.padStart(2, '0'),
   }
 })
 
@@ -123,7 +123,7 @@ function setValue(val: string | undefined | null, type: 'h' | 'm' | 'both') {
 
     preventNextIsAmChange.value = true
     isAm.value = +hh < 12
-    model.value = `${toPickerHour(hh)}:${padStart(mm, 2, '0')}`
+    model.value = `${toPickerHour(hh)}:${mm.padStart(2, '0')}`
 
     return
   }
@@ -132,7 +132,7 @@ function setValue(val: string | undefined | null, type: 'h' | 'm' | 'both') {
     return
   }
 
-  const padded = padStart(val, 2, '0')
+  const padded = val.padStart(2, '0')
   const { hh, mm } = localizedTimeParts.value
 
   model.value = type === 'h'

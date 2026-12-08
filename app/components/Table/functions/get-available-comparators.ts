@@ -33,18 +33,18 @@ export function getAvailableComparators(
   ]
 
   if (allowedComparators) {
-    return uniq(
+    return [...new Set(
       comparators.filter(comparator => allowedComparators.includes(comparator)),
-    )
+    )]
   } else if (!includeSelectorComparators) {
-    return uniq([
+    return [...new Set([
       ...comparators.filter(comparator => {
         return !selectorComparators.includes(comparator)
       }),
       ...comparatorsByDataType,
       ...extraComparators,
-    ])
+    ])]
   }
 
-  return uniq([...comparators, ...extraComparators])
+  return [...new Set([...comparators, ...extraComparators])]
 }

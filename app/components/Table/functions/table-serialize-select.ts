@@ -30,5 +30,5 @@ export function tableSerializeSelect(payload: {
       .map(col => col.field)
   }
 
-  return uniq(_select).join(',')
+  return [...new Set(_select)].join(',')
 }

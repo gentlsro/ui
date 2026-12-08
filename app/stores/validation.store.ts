@@ -1,7 +1,7 @@
 import type { InjectionKey, MaybeRefOrGetter } from 'vue'
 import { computed, ref, toRaw, toValue } from 'vue'
 import { createInjectionState, injectLocal, provideLocal } from '@vueuse/core'
-import { merge } from 'lodash-es'
+import { merge } from '#layers/utilities/shared/utils/merge'
 
 // Utils
 import { translateZodIssue } from '#layers/utilities/app/functions/translate-zod-issue'

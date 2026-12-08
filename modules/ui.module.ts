@@ -16,7 +16,7 @@ function setAliasPaths(nuxt: Nuxt, alias: string, tsPath: string) {
 }
 
 function generateUIConfigCode(configPaths: { path: string }[]) {
-  return `import { cloneDeep } from 'lodash-es'
+  return `import { klona } from 'klona/full'
 import { customDefu } from '#layers/utilities/app/utils/custom-defu'
 ${configPaths.map(({ path }, idx) => `import config${idx} from '${path}'`).join('\n')}
 
@@ -38,7 +38,7 @@ function wrapObjects<T extends Record<string, any>>(obj: T): WrapObjects<T> {
       const value = obj[key]
 
       if (Array.isArray(value) || (typeof value === 'object' && value !== null)) {
-        (result as any)[key] = () => cloneDeep(value)
+        (result as any)[key] = () => klona(value)
       } else {
         (result as any)[key] = value
       }

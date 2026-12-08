@@ -1,6 +1,5 @@
 <script setup lang="ts" vapor>
 import { mergeProps } from 'vue'
-import { round } from 'lodash-es'
 import { MODIFIER_BY_UNIT } from '#layers/utilities/app/composables/useDuration'
 import type { DurationUnit } from '#layers/utilities/app/composables/useDuration'
 
@@ -53,6 +52,14 @@ const fractionDigits = computed(() => {
   return props.fractionDigits ?? getComponentProps('numberInput').fractionDigits
 })
 
+/** Rounds to `digits` decimals by shifting the exponent, so `1.005` rounds to `1.01` (`toFixed` gives `1.00`). */
+function roundTo(value: number, digits: number) {
+  const [mantissa, exponent = '0'] = String(value).split('e')
+  const [roundedMantissa, roundedExponent = '0'] = String(Math.round(Number(`${mantissa}e${Number(exponent) + digits}`))).split('e')
+
+  return Number(`${roundedMantissa}e${Number(roundedExponent) - digits}`)
+}
+
 const model = computed({
   get() {
     if (props.emptyValue === modelOriginal.value) {
@@ -63,7 +70,7 @@ const model = computed({
 
     return props.exact || isNil(fractionDigits.value)
       ? value
-      : round(value, fractionDigits.value)
+      : roundTo(value, fractionDigits.value)
   },
   set(val) {
     let duration: IDurationInputProps['modelValue']

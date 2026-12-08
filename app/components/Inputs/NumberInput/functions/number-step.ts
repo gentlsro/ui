@@ -40,11 +40,7 @@ export function getSteppedValue(options: INumberStepOptions) {
 
   // Stop at the bounds: the mask would rewrite an out-of-range value
   // (min 0: -0.5 becomes 0.5), after the parent already received it
-  return clamp(
-    rounded,
-    min ?? Number.NEGATIVE_INFINITY,
-    max ?? Number.POSITIVE_INFINITY,
-  )
+  return Math.min(Math.max(rounded, min ?? Number.NEGATIVE_INFINITY), max ?? Number.POSITIVE_INFINITY)
 }
 
 type INumberStepModelOptions = {

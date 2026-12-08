@@ -68,7 +68,9 @@ const modelFormatted = computed(() => {
   const isYearMonthString = typeof model.value === 'string' && /^\d{4}-\d{2}$/.test(model.value)
   const format = props.utc && !isYearMonthString ? 'utcYearMonth' : 'yearMonth'
 
-  return capitalize(formatDate(model.value, format, timeZone.value))
+  const text = formatDate(model.value, format, timeZone.value)
+
+  return text.charAt(0).toUpperCase() + text.slice(1).toLowerCase()
 })
 
 // Picker

@@ -41,12 +41,12 @@ const usedTouch = computed(() => {
 // Options
 const hourOptions = computed(() => {
   return is12h.value
-    ? [...Array.from({ length: 12 }).keys()].map(val => padStart(String(val || 12), 2, '0'))
-    : [...Array.from({ length: 24 }).keys()].map(val => padStart(String(val), 2, '0'))
+    ? [...Array.from({ length: 12 }).keys()].map(val => String(val || 12).padStart(2, '0'))
+    : [...Array.from({ length: 24 }).keys()].map(val => String(val).padStart(2, '0'))
 })
 
 const minuteOptions = computed(() => {
-  return [...Array.from({ length: 60 }).keys()].map(val => padStart(String(val), 2, '0'))
+  return [...Array.from({ length: 60 }).keys()].map(val => String(val).padStart(2, '0'))
 })
 
 // Masks – only used by the touch friendly inputs
@@ -110,7 +110,7 @@ function setValue(val: string | null | undefined, type: 'h' | 'm') {
     return
   }
 
-  const padded = padStart(val, 2, '0')
+  const padded = val.padStart(2, '0')
   const { hh, mm } = storedParts.value
 
   emits(

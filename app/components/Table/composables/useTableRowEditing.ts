@@ -28,7 +28,7 @@ export function useTableRowEditing(
   const isEditableRow = computed(() => {
     const config = editable.value
 
-    if (!isObject(config)) {
+    if (typeof config !== 'object') {
       return !!config
     }
 
@@ -43,7 +43,7 @@ export function useTableRowEditing(
     }
 
     return isEditableRow.value
-      && (isObject(editable.value) && editable.value.mode
+      && (typeof editable.value === 'object' && editable.value.mode
         ? editable.value.mode === 'row'
         : isCardView.value)
   })

@@ -29,7 +29,7 @@ const nowMonth = computed(() => `${nowValue.value.year()}-${nowValue.value.month
 const months = computed(() => {
   return Array.from({ length: 12 }, (_, idx) => {
     const date = $date(
-      `${nowValue.value.year()}-${padStart(String(idx + 1), 2, '0')}-01`,
+      `${nowValue.value.year()}-${String(idx + 1).padStart(2, '0')}-01`,
       { utc: !!props.utc },
     )
 

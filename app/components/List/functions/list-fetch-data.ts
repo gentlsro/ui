@@ -1,4 +1,4 @@
-import { get, isNil } from 'lodash-es'
+import { get, isNil } from '#layers/utilities/shared/utils/object-path'
 
 // Types
 import type { IListItem } from '../types/list-item.type'
@@ -97,9 +97,7 @@ export async function listFetchData(payload: {
 
   if (hasCount) {
     _count = get(res, countKey)
-  }
-
-  else if (totalRows && isFetchMore) {
+  } else if (totalRows && isFetchMore) {
     _count = totalRows
   }
 

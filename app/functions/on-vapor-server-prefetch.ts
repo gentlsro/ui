@@ -1,4 +1,3 @@
-import { noop } from 'lodash-es'
 import { onServerPrefetch } from 'vue'
 
 // A server prefetch hook makes its component a useId() async boundary, so the
@@ -17,6 +16,6 @@ const registerServerPrefetch = onServerPrefetch
  * or `useFetch`, which register their own hook on the server.
  */
 // @vapor-ready — Vue's hook targets the current VDOM or Vapor instance.
-export function onVaporServerPrefetch(hook: () => unknown = noop) {
+export function onVaporServerPrefetch(hook: () => unknown = () => {}) {
   registerServerPrefetch(hook)
 }

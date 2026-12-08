@@ -53,12 +53,27 @@ const movableColumnsLocal = computed({
   set: columns => visibleColumnsLocal.value = [...lockedColumnsLocal.value, ...columns],
 })
 
+/** The columns without repeated fields, the first of each kept. */
+function uniqueByField(columns: TableColumn[]) {
+  const seen = new Set<string>()
+
+  return columns.filter(col => {
+    if (seen.has(col.field)) {
+      return false
+    }
+
+    seen.add(col.field)
+
+    return true
+  })
+}
+
 function initVisibleColumns() {
   // Always visible columns are included even when a saved state hid them
-  const columns = uniqBy([
+  const columns = uniqueByField([
     ...visibleInteractiveNonHelperColumns.value,
     ...interactiveNonHelperColumns.value.filter(col => col.alwaysVisible),
-  ], 'field')
+  ])
 
   visibleColumnsLocal.value = klona(columns)
 }
@@ -122,7 +137,7 @@ function handleSelectMulti(listItems: IListItem[]) {
     .map(item => item.ref)
     .filter(item => !item.nonInteractive) as TableColumn[]
 
-  visibleColumnsLocal.value = uniqBy([...visibleColumnsLocal.value, ...items], 'field')
+  visibleColumnsLocal.value = uniqueByField([...visibleColumnsLocal.value, ...items])
 }
 
 function handleDeselectMulti(listItems: IListItem[]) {

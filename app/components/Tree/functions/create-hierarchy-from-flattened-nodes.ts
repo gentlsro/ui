@@ -1,4 +1,4 @@
-import { set } from 'lodash-es'
+import { set } from '#layers/utilities/shared/utils/object-path'
 
 // Types
 import type { ITreeNode } from '../types/tree-node.type'

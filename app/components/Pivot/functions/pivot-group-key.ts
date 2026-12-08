@@ -1,4 +1,4 @@
-import { get } from 'lodash-es'
+import { get } from '#layers/utilities/shared/utils/object-path'
 import type { ExtendedDataType } from '$dataType'
 import { $date } from '#layers/utilities/shared/utils/$date'
 import { isSerializedInstant, isWallClockDate } from '#layers/utilities/shared/utils/is-wall-clock-date'
