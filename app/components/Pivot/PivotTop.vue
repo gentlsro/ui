@@ -51,30 +51,34 @@ const titleStyle = computed(() => {
       :class="titleClass"
       :style="titleStyle"
     >
-      <Btn
-        size="sm"
-        icon="i-material-symbols:tune-rounded w-5! h-5!"
-        :aria-label="$t('general.configuration')"
-        :tooltip="{ label: $t('general.configuration') }"
+      <Menu
+        v-model="isConfigurationOpen"
+        :title="$t('general.configuration')"
+        w="240"
+        h="200"
+        no-uplift
+        placement="bottom-start"
+        :ignore-click-outside="['.pivot-performance-warning']"
+        :class="{ 'invisible pointer-events-none': performanceWarning }"
       >
-        <!-- A confirmation raised by Apply lies below the Menu, so the Menu steps aside until it is answered;
-        it stays open, so declining the confirmation returns to the same draft -->
-        <Menu
-          v-model="isConfigurationOpen"
-          :title="$t('general.configuration')"
-          w="240"
-          h="200"
-          no-uplift
-          placement="bottom-start"
-          :ignore-click-outside="['.pivot-performance-warning']"
-          :class="{ 'invisible pointer-events-none': performanceWarning }"
-        >
-          <PivotConfiguration
-            :is-open="isConfigurationOpen"
-            @submit="isConfigurationOpen = false"
-          />
-        </Menu>
-      </Btn>
+        <template #trigger="{ props }">
+          <Btn
+            size="sm"
+            icon="i-material-symbols:tune-rounded w-5! h-5!"
+            :aria-label="$t('general.configuration')"
+            :tooltip="{ label: $t('general.configuration') }"
+            v-bind="props"
+          >
+            <!-- A confirmation raised by Apply lies below the Menu, so the Menu steps aside until it is answered;
+            it stays open, so declining the confirmation returns to the same draft -->
+          </Btn>
+        </template>
+
+        <PivotConfiguration
+          :is-open="isConfigurationOpen"
+          @submit="isConfigurationOpen = false"
+        />
+      </Menu>
 
       <!-- Title -->
       <h4

@@ -114,32 +114,35 @@ const ui = computed(() => {
                 data-slot="history"
                 class="inline-block rounded-full bg-purple-500 dark:bg-purple-600"
               >
-                <Btn
-                  size="xs"
-                  round
-                  icon="i-solar:history-outline h-5! w-5!"
-                  :aria-label="$t('general.currentValue')"
-                  class="text-white"
-                  no-dim
+                <Menu
+                  no-uplift
+                  class="w-80"
                 >
-                  <Menu
-                    no-uplift
-                    class="w-80"
-                  >
-                    <span class="text-sm font-bold tracking-wide text-muted">
-                      {{ $t('general.currentValue') }}
-                    </span>
+                  <template #trigger="{ props }">
+                    <Btn
+                      size="xs"
+                      round
+                      icon="i-solar:history-outline h-5! w-5!"
+                      :aria-label="$t('general.currentValue')"
+                      class="text-white"
+                      no-dim
+                      v-bind="props"
+                    />
+                  </template>
 
-                    <ValueFormatter
-                      v-bind="valueFormatterProps"
-                      :value="originalValue"
-                    >
-                      <template #default="{ val: originalVal }">
-                        {{ getShownValue(originalVal) }}
-                      </template>
-                    </ValueFormatter>
-                  </Menu>
-                </Btn>
+                  <span class="text-sm font-bold tracking-wide text-muted">
+                    {{ $t('general.currentValue') }}
+                  </span>
+
+                  <ValueFormatter
+                    v-bind="valueFormatterProps"
+                    :value="originalValue"
+                  >
+                    <template #default="{ val: originalVal }">
+                      {{ getShownValue(originalVal) }}
+                    </template>
+                  </ValueFormatter>
+                </Menu>
               </span>
             </span>
 
@@ -163,32 +166,35 @@ const ui = computed(() => {
                   data-slot="history"
                   class="inline-block rounded-full bg-purple-500 dark:bg-purple-600"
                 >
-                  <Btn
-                    size="xs"
-                    round
-                    icon="i-solar:history-outline h-5! w-5!"
-                    :aria-label="$t('general.currentValue')"
-                    class="text-white"
-                    no-dim
+                  <Menu
+                    no-uplift
+                    class="w-80"
                   >
-                    <Menu
-                      no-uplift
-                      class="w-80"
-                    >
-                      <span class="text-sm font-bold tracking-wide text-muted">
-                        {{ $t('general.currentValue') }}
-                      </span>
+                    <template #trigger="{ props }">
+                      <Btn
+                        size="xs"
+                        round
+                        icon="i-solar:history-outline h-5! w-5!"
+                        :aria-label="$t('general.currentValue')"
+                        class="text-white"
+                        no-dim
+                        v-bind="props"
+                      />
+                    </template>
 
-                      <ValueFormatter
-                        v-bind="valueFormatterProps"
-                        :value="originalValue"
-                      >
-                        <template #default="{ val: originalVal }">
-                          {{ getShownValue(originalVal) }}
-                        </template>
-                      </ValueFormatter>
-                    </Menu>
-                  </Btn>
+                    <span class="text-sm font-bold tracking-wide text-muted">
+                      {{ $t('general.currentValue') }}
+                    </span>
+
+                    <ValueFormatter
+                      v-bind="valueFormatterProps"
+                      :value="originalValue"
+                    >
+                      <template #default="{ val: originalVal }">
+                        {{ getShownValue(originalVal) }}
+                      </template>
+                    </ValueFormatter>
+                  </Menu>
                 </span>
               </span>
             </UILink>

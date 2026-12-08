@@ -157,98 +157,102 @@ onKeyStroke('Enter', ev => {
 </script>
 
 <template>
-  <Btn
-    class="filter-btn"
-    size="xs"
-    no-dim
-    :class="btnClass"
-    :aria-label="$t('table.columnOptions', { column: column._label })"
-    :aria-expanded="isMenuOpen"
-    @click="handleClick"
+  <MenuProxy
+    v-model="isMenuOpen"
+    w="90"
+    manual
+    h="!auto"
+    max-h="!2/3"
+    :ui="{ contentClass: ({ defaults }) => `${defaults.all} gap-3` }"
+    :no-arrow="false"
+    no-transition
+    dense
+    @before-show="handleMenuBeforeShow"
+    @before-hide="handleMenuBeforeHide"
   >
-    <!-- Icon -->
-    <template #icon>
-      <div class="filter-btn__icons">
-        <!-- Sort direction -->
-        <div
-          v-if="column.sort"
-          class="filter-btn__sort"
-          data-cy="sort-outline"
-        >
-          <div
-            class="icon"
-            :class="column.sort === 'asc' ? 'i-lucide:arrow-up' : 'i-lucide:arrow-down'"
-          />
+    <template #trigger="{ props }">
+      <Btn
+        class="filter-btn"
+        size="xs"
+        no-dim
+        :class="btnClass"
+        :aria-label="$t('table.columnOptions', { column: column._label })"
+        :aria-expanded="isMenuOpen"
+        v-bind="props"
+        @click="handleClick"
+      >
+        <!-- Icon -->
+        <template #icon>
+          <div class="filter-btn__icons">
+            <!-- Sort direction -->
+            <div
+              v-if="column.sort"
+              class="filter-btn__sort"
+              data-cy="sort-outline"
+            >
+              <div
+                class="icon"
+                :class="column.sort === 'asc' ? 'i-lucide:arrow-up' : 'i-lucide:arrow-down'"
+              />
 
-          <span
-            v-if="isMultiSort"
-            class="filter-btn__sort-order"
-          >
-            {{ column.sortOrder }}
-          </span>
-        </div>
+              <span
+                v-if="isMultiSort"
+                class="filter-btn__sort-order"
+              >
+                {{ column.sortOrder }}
+              </span>
+            </div>
 
-        <!-- Filter -->
-        <div
-          v-if="column.filterable || column.filterDbQuery.length"
-          class="icon i-lucide:list-filter"
+            <!-- Filter -->
+            <div
+              v-if="column.filterable || column.filterDbQuery.length"
+              class="icon i-lucide:list-filter"
+            />
+
+            <!-- Idle -->
+            <div
+              v-if="!column.filterable && !column.sort && !column.filterDbQuery.length"
+              class="icon i-lucide:chevron-down"
+            />
+          </div>
+        </template>
+
+        <!-- Tooltip -->
+        <TableHeaderFilterBtnTooltip
+          v-if="isTooltipAccessible"
+          :column
         />
 
-        <!-- Idle -->
-        <div
-          v-if="!column.filterable && !column.sort && !column.filterDbQuery.length"
-          class="icon i-lucide:chevron-down"
-        />
-      </div>
+        <!-- Menu -->
+      </Btn>
     </template>
 
-    <!-- Tooltip -->
-    <TableHeaderFilterBtnTooltip
-      v-if="isTooltipAccessible"
+    <TableHeaderColumnSorting
+      v-if="column.sortable"
       :column
     />
 
-    <!-- Menu -->
-    <MenuProxy
-      v-model="isMenuOpen"
-      w="90"
-      manual
-      h="!auto"
-      max-h="!2/3"
-      :ui="{ contentClass: ({ defaults }) => `${defaults.all} gap-3` }"
-      :no-arrow="false"
-      no-transition
-      dense
-      @before-show="handleMenuBeforeShow"
-      @before-hide="handleMenuBeforeHide"
+    <div
+      v-if="column.filterable"
+      ref="filteringEl"
+      display="contents"
     >
-      <TableHeaderColumnSorting
-        v-if="column.sortable"
-        :column
+      <TableHeaderColumnFiltering
+        :column="columnCopy"
+        :modify-fnc
+        :remove-fnc
       />
+    </div>
 
-      <div
-        v-if="column.filterable"
-        ref="filteringEl"
-        display="contents"
-      >
-        <TableHeaderColumnFiltering
-          :column="columnCopy"
-          :modify-fnc
-          :remove-fnc
-        />
-      </div>
-
-      <Banner
-        v-else-if="column.filterDbQuery?.length"
-        :label="$t('table.filteredManually')"
-        outlined
-        variant="info"
-        icon-center
-        m="x-2 b-2"
-      />
-    </MenuProxy>
-  </Btn>
+    <Banner
+      v-else-if="column.filterDbQuery?.length"
+      :label="$t('table.filteredManually')"
+      outlined
+      variant="info"
+      icon-center
+      m="x-2 b-2"
+    />
+  </MenuProxy>
 </template>
 
 <style scoped lang="scss">

@@ -32,38 +32,41 @@ async function handleExportData(exportDefinition: ITableExport) {
 </script>
 
 <template>
-  <Btn
-    icon="i-lucide:download"
-    class="table-export-btn"
-    p="!x-2"
-    no-uppercase
-    no-dim
-    size="sm"
-    :label="$t('table.export', 1)"
-    label-breakpoint="2xl"
-    :loading="isExporting"
+  <Menu
+    placement="bottom-end"
+    :offset="4"
+    min-w="40"
   >
-    <div class="i-lucide:chevron-down w-3.5 h-3.5 opacity-60" />
-
-    <Menu
-      placement="bottom-end"
-      :offset="4"
-      min-w="40"
-    >
+    <template #trigger="{ props }">
       <Btn
-        v-for="exportDefinition in exportData"
-        :key="exportDefinition.id"
-        :label="exportDefinition.label"
-        :icon="exportDefinition.icon"
-        :loading="isExporting"
-        align="left"
+        icon="i-lucide:download"
+        class="table-export-btn"
+        p="!x-2"
         no-uppercase
-        no-bold
-        class="rounded-md"
-        @click="handleExportData(exportDefinition)"
-      />
-    </Menu>
-  </Btn>
+        no-dim
+        size="sm"
+        :label="$t('table.export', 1)"
+        label-breakpoint="2xl"
+        :loading="isExporting"
+        v-bind="props"
+      >
+        <div class="i-lucide:chevron-down w-3.5 h-3.5 opacity-60" />
+      </Btn>
+    </template>
+
+    <Btn
+      v-for="exportDefinition in exportData"
+      :key="exportDefinition.id"
+      :label="exportDefinition.label"
+      :icon="exportDefinition.icon"
+      :loading="isExporting"
+      align="left"
+      no-uppercase
+      no-bold
+      class="rounded-md"
+      @click="handleExportData(exportDefinition)"
+    />
+  </Menu>
 </template>
 
 <style scoped lang="scss">

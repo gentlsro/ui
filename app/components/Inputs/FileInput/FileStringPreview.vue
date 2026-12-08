@@ -71,18 +71,21 @@ const imageUrl = computed(() => {
 
       <div flex="~">
         <!-- Remove -->
-        <Btn
+        <MenuConfirmation
           v-if="editable && actions.remove"
-          size="xs"
-          preset="TRASH"
-          :aria-label="$t('file.remove')"
-          self-start
+          :title="$t('file.remove')"
+          @ok="$emit('remove')"
         >
-          <MenuConfirmation
-            :title="$t('file.remove')"
-            @ok="$emit('remove')"
-          />
-        </Btn>
+          <template #trigger="{ props }">
+            <Btn
+              size="xs"
+              preset="TRASH"
+              :aria-label="$t('file.remove')"
+              self-start
+              v-bind="props"
+            />
+          </template>
+        </MenuConfirmation>
       </div>
     </div>
 

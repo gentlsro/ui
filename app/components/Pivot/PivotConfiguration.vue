@@ -551,40 +551,43 @@ onBeforeUnmount(() => {
                 {{ entry.item._label }}
               </span>
 
-              <Btn
-                size="auto"
-                no-uppercase
-                no-hover-effect
-                :ripple="false"
-                align="left"
-                icon="i-flowbite:chevron-right-outline order-last rotate-90"
-                class="shrink-0 p-y-1.5px! pivot-configuration__no-drag"
-                :label="$t(`summary.${getSummaryType(entry)}`)"
-                :ui="{
-                  labelClass: ({ defaults }) => `font-rem-11 p-x-2`,
-                }"
+              <Menu
+                w="36"
+                h="!auto"
+                dense
+                no-uplift
               >
-                <Menu
-                  w="36"
-                  h="!auto"
-                  dense
-                  no-uplift
-                >
-                  <div class="flex flex-col gap-0.5 p-1">
-                    <Btn
-                      v-for="summaryType in SUMMARY_OPTIONS"
-                      :key="summaryType"
-                      size="sm"
-                      no-uppercase
-                      w="full"
-                      class="pivot-configuration__no-drag"
-                      :label="$t(`summary.${summaryType}`)"
-                      :color="getSummaryType(entry) === summaryType ? 'primary' : 'ca'"
-                      @click="handleSummaryTypeChange(entry, summaryType)"
-                    />
-                  </div>
-                </Menu>
-              </Btn>
+                <template #trigger="{ props }">
+                  <Btn
+                    size="auto"
+                    no-uppercase
+                    no-hover-effect
+                    :ripple="false"
+                    align="left"
+                    icon="i-flowbite:chevron-right-outline order-last rotate-90"
+                    class="shrink-0 p-y-1.5px! pivot-configuration__no-drag"
+                    :label="$t(`summary.${getSummaryType(entry)}`)"
+                    :ui="{
+                      labelClass: ({ defaults }) => `font-rem-11 p-x-2`,
+                    }"
+                    v-bind="props"
+                  />
+                </template>
+
+                <div class="flex flex-col gap-0.5 p-1">
+                  <Btn
+                    v-for="summaryType in SUMMARY_OPTIONS"
+                    :key="summaryType"
+                    size="sm"
+                    no-uppercase
+                    w="full"
+                    class="pivot-configuration__no-drag"
+                    :label="$t(`summary.${summaryType}`)"
+                    :color="getSummaryType(entry) === summaryType ? 'primary' : 'ca'"
+                    @click="handleSummaryTypeChange(entry, summaryType)"
+                  />
+                </div>
+              </Menu>
 
               <Btn
                 preset="TRASH"

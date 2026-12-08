@@ -31,49 +31,52 @@ function handleBeforeHide() {
 </script>
 
 <template>
-  <Btn
-    class="pivot-filter-btn"
-    :class="btnClass"
-    :size
-    :icon="showLabel ? undefined : 'i-ic:round-filter-alt w-4.5 h-4.5'"
-    :aria-label="showLabel ? undefined : $t('pivot.filter')"
-    :ripple="false"
-    no-hover-effect
-    :ui="{
-      containerClass: ({ defaults }) => showLabel
-        ? `flex items-center gap-1 rounded-custom p-y-2px p-l-3 p-r-1`
-        : 'rounded-custom p-2px',
-    }"
+  <MenuProxy
+    v-model="isMenuOpen"
+    w="90"
+    h="!auto"
+    max-h="!2/3"
+    :ui="{ contentClass: ({ defaults }) => `${defaults.all} gap-2` }"
+    :no-arrow="false"
+    no-transition
+    no-uplift
+    dense
+    @before-hide="handleBeforeHide"
   >
-    <template v-if="showLabel">
-      <span
-        v-if="showLabel"
-        class="font-rem-12"
+    <template #trigger="{ props }">
+      <Btn
+        class="pivot-filter-btn"
+        :class="btnClass"
+        :size
+        :icon="showLabel ? undefined : 'i-ic:round-filter-alt w-4.5 h-4.5'"
+        :aria-label="showLabel ? undefined : $t('pivot.filter')"
+        :ripple="false"
+        no-hover-effect
+        :ui="{
+          containerClass: ({ defaults }) => showLabel
+            ? `flex items-center gap-1 rounded-custom p-y-2px p-l-3 p-r-1`
+            : 'rounded-custom p-2px',
+        }"
+        v-bind="props"
       >
-        {{ item._label }}
-      </span>
+        <template v-if="showLabel">
+          <span
+            v-if="showLabel"
+            class="font-rem-12"
+          >
+            {{ item._label }}
+          </span>
 
-      <div class="i-flowbite:chevron-right-outline rotate-90" />
+          <div class="i-flowbite:chevron-right-outline rotate-90" />
+        </template>
+      </Btn>
     </template>
 
-    <MenuProxy
-      v-model="isMenuOpen"
-      w="90"
-      h="!auto"
-      max-h="!2/3"
-      :ui="{ contentClass: ({ defaults }) => `${defaults.all} gap-2` }"
-      :no-arrow="false"
-      no-transition
-      no-uplift
-      dense
-      @before-hide="handleBeforeHide"
-    >
-      <PivotFilterMenu
-        ref="filterMenuEl"
-        :item
-      />
-    </MenuProxy>
-  </Btn>
+    <PivotFilterMenu
+      ref="filterMenuEl"
+      :item
+    />
+  </MenuProxy>
 </template>
 
 <style scoped lang="scss">

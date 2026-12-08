@@ -58,60 +58,63 @@ onKeyStroke(['d', 'D'], (ev: KeyboardEvent) => {
 </script>
 
 <template>
-  <Btn
+  <Menu
     v-if="hasAnyFilters"
-    size="sm"
-    :label="$t('table.removeQueryBuilderFilters')"
-    label-breakpoint="2xl"
-    icon="i-lucide:x"
-    no-uppercase
-    no-dim
-    class="remove-filters"
-    p="!x-2"
-    data-cy="remove-filters"
+    placement="left"
+    :no-arrow="false"
   >
-    <Menu
-      placement="left"
-      :no-arrow="false"
+    <template #trigger="{ props }">
+      <Btn
+        size="sm"
+        :label="$t('table.removeQueryBuilderFilters')"
+        label-breakpoint="2xl"
+        icon="i-lucide:x"
+        no-uppercase
+        no-dim
+        class="remove-filters"
+        p="!x-2"
+        data-cy="remove-filters"
+        v-bind="props"
+      />
+    </template>
+
+    <!-- Remove query builder filters -->
+    <Btn
+      v-if="featuresEnabledByName.queryBuilder || featuresEnabledByName.queryBuilderDialog"
+      :label="$t('table.removeQueryBuilderFilter')"
+      size="sm"
+      no-uppercase
+      data-cy="remove-advanced-filter"
+      @click="handleClearFilters('queryBuilder')"
+    />
+
+    <!-- Remove columns filters -->
+    <Btn
+      :label="$t('table.removeColumnsFilter')"
+      size="sm"
+      no-uppercase
+      data-cy="remove-columns-filter"
+      @click="handleClearFilters('columns')"
+    />
+
+    <Separator />
+
+    <!-- Remove all filters -->
+    <Btn
+      :label="$t('table.removeAllFilters')"
+      size="sm"
+      no-uppercase
+      color="negative"
+      data-cy="remove-all-filters"
+      @click="handleClearFilters('all')"
     >
-      <!-- Remove query builder filters -->
-      <Btn
-        v-if="featuresEnabledByName.queryBuilder || featuresEnabledByName.queryBuilderDialog"
-        :label="$t('table.removeQueryBuilderFilter')"
-        size="sm"
-        no-uppercase
-        data-cy="remove-advanced-filter"
-        @click="handleClearFilters('queryBuilder')"
+      <KeyboardShortcut
+        char="D"
+        with-ctrl
+        class="!absolute top--1 right-1"
       />
-
-      <!-- Remove columns filters -->
-      <Btn
-        :label="$t('table.removeColumnsFilter')"
-        size="sm"
-        no-uppercase
-        data-cy="remove-columns-filter"
-        @click="handleClearFilters('columns')"
-      />
-
-      <Separator />
-
-      <!-- Remove all filters -->
-      <Btn
-        :label="$t('table.removeAllFilters')"
-        size="sm"
-        no-uppercase
-        color="negative"
-        data-cy="remove-all-filters"
-        @click="handleClearFilters('all')"
-      >
-        <KeyboardShortcut
-          char="D"
-          with-ctrl
-          class="!absolute top--1 right-1"
-        />
-      </Btn>
-    </Menu>
-  </Btn>
+    </Btn>
+  </Menu>
 </template>
 
 <style scoped lang="scss">

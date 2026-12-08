@@ -59,24 +59,27 @@ const bottomStyle = computed(() => {
       <TablePagination v-if="paginationConfig?.enabled" />
 
       <!-- Limit reached -->
-      <div
+      <Tooltip
         v-else-if="isLimitReached"
-        class="table-bottom__limit"
+        placement="top"
+        w="120"
+        :offset="8"
+        text="center caption"
+        font="!rem-13"
       >
-        <div class="i-lucide:info w-3.5 h-3.5 shrink-0" />
+        <template #trigger="{ props }">
+          <div
+            class="table-bottom__limit"
+            v-bind="props"
+          >
+            <div class="i-lucide:info w-3.5 h-3.5 shrink-0" />
 
-        <span>{{ $t('table.limitRowsReached') }}</span>
+            <span>{{ $t('table.limitRowsReached') }}</span>
+          </div>
+        </template>
 
-        <Tooltip
-          placement="top"
-          w="120"
-          :offset="8"
-          text="center caption"
-          font="!rem-13"
-        >
-          {{ $t('table.limitRowsReachedTooltip') }}
-        </Tooltip>
-      </div>
+        {{ $t('table.limitRowsReachedTooltip') }}
+      </Tooltip>
 
       <!-- Loading, covers the pagination so it cannot be used meanwhile -->
       <slot

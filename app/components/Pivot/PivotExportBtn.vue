@@ -71,35 +71,38 @@ async function handleExport(format: PivotExportFormat) {
 </script>
 
 <template>
-  <Btn
-    icon="i-material-symbols:download"
-    color="ca"
-    no-uppercase
-    size="sm"
-    :label="$t('table.export', 1)"
-    :loading="isExporting"
-  >
-    <div class="i-flowbite:chevron-right-outline rotate-90" />
-
-    <Menu>
-      <Toggle
-        v-model="raw"
-        :label="$t('pivot.rawData')"
-        size="sm"
-      />
-
-      <Separator />
-
+  <Menu>
+    <template #trigger="{ props }">
       <Btn
-        v-for="exportDefinition in TABLE_EXPORTS_DEFAULT"
-        :key="exportDefinition.id"
-        :label="exportDefinition.label"
-        :icon="exportDefinition.icon"
-        :loading="isExporting"
-        align="left"
+        icon="i-material-symbols:download"
+        color="ca"
         no-uppercase
-        @click="handleExport(exportDefinition.id as PivotExportFormat)"
-      />
-    </Menu>
-  </Btn>
+        size="sm"
+        :label="$t('table.export', 1)"
+        :loading="isExporting"
+        v-bind="props"
+      >
+        <div class="i-flowbite:chevron-right-outline rotate-90" />
+      </Btn>
+    </template>
+
+    <Toggle
+      v-model="raw"
+      :label="$t('pivot.rawData')"
+      size="sm"
+    />
+
+    <Separator />
+
+    <Btn
+      v-for="exportDefinition in TABLE_EXPORTS_DEFAULT"
+      :key="exportDefinition.id"
+      :label="exportDefinition.label"
+      :icon="exportDefinition.icon"
+      :loading="isExporting"
+      align="left"
+      no-uppercase
+      @click="handleExport(exportDefinition.id as PivotExportFormat)"
+    />
+  </Menu>
 </template>

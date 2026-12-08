@@ -231,15 +231,17 @@ const { validation } = useArk({
           </template>
 
           <template #append>
-            <div v-if="!urlSchema.filters && !urlSchema.queryBuilder && toSave.filters">
-              <div class="i-lucide:triangle-alert w-4.5 h-4.5 color-amber-500" />
+            <Tooltip v-if="!urlSchema.filters && !urlSchema.queryBuilder && toSave.filters">
+              <template #trigger="{ props }">
+                <div v-bind="props">
+                  <div class="i-lucide:triangle-alert w-4.5 h-4.5 color-amber-500" />
+                </div>
+              </template>
 
-              <Tooltip>
-                <span color="amber-500">
-                  {{ $t('table.emptyFilters') }}
-                </span>
-              </Tooltip>
-            </div>
+              <span color="amber-500">
+                {{ $t('table.emptyFilters') }}
+              </span>
+            </Tooltip>
           </template>
         </Toggle>
 
@@ -254,15 +256,17 @@ const { validation } = useArk({
           </template>
 
           <template #append>
-            <div v-if="!urlSchema.sorting && toSave.sorting">
-              <div class="i-lucide:triangle-alert w-4.5 h-4.5 color-amber-500" />
+            <Tooltip v-if="!urlSchema.sorting && toSave.sorting">
+              <template #trigger="{ props }">
+                <div v-bind="props">
+                  <div class="i-lucide:triangle-alert w-4.5 h-4.5 color-amber-500" />
+                </div>
+              </template>
 
-              <Tooltip>
-                <span color="amber-500">
-                  {{ $t('table.emptySorting') }}
-                </span>
-              </Tooltip>
-            </div>
+              <span color="amber-500">
+                {{ $t('table.emptySorting') }}
+              </span>
+            </Tooltip>
           </template>
         </Toggle>
       </div>

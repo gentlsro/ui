@@ -257,15 +257,17 @@ defineExpose({ element: wrapperEl })
     </Component>
 
     <!-- Marker -->
-    <div
-      v-if="marker"
-      data-slot="marker"
-      :class="ui.marker"
-    >
-      <Tooltip>
-        {{ marker?.text }}
-      </Tooltip>
-    </div>
+    <Tooltip v-if="marker">
+      <template #trigger="{ props }">
+        <div
+          data-slot="marker"
+          :class="ui.marker"
+          v-bind="props"
+        />
+      </template>
+
+      {{ marker?.text }}
+    </Tooltip>
 
     <slot name="menu" />
   </div>

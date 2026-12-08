@@ -121,37 +121,40 @@ function setUnit(unitShortName: string) {
   >
     <template #append>
       <div flex="~ gap-1">
-        <Btn
-          flex="shrink"
-          :label="$t(`general.${agoValue.unit}`, Math.round(agoValue.value ?? 0) || 0).toLowerCase()"
-          size="xs"
-          no-uppercase
-          no-bold
-          color="ca"
-          tabindex="-1"
-          w="16"
-          @click.stop.prevent
-          @mousedown.stop.prevent
+        <Menu
+          ref="menuEl"
+          w="40"
+          :fit="false"
         >
-          <Menu
-            ref="menuEl"
-            w="40"
-            :fit="false"
-          >
-            <template #default>
-              <Btn
-                v-for="unit in units"
-                :key="unit.id"
-                :label="unit.label"
-                size="sm"
-                no-bold
-                no-uppercase
-                @click="setUnit(unit.id)"
-                @mousedown.stop.prevent=""
-              />
-            </template>
-          </Menu>
-        </Btn>
+          <template #trigger="{ props }">
+            <Btn
+              flex="shrink"
+              :label="$t(`general.${agoValue.unit}`, Math.round(agoValue.value ?? 0) || 0).toLowerCase()"
+              size="xs"
+              no-uppercase
+              no-bold
+              color="ca"
+              tabindex="-1"
+              w="16"
+              v-bind="props"
+              @click.stop.prevent
+              @mousedown.stop.prevent
+            />
+          </template>
+
+          <template #default>
+            <Btn
+              v-for="unit in units"
+              :key="unit.id"
+              :label="unit.label"
+              size="sm"
+              no-bold
+              no-uppercase
+              @click="setUnit(unit.id)"
+              @mousedown.stop.prevent=""
+            />
+          </template>
+        </Menu>
 
         <Btn
           size="xs"

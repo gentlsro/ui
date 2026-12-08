@@ -63,144 +63,148 @@ function handleLayoutApply(layout?: ITableLayout) {
 </script>
 
 <template>
-  <Btn
-    icon="i-lucide:layout-template"
-    :aria-label="$t('table.useLayout')"
-    p="!x-2"
-    size="sm"
-    class="table-toolbar-btn"
-    no-uppercase
+  <Menu
+    placement="bottom-end"
+    w="100"
+    :offset="4"
+    no-uplift
   >
-    <!-- Label -->
-    <div class="items-center hidden @2xl:flex gap-1">
-      <span text="xs">
-        {{ $t('table.useLayout') }}
-      </span>
-    </div>
-
-    <div class="i-lucide:chevron-down w-3.5 h-3.5 opacity-60 shrink-0 chevron-icon" />
-
-    <!-- Layout selector menu -->
-    <Menu
-      placement="bottom-end"
-      w="100"
-      :offset="4"
-      no-uplift
-    >
-      <List
-        v-model:search="search"
-        :items="state.layouts"
-        item-label="name"
-        data-cy="scheme-search"
-        :search-config="{ inputProps: { size: 'sm' } }"
-        :ui="{ rowClass: ({ defaults }) => `${defaults.all} flex-col cursor-pointer items-start! p-y-1.5 rounded-lg border-1 border-true-gray-200 dark:border-true-gray-800` }"
-        p="y-1"
-        @click:item="handleLayoutApply($event.ref as any)"
+    <template #trigger="{ props: props2 }">
+      <Btn
+        icon="i-lucide:layout-template"
+        :aria-label="$t('table.useLayout')"
+        p="!x-2"
+        size="sm"
+        class="table-toolbar-btn"
+        no-uppercase
+        v-bind="props2"
       >
-        <template #above>
-          <div class="actions">
-            <!-- Save -->
+        <!-- Label -->
+        <div class="items-center hidden @2xl:flex gap-1">
+          <span text="xs">
+            {{ $t('table.useLayout') }}
+          </span>
+        </div>
+
+        <div class="i-lucide:chevron-down w-3.5 h-3.5 opacity-60 shrink-0 chevron-icon" />
+
+        <!-- Layout selector menu -->
+
+        <!-- Options dialog -->
+        <TableOptionsDialog v-model="isOptionsDialogOpen" />
+
+        <!-- Layout save dialog -->
+        <TableLayoutSaveDialog
+          v-model="isLayoutSaveDialogOpen"
+          :layout="layoutSelected"
+          :search
+          @hide="layoutSelected = undefined"
+        />
+      </Btn>
+    </template>
+
+    <List
+      v-model:search="search"
+      :items="state.layouts"
+      item-label="name"
+      data-cy="scheme-search"
+      :search-config="{ inputProps: { size: 'sm' } }"
+      :ui="{ rowClass: ({ defaults }) => `${defaults.all} flex-col cursor-pointer items-start! p-y-1.5 rounded-lg border-1 border-true-gray-200 dark:border-true-gray-800` }"
+      p="y-1"
+      @click:item="handleLayoutApply($event.ref as any)"
+    >
+      <template #above>
+        <div class="actions">
+          <!-- Save -->
+          <Btn
+            icon="i-lucide:save"
+            size="xs"
+            class="actions__btn"
+            no-uppercase
+            :label="$t('general.save')"
+            data-cy="settings"
+            @click="[$hide(), isLayoutSaveDialogOpen = true]"
+          />
+
+          <div flex="~ gap-2">
+            <!-- Layout options -->
             <Btn
-              icon="i-lucide:save"
+              icon="i-lucide:settings-2"
               size="xs"
               class="actions__btn"
               no-uppercase
-              :label="$t('general.save')"
-              data-cy="settings"
-              @click="[$hide(), isLayoutSaveDialogOpen = true]"
+              :label="$t('general.option', 2)"
+              @click="[$hide(), isOptionsDialogOpen = true]"
             />
 
-            <div flex="~ gap-2">
-              <!-- Layout options -->
-              <Btn
-                icon="i-lucide:settings-2"
-                size="xs"
-                class="actions__btn"
-                no-uppercase
-                :label="$t('general.option', 2)"
-                @click="[$hide(), isOptionsDialogOpen = true]"
-              />
-
-              <!-- Reset -->
-              <Btn
-                size="xs"
-                class="actions__btn actions__btn--negative"
-                no-uppercase
-                icon="i-lucide:rotate-ccw"
-                :label="$t('table.layoutStateReset')"
-                @click="handleLayoutApply()"
-              />
-            </div>
-          </div>
-        </template>
-
-        <template #noData>
-          <div class="layouts-empty">
-            <div class="i-lucide:layout-template w-5 h-5" />
-            {{ $t('table.noSavedLayouts') }}
-          </div>
-        </template>
-
-        <template #item="{ row }">
-          <span grow>
-            {{ row.label }}
-          </span>
-
-          <!-- Actions -->
-          <div class="layout-item-actions">
+            <!-- Reset -->
             <Btn
               size="xs"
-              preset="EDIT"
-              :aria-label="$t('general.edit')"
-              :loading="isLoading"
-              @click.stop.prevent="handleLayoutEdit(row.ref)"
+              class="actions__btn actions__btn--negative"
+              no-uppercase
+              icon="i-lucide:rotate-ccw"
+              :label="$t('table.layoutStateReset')"
+              @click="handleLayoutApply()"
             />
-
-            <!-- CrudBtnDelete renders a fragment (button and confirmation), so it cannot take a listener or `size`:
-                 the wrapper keeps the click from also applying the layout -->
-            <span
-              class="contents"
-              @click.stop.prevent
-            >
-              <CrudBtnDelete
-                :btn-props="{ size: 'xs' }"
-                :loading="isLoading"
-                :menu-props="{ title: '' }"
-                @delete="handleDelete(row.ref)"
-              >
-                <template #confirmation>
-                  <div flex="~ center">
-                    <div class="i-clarity:warning-solid w-8 h-8 color-negative" />
-                  </div>
-
-                  <span
-                    text="caption center"
-                    font="rem-12"
-                    p="x-3 y-1"
-                  >
-                    {{ $t('general.deleteItemConfirmation') }}
-                  </span>
-                </template>
-              </CrudBtnDelete>
-            </span>
           </div>
+        </div>
+      </template>
 
-          <TableLayoutMeta v-bind="getLayoutMeta(row.ref as ITableLayout)" />
-        </template>
-      </List>
-    </Menu>
+      <template #noData>
+        <div class="layouts-empty">
+          <div class="i-lucide:layout-template w-5 h-5" />
+          {{ $t('table.noSavedLayouts') }}
+        </div>
+      </template>
 
-    <!-- Options dialog -->
-    <TableOptionsDialog v-model="isOptionsDialogOpen" />
+      <template #item="{ row }">
+        <span grow>
+          {{ row.label }}
+        </span>
 
-    <!-- Layout save dialog -->
-    <TableLayoutSaveDialog
-      v-model="isLayoutSaveDialogOpen"
-      :layout="layoutSelected"
-      :search
-      @hide="layoutSelected = undefined"
-    />
-  </Btn>
+        <!-- Actions -->
+        <div class="layout-item-actions">
+          <Btn
+            size="xs"
+            preset="EDIT"
+            :aria-label="$t('general.edit')"
+            :loading="isLoading"
+            @click.stop.prevent="handleLayoutEdit(row.ref)"
+          />
+
+          <!-- CrudBtnDelete renders a fragment (button and confirmation), so it cannot take a listener or `size`:
+               the wrapper keeps the click from also applying the layout -->
+          <span
+            class="contents"
+            @click.stop.prevent
+          >
+            <CrudBtnDelete
+              :btn-props="{ size: 'xs' }"
+              :loading="isLoading"
+              :menu-props="{ title: '' }"
+              @delete="handleDelete(row.ref)"
+            >
+              <template #confirmation>
+                <div flex="~ center">
+                  <div class="i-clarity:warning-solid w-8 h-8 color-negative" />
+                </div>
+
+                <span
+                  text="caption center"
+                  font="rem-12"
+                  p="x-3 y-1"
+                >
+                  {{ $t('general.deleteItemConfirmation') }}
+                </span>
+              </template>
+            </CrudBtnDelete>
+          </span>
+        </div>
+
+        <TableLayoutMeta v-bind="getLayoutMeta(row.ref as ITableLayout)" />
+      </template>
+    </List>
+  </Menu>
 </template>
 
 <style scoped lang="scss">

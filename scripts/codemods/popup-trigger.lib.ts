@@ -232,6 +232,17 @@ function attributeEdit(source: string, element: ElementNode, attribute: string):
   return { start: at, end: at, text }
 }
 
+/** Adds `attributes` right after the tag name, each on its own line when the tag spans lines */
+function leadingAttributeEdit(source: string, element: ElementNode, attributes: string[]): Edit {
+  const at = element.loc.start.offset + 1 + element.tag.length
+  const end = startTagEnd(source, element)
+  const firstProp = element.props[0]
+  const isMultiline = source.slice(element.loc.start.offset, end).includes('\n')
+  const separator = isMultiline && firstProp ? `\n${' '.repeat(lineIndent(source, firstProp.loc.start.offset))}` : ' '
+
+  return { start: at, end: at, text: attributes.map(attribute => `${separator}${attribute}`).join('') }
+}
+
 /** Closes an element whose content is only blank space and comments: `<Btn …></Btn>` → `<Btn … />` */
 function selfCloseEdit(source: string, element: ElementNode, removed: ElementNode[]): Edit | undefined {
   const rest = element.children.filter(child => !removed.includes(child as ElementNode))
@@ -313,10 +324,9 @@ export function rewriteGroup(source: string, group: PopupGroup) {
       // (a blank line between the trigger and the popup's content)
         popup.children.some(child => child.type !== 2 || child.content.trim()) ? '\n' : ''}`
 
-    if (isOutermost) {
-      for (const prop of movedDirectives.toReversed()) {
-        popupEdits.push(attributeEdit(source, popup, propText(source, prop)))
-      }
+    // (`v-if` first, as the attribute order wants)
+    if (isOutermost && movedDirectives.length) {
+      popupEdits.push(leadingAttributeEdit(source, popup, movedDirectives.map(prop => propText(source, prop))))
     }
 
     const inserted = isSelfClosing ? `>${slotText}\n${' '.repeat(popupIndent)}</${popup.tag}>` : slotText

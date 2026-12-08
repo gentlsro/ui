@@ -219,18 +219,21 @@ const collapseProps = computed(() => {
       <!-- Actions -->
       <div class="qb-group-actions">
         <!-- Collapse -->
-        <Btn
-          size="xs"
-          no-uppercase
-          :icon="collapseProps.icon"
-          class="qb-group-actions__btn"
-          :aria-label="collapseProps.label"
-          @click="collapsedById[item.id] = !collapsedById[item.id]"
-        >
-          <Tooltip>
-            {{ collapseProps.label }}
-          </Tooltip>
-        </Btn>
+        <Tooltip>
+          <template #trigger="{ props }">
+            <Btn
+              size="xs"
+              no-uppercase
+              :icon="collapseProps.icon"
+              class="qb-group-actions__btn"
+              :aria-label="collapseProps.label"
+              v-bind="props"
+              @click="collapsedById[item.id] = !collapsedById[item.id]"
+            />
+          </template>
+
+          {{ collapseProps.label }}
+        </Tooltip>
 
         <!-- Remove group -->
         <Btn

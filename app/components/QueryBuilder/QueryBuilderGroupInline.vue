@@ -138,86 +138,90 @@ function handleRemoveGroup() {
 <template>
   <!-- Condition -->
   <!-- The root condition is meaningless until it joins at least two conditions -->
-  <Btn
+  <Menu
     v-if="level !== 0 || item.children.length > 1"
-    :label="$t(`queryBuilder.${item.condition.toLowerCase()}`)"
-    size="xs"
-    class="condition-btn color-blue-500 self-center"
-    :class="{
-      'is-first-child': isFirstChild,
-      'is-root': level === 0,
-      'is-negated': item.condition === 'NOT_AND' || item.condition === 'NOT_OR',
-      '!color-blue-500': level !== 0 && (noConditionChange || !editable),
-    }"
-    :style="{ '--bracketColor': levelColor }"
-    no-dim
-    :data-path="item.path"
-    :disabled="noConditionChange || !editable"
-    @mouseenter="isHovered = true"
-    @mouseleave="isHovered = false"
+    ref="conditionMenuEl"
+    :no-arrow="false"
   >
-    <Tooltip
-      v-if="noConditionChange"
-      w="70"
-      :offset="12"
-      text="center"
-    >
-      <span text="caption center">
-        {{ $t('table.columnFiltersHint') }}
-      </span>
-    </Tooltip>
-
-    <!-- Conditions -->
-    <Menu
-      ref="conditionMenuEl"
-      :no-arrow="false"
-    >
-      <!-- Condition - And -->
+    <template #trigger="{ props }">
       <Btn
+        :label="$t(`queryBuilder.${item.condition.toLowerCase()}`)"
         size="xs"
-        :label="$t('queryBuilder.and')"
+        class="condition-btn color-blue-500 self-center"
         :class="{
-          'color-blue-500': item.condition === 'AND',
-          'color-negative': item.condition === 'NOT_AND',
+          'is-first-child': isFirstChild,
+          'is-root': level === 0,
+          'is-negated': item.condition === 'NOT_AND' || item.condition === 'NOT_OR',
+          '!color-blue-500': level !== 0 && (noConditionChange || !editable),
         }"
-        @click="handleSetCondition('AND')"
-      />
+        :style="{ '--bracketColor': levelColor }"
+        no-dim
+        :data-path="item.path"
+        :disabled="noConditionChange || !editable"
+        v-bind="props"
+        @mouseenter="isHovered = true"
+        @mouseleave="isHovered = false"
+      >
+        <Tooltip
+          v-if="noConditionChange"
+          w="70"
+          :offset="12"
+          text="center"
+        >
+          <span text="caption center">
+            {{ $t('table.columnFiltersHint') }}
+          </span>
+        </Tooltip>
 
-      <!-- Condition - Or -->
-      <Btn
-        size="xs"
-        :label="$t('queryBuilder.or')"
-        :class="{
-          'color-blue-500': item.condition === 'OR',
-          'color-negative': item.condition === 'NOT_OR',
-        }"
-        @click="handleSetCondition('OR')"
-      />
+        <!-- Conditions -->
+      </Btn>
+    </template>
 
-      <Separator
-        v-if="allowNegation"
-        spaced
-      />
+    <!-- Condition - And -->
+    <Btn
+      size="xs"
+      :label="$t('queryBuilder.and')"
+      :class="{
+        'color-blue-500': item.condition === 'AND',
+        'color-negative': item.condition === 'NOT_AND',
+      }"
+      @click="handleSetCondition('AND')"
+    />
 
-      <!-- Negation -->
-      <Toggle
-        v-if="allowNegation"
-        size="xs"
-        :label="$t('queryBuilder.negation')"
-        :model-value="item.condition === 'NOT_AND' || item.condition === 'NOT_OR'"
-        @update:model-value="handleSetNegation"
-      />
+    <!-- Condition - Or -->
+    <Btn
+      size="xs"
+      :label="$t('queryBuilder.or')"
+      :class="{
+        'color-blue-500': item.condition === 'OR',
+        'color-negative': item.condition === 'NOT_OR',
+      }"
+      @click="handleSetCondition('OR')"
+    />
 
-      <!-- Delete btn -->
-      <Btn
-        v-if="level"
-        size="xs"
-        :label="$t('general.remove')"
-        preset="TRASH"
-        @click="handleRemoveGroup"
-      />
-    </Menu>
-  </Btn>
+    <Separator
+      v-if="allowNegation"
+      spaced
+    />
+
+    <!-- Negation -->
+    <Toggle
+      v-if="allowNegation"
+      size="xs"
+      :label="$t('queryBuilder.negation')"
+      :model-value="item.condition === 'NOT_AND' || item.condition === 'NOT_OR'"
+      @update:model-value="handleSetNegation"
+    />
+
+    <!-- Delete btn -->
+    <Btn
+      v-if="level"
+      size="xs"
+      :label="$t('general.remove')"
+      preset="TRASH"
+      @click="handleRemoveGroup"
+    />
+  </Menu>
 
   <!-- Children -->
   <QueryBuilderRowInline

@@ -70,56 +70,59 @@ const { validation } = useArk({ name: 'TableQueryBuilderBtn', scope: '_qb' })
 </script>
 
 <template>
-  <Btn
-    size="sm"
-    no-uppercase
-    no-dim
-    class="qb-dialog-btn"
-    :class="{ 'is-active': queryBuilderHasChildren }"
-    icon="i-lucide:list-filter"
-    :aria-label="$t('queryBuilder.self')"
+  <Tooltip
+    placement="top"
+    :offset="8"
   >
-    <Tooltip
-      placement="top"
-      :offset="8"
-    >
-      {{ $t('queryBuilder.self') }}
-    </Tooltip>
-
-    <Dialog
-      :title="$t('queryBuilder.self')"
-      w="280"
-      max-h="90%"
-      min-h="100"
-      h="auto"
-      position="top"
-      dense
-      @before-show="syncFromParent"
-      @hide="syncFromParent"
-    >
-      <Form
-        :label="$t('general.apply')"
-        :submit-confirmation="false"
-        :focus-first-input="false"
-        no-edit-controls
-        :ui="{
-          controlsClass: ({ defaults }) => `${defaults.all} !p-t-1`,
-          contentClass: () => `relative flex flex-col grow overflow-auto gap-2`,
-        }"
-        :submit-btn-props="{ size: 'sm' }"
-        @submit="handleSubmit"
+    <template #trigger="{ props: props2 }">
+      <Btn
+        size="sm"
+        no-uppercase
+        no-dim
+        class="qb-dialog-btn"
+        :class="{ 'is-active': queryBuilderHasChildren }"
+        icon="i-lucide:list-filter"
+        :aria-label="$t('queryBuilder.self')"
+        v-bind="props2"
       >
-        <QueryBuilder
-          ref="queryBuilderEl"
-          v-bind="queryBuilderProps"
-          v-model:items="queryBuilder"
-          :columns="nonHelperFilterableColumns"
-          editable
-          :get-filter-component
-        />
-      </Form>
-    </Dialog>
-  </Btn>
+        <Dialog
+          :title="$t('queryBuilder.self')"
+          w="280"
+          max-h="90%"
+          min-h="100"
+          h="auto"
+          position="top"
+          dense
+          @before-show="syncFromParent"
+          @hide="syncFromParent"
+        >
+          <Form
+            :label="$t('general.apply')"
+            :submit-confirmation="false"
+            :focus-first-input="false"
+            no-edit-controls
+            :ui="{
+              controlsClass: ({ defaults }) => `${defaults.all} !p-t-1`,
+              contentClass: () => `relative flex flex-col grow overflow-auto gap-2`,
+            }"
+            :submit-btn-props="{ size: 'sm' }"
+            @submit="handleSubmit"
+          >
+            <QueryBuilder
+              ref="queryBuilderEl"
+              v-bind="queryBuilderProps"
+              v-model:items="queryBuilder"
+              :columns="nonHelperFilterableColumns"
+              editable
+              :get-filter-component
+            />
+          </Form>
+        </Dialog>
+      </Btn>
+    </template>
+
+    {{ $t('queryBuilder.self') }}
+  </Tooltip>
 </template>
 
 <style scoped lang="scss">
