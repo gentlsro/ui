@@ -2,6 +2,10 @@
 // Types
 import type { IChipProps } from './types/chip-props.type'
 
+// Functions
+// Explicit: Vapor templates do not see Nuxt auto-imports
+import { isNil } from '#layers/utilities/shared/utils/object-path'
+
 // Directives
 import { vRippleVapor as vRipple } from '../../directives/ripple.directive'
 

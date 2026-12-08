@@ -3,6 +3,8 @@
 import type { ITreeNode } from '../Tree/types/tree-node.type'
 
 // Functions
+// Explicit: Vapor templates do not see Nuxt auto-imports
+import { get } from '#layers/utilities/shared/utils/object-path'
 import { handleItemBlur } from './functions/handle-item-blur'
 
 // Store
