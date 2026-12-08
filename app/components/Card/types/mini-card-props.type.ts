@@ -1,14 +1,11 @@
-import type { CSSProperties } from 'vue'
-
 // Types
 import type { IValueFormatterProps } from '../../ValueFormatter/types/value-formatter-props.type'
 import type { NavigationTarget } from '../../../types/navigation-target.type'
+import type { IMiniCardUi } from '../mini-card.theme'
 
-// Constants
 import type { NavigateToOptions } from '#layers/utilities/app/types/navigate-to.type'
-import type { MINI_CARD_DEFAULT_PROPS } from '../constants/mini-card-default-props.constant'
 
-export type IMiniCardProps = IValueFormatterProps & {
+export type IMiniCardProps = Omit<IValueFormatterProps, 'ui'> & {
   /**
    * The label of the card
    */
@@ -51,91 +48,9 @@ export type IMiniCardProps = IValueFormatterProps & {
   originalValue?: any
 
   /**
-   * Visual configuration
+   * Classes for the parts, merged over `miniCardTheme`: `base` (the root), `iconContainer`, `icon`, `content`,
+   * `label`, `value`, `previousValue`. One that conflicts with a default replaces it. A part given here replaces that
+   * part's class from the app config (`miniCard.props.ui`)
    */
-  ui?: {
-    /**
-     * Base class for the container
-     */
-    containerClass?: (payload: {
-      defaults: ReturnType<typeof MINI_CARD_DEFAULT_PROPS['ui']['containerClass']>
-    }) => ClassType
-
-    /**
-     * Style for the container
-     */
-    containerStyle?: () => CSSProperties
-
-    /**
-     * Class for the icon container
-     */
-    iconContainerClass?: (payload: {
-      defaults: ReturnType<typeof MINI_CARD_DEFAULT_PROPS['ui']['iconContainerClass']>
-    }) => ClassType
-
-    /**
-     * Style for the icon container
-     */
-    iconContainerStyle?: () => CSSProperties
-
-    /**
-     * Class to apply to the icon
-     */
-    iconClass?: (payload: {
-      defaults: ReturnType<typeof MINI_CARD_DEFAULT_PROPS['ui']['iconClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the icon
-     */
-    iconStyle?: () => CSSProperties
-
-    /**
-     * Class for the content wrapper
-     */
-    contentClass?: (payload: {
-      defaults: ReturnType<typeof MINI_CARD_DEFAULT_PROPS['ui']['contentClass']>
-    }) => ClassType
-
-    /**
-     * Style for the content wrapper
-     */
-    contentStyle?: () => CSSProperties
-
-    /**
-     * Class to apply to the label
-     */
-    labelClass?: (payload: {
-      defaults: ReturnType<typeof MINI_CARD_DEFAULT_PROPS['ui']['labelClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the label
-     */
-    labelStyle?: () => CSSProperties
-
-    /**
-     * Class to apply to the value
-     */
-    valueClass?: (payload: {
-      defaults: ReturnType<typeof MINI_CARD_DEFAULT_PROPS['ui']['valueClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the value
-     */
-    valueStyle?: () => CSSProperties
-
-    /**
-     * Class to apply to the previous value
-     */
-    previousValueClass?: (payload: {
-      defaults: ReturnType<typeof MINI_CARD_DEFAULT_PROPS['ui']['previousValueClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the previous value
-     */
-    previousValueStyle?: () => CSSProperties
-  }
+  ui?: IMiniCardUi
 }

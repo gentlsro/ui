@@ -10,8 +10,8 @@ import { vRippleVapor as vRipple } from '../../directives/ripple.directive'
 // Components
 import IconRenderer from '../Icon/IconRenderer.vue'
 
-// Constants
-import { CHIP_DEFAULT_PROPS } from './constants/chip-default-props.constant'
+// Theme
+import { chipTheme } from './chip.theme'
 
 const props = withDefaults(defineProps<IChipProps>(), {
   prefetch: undefined,
@@ -36,17 +36,6 @@ const label = computed(() => {
   return props.label
 })
 
-const classes = computed(() => {
-  return [
-    props.hasRemove ? 'p-r-1' : 'p-r-2',
-    {
-      'cursor-pointer': !!props.to || !!props.ripple,
-      '!overflow-visible': props.hasCopy,
-      'justify-center': props.center,
-    },
-  ]
-})
-
 // The remove action names the icon-only button. A configured label or tooltip
 // names it the way Btn would, because a bound `aria-label` replaces Btn's own name.
 const removeBtnLabel = computed(() => {
@@ -56,26 +45,21 @@ const removeBtnLabel = computed(() => {
   return String(resolvedLabel || tooltip?.label || $t('general.remove'))
 })
 
-// Styles - container
-const containerClass = computed(() => {
-  return mergedProps.value?.ui?.containerClass?.({
-    defaults: CHIP_DEFAULT_PROPS.ui.containerClass(),
+// Styles
+const ui = computed(() => {
+  const own = mergedProps.value?.ui
+  const theme = chipTheme({
+    removable: !!props.hasRemove,
+    interactive: !!props.to || !!props.ripple,
+    copyable: !!props.hasCopy,
+    center: !!props.center,
   })
-})
 
-const containerStyle = computed(() => {
-  return mergedProps.value?.ui?.containerStyle?.()
-})
-
-// Styles - label
-const labelClass = computed(() => {
-  return mergedProps.value?.ui?.labelClass?.({
-    defaults: CHIP_DEFAULT_PROPS.ui.labelClass(),
-  })
-})
-
-const labelStyle = computed(() => {
-  return mergedProps.value?.ui?.labelStyle?.()
+  return {
+    base: theme.base({ class: own?.base }),
+    icon: theme.icon({ class: own?.icon }),
+    label: theme.label({ class: own?.label }),
+  }
 })
 
 const resolvedIcon = computed(() => {
@@ -86,29 +70,28 @@ const resolvedIcon = computed(() => {
 <template>
   <div
     v-ripple="!to && ripple"
-    class="chip group/chip"
-    :class="[classes, containerClass]"
-    :style="containerStyle"
+    data-slot="chip"
+    :data-removable="hasRemove || undefined"
+    :class="ui.base"
   >
     <IconRenderer
       v-if="resolvedIcon.name"
       :name="resolvedIcon.name"
-      :class="resolvedIcon.classes"
+      data-slot="icon"
+      :class="[resolvedIcon.classes, ui.icon]"
     />
 
     <div
       v-else-if="icon"
-      :class="resolvedIcon.classes"
+      data-slot="icon"
+      :class="[resolvedIcon.classes, ui.icon]"
     />
 
     <CopyBtn
       v-if="hasCopy"
       :model-value="label"
       size="auto"
-      color="ca"
-      h="4"
-      w="4"
-      m="x-1"
+      class="mx-1 size-4 text-muted"
       position="bottom"
     />
 
@@ -127,9 +110,9 @@ const resolvedIcon = computed(() => {
         :no-prefetch
         :prefetch-on
         :to
+        data-slot="label"
         class="link"
-        :class="labelClass"
-        :style="labelStyle"
+        :class="ui.label"
         data-onboarding="chip-label"
       >
         {{ label }}
@@ -137,8 +120,8 @@ const resolvedIcon = computed(() => {
 
       <span
         v-else
-        :class="labelClass"
-        :style="labelStyle"
+        data-slot="label"
+        :class="ui.label"
         data-onboarding="chip-label"
       >
         {{ label }}

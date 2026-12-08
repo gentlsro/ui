@@ -7,15 +7,16 @@ type IProps = {
 }
 
 defineProps<IProps>()
+
+// White on the theme-independent neutral grey: the dark archived look, readable (10:1) in both themes
+const ui = { base: 'h-8 border-neutral bg-neutral text-white' }
 </script>
 
 <template>
   <Chip
     :icon="BUTTON_PRESET.ARCHIVE.icon"
-    bg="dark-50"
-    color="true-gray-400"
     :label="$t('general.archived')"
-    h-8
+    :ui
     :class="{ 'absolute!': absolute }"
   />
 </template>

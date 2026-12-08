@@ -1,11 +1,9 @@
-import type { AllowedComponentProps, CSSProperties } from 'vue'
+import type { AllowedComponentProps } from 'vue'
 
 // Types
 import type { IBtnProps, INavigation } from '../../Button/types/btn-props.type'
 import type { ITooltipProps } from '../../Tooltip/types/tooltip-props.type'
-
-// Constants
-import type { CHIP_DEFAULT_PROPS } from '../constants/chip-default-props.constant'
+import type { IChipUi } from '../chip.theme'
 
 export type IChipProps = INavigation & {
   /**
@@ -52,31 +50,8 @@ export type IChipProps = INavigation & {
   }
 
   /**
-   * Visual configuration
+   * Classes for the parts, merged over `chipTheme`: `base` (the root), `icon`, `label`. One that conflicts with a
+   * default replaces it. A part given here replaces that part's class from the app config (`chip.props.ui`)
    */
-  ui?: {
-    /**
-     * The chip's container class
-     */
-    containerClass?: (payload: {
-      defaults: ReturnType<typeof CHIP_DEFAULT_PROPS['ui']['containerClass']>
-    }) => ClassType
-
-    /**
-     * The chip's container style
-     */
-    containerStyle?: () => CSSProperties
-
-    /**
-     * The chip's label class
-     */
-    labelClass?: (payload: {
-      defaults: ReturnType<typeof CHIP_DEFAULT_PROPS['ui']['labelClass']>
-    }) => ClassType
-
-    /**
-     * The chip's label style
-     */
-    labelStyle?: () => CSSProperties
-  }
+  ui?: IChipUi
 }

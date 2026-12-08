@@ -1,18 +1,17 @@
-import type { AllowedComponentProps, CSSProperties } from 'vue'
+import type { AllowedComponentProps } from 'vue'
 
 // Types
 import type { IBtnProps } from '../../Button/types/btn-props.type'
-
-// Constants
-import type { BUTTON_GROUP_DEFAULT_PROPS } from '../constants/button-group-default-props.constant'
+import type { ButtonGroupVariant, IButtonGroupUi } from '../button-group.theme'
 
 export type IButtonGroupProps = {
   /**
    * How the group looks
    * - `pill`: the buttons in a rounded outline, the active one filled with the primary color
-   * - `segmented`: the buttons in one recessed track, the active one raised; compact, for dense panels
+   * - `segmented`: the buttons in one recessed track, the active one raised; compact, for dense panels. It is a radio
+   *   group: one tab stop, the arrow keys move the choice
    */
-  variant?: 'pill' | 'segmented'
+  variant?: ButtonGroupVariant
 
   /**
    * Whether the buttons are disabled
@@ -30,38 +29,9 @@ export type IButtonGroupProps = {
   buttons: Array<IBtnProps & AllowedComponentProps & { value: any }>
 
   /**
-   * Visual configuration
+   * Classes for the parts, merged over `buttonGroupTheme`: `base` (the root), `button` (every option), `active` (the
+   * active option, over `button`). One that conflicts with a default replaces it. A part given here replaces that
+   * part's class from the app config (`buttonGroup.props.ui`)
    */
-  ui?: {
-    /**
-     * Base class for the container
-     */
-    containerClass?: (payload: {
-      defaults: ReturnType<typeof BUTTON_GROUP_DEFAULT_PROPS['ui']['containerClass']>
-    }) => ClassType
-
-    /**
-     * Class applied to every button
-     */
-    buttonClass?: (payload: {
-      defaults: ReturnType<typeof BUTTON_GROUP_DEFAULT_PROPS['ui']['buttonClass']>
-    }) => ClassType
-
-    /**
-     * Style for the container
-     */
-    containerStyle?: () => CSSProperties
-
-    /**
-     * Class applied to the active button
-     */
-    activeClass?: (payload: {
-      defaults: ReturnType<typeof BUTTON_GROUP_DEFAULT_PROPS['ui']['activeClass']>
-    }) => ClassType
-
-    /**
-     * Style applied to the active button
-     */
-    activeStyle?: () => CSSProperties
-  }
+  ui?: IButtonGroupUi
 }

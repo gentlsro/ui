@@ -2,8 +2,8 @@
 // Types
 import type { IMiniCardProps } from './types/mini-card-props.type'
 
-// Constants
-import { MINI_CARD_DEFAULT_PROPS } from './constants/mini-card-default-props.constant'
+// Theme
+import { miniCardTheme } from './mini-card.theme'
 
 // Functions
 import { useValueFormatterUtils } from '../ValueFormatter/functions/useValueFormatterUtils'
@@ -44,118 +44,54 @@ const isModified = computed(() => {
   return !isEqual(props.originalValue, props.value)
 })
 
-// Styles - container
-const containerClass = computed(() => {
-  return mergedProps.value?.ui?.containerClass?.({
-    defaults: MINI_CARD_DEFAULT_PROPS.ui.containerClass(),
-  })
-})
+// Styles
+const ui = computed(() => {
+  const own = mergedProps.value?.ui
+  const theme = miniCardTheme({ bold: !props.noBold, modified: isModified.value })
 
-const containerStyle = computed(() => {
-  return mergedProps.value?.ui?.containerStyle?.()
-})
-
-// Styles - icon container
-const iconContainerClass = computed(() => {
-  return mergedProps.value?.ui?.iconContainerClass?.({
-    defaults: MINI_CARD_DEFAULT_PROPS.ui.iconContainerClass(),
-  })
-})
-
-const iconContainerStyle = computed(() => {
-  return mergedProps.value?.ui?.iconContainerStyle?.()
-})
-
-// Styles - icon
-const iconClass = computed(() => {
-  return mergedProps.value?.ui?.iconClass?.({
-    defaults: MINI_CARD_DEFAULT_PROPS.ui.iconClass(),
-  })
-})
-
-const iconStyle = computed(() => {
-  return mergedProps.value?.ui?.iconStyle?.()
-})
-
-// Styles - content
-const contentClass = computed(() => {
-  return mergedProps.value?.ui?.contentClass?.({
-    defaults: MINI_CARD_DEFAULT_PROPS.ui.contentClass(),
-  })
-})
-
-const contentStyle = computed(() => {
-  return mergedProps.value?.ui?.contentStyle?.()
-})
-
-// Styles - label
-const labelClass = computed(() => {
-  return mergedProps.value?.ui?.labelClass?.({
-    defaults: MINI_CARD_DEFAULT_PROPS.ui.labelClass(),
-  })
-})
-
-const labelStyle = computed(() => {
-  return mergedProps.value?.ui?.labelStyle?.()
-})
-
-// Styles - value
-const valueClass = computed(() => {
-  return mergedProps.value?.ui?.valueClass?.({
-    defaults: MINI_CARD_DEFAULT_PROPS.ui.valueClass(),
-  })
-})
-
-const valueStyle = computed(() => {
-  return mergedProps.value?.ui?.valueStyle?.()
-})
-
-// Styles - previous value
-const previousValueClass = computed(() => {
-  return mergedProps.value?.ui?.previousValueClass?.({
-    defaults: MINI_CARD_DEFAULT_PROPS.ui.previousValueClass(),
-  })
-})
-
-const previousValueStyle = computed(() => {
-  return mergedProps.value?.ui?.previousValueStyle?.()
+  return {
+    base: theme.base({ class: own?.base }),
+    iconContainer: theme.iconContainer({ class: own?.iconContainer }),
+    icon: theme.icon({ class: own?.icon }),
+    content: theme.content({ class: own?.content }),
+    label: theme.label({ class: own?.label }),
+    value: theme.value({ class: own?.value }),
+    previousValue: theme.previousValue({ class: own?.previousValue }),
+  }
 })
 </script>
 
 <template>
   <div
-    class="value-container-card group/value-container-card"
-    :class="containerClass"
-    :style="containerStyle"
+    data-slot="mini-card"
+    :data-modified="isModified || undefined"
+    :class="ui.base"
   >
     <div
       v-if="$slots.icon || icon"
-      class="value-container-card__icon"
-      :class="iconContainerClass"
-      :style="iconContainerStyle"
+      data-slot="icon-container"
+      :class="ui.iconContainer"
     >
       <slot name="icon">
         <div
           v-if="icon"
-          :class="[icon, iconClass]"
-          :style="iconStyle"
+          data-slot="icon"
+          :class="[icon, ui.icon]"
         />
       </slot>
     </div>
 
     <div
-      class="value-container-card__content"
-      :class="contentClass"
-      :style="contentStyle"
+      data-slot="content"
+      :class="ui.content"
     >
       <slot
         name="label"
-        :ui="mergedProps.ui"
+        :ui="ui"
       >
         <div
-          class="value-container-card-label"
-          :class="labelClass"
-          :style="labelStyle"
+          data-slot="label"
+          :class="ui.label"
         >
           {{ label }}
         </div>
@@ -167,37 +103,30 @@ const previousValueStyle = computed(() => {
             <!-- Current value -->
             <span
               v-if="!to || !val"
-              class="value-container-card__value"
-              :class="[
-                valueClass,
-                { 'font-semibold': !noBold, 'is-modified': isModified },
-              ]"
-              :style="valueStyle"
+              data-slot="value"
+              :data-modified="isModified || undefined"
+              :class="ui.value"
             >
               {{ getShownValue(val) }}
 
               <span
                 v-if="isModified"
-                inline-block
-                bg="purple-500 dark:purple-600"
-                rounded="full"
+                data-slot="history"
+                class="inline-block rounded-full bg-purple-500 dark:bg-purple-600"
               >
                 <Btn
                   size="xs"
                   round
-                  icon="i-solar:history-outline !h-5 !w-5"
+                  icon="i-solar:history-outline h-5! w-5!"
                   :aria-label="$t('general.currentValue')"
-                  color="white"
+                  class="text-white"
                   no-dim
                 >
                   <Menu
                     no-uplift
-                    w="80"
+                    class="w-80"
                   >
-                    <span
-                      font="bold"
-                      text="caption"
-                    >
+                    <span class="text-sm font-bold tracking-wide text-muted">
                       {{ $t('general.currentValue') }}
                     </span>
 
@@ -219,40 +148,34 @@ const previousValueStyle = computed(() => {
               :to="typeof to === 'function'
                 ? to({ value, parsedValue: val, label: getShownValue(val) })
                 : to"
-              class="link"
+              data-slot="value"
+              :data-modified="isModified || undefined"
+              class="mini-card__link link"
               :navigate-to-options="navigateToOptions"
-              :class="[
-                valueClass,
-                { 'font-semibold': !noBold, 'is-modified': isModified },
-              ]"
-              :style="valueStyle"
+              :class="ui.value"
             >
-              <span class="link__label">
-                <span class="link__label-icon" />
-                <span class="link__label-text p-l-1">{{ getShownValue(val) }}</span>
+              <span class="mini-card__link-label">
+                <span class="i-ph:link absolute top-[0.1rem] left-0 size-4 min-h-4 min-w-4" />
+                <span class="pl-1">{{ getShownValue(val) }}</span>
 
                 <span
                   v-if="isModified"
-                  inline-block
-                  bg="purple-500 dark:purple-600"
-                  rounded="full"
+                  data-slot="history"
+                  class="inline-block rounded-full bg-purple-500 dark:bg-purple-600"
                 >
                   <Btn
                     size="xs"
                     round
-                    icon="i-solar:history-outline !h-5 !w-5"
+                    icon="i-solar:history-outline h-5! w-5!"
                     :aria-label="$t('general.currentValue')"
-                    color="white"
+                    class="text-white"
                     no-dim
                   >
                     <Menu
                       no-uplift
-                      w="80"
+                      class="w-80"
                     >
-                      <span
-                        font="bold"
-                        text="caption"
-                      >
+                      <span class="text-sm font-bold tracking-wide text-muted">
                         {{ $t('general.currentValue') }}
                       </span>
 
@@ -279,12 +202,11 @@ const previousValueStyle = computed(() => {
           v-if="previousValue !== undefined"
           #previousValue="{ val }"
         >
-          <div m-t-2>
+          <div class="mt-2">
             <span
               v-if="!toPreviousValue || !val"
-              class="value-container-card__value"
-              :class="[previousValueClass, { 'font-semibold': !noBold }]"
-              :style="previousValueStyle"
+              data-slot="previous-value"
+              :class="ui.previousValue"
             >
               {{ getShownValue(val) }}
             </span>
@@ -292,12 +214,12 @@ const previousValueStyle = computed(() => {
             <UILink
               v-else
               :to="toPreviousValue"
-              class="link"
-              :class="[previousValueClass, { 'font-semibold': !noBold }]"
-              :style="previousValueStyle"
+              data-slot="previous-value"
+              class="mini-card__link link"
+              :class="ui.previousValue"
             >
-              <span class="link__label">
-                <span class="link__label-icon" />
+              <span class="mini-card__link-label">
+                <span class="i-ph:link absolute top-[0.1rem] left-0 size-4 min-h-4 min-w-4" />
                 <span>{{ getShownValue(val) }}</span>
               </span>
             </UILink>
@@ -308,58 +230,28 @@ const previousValueStyle = computed(() => {
   </div>
 </template>
 
-<style scoped lang="scss">
-// Link hover effects with complex gradients - kept in SCSS as they can't be easily expressed in UnoCSS
-.link {
-  @apply decoration-none;
+<style scoped>
+/* A link value: no underline until hovered, then the accent with a 1px line drawn under the text (not the icon) */
+.mini-card__link {
+  text-decoration: none;
   overflow-wrap: break-word;
   white-space: pre-line;
-
-  &__label {
-    @apply relative;
-
-    &::before {
-      @apply content-empty inline-block w-4 min-w-4;
-    }
-
-    &:hover {
-      @apply color-blue-500 dark:color-blue-700;
-
-      background-image: linear-gradient(
-        to bottom,
-        transparent 0%,
-        transparent calc(100% - 1px),
-        theme('colors.blue.500') calc(100% - 1px),
-        theme('colors.blue.500') 100%
-      );
-      background-size: 100% 100%;
-      background-repeat: no-repeat;
-      background-position: 0% 100%;
-    }
-
-    &-icon {
-      // top-0.4 makes the icon align with text, no deeper meaning
-      @apply i-ph:link min-h-4 h-4 min-w-4 w-4 absolute left-0 top-0.4;
-    }
-  }
 }
 
-.dark {
-  .link {
-    &__label {
-      &:hover {
-        background-image: linear-gradient(
-          to bottom,
-          transparent 0%,
-          transparent calc(100% - 1px),
-          theme('colors.blue.700') calc(100% - 1px),
-          theme('colors.blue.700') 100%
-        );
-        background-size: 100% 100%;
-        background-repeat: no-repeat;
-        background-position: 0% 100%;
-      }
-    }
+.mini-card__link-label {
+  position: relative;
+
+  &::before {
+    content: '';
+    display: inline-block;
+    width: 1rem;
+    min-width: 1rem;
+  }
+
+  &:hover {
+    color: var(--color-primary-ink);
+    background-image: linear-gradient(to bottom, transparent calc(100% - 1px), currentColor calc(100% - 1px));
+    background-repeat: no-repeat;
   }
 }
 </style>

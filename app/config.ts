@@ -118,11 +118,7 @@ export const defaultComponentsConfig = {
       disabled: undefined,
       modelValue: undefined,
       variant: 'pill',
-      ui: {
-        containerClass: ({ defaults }) => defaults.all,
-        buttonClass: ({ defaults }) => defaults.all,
-        activeClass: ({ defaults }) => defaults.all,
-      },
+      ui: {},
     },
     merge: ['ui'],
   },
@@ -169,13 +165,10 @@ export const defaultComponentsConfig = {
   // Chip
   chip: {
     props: {
-      ui: {
-        containerClass: ({ defaults }) => defaults.all,
-        labelClass: ({ defaults }) => defaults.all,
-      },
+      ui: {},
       removeBtn: {
         size: 'auto',
-        class: '!w-3 !h-3 color-negative',
+        class: 'size-3! text-danger',
         icon: 'i-ion:close',
       },
     },
@@ -866,15 +859,7 @@ export const defaultComponentsConfig = {
     props: {
       previousValue: undefined,
       emptyValueString: '-',
-      ui: {
-        containerClass: ({ defaults }) => defaults.all,
-        iconContainerClass: ({ defaults }) => defaults.all,
-        iconClass: ({ defaults }) => defaults.all,
-        contentClass: ({ defaults }) => defaults.all,
-        labelClass: ({ defaults }) => defaults.all,
-        valueClass: ({ defaults }) => defaults.all,
-        previousValueClass: ({ defaults }) => defaults.all,
-      },
+      ui: {},
     },
     merge: ['ui'],
   },
@@ -1196,9 +1181,7 @@ export const defaultComponentsConfig = {
       required: undefined,
       hasContent: undefined,
       chipProps: {
-        ui: {
-          containerClass: ({ defaults }) => `${defaults.all} min-w-15`,
-        },
+        ui: { base: 'min-w-15' },
       },
       ui: {
         borderRadius: 'var(--radius-custom,0.5rem)',
