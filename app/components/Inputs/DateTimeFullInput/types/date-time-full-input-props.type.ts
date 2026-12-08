@@ -5,7 +5,7 @@ export type IDateTimeFullInputProps = IInputProps & {
   /**
    * An array or method that determines which days are allowed to be selected
    */
-  allowedDays?: Array<DateValue> | ((date: DateValue) => boolean)
+  allowedDays?: Array<Dayjs> | ((date: Dayjs) => boolean)
 
   /**
    * Whether the picker closes once a day is selected.
@@ -19,7 +19,7 @@ export type IDateTimeFullInputProps = IInputProps & {
   /**
    * An array or method that determines which days are disabled
    */
-  disabledDays?: Array<DateValue> | ((date: DateValue) => boolean)
+  disabledDays?: Array<Dayjs> | ((date: Dayjs) => boolean)
 
   /**
    * Whether to hide the picker icon

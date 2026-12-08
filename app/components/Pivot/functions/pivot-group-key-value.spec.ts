@@ -1,4 +1,4 @@
-import { $date } from '@gentl/utilities/shared/utils/$date'
+import dayjs from 'dayjs'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import type * as GroupKeyModule from './pivot-group-key'
 
@@ -22,7 +22,7 @@ beforeAll(async () => {
   vi.stubGlobal('getDateTypes', () => [])
   vi.stubGlobal('getNumberDataTypes', () => ['number'])
   // Same as Utilities `getDateSimpleValue`
-  vi.stubGlobal('getDateSimpleValue', (value: any) => $date(value).startOf('day').valueOf())
+  vi.stubGlobal('getDateSimpleValue', (value: any) => dayjs(value).startOf('day').valueOf())
   groupKey = await import('./pivot-group-key')
 })
 
@@ -30,7 +30,7 @@ function headerMonth(value: unknown, dataType = 'yearMonth') {
   const key = groupKey.createPivotGroupKeyResolver<any>('month', dataType as any)({ month: value })
   const displayValue = groupKey.getPivotGroupKeyValue(key, dataType as any)
 
-  return displayValue == null ? displayValue : $date(displayValue as any).format('YYYY-MM')
+  return displayValue == null ? displayValue : dayjs(displayValue as any).format('YYYY-MM')
 }
 
 describe('pivot date group key value', () => {

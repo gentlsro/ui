@@ -119,7 +119,7 @@ const ignoredEls = computed(() => [
   `#${inputId}-wrapper .input-wrapper__focusable`,
 ])
 
-function handleDateSelect(val: DateValue) {
+function handleDateSelect(val: Dayjs) {
   preventSync.value = true
   model.value = props.format ? val.format(props.format) : val
 
