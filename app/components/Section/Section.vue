@@ -2,8 +2,8 @@
 // Types
 import type { ISectionProps } from './types/section-props.type'
 
-// Constants
-import { SECTION_DEFAULT_PROPS } from './constants/section-default-props.constant'
+// Theme
+import { sectionTheme } from './section.theme'
 
 // Components
 import Heading from '../Typography/Heading.vue'
@@ -28,94 +28,67 @@ const hasSubtitle = computed(() => !isBlank(props.subtitle))
 
 const titleElement = computed(() => {
   return props?.titleElement
-    ? { component: props.titleElement, props: {} }
+    ? { component: props.titleElement, props: { 'data-slot': 'title' } }
     : { component: markRaw(Heading), props: props.headingProps }
 })
 
-const classes = computed(() => {
-  return [
-    {
-      'is-dense': props.dense,
-    },
-  ]
-})
+// Styles
+const ui = computed(() => {
+  const own = mergedProps.value?.ui
+  const theme = sectionTheme({ dense: props.dense, fieldset: props.fieldset })
 
-// Styles - container
-const containerClass = computed(() => {
-  return mergedProps.value?.ui?.containerClass?.({
-    defaults: SECTION_DEFAULT_PROPS.ui.containerClass(),
-  })
-})
-
-const containerStyle = computed(() => {
-  return mergedProps.value?.ui?.containerStyle?.()
-})
-
-// Styles - title
-const titleClass = computed(() => {
-  return mergedProps.value?.ui?.titleClass?.({
-    defaults: SECTION_DEFAULT_PROPS.ui.titleClass(),
-  })
-})
-
-const titleStyle = computed(() => {
-  return mergedProps.value?.ui?.titleStyle?.()
-})
-
-// Styles - subtitle
-const subtitleClass = computed(() => {
-  return mergedProps.value?.ui?.subtitleClass?.({
-    defaults: SECTION_DEFAULT_PROPS.ui.subtitleClass(),
-  })
-})
-
-const subtitleStyle = computed(() => {
-  return mergedProps.value?.ui?.subtitleStyle?.()
-})
-
-// Styles - content
-const contentClass = computed(() => {
-  return mergedProps.value?.ui?.contentClass?.({
-    defaults: SECTION_DEFAULT_PROPS.ui.contentClass(),
-  })
-})
-
-const contentStyle = computed(() => {
-  return mergedProps.value?.ui?.contentStyle?.()
-})
-
-// Styles - loading
-const loadingClass = computed(() => {
-  return mergedProps.value?.ui?.loadingClass?.({
-    defaults: SECTION_DEFAULT_PROPS.ui.loadingClass(),
-  })
-})
-
-const loadingStyle = computed(() => {
-  return mergedProps.value?.ui?.loadingStyle?.()
+  return {
+    base: theme.base({ class: own?.base }),
+    legend: theme.legend({ class: own?.legend }),
+    title: theme.title({ class: own?.title }),
+    subtitle: theme.subtitle({ class: own?.subtitle }),
+    content: theme.content({ class: own?.content }),
+    loading: theme.loading({ class: own?.loading }),
+  }
 })
 </script>
 
 <template>
-  <section
-    class="section group/section"
-    :class="[classes, containerClass]"
-    :style="containerStyle"
+  <Component
+    :is="fieldset ? 'fieldset' : 'section'"
+    data-slot="section"
+    :data-dense="dense || undefined"
+    :aria-busy="loading || undefined"
+    class="group/section"
+    :class="ui.base"
   >
-    <!-- Title -->
+    <!-- Title (in a fieldset, its legend names the group). The default title is a Heading, which keeps its own
+    `data-slot="heading"`; a `titleElement` gets `data-slot="title"` -->
+    <legend
+      v-if="fieldset && ($slots.title || hasTitle)"
+      data-slot="legend"
+      :class="ui.legend"
+    >
+      <slot
+        name="title"
+        :ui
+        :title-class="ui.title"
+      >
+        <Component
+          :is="titleElement.component"
+          v-bind="titleElement.props"
+          :class="ui.title"
+        >
+          {{ title }}
+        </Component>
+      </slot>
+    </legend>
+
     <slot
-      v-if="$slots.title || hasTitle"
+      v-else-if="$slots.title || hasTitle"
       name="title"
-      :ui="mergedProps.ui"
-      :title-class
-      :title-style
+      :ui
+      :title-class="ui.title"
     >
       <Component
         :is="titleElement.component"
         v-bind="titleElement.props"
-        class="section__title"
-        :class="titleClass"
-        :style="titleStyle"
+        :class="ui.title"
       >
         {{ title }}
       </Component>
@@ -125,14 +98,12 @@ const loadingStyle = computed(() => {
     <slot
       v-if="$slots.subtitle || hasSubtitle"
       name="subtitle"
-      :ui="mergedProps.ui"
-      :subtitle-class
-      :subtitle-style
+      :ui
+      :subtitle-class="ui.subtitle"
     >
       <p
-        class="section__subtitle"
-        :class="subtitleClass"
-        :style="subtitleStyle"
+        data-slot="subtitle"
+        :class="ui.subtitle"
       >
         {{ subtitle }}
       </p>
@@ -140,9 +111,8 @@ const loadingStyle = computed(() => {
 
     <!-- Content -->
     <div
-      class="section__content"
-      :class="contentClass"
-      :style="contentStyle"
+      data-slot="content"
+      :class="ui.content"
     >
       <slot />
     </div>
@@ -152,10 +122,10 @@ const loadingStyle = computed(() => {
       v-if="loading"
       name="loading"
     >
+      <!-- (keeps the Skeleton's own `data-slot="skeleton"`) -->
       <Skeleton
-        :class="loadingClass"
-        :style="loadingStyle"
+        :class="ui.loading"
       />
     </slot>
-  </section>
+  </Component>
 </template>

@@ -469,7 +469,7 @@ export const defaultComponentsConfig = {
       cancelBtnProps: {},
       editBtnProps: {},
       errorsSectionProps: {
-        ui: { containerClass: ({ defaults }) => [defaults.all, 'gap-y-2 order-first'] },
+        ui: { base: 'order-first gap-y-2' },
       },
       submitDisabled: undefined,
       ui: {
@@ -1028,13 +1028,8 @@ export const defaultComponentsConfig = {
       subtitle: undefined,
       titleElement: undefined,
       headingProps: undefined,
-      ui: {
-        containerClass: ({ defaults }) => defaults.all,
-        titleClass: ({ defaults }) => defaults.all,
-        subtitleClass: ({ defaults }) => defaults.all,
-        contentClass: ({ defaults }) => defaults.all,
-        loadingClass: ({ defaults }) => defaults.all,
-      },
+      fieldset: undefined,
+      ui: {},
     },
     merge: ['ui'],
   },

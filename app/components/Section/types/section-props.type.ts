@@ -1,10 +1,8 @@
-import type { CSSProperties } from 'vue'
-
 // Types
 import type { IHeadingProps } from '../../Typography/types/heading-props.type'
 
-// Constants
-import type { SECTION_DEFAULT_PROPS } from '../constants/section-default-props.constant'
+// Theme
+import type { ISectionUi } from '../section.theme'
 
 export type ISectionProps = {
   /**
@@ -43,67 +41,14 @@ export type ISectionProps = {
   titleElement?: 'h6' | 'h5' | 'h4' | 'h3' | 'h2' | 'h1' | string
 
   /**
-   * Visual configuration
+   * Renders the section as a `<fieldset>` with its title in a `<legend>`, so assistive tech announces the title as the
+   * name of the group of fields inside
    */
-  ui?: {
-    /**
-     * Class for the container
-     */
-    containerClass?: (payload: {
-      defaults: ReturnType<typeof SECTION_DEFAULT_PROPS['ui']['containerClass']>
-    }) => ClassType
+  fieldset?: boolean
 
-    /**
-     * Style for the container
-     */
-    containerStyle?: () => CSSProperties
-
-    /**
-     * Class for the content
-     */
-    contentClass?: (payload: {
-      defaults: ReturnType<typeof SECTION_DEFAULT_PROPS['ui']['contentClass']>
-    }) => ClassType
-
-    /**
-     * Style for the content
-     */
-    contentStyle?: () => CSSProperties
-
-    /**
-     * Class for the title
-     */
-    titleClass?: (payload: {
-      defaults: ReturnType<typeof SECTION_DEFAULT_PROPS['ui']['titleClass']>
-    }) => ClassType
-
-    /**
-     * Style for the title
-     */
-    titleStyle?: () => CSSProperties
-
-    /**
-     * Class for the subtitle
-     */
-    subtitleClass?: (payload: {
-      defaults: ReturnType<typeof SECTION_DEFAULT_PROPS['ui']['subtitleClass']>
-    }) => ClassType
-
-    /**
-     * Style for the subtitle
-     */
-    subtitleStyle?: () => CSSProperties
-
-    /**
-     * Class for the loading state
-     */
-    loadingClass?: (payload: {
-      defaults: ReturnType<typeof SECTION_DEFAULT_PROPS['ui']['loadingClass']>
-    }) => ClassType
-
-    /**
-     * Style for the loading state
-     */
-    loadingStyle?: () => CSSProperties
-  }
+  /**
+   * Classes for the parts (`base`, `legend`, `title`, `subtitle`, `content`, `loading`), merged over the theme: a class
+   * that conflicts with a default replaces it
+   */
+  ui?: ISectionUi
 }
