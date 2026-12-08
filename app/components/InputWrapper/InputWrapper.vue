@@ -3,7 +3,6 @@
 import type { IInputWrapperProps } from './types/input-wrapper-props.type'
 
 // Functions
-import { useInputWrapperUtils } from '../Inputs/functions/useInputWrapperUtils'
 import { useInputValidationUtils } from '../Inputs/functions/useInputValidationUtils'
 
 // Theme
@@ -23,7 +22,6 @@ defineEmits<{
 }>()
 
 // Utils
-const { getInputWrapperStyleVariables } = useInputWrapperUtils()
 const { issues, isRequired } = useInputValidationUtils(props)
 
 const mergedProps = computed(() => {
@@ -102,10 +100,6 @@ const ui = computed(() => {
   }
 })
 
-const wrapperStyleVariables = computed(() => {
-  return getInputWrapperStyleVariables(props)
-})
-
 // Accessibility: the input tag is rendered by the input component, so it gets these through the default slot
 const slots = useSlots()
 const errorId = computed(() => props.id ? `${props.id}-error` : undefined)
@@ -156,6 +150,8 @@ defineExpose({ element: wrapperEl })
     :data-layout="layout"
     :data-size="size"
     :data-variant="variant"
+    :data-label="!!label || undefined"
+    :data-prefer-margin="preferMargin || undefined"
     :data-filled="hasContent || undefined"
     :data-invalid="hasIssues || undefined"
     :data-disabled="disabled || undefined"
@@ -164,7 +160,6 @@ defineExpose({ element: wrapperEl })
     :data-required="isInputRequired || undefined"
     class="wrapper"
     :class="[`wrapper--${size}`, ui.base]"
-    :style="wrapperStyleVariables"
     data-cy="input-field"
   >
     <Component
@@ -272,3 +267,80 @@ defineExpose({ element: wrapperEl })
     <slot name="menu" />
   </div>
 </template>
+
+<style>
+/* The field's metrics by size and layout, as gentl-solid's Field: the box height (`--field-h`), the horizontal
+   padding (`--field-px`), the value's font size and line height. The control's vertical padding centres the line in
+   the box; with a label inside it sits under the label instead (`--field-pt` / `--field-pb`). `preferMargin` moves
+   that space from padding to margin (scrolling chip rows). The theme's `control` slot reads `--fontSize`,
+   `--lineHeight`, `--padding` and `--margin`; a table row's edited cell zeroes the last two */
+[data-slot='input-wrapper'] {
+  --field-h: 2.5rem;
+  --field-px: 0.75rem;
+  --fontSize: 1rem;
+  --lineHeight: 1.625rem;
+  --field-pt: calc((var(--field-h) - var(--lineHeight)) / 2);
+  --field-pb: var(--field-pt);
+  --padding: var(--field-pt) var(--field-px) var(--field-pb);
+  --margin: 0;
+}
+
+/* (xs: the row control of tables and cells) */
+[data-slot='input-wrapper'][data-size='xs'] {
+  --field-h: 1.75rem;
+  --field-px: 0.5rem;
+  --fontSize: 0.8125rem;
+  --lineHeight: 1.25rem;
+}
+
+[data-slot='input-wrapper'][data-size='sm'] {
+  --field-h: 2rem;
+  --fontSize: 0.875rem;
+  --lineHeight: 1.5rem;
+}
+
+[data-slot='input-wrapper'][data-size='lg'] {
+  --field-h: 3rem;
+  --fontSize: 1.125rem;
+  --lineHeight: 1.75rem;
+}
+
+/* Label inside: a taller box; with a label the value sits under it */
+[data-slot='input-wrapper'][data-layout='label-inside'] {
+  --field-h: 2.75rem;
+}
+
+[data-slot='input-wrapper'][data-layout='label-inside'][data-size='sm'] {
+  --field-h: 2.5rem;
+}
+
+[data-slot='input-wrapper'][data-layout='label-inside'][data-size='lg'] {
+  --field-h: 3.375rem;
+}
+
+[data-slot='input-wrapper'][data-layout='label-inside'][data-label] {
+  --field-pt: 1rem;
+  --field-pb: 0.125rem;
+}
+
+/* (an extra small field has no room for a label above its value: it takes the small field's 36 px) */
+[data-slot='input-wrapper'][data-layout='label-inside'][data-label][data-size='xs'] {
+  --field-h: 2.25rem;
+  --field-px: 0.75rem;
+  --field-pt: 0.875rem;
+}
+
+[data-slot='input-wrapper'][data-layout='label-inside'][data-label][data-size='sm'] {
+  --field-pt: 0.875rem;
+}
+
+[data-slot='input-wrapper'][data-layout='label-inside'][data-label][data-size='lg'] {
+  --field-pt: 1.25rem;
+  --field-pb: 0.375rem;
+}
+
+[data-slot='input-wrapper'][data-prefer-margin] {
+  --padding: 0 var(--field-px);
+  --margin: var(--field-pt) 0 var(--field-pb);
+}
+</style>

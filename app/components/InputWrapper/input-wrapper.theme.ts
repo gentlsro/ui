@@ -9,7 +9,7 @@ import { tv } from '../../theme/tv'
  * The border colours and the radius are CSS variables, so a class in `ui.base` or a `style` on the input sets them:
  * `--input-border`, `--input-border-hover` (the border's colour by default), `--input-border-focus` and
  * `--input-radius`. The control's size comes from `--fontSize`, `--lineHeight`, `--padding` and `--margin`, which
- * InputWrapper sets from the size, layout and label (`getInputWrapperStyleVariables`); a table row's edited cell
+ * InputWrapper's CSS derives from the size, layout and label (`--field-h`, `--field-px`); a table row's edited cell
  * zeroes the last two.
  *
  * The grid of each layout is plain CSS in its component (InputWrapperRegular, …Inside, …Inline); state reaches the

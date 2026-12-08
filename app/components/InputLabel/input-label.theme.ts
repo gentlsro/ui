@@ -43,13 +43,10 @@ export const inputLabelTheme = tv({
     { layout: ['regular', 'label-inside'], class: { base: 'top-0 left-0 w-full truncate overflow-hidden' } },
     { layout: ['regular', 'label-inside'], hasHint: true, class: { base: 'overflow-visible' } },
 
-    // Resting over the value, by size
-    { size: 'sm', layout: 'label-inside', class: { base: 'translate-y-[11px]' } },
-    { size: 'sm', layout: 'regular', class: { base: 'translate-y-[23.5px]' } },
-    { size: 'md', layout: 'label-inside', class: { base: 'translate-y-[11.5px]' } },
-    { size: 'md', layout: 'regular', class: { base: 'translate-y-[26px]' } },
-    { size: 'lg', layout: 'label-inside', class: { base: 'translate-y-[16.5px]' } },
-    { size: 'lg', layout: 'regular', class: { base: 'translate-y-[30px]' } },
+    // Resting over the value: its line (1.25em) centred on the field's box (`--field-h`, from InputWrapper), below
+    // the 16 px label row in the regular layout
+    { layout: 'label-inside', class: { base: 'translate-y-[calc(var(--field-h,2.75rem)/2-0.625em-0.5px)]' } },
+    { layout: 'regular', class: { base: 'translate-y-[calc(1rem+var(--field-h,2.5rem)/2-0.625em)]' } },
     { size: ['xs', 'sm'], layout: 'inline', class: { base: 'text-[0.75rem] md:text-[0.75rem]' } },
 
     // Floating above the value (stacked, a placeholder or a value); a regular one compensates a prepend's width
