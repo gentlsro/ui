@@ -1,10 +1,6 @@
-import type { CSSProperties } from 'vue'
-
 // Types
+import type { IPageWrapperUi } from '../page-wrapper.theme'
 import type { IPageTitleProps } from './page-title-props.type'
-
-// Constants
-import type { PAGE_WRAPPER_DEFAULT_PROPS } from '../constants/page-wrapper-default-props.constant'
 
 export type IPageWrapperProps = {
   /**
@@ -35,29 +31,9 @@ export type IPageWrapperProps = {
    */
   pageTitleProps?: Partial<IPageTitleProps>
 
-  ui?: {
-    /**
-     * Class to apply to the container
-     */
-    containerClass?: (payload: {
-      defaults: ReturnType<typeof PAGE_WRAPPER_DEFAULT_PROPS['ui']['containerClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the container
-     */
-    containerStyle?: () => CSSProperties
-
-    /**
-     * Class to apply to the content
-     */
-    contentClass?: (payload: {
-      defaults: ReturnType<typeof PAGE_WRAPPER_DEFAULT_PROPS['ui']['contentClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the content
-     */
-    contentStyle?: () => CSSProperties
-  }
+  /**
+   * Classes for the parts (`base`, `content`, `loading`), merged over `pageWrapperTheme`: a class that conflicts with
+   * a default replaces it
+   */
+  ui?: IPageWrapperUi
 }

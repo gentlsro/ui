@@ -1,7 +1,5 @@
-import type { CSSProperties } from 'vue'
-
-// Constants
-import type { PAGE_TITLE_DEFAULT_PROPS } from '../constants/page-title-default-props.constant'
+// Types
+import type { IPageTitleUi } from '../page-title.theme'
 
 export type IPageTitleProps = {
   /**
@@ -10,43 +8,8 @@ export type IPageTitleProps = {
   title?: string | (() => string)
 
   /**
-   * Visual configuration
+   * Classes for the parts (`base`, `header`, `title`), merged over `pageTitleTheme`: a class that conflicts with a
+   * default replaces it
    */
-  ui?: {
-    /**
-     * Class to apply to the container
-     */
-    containerClass?: (payload: {
-      defaults: ReturnType<typeof PAGE_TITLE_DEFAULT_PROPS['ui']['containerClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the container
-     */
-    containerStyle?: () => CSSProperties
-
-    /**
-     * Class to apply to the page-title element
-     */
-    pageTitleClass?: (payload: {
-      defaults: ReturnType<typeof PAGE_TITLE_DEFAULT_PROPS['ui']['pageTitleClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the page-title element
-     */
-    pageTitleStyle?: () => CSSProperties
-
-    /**
-     * Class to apply to the title
-     */
-    titleClass?: (payload: {
-      defaults: ReturnType<typeof PAGE_TITLE_DEFAULT_PROPS['ui']['titleClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the title
-     */
-    titleStyle?: () => CSSProperties
-  }
+  ui?: IPageTitleUi
 }

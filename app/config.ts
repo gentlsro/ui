@@ -1011,11 +1011,7 @@ export const defaultComponentsConfig = {
   pageTitle: {
     props: {
       title: undefined,
-      ui: {
-        containerClass: ({ defaults }) => defaults.all,
-        pageTitleClass: ({ defaults }) => defaults.all,
-        titleClass: ({ defaults }) => defaults.all,
-      },
+      ui: {},
     },
     merge: ['ui'],
   },
@@ -1026,10 +1022,7 @@ export const defaultComponentsConfig = {
       breadcrumbs: true,
       moveContent: false,
       pad: true,
-      ui: {
-        containerClass: ({ defaults }) => defaults.all,
-        contentClass: ({ defaults }) => defaults.all,
-      },
+      ui: {},
     },
     merge: ['ui'],
   },

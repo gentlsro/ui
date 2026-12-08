@@ -5,8 +5,8 @@ import type { IPageWrapperProps } from './types/page-wrapper-props.type'
 // Store
 import { useLayoutStore } from '../../stores/layout.store'
 
-// Constants
-import { PAGE_WRAPPER_DEFAULT_PROPS } from './constants/page-wrapper-default-props.constant'
+// Theme
+import { pageWrapperTheme } from './page-wrapper.theme'
 
 const props = withDefaults(defineProps<IPageWrapperProps>(), {
   ...getComponentProps('pageWrapper'),
@@ -43,17 +43,7 @@ const pageWrapperStyle = computed(() => {
   }
 })
 
-const classes = computed(() => {
-  return [
-    {
-      'is-scrollable': route.meta.isPageScrollable,
-      'is-mounted': isMounted.value,
-      'is-padded': props.pad,
-      'is-mobile': isViewportMeasured.value ? isMobile.value : isMobileDevice,
-      'move-content': props.moveContent,
-    },
-  ]
-})
+const isMobileLayout = computed(() => isViewportMeasured.value ? isMobile.value : isMobileDevice)
 
 const { start: markMounted } = useTimeoutFn(() => isMounted.value = true, 250, { immediate: false })
 onMounted(() => {
@@ -61,34 +51,34 @@ onMounted(() => {
   markMounted()
 })
 
-// Styles - container
-const containerClass = computed(() => {
-  return mergedProps.value?.ui?.containerClass?.({
-    defaults: PAGE_WRAPPER_DEFAULT_PROPS.ui.containerClass(),
+// Styles
+const ui = computed(() => {
+  const own = mergedProps.value?.ui
+  const theme = pageWrapperTheme({
+    scrollable: !!route.meta.isPageScrollable,
+    padded: props.pad,
+    mounted: isMounted.value,
   })
-})
 
-const containerStyle = computed(() => {
-  return mergedProps.value?.ui?.containerStyle?.()
-})
-
-// Styles - content
-const contentClass = computed(() => {
-  return mergedProps.value?.ui?.contentClass?.({
-    defaults: PAGE_WRAPPER_DEFAULT_PROPS.ui.contentClass(),
-  })
-})
-
-const contentStyle = computed(() => {
-  return mergedProps.value?.ui?.contentStyle?.()
+  return {
+    base: theme.base({ class: own?.base }),
+    content: theme.content({ class: own?.content }),
+  }
 })
 </script>
 
 <template>
+  <!-- `page-wrapper` / `page-wrapper__content` stay as hooks: PageDrawer and main.scss select them -->
   <main
+    data-slot="page-wrapper"
+    :data-scrollable="route.meta.isPageScrollable || undefined"
+    :data-padded="pad || undefined"
+    :data-mounted="isMounted || undefined"
+    :data-mobile="isMobileLayout || undefined"
+    :data-move-content="moveContent || undefined"
     class="page-wrapper"
-    :class="[classes, containerClass]"
-    :style="[pageWrapperStyle, containerStyle]"
+    :class="ui.base"
+    :style="pageWrapperStyle"
   >
     <!-- TopBar -->
     <slot name="above" />
@@ -98,9 +88,9 @@ const contentStyle = computed(() => {
 
     <!-- Content & Loading -->
     <div
+      data-slot="content"
       class="page-wrapper__content"
-      :class="contentClass"
-      :style="contentStyle"
+      :class="ui.content"
     >
       <slot name="pageTitle">
         <PageTitle v-bind="pageTitleProps" />
@@ -114,57 +104,45 @@ const contentStyle = computed(() => {
         v-else
         name="loading"
       >
-        <PageWrapperLoading />
+        <PageWrapperLoading :class="mergedProps.ui?.loading" />
       </slot>
     </div>
   </main>
 </template>
 
 <style lang="scss" scoped>
-.page-wrapper {
-  &.is-mounted {
-    transition-property: margin, transform;
-    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-    transition-duration: 150ms;
-
-    @media (prefers-reduced-motion: reduce) {
-      transition: none;
-    }
-  }
-}
-
 /* Each open drawer sets the offset of its side. The page makes room by its
    margin, or, with `moveContent`, slides by the offsets instead: right of the
    left drawer and left of the right one */
 .page-drawer.is-open.page-drawer--left {
-  ~ .page-wrapper {
+  ~ [data-slot='page-wrapper'] {
     --pageOffsetLeft: var(--drawerLeftWidth);
 
-    &:not(.move-content) {
+    &:not([data-move-content]) {
       margin-left: var(--pageOffsetLeft);
     }
   }
 
-  &.is-mini ~ .page-wrapper {
+  &.is-mini ~ [data-slot='page-wrapper'] {
     --pageOffsetLeft: var(--drawerLeftMiniWidth);
   }
 }
 
 .page-drawer.is-open.page-drawer--right {
-  ~ .page-wrapper {
+  ~ [data-slot='page-wrapper'] {
     --pageOffsetRight: var(--drawerRightWidth);
 
-    &:not(.move-content) {
+    &:not([data-move-content]) {
       margin-right: var(--pageOffsetRight);
     }
   }
 
-  &.is-mini ~ .page-wrapper {
+  &.is-mini ~ [data-slot='page-wrapper'] {
     --pageOffsetRight: var(--drawerRightMiniWidth);
   }
 }
 
-.page-drawer.is-open ~ .page-wrapper.move-content {
+.page-drawer.is-open ~ [data-slot='page-wrapper'][data-move-content] {
   transform: translateX(calc(var(--pageOffsetLeft, 0px) - var(--pageOffsetRight, 0px)));
 }
 </style>
