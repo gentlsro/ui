@@ -1,6 +1,4 @@
-import type { Color } from 'invert-color'
 import type { CSSProperties } from 'vue'
-import invert from 'invert-color'
 
 // Constants
 import colors from '../constants/colors.json'
@@ -41,12 +39,42 @@ export function useColors() {
     }
   }
 
-  function invertColor(color: Color) {
-    try {
-      return invert(color, { black: '#000000', white: '#ffffff', threshold: 0.5 })
-    } catch (error) {
+  /**
+   * Black or white, whichever reads on `color` (a hex or `rgb()`/`rgba()` string): black when its WCAG relative
+   * luminance is above 0.5. An unparsable color comes back unchanged.
+   */
+  function invertColor(color: string) {
+    const channels = parseRgbChannels(color)
+
+    if (!channels) {
       return color
     }
+
+    const [r, g, b] = channels.map(channel => {
+      const srgb = channel / 255
+
+      return srgb <= 0.03928 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4
+    }) as [number, number, number]
+
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.5 ? '#000000' : '#ffffff'
+  }
+
+  function parseRgbChannels(color: string): number[] | undefined {
+    const rgb = /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)/i.exec(color)
+
+    if (rgb) {
+      return rgb.slice(1, 4).map(channel => Math.min(255, Math.round(Number(channel))))
+    }
+
+    const hex = /^#?((?:[0-9a-f]{3}){1,2})$/i.exec(color)?.[1]
+
+    if (!hex) {
+      return undefined
+    }
+
+    const full = hex.length === 3 ? hex.replace(/./g, '$&$&') : hex
+
+    return [0, 2, 4].map(start => Number.parseInt(full.slice(start, start + 2), 16))
   }
 
   function isHex(color: string) {
