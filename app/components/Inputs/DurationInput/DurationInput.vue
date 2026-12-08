@@ -149,40 +149,43 @@ defineExpose({
       />
 
       <!-- Unit selection -->
-      <Btn
+      <Menu
         v-if="!readonly && !disabled"
-        flex="shrink"
-        :label="$t(`general.${durationUnit}`, Math.round(model)).toLowerCase()"
-        size="xs"
-        no-uppercase
-        no-bold
-        color="ca"
-        tabindex="-1"
-        @mousedown.stop.prevent
-        @click.stop.prevent
+        ref="menuEl"
+        cover
+        no-transition
+        :fit="false"
+        :ui="{ contentClass: ({ defaults }) => `${defaults.base} p-1 w-35 gap-2px` }"
       >
-        <Menu
-          ref="menuEl"
-          cover
-          no-transition
-          :fit="false"
-          :ui="{ contentClass: ({ defaults }) => `${defaults.base} p-1 w-35 gap-2px` }"
-        >
-          <template #default>
-            <Btn
-              v-for="unit in units"
-              :key="unit.id"
-              :label="unit.label"
-              :class="unit.class"
-              size="sm"
-              no-bold
-              no-uppercase
-              @click="unit.handler"
-              @mousedown.stop.prevent
-            />
-          </template>
-        </Menu>
-      </Btn>
+        <template #trigger="{ props }">
+          <Btn
+            flex="shrink"
+            :label="$t(`general.${durationUnit}`, Math.round(model)).toLowerCase()"
+            size="xs"
+            no-uppercase
+            no-bold
+            color="ca"
+            tabindex="-1"
+            v-bind="props"
+            @mousedown.stop.prevent
+            @click.stop.prevent
+          />
+        </template>
+
+        <template #default>
+          <Btn
+            v-for="unit in units"
+            :key="unit.id"
+            :label="unit.label"
+            :class="unit.class"
+            size="sm"
+            no-bold
+            no-uppercase
+            @click="unit.handler"
+            @mousedown.stop.prevent
+          />
+        </template>
+      </Menu>
     </template>
   </NumberInput>
 </template>
