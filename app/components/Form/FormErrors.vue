@@ -6,7 +6,12 @@ import type { IFormProps } from './types/form-props.type'
 import { useFormStore } from './stores/form.store'
 import { useFormErrors } from './composables/useFormErrors'
 
-type IProps = Pick<IFormProps, 'errorsSectionProps' | 'errors'>
+type IProps = Pick<IFormProps, 'errorsSectionProps' | 'errors'> & {
+  /**
+   * The summary's id: the form names it in `aria-describedby` while it shows
+   */
+  id?: string
+}
 
 defineProps<IProps>()
 
@@ -21,9 +26,13 @@ const { errorsExtended, handleDismissError } = useFormErrors(
 </script>
 
 <template>
+  <!-- The error summary: announced when it appears, and the form's description while it shows -->
   <Section
     v-if="errorsExtended.length"
     v-bind="errorsSectionProps"
+    :id
+    role="alert"
+    data-slot="form-errors"
   >
     <Banner
       v-for="error in errorsExtended"

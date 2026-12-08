@@ -311,8 +311,8 @@ onBeforeUnmount(() => {
     :label="$t('general.apply')"
     :icon="false"
     :ui="{
-      contentClass: () => 'flex flex-col gap-2 grow overflow-auto',
-      controlsClass: () => 'sticky flex items-center shrink-0 gap-2 bottom-0 z-1 rounded-b-custom',
+      content: 'static p-0',
+      controls: 'border-t-0 bg-transparent p-0',
     }"
     :submit-btn-props="{ size: 'sm', noUppercase: true }"
     @submit="handleSubmit"

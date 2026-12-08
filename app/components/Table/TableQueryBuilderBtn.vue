@@ -102,8 +102,8 @@ const { validation } = useArk({ name: 'TableQueryBuilderBtn', scope: '_qb' })
             :focus-first-input="false"
             no-edit-controls
             :ui="{
-              controlsClass: ({ defaults }) => `${defaults.all} !p-t-1`,
-              contentClass: () => `relative flex flex-col grow overflow-auto gap-2`,
+              controls: 'pt-1',
+              content: 'p-0',
             }"
             :submit-btn-props="{ size: 'sm' }"
             @submit="handleSubmit"

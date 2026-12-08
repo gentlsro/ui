@@ -207,7 +207,7 @@ const { validation } = useArk({ name: 'QueryBuilderItemInline', scope: '_qb' })
         :focus-first-input="false"
         :prevent-submit-on-enter="false"
         :submit-confirmation="false"
-        :ui="{ contentClass: ({ defaults }) => `${defaults.all} !p-0` }"
+        :ui="{ content: 'p-0' }"
         @submit="handleSubmit"
       >
         <!-- The popover is the container: one even inset, a slim header and no card -->

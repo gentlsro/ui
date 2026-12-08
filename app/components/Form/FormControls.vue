@@ -4,8 +4,8 @@ import { useFormStore } from './stores/form.store'
 // Types
 import type { IFormProps } from './types/form-props.type'
 
-// Constants
-import { FORM_DEFAULT_PROPS } from './constants/form-default-props.constant'
+// Theme
+import { formControlsTheme } from './form.theme'
 
 type IProps = {}
   & Pick<
@@ -45,53 +45,31 @@ const editControls = computed(() => {
 const submitBtnEl = useTemplateRef<{ element?: HTMLElement }>('submitBtnEl')
 const confirmationTarget = () => submitBtnEl.value?.element
 
-// Styles - submit wrapper
-const submitWrapperClass = computed(() => {
-  return props.ui?.submitWrapperClass?.({
-    defaults: FORM_DEFAULT_PROPS.ui.submitWrapperClass(),
-  })
-})
+// Styles
+const ui = computed(() => {
+  const own = props.ui
+  const theme = formControlsTheme({ readonly: !isEditing.value && !!editControls.value })
 
-const submitWrapperStyle = computed(() => {
-  return props.ui?.submitWrapperStyle?.()
-})
-
-// Styles - submit
-const submitClass = computed(() => {
-  return props.ui?.submitClass?.({
-    defaults: FORM_DEFAULT_PROPS.ui.submitClass(),
-  })
-})
-
-const submitStyle = computed(() => {
-  return props.ui?.submitStyle?.()
-})
-
-// Styles - cancel
-const cancelClass = computed(() => {
-  return props.ui?.cancelClass?.({
-    defaults: FORM_DEFAULT_PROPS.ui.cancelClass(),
-  })
-})
-
-const cancelStyle = computed(() => {
-  return props.ui?.cancelStyle?.()
+  return {
+    base: theme.base({ class: own?.submitWrapper }),
+    submit: theme.submit({ class: own?.submit }),
+    cancel: theme.cancel({ class: own?.cancel }),
+    hint: theme.hint({ class: own?.hint }),
+  }
 })
 </script>
 
 <template>
   <div
-    class="form__controls-submit-wrapper"
-    :class="submitWrapperClass"
-    :style="submitWrapperStyle"
+    data-slot="submit-wrapper"
+    :class="ui.base"
   >
     <!-- Cancel button -->
     <CrudBtnCancel
       v-if="editControls?.cancel"
       v-bind="cancelBtnProps"
       v-model:is-editing="isEditing"
-      :class="[cancelClass, { invisible: !isEditing }]"
-      :style="cancelStyle"
+      :class="ui.cancel"
       aria-keyshortcuts="Control+E Meta+E"
       data-onboarding="form-cancel-btn"
       @cancel="cancel"
@@ -101,7 +79,7 @@ const cancelStyle = computed(() => {
         char="E"
         with-ctrl
         aria-hidden="true"
-        class="!absolute top--1 right-1"
+        :class="ui.hint"
       />
     </CrudBtnCancel>
 
@@ -111,8 +89,7 @@ const cancelStyle = computed(() => {
     <Btn
       v-if="!noSubmit"
       ref="submitBtnEl"
-      :class="[submitClass, { invisible: !isEditing && !!editControls }]"
-      :style="submitStyle"
+      :class="ui.submit"
       :disabled="isSubmitDisabled"
       :loading="isLoading"
       :label="label ?? $t('general.submit')"
@@ -142,7 +119,7 @@ const cancelStyle = computed(() => {
           with-ctrl
           char="&#9166;"
           aria-hidden="true"
-          class="!absolute top--1 right-1"
+          :class="ui.hint"
         />
       </span>
     </Btn>
@@ -155,12 +132,13 @@ const cancelStyle = computed(() => {
       v-model:is-editing="isEditing"
       :btn-props="editBtnProps"
       :disabled="editDisabled"
+      :ui="{ base: props.ui?.editWrapper, btn: props.ui?.edit }"
     >
       <KeyboardShortcut
         v-if="hasKeyboardShortcuts"
         char="E"
         aria-hidden="true"
-        class="!absolute top--1 right-1"
+        :class="ui.hint"
       />
     </CrudEditBtn>
   </div>

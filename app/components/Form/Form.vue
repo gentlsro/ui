@@ -2,8 +2,8 @@
 // Types
 import type { IFormProps } from './types/form-props.type'
 
-// Constants
-import { FORM_DEFAULT_PROPS } from './constants/form-default-props.constant'
+// Theme
+import { formTheme } from './form.theme'
 
 // Functions
 import { useForm } from './composables/useForm'
@@ -31,6 +31,9 @@ const emits = defineEmits<{
 const uuid = generateUUID()
 provideLocal(FORM_ID_KEY, uuid)
 
+// (SSR-stable, unlike the store key: the form points at it with `aria-describedby`)
+const errorsId = `${useId()}-errors`
+
 // Utils
 const { getFormControlsProps } = useFormUtils()
 
@@ -43,14 +46,19 @@ const { lastPointerDownType } = storeToRefs(useUIStore())
 const {
   formEl,
   isEditing,
+  isLoading,
   hasConfirmation,
+  errors,
   emits: storeEmits,
   handleSubmit,
 } = useFormStore({ formProps: props })
 
 // Set emits
 
-storeEmits.value.submit = (payload: any) => emits('submit', payload)
+storeEmits.value.submit = (payload: any) => {
+  emits('submit', payload)
+  focusFirstInvalidField()
+}
 storeEmits.value.cancel = () => emits('cancel')
 storeEmits.value.confirmation = () => emits('confirmation')
 
@@ -65,14 +73,23 @@ if (props.noControls || props.noEditControls || !props.editControls) {
 // Layout
 const { hasKeyboardShortcuts, handleEnter } = useForm(props)
 
-const classes = computed(() => {
-  return {
-    'is-label-forced-visible': props.labelForcedVisibility,
-  }
-})
-
 function handleFocusFirstInput() {
   focusFirstInput({ el: formEl.value, lastPointerDownType: lastPointerDownType.value })
+}
+
+// A submit handler that validates marks the failing fields `aria-invalid` (InputWrapper does): once they render,
+// the first one takes the focus, unless the focus already sits in an invalid field
+async function focusFirstInvalidField() {
+  await nextTick()
+
+  const form = formEl.value
+  const invalid = form?.querySelector<HTMLElement>('[aria-invalid="true"]')
+
+  if (!invalid || document.activeElement?.closest('[aria-invalid="true"]')) {
+    return
+  }
+
+  invalid.focus()
 }
 
 const { start: scheduleFocus } = useTimeoutFn(handleFocusFirstInput, 0, { immediate: false })
@@ -103,46 +120,31 @@ onMounted(() => {
 // We provide the form submit key
 provide(formSubmitKey, handleSubmit)
 
-// Styles - container
-const containerClass = computed(() => {
-  return mergedProps.value?.ui?.containerClass?.({
-    defaults: FORM_DEFAULT_PROPS.ui.containerClass(),
-  })
-})
+// Styles
+const hasErrors = computed(() => !!errors.value?.length)
 
-const containerStyle = computed(() => {
-  return mergedProps.value?.ui?.containerStyle?.()
-})
+const ui = computed(() => {
+  const own = mergedProps.value?.ui
+  const theme = formTheme({ controlsOnTop: props.controlsOnTop })
 
-// Styles - content
-const contentClass = computed(() => {
-  return mergedProps.value?.ui?.contentClass?.({
-    defaults: FORM_DEFAULT_PROPS.ui.contentClass(),
-  })
-})
-
-const contentStyle = computed(() => {
-  return mergedProps.value?.ui?.contentStyle?.()
-})
-
-// Styles - controls
-const controlsClass = computed(() => {
-  return mergedProps.value?.ui?.controlsClass?.({
-    defaults: FORM_DEFAULT_PROPS.ui.controlsClass(),
-  })
-})
-
-const controlsStyle = computed(() => {
-  return mergedProps.value?.ui?.controlsStyle?.()
+  return {
+    base: theme.base({ class: own?.base }),
+    content: theme.content({ class: own?.content }),
+    controls: theme.controls({ class: own?.controls }),
+  }
 })
 </script>
 
 <template>
+  <!-- An `aria-label` or `aria-labelledby` on the Form reaches the <form> and makes it a form landmark -->
   <form
     ref="formEl"
-    class="form"
-    :class="[classes, containerClass]"
-    :style="containerStyle"
+    data-slot="form"
+    :data-editing="isEditing || undefined"
+    :data-label-forced-visible="labelForcedVisibility || undefined"
+    :aria-busy="isLoading || undefined"
+    :aria-describedby="hasErrors ? errorsId : undefined"
+    :class="ui.base"
     autocomplete="off"
     novalidate
     .handleEnter="handleEnter"
@@ -153,15 +155,15 @@ const controlsStyle = computed(() => {
 
     <Component
       :is="contentElement ?? 'div'"
-      class="form__content"
-      :class="contentClass"
-      :style="contentStyle"
+      data-slot="content"
+      :class="ui.content"
     >
       <slot :submit="handleSubmit" />
     </Component>
 
     <slot name="errors">
       <FormErrors
+        :id="errorsId"
         :errors-section-props="mergedProps.errorsSectionProps"
       />
     </slot>
@@ -178,9 +180,9 @@ const controlsStyle = computed(() => {
       :edit-btn-props="mergedProps.editBtnProps"
     >
       <div
-        class="form__controls"
-        :class="[controlsClass, { 'is-controls-on-top': controlsOnTop }]"
-        :style="controlsStyle"
+        data-slot="controls"
+        :data-position="controlsOnTop ? 'top' : 'bottom'"
+        :class="ui.controls"
       >
         <slot name="controls-start" />
 

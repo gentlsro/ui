@@ -1,7 +1,7 @@
-import type { AllowedComponentProps, CSSProperties } from 'vue'
+import type { AllowedComponentProps } from 'vue'
 
-// Constants
-import type { FORM_DEFAULT_PROPS } from '../constants/form-default-props.constant'
+// Theme
+import type { IFormUi } from '../form.theme'
 
 // Types
 import type { IBtnProps } from '../../Button/types/btn-props.type'
@@ -169,79 +169,8 @@ export type IFormProps = {
   submitDisabled?: boolean
 
   /**
-   * Visual configuration
+   * Classes for the parts (`base`, `content`, `controls`, `submitWrapper`, `submit`, `cancel`, `hint`, `editWrapper`,
+   * `edit`), merged over the theme: a class that conflicts with a default replaces it (`{ submit: 'w-auto' }`)
    */
-  ui?: {
-    /**
-     * Class to apply to the cancel button
-     */
-    cancelClass?: (payload: {
-      defaults: ReturnType<typeof FORM_DEFAULT_PROPS['ui']['cancelClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the cancel button
-     */
-    cancelStyle?: () => CSSProperties
-
-    /**
-     * Class to apply to the form itself
-     */
-    containerClass?: (payload: {
-      defaults: ReturnType<typeof FORM_DEFAULT_PROPS['ui']['containerClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the form itself
-     */
-    containerStyle?: () => CSSProperties
-
-    /**
-     * Class to apply to the content
-     */
-    contentClass?: (payload: {
-      defaults: ReturnType<typeof FORM_DEFAULT_PROPS['ui']['contentClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the content
-     */
-    contentStyle?: () => CSSProperties
-
-    /**
-     * Class to apply to the submit button
-     */
-    submitClass?: (payload: {
-      defaults: ReturnType<typeof FORM_DEFAULT_PROPS['ui']['submitClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the submit button
-     */
-    submitStyle?: () => CSSProperties
-
-    /**
-     * Class to apply to the controls container
-     */
-    controlsClass?: (payload: {
-      defaults: ReturnType<typeof FORM_DEFAULT_PROPS['ui']['controlsClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the controls container
-     */
-    controlsStyle?: () => CSSProperties
-
-    /**
-     *  Class to apply to the submit button wrapper (which might have the Cancel button and slots)
-     */
-    submitWrapperClass?: (payload: {
-      defaults: ReturnType<typeof FORM_DEFAULT_PROPS['ui']['submitWrapperClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the submit button wrapper (which might have the Cancel button and slots)
-     */
-    submitWrapperStyle?: () => CSSProperties
-  }
+  ui?: IFormUi
 }

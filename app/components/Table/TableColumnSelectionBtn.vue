@@ -218,9 +218,9 @@ function handleRemove(idx: number) {
       <Form
         no-edit-controls
         :ui="{
-          contentClass: ({ defaults }) => 'grow grid grid-cols-2 gap-2 overflow-auto',
-          controlsClass: ({ defaults }) => `${defaults.all} !p-t-1 !p-x-4`,
-          submitClass: ({ defaults }) => `${defaults.base} !w-auto`,
+          content: 'static grid grid-cols-2 p-0',
+          controls: 'px-4 pt-1',
+          submit: 'w-auto',
         }"
         :submit-btn-props="{ size: 'sm', noUppercase: true }"
         no-shortcuts
