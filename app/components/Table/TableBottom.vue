@@ -67,10 +67,10 @@ const bottomStyle = computed(() => {
         text="center caption"
         font="!rem-13"
       >
-        <template #trigger="{ props }">
+        <template #trigger="{ props: triggerProps }">
           <div
             class="table-bottom__limit"
-            v-bind="props"
+            v-bind="triggerProps"
           >
             <div class="i-lucide:info w-3.5 h-3.5 shrink-0" />
 
