@@ -5,9 +5,6 @@ import type { IStepProps } from './types/step-props.type'
 // Functions
 import { stepperContextKey } from './composables/useStepperUtils'
 
-// Constants
-import { STEPPER_DEFAULT_PROPS } from './constants/stepper-default-props.constant'
-
 defineOptions({ name: 'Step' })
 
 const props = withDefaults(defineProps<IStepProps>(), {
@@ -29,25 +26,17 @@ onScopeDispose(() => {
   registration?.unregister()
 })
 
-// Styles - step
-const stepClass = computed(() => {
-  return stepper?.ui.value?.stepClass?.({
-    defaults: STEPPER_DEFAULT_PROPS.ui.stepClass(),
-  })
-})
-
-const stepStyle = computed(() => {
-  return stepper?.ui.value?.stepStyle?.()
-})
+// Styles
+const stepClass = computed(() => stepper?.theme.value.step({ class: stepper.ui.value?.step }))
 </script>
 
 <template>
   <div
     v-show="isActive"
     ref="stepEl"
-    class="step"
-    :class="[{ 'is-active': isActive }, stepClass]"
-    :style="stepStyle"
+    data-slot="step"
+    :data-state="isActive ? 'active' : 'inactive'"
+    :class="stepClass"
   >
     <slot
       v-if="isActive"

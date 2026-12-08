@@ -6,8 +6,8 @@ import type { IStepperSlotProps } from './composables/useStepperUtils'
 // Functions
 import { stepperContextKey, useStepperUtils } from './composables/useStepperUtils'
 
-// Constants
-import { STEPPER_DEFAULT_PROPS } from './constants/stepper-default-props.constant'
+// Theme
+import { stepperTheme } from './stepper.theme'
 
 const props = withDefaults(defineProps<IStepperProps>(), {
   ...getComponentProps('stepper'),
@@ -25,14 +25,24 @@ const mergedProps = computed(() => {
   return getComponentMergedProps('stepper', props)
 })
 
-const size = computed(() => props.size ?? 'md')
-
 const layout = computed(() => {
   if (props.orientation === 'vertical') {
     return 'vertical'
   }
 
   return props.labelPlacement === 'bottom' ? 'horizontalBottom' : 'horizontal'
+})
+
+// Styles
+const theme = computed(() => stepperTheme({ layout: layout.value, size: props.size ?? 'md' }))
+
+const ui = computed(() => {
+  const own = mergedProps.value?.ui
+
+  return {
+    base: theme.value.base({ class: own?.base }),
+    panels: theme.value.panels({ class: own?.panels }),
+  }
 })
 
 // Layout
@@ -45,36 +55,13 @@ provide(stepperContextKey, {
   select: stepper.select,
   steps: stepper.steps,
   ui: computed(() => mergedProps.value.ui),
-  layout,
-  size,
+  theme,
   completedIcon: computed(() => props.completedIcon),
   errorIcon: computed(() => props.errorIcon),
 })
 
 useMutationObserver(panelsEl, stepper.handleMutations, { childList: true, subtree: true })
 onMounted(stepper.syncOrder)
-
-// Styles - container
-const containerClass = computed(() => {
-  return mergedProps.value?.ui?.containerClass?.({
-    defaults: STEPPER_DEFAULT_PROPS.ui.containerClass({ layout: layout.value, size: size.value }),
-  })
-})
-
-const containerStyle = computed(() => {
-  return mergedProps.value?.ui?.containerStyle?.()
-})
-
-// Styles - panels
-const panelsClass = computed(() => {
-  return mergedProps.value?.ui?.panelsClass?.({
-    defaults: STEPPER_DEFAULT_PROPS.ui.panelsClass({ layout: layout.value }),
-  })
-})
-
-const panelsStyle = computed(() => {
-  return mergedProps.value?.ui?.panelsStyle?.()
-})
 
 defineExpose({
   next: stepper.next,
@@ -86,22 +73,21 @@ defineExpose({
 
 <template>
   <div
-    class="stepper"
-    :class="[`stepper--${layout}`, containerClass]"
-    :style="containerStyle"
+    data-slot="stepper"
+    :data-layout="layout"
+    :class="ui.base"
   >
     <!-- The steps register before the navigation renders, also during SSR and hydration -->
     <div
       ref="panelsEl"
-      class="stepper-panels"
-      :class="panelsClass"
-      :style="panelsStyle"
+      data-slot="panels"
+      :class="ui.panels"
     >
       <slot />
     </div>
 
     <!-- Nothing here may read the steps, only `StepperNavigation` (rendered after them) does -->
-    <StepperNavigation class="stepper-navigation">
+    <StepperNavigation>
       <template
         v-if="$slots.indicator"
         #indicator="slotProps"
@@ -135,8 +121,3 @@ defineExpose({
   </div>
 </template>
 
-<style lang="scss" scoped>
-.stepper-navigation {
-  @apply order-first;
-}
-</style>

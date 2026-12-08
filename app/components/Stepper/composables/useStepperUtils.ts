@@ -1,6 +1,7 @@
 // Types
 import type { IStepProps } from '../types/step-props.type'
 import type { IStepperProps } from '../types/stepper-props.type'
+import type { IStepperUi, stepperTheme } from '../stepper.theme'
 
 type IStepRegistration = {
   id: number
@@ -176,9 +177,8 @@ export const stepperContextKey: InjectionKey<{
   registerStep: ReturnType<typeof useStepperUtils>['registerStep']
   select: ReturnType<typeof useStepperUtils>['select']
   steps: ReturnType<typeof useStepperUtils>['steps']
-  ui: ComputedRef<IStepperProps['ui']>
-  layout: ComputedRef<'horizontal' | 'horizontalBottom' | 'vertical'>
-  size: ComputedRef<NonNullable<IStepperProps['size']>>
+  ui: ComputedRef<IStepperUi | undefined>
+  theme: ComputedRef<ReturnType<typeof stepperTheme>>
   completedIcon: ComputedRef<string | undefined>
   errorIcon: ComputedRef<string | undefined>
 }> = Symbol('stepper')
