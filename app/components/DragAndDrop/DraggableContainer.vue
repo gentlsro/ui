@@ -16,9 +16,6 @@ const emits = defineEmits<{
   (e: 'remove:item', item: T): void
 }>()
 
-// Utils
-const { handleMouseDown, handleTouchStart } = useDragAndDrop(props)
-
 // Layout
 const isNoDrop = defineModel<boolean>('noDrop', { default: false })
 const model = defineModel<T[]>('items')
@@ -34,6 +31,9 @@ const classes = computed(() => {
 // Scrolling
 const scrollEl = useTemplateRef<HTMLDivElement>('scrollEl')
 const { arrivedState } = useScroll(scrollEl)
+
+// Drag and drop
+useDragAndDrop(props, scrollEl)
 
 function handleWheel(ev: WheelEvent) {
   // Scrolling down
@@ -115,8 +115,7 @@ onMounted(() => {
     class="draggable-container"
     data-draggable-container="true"
     :class="classes"
-    @mousedown="handleMouseDown"
-    @touchstart="handleTouchStart"
+    @dragstart.prevent
     @wheel="handleWheel"
   >
     <DraggableItem

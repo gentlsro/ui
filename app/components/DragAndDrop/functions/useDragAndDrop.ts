@@ -1,9 +1,12 @@
-// @unocss-include
 // Types
 import type { IDndState } from '../types/drag-and-drop-state.type'
 import type { DragEndFnc } from '../types/drag-end-fnc.type'
 import type { DragStartFnc } from '../types/drag-start-fnc.type'
 import type { IDraggedItem } from '../types/dragged-item.type'
+import type { IDragPoint } from '../../../functions/pointer-drag'
+
+// Functions
+import { attachPointerDrag } from '../../../functions/pointer-drag'
 
 const draggedItemKey = Symbol('draggedItem')
 const onDragStartKey = Symbol('onDragStart')
@@ -12,70 +15,49 @@ const onDragCancelKey = Symbol('onDragCancel')
 const dndStateKey = Symbol('dndState')
 
 // Constants
-const TIMEOUT_TOUCH_MOVE = 250
+/** How long (ms) a finger rests on an item before it drags; a finger that moves sooner scrolls the list. */
+const TOUCH_HOLD = 250
+
+type IDraggableEl = HTMLElement & { 'get-item'?: () => any }
+
+type IContainerEl = HTMLElement & {
+  getParent?: () => IItem | undefined
+  moveItem?: (fromIdx: number, toIdx: number) => void
+  insertItem?: (idx: number, item: any) => void
+  removeItem?: (item: any) => void
+}
 
 // Helpers
-function getDraggableEl(el: HTMLElement) {
-  return el?.getAttribute('data-draggable-item')
-    ? el
-    : el?.closest('[data-draggable-item]') as HTMLElement
+function getContainerAt(point: IDragPoint) {
+  return document.elementsFromPoint(point.x, point.y)
+    .find(el => el.getAttribute('data-draggable-container')) as IContainerEl | undefined
 }
 
-function getContainersFromPosition(pos: { x: number, y: number }) {
-  const dragContainers = Array.from(document.querySelectorAll('.draggable-container'))
-  const scrollers = Array.from(document.querySelectorAll('.scroller-horizontal .content'))
-
-  const containers = [...dragContainers, ...scrollers]
-
-  return containers.filter(container => {
-    const rect = container.getBoundingClientRect()
-
-    return (rect.x <= pos.x && rect.x + rect.width >= pos.x)
-      && (rect.y <= pos.y && rect.y + rect.height >= pos.y)
-  })
-}
-
-function getDraggableContainerEl(el: HTMLElement) {
-  return el?.getAttribute('data-draggable-container')
-    ? el
-    : el?.closest('[data-draggable-container]') as HTMLElement
-}
-
+/**
+ * Drag and drop between `DraggableContainer`s on ui-sdk's drag building blocks (`attachPointerDrag`). The pointer
+ * engine (the 3 px threshold, the copy in the top layer, auto-scroll, Escape, the touch hold) is the one of List,
+ * Tree, QueryBuilder and the Pivot configuration; the hit-testing and the live reordering of the DOM stay here.
+ *
+ * During a drag the dragged element itself moves between the items (and containers) under the pointer; on the drop it
+ * goes back where it was and the containers' models move the item (`moveItem`, or `insertItem` and `removeItem`), so
+ * the framework renders the change.
+ */
 export function useDragAndDrop<T = IItem>(
-  options?: {
+  options: {
     direction?: 'vertical' | 'horizontal'
     onDragStartFnc?: DragStartFnc<T>
     canDrop?: (item: IDraggedItem<T>) => boolean
 
     onDragEndFnc?: DragEndFnc<T>
     onDragCancelFnc?: () => void
-  },
+  } | undefined,
+  containerEl: Readonly<Ref<HTMLElement | null | undefined>>,
 ) {
   const {
-    direction = 'vertical',
     onDragStartFnc = () => {},
     onDragEndFnc = () => {},
     onDragCancelFnc = () => {},
   } = options ?? {}
-
-  function getDraggableContainerElFromLastEvent(lastEv: MouseEvent | TouchEvent | null) {
-    if (!lastEv) {
-      return
-    }
-
-    const x = lastEv instanceof MouseEvent
-      ? lastEv.clientX
-      : lastEv.touches[0]!.clientX
-
-    const y = lastEv instanceof MouseEvent
-      ? lastEv.clientY
-      : lastEv.touches[0]!.clientY
-
-    const els = document.elementsFromPoint(x, y)
-    const draggableContainerEl = els.find(el => el.getAttribute('data-draggable-container'))
-
-    return draggableContainerEl as HTMLElement
-  }
 
   // Provide/Inject
   const draggedItem = injectStrict<Ref<IDraggedItem<T> | undefined>>(draggedItemKey, ref(undefined))
@@ -101,8 +83,8 @@ export function useDragAndDrop<T = IItem>(
   }
 
   // Layout
-  let lastEv: MouseEvent | TouchEvent | null = null
-  let startMousePosition = { x: 0, y: 0 }
+  // The press that may become a drag, until it does
+  let pressed: { down: PointerEvent, itemEl: IDraggableEl, containerEl: IContainerEl } | undefined
   let hasMoved = false
 
   // The node after the dragged item when the drag started. For the last item
@@ -110,236 +92,102 @@ export function useDragAndDrop<T = IItem>(
   // after the item so later list updates render in model order.
   let originalNextSibling: Node | null = null
 
-  // Scrolling
-  const containersToScroll = ref<{ container: HTMLElement, speedX: number, speedY: number }[]>([])
-  const scrollBy = ref({ speedX: 0, speedY: 0 })
+  // Pointer
+  let drag: ReturnType<typeof attachPointerDrag> | undefined
 
-  const { pause, resume } = useIntervalFn(
-    () => {
-      containersToScroll.value.forEach(({ container, speedX, speedY }) => {
-        container.scrollBy(speedX, speedY)
-      })
-    },
-    5,
-    { immediate: false },
-  )
+  watch(containerEl, el => {
+    drag?.release()
+    drag = el ? attach(el) : undefined
+  }, { immediate: true, flush: 'post' })
 
-  const {
-    pause: pauseRaf,
-    resume: resumeRaf,
-  } = useRafFn(handleDrag, { immediate: false })
+  onBeforeUnmount(() => {
+    drag?.release()
+    drag = undefined
+  })
 
-  // D'n'D
-  let mouseOffset = { x: 0, y: 0 }
+  function attach(el: HTMLElement) {
+    return attachPointerDrag(el, {
+      touchHold: TOUCH_HOLD,
+      accepts: down => {
+        const target = down.target as HTMLElement | null
+        const itemEl = target?.closest?.('[data-draggable-item]') as IDraggableEl | null
 
-  // Mouse
-  function handleMouseDown(event: MouseEvent) {
-    const isCtrl = event.ctrlKey || event.metaKey
-    const isShift = event.shiftKey
-    const isRightClick = event.button === 2
+        // A press in a nested container belongs to that container (its own drag runs)
+        if (!itemEl || itemEl.closest('[data-draggable-container]') !== el) {
+          return false
+        }
 
-    if (isRightClick || isCtrl || isShift) {
-      return
+        pressed = { down, itemEl, containerEl: el }
+
+        return true
+      },
+      preview: () => pressed?.itemEl ?? el,
+      onStart: point => handleDragStart(point),
+      onMove: point => handleDragMove(point),
+      decorate: copy => {
+        copy.classList.remove('is-dragged')
+        copy.style.opacity = '0.8'
+        copy.style.rotate = '5deg'
+      },
+      onEnd: canceled => {
+        if (canceled) {
+          cancelDrag()
+        } else {
+          handleDragEnd()
+        }
+      },
+    })
+  }
+
+  function handleDragStart(point: IDragPoint) {
+    if (!pressed) {
+      return false
     }
 
-    const target = event.target as HTMLElement
-    dndState.draggedEl = getDraggableEl(target)
-    dndState.draggedContainerEl = getDraggableContainerEl(target)
+    const { down, itemEl, containerEl } = pressed
+    const item: T = itemEl['get-item']?.()
 
-    if (!dndState.draggedEl || !dndState.draggedContainerEl) {
-      return
+    const shouldPrevent = onDragStart({ el: itemEl, item, dndState, event: down })
+
+    if (shouldPrevent === true) {
+      pressed = undefined
+
+      return false
     }
+
+    dndState.draggedEl = itemEl
+    dndState.draggedContainerEl = containerEl
+    dndState.draggedElInitialIdx = Array.from(containerEl.children).indexOf(itemEl)
+    originalNextSibling = itemEl.nextSibling
 
     // Remove horizontal scroll from the html
     document.documentElement.style.overflowX = 'hidden'
 
-    const item: T = (dndState.draggedEl as any)?.['get-item']?.()
+    hasMoved = true
+    itemEl.classList.add('is-dragged')
+    draggedItem.value = { ref: item, pos: point }
+  }
 
-    const shouldPrevent = onDragStart({ el: dndState.draggedEl!, item, dndState, event })
+  // Runs once a frame at most (the engine batches the moves), and for the last move before the release
+  function handleDragMove(point: IDragPoint) {
+    const _draggedItem = toValue(draggedItem)
 
-    if (shouldPrevent === true) {
+    if (!_draggedItem || !hasMoved) {
       return
     }
 
-    dndState.draggedElInitialIdx = Array.from(dndState.draggedContainerEl.children)
-      .indexOf(dndState.draggedEl)
-    originalNextSibling = dndState.draggedEl.nextSibling
-
-    event.preventDefault()
-    event.stopPropagation()
-
-    startMousePosition = { x: event.clientX, y: event.clientY }
-
-    const rect = dndState.draggedEl.getBoundingClientRect()
-
-    mouseOffset = {
-      x: rect.left - event.clientX,
-      y: rect.top - event.clientY,
-    }
-
-    cloneElement(event)
-    document.addEventListener('mousemove', handleMouseMove)
-    document.addEventListener('mouseup', handleDragEnd)
-    document.addEventListener('keyup', handleKeyPress)
-
-    lastEv = event
+    _draggedItem.pos = point
+    dndState.targetContainerEl = getContainerAt(point) ?? dndState.targetContainerEl
+    handleDragOverContainer(_draggedItem)
   }
 
-  function handleMouseMove(event: MouseEvent) {
-    const diffX = Math.abs(event.clientX - startMousePosition.x)
-    const diffY = Math.abs(event.clientY - startMousePosition.y)
-    const pyth = Math.sqrt(diffX ** 2 + diffY ** 2)
-
-    hasMoved = hasMoved || diffX > 3 || diffY > 3 || pyth > 3
-
-    if (!hasMoved) {
-      return
-    }
-
-    dndState.draggedEl?.classList.add('is-dragged')
-    clonedElement!.style.visibility = 'visible'
-
-    if (clonedElement) {
-      let newLeft = event.clientX + mouseOffset.x
-      let newTop = event.clientY + mouseOffset.y
-
-      // Constrain to viewport
-      newLeft = Math.min(newLeft, window.innerWidth - clonedElement.offsetWidth)
-      newTop = Math.min(newTop, window.innerHeight - clonedElement.offsetHeight)
-      newLeft = Math.max(newLeft, 0)
-      newTop = Math.max(newTop, 0)
-
-      clonedElement.style.left = `${newLeft}px`
-      clonedElement.style.top = `${newTop}px`
-    }
-
-    draggedItem.value!.pos = { x: event.clientX, y: event.clientY }
-
-    lastEv = event
-    calculateScroll(event)
-  }
-
-  // Touch
-  function handleTouchStart(event: TouchEvent) {
-    const target = event.target as HTMLElement
-    dndState.draggedEl = getDraggableEl(target)
-    dndState.draggedContainerEl = getDraggableContainerEl(target)
-
-    if (!dndState.draggedEl) {
-      return
-    }
-
-    const item: T = (dndState.draggedEl as any)?.['get-item']?.()
-
-    const shouldPrevent = onDragStart({ el: dndState.draggedEl!, item, dndState, event })
-
-    if (shouldPrevent === true) {
-      return
-    }
-
-    dndState.draggedElInitialIdx = Array.from(dndState.draggedContainerEl.children)
-      .indexOf(dndState.draggedEl)
-    originalNextSibling = dndState.draggedEl.nextSibling
-
-    event.stopPropagation()
-
-    startMousePosition = {
-      x: event.touches[0]!.clientX,
-      y: event.touches[0]!.clientY,
-    }
-
-    const rect = dndState.draggedEl.getBoundingClientRect()
-
-    mouseOffset = {
-      x: rect.left - event.touches[0]!.clientX,
-      y: rect.top - event.touches[0]!.clientY,
-    }
-
-    cloneElement(event)
-    document.addEventListener('touchmove', handleTouchMove, { passive: false })
-    document.addEventListener('touchend', handleDragEnd)
-
-    lastEv = event
-
-    setTimeout(() => {
-      const ev = lastEv as TouchEvent
-
-      if (!(ev instanceof TouchEvent)) {
-        return
-      }
-
-      const diffX = Math.abs(ev.touches[0]!.clientX - startMousePosition.x)
-      const diffY = Math.abs(ev.touches[0]!.clientY - startMousePosition.y)
-      const pyth = Math.sqrt(diffX ** 2 + diffY ** 2)
-
-      const isStillSamePosition = diffX < 10 && diffY < 10 && pyth < 10
-
-      hasMoved = hasMoved || isStillSamePosition
-
-      if (hasMoved) {
-        dndState.draggedEl?.classList.add('is-dragged')
-        clonedElement!.style.visibility = 'visible'
-      }
-    }, TIMEOUT_TOUCH_MOVE)
-  }
-
-  function handleTouchMove(event: TouchEvent) {
-    lastEv = event
-    if (!hasMoved) {
-      return
-    }
-
-    event.preventDefault()
-
-    dndState.draggedEl?.classList.add('is-dragged')
-    clonedElement!.style.visibility = 'visible'
-
-    if (clonedElement) {
-      let newLeft = event.touches[0]!.clientX + mouseOffset.x
-      let newTop = event.touches[0]!.clientY + mouseOffset.y
-
-      // Constrain to viewport
-      newLeft = Math.min(newLeft, window.innerWidth - clonedElement.offsetWidth)
-      newTop = Math.min(newTop, window.innerHeight - clonedElement.offsetHeight)
-      newLeft = Math.max(newLeft, 0)
-      newTop = Math.max(newTop, 0)
-
-      clonedElement.style.left = `${newLeft}px`
-      clonedElement.style.top = `${newTop}px`
-    }
-
-    draggedItem.value!.pos = {
-      x: event.touches[0]!.clientX,
-      y: event.touches[0]!.clientY,
-    }
-
-    calculateScroll(event)
-  }
-
-  function handleKeyPress(event: KeyboardEvent) {
-    if (event.key === 'Escape') {
-      cancelDrag()
-    }
-  }
-
-  // Shared
   async function handleDragEnd() {
-    document.removeEventListener('mousemove', handleMouseMove)
-    document.removeEventListener('mouseup', handleDragEnd)
-    document.removeEventListener('touchmove', handleTouchMove)
-    document.removeEventListener('touchend', handleDragEnd)
-    document.removeEventListener('keyup', handleKeyPress)
-
-    if (!dndState.draggedEl || !dndState.draggedContainerEl) {
+    if (!dndState.draggedEl || !dndState.draggedContainerEl || !hasMoved) {
       return
     }
 
-    // The release can arrive before the first animation frame placed the item
-    if (hasMoved) {
-      handleDrag()
-    }
-
-    if (hasMoved && !dndState.targetContainerEl) {
+    // (The engine ran the last move already; a release outside every container keeps the last target found)
+    if (!dndState.targetContainerEl) {
       cancelDrag()
 
       return
@@ -350,7 +198,7 @@ export function useDragAndDrop<T = IItem>(
 
     isSamePosition = isSamePosition && dndState.draggedElInitialIdx === selfIdx
 
-    const isNoDrop = dndState.targetContainerEl?.classList.contains('no-drop')
+    const isNoDrop = dndState.targetContainerEl.classList.contains('no-drop')
 
     if (isNoDrop || isSamePosition) {
       setTimeout(() => cancelDrag())
@@ -358,31 +206,24 @@ export function useDragAndDrop<T = IItem>(
       return
     }
 
-    hasMoved = hasMoved && !isSamePosition
-
-    if (clonedElement) {
-      clonedElement.remove()
-      clonedElement = null
-    }
-
     // Handle the drag result
-    if (draggedItem.value && hasMoved) {
-      const targetChildren = Array.from(dndState.targetContainerEl!.children)
-      dndState.toIdx = targetChildren.indexOf(dndState.draggedEl!)
+    if (draggedItem.value) {
+      const targetChildren = Array.from(dndState.targetContainerEl.children)
+      dndState.toIdx = targetChildren.indexOf(dndState.draggedEl)
 
-      const previousItemEl = targetChildren[dndState.toIdx - 1] as HTMLElement | undefined
-      const previousItem = (previousItemEl as any)?.['get-item']?.()
+      const previousItemEl = targetChildren[dndState.toIdx - 1] as IDraggableEl | undefined
+      const previousItem = previousItemEl?.['get-item']?.()
 
-      const nextItemEl = targetChildren[dndState.toIdx + 1] as HTMLElement | undefined
-      const nextItem = (nextItemEl as any)?.['get-item']?.()
+      const nextItemEl = targetChildren[dndState.toIdx + 1] as IDraggableEl | undefined
+      const nextItem = nextItemEl?.['get-item']?.()
 
       const continueDrag = await onDragEnd({
         siblingItem: previousItem ?? nextItem,
         item: draggedItem.value,
         toIdx: dndState.toIdx,
 
-        from: (dndState.draggedContainerEl as any)?.getParent?.() ?? undefined,
-        to: (dndState.targetContainerEl as any)?.getParent?.() ?? undefined,
+        from: (dndState.draggedContainerEl as IContainerEl)?.getParent?.() ?? undefined as any,
+        to: (dndState.targetContainerEl as IContainerEl)?.getParent?.() ?? undefined as any,
 
         moveDirection: previousItem ? 'down' : 'up',
 
@@ -401,19 +242,9 @@ export function useDragAndDrop<T = IItem>(
     reset()
   }
 
-  function handleDrag() {
-    const _draggedItem = toValue(draggedItem)
-
-    if (!_draggedItem || !hasMoved) {
-      return
-    }
-
-    // dndState.targetContainerEl = getDraggableContainerEl(target) ?? dndState.targetContainerEl
-    dndState.targetContainerEl = getDraggableContainerElFromLastEvent(lastEv) ?? dndState.targetContainerEl
-    handleDragOverContainer(_draggedItem)
-  }
-
   function handleDragOverContainer(draggedItem: IDraggedItem<T>) {
+    const direction = options?.direction ?? 'vertical'
+
     if (
       !dndState.targetContainerEl
       || !dndState.draggedContainerEl
@@ -427,14 +258,6 @@ export function useDragAndDrop<T = IItem>(
       return
     }
 
-    // IMMEDIATE
-    // const items = (dndState.targetContainerEl as any)?.['getItems']?.() ?? []
-    // const isItemAlreadyInContainer = items.includes(draggedItem.ref)
-
-    // if (isItemAlreadyInContainer) {
-    //   return
-    // }
-
     // DOM manipulation
     const targetContainerChildren = Array.from(dndState.targetContainerEl.children)
     const children = targetContainerChildren.map(el => {
@@ -443,86 +266,47 @@ export function useDragAndDrop<T = IItem>(
       return { el, rect }
     })
 
-    // Horizontal
-    if (direction === 'horizontal') {
-      // Hovering over self
-      const {
-        x: draggedElX = 0,
-        width: draggedElWidth = 0,
-        y: draggedElY = 0,
-        height: draggedElHeight = 0,
-      } = dndState.draggedEl?.getBoundingClientRect() ?? {}
+    // Hovering over self
+    const {
+      x: draggedElX = 0,
+      width: draggedElWidth = 0,
+      y: draggedElY = 0,
+      height: draggedElHeight = 0,
+    } = dndState.draggedEl?.getBoundingClientRect() ?? {}
 
-      const isInsideSelf = draggedItem.pos.y > draggedElY && draggedItem.pos.y < draggedElY + draggedElHeight
-        && draggedItem.pos.x > draggedElX && draggedItem.pos.x < draggedElX + draggedElWidth
+    const isInsideSelf = draggedItem.pos.y > draggedElY && draggedItem.pos.y < draggedElY + draggedElHeight
+      && draggedItem.pos.x > draggedElX && draggedItem.pos.x < draggedElX + draggedElWidth
 
-      if (isInsideSelf) {
-        return
-      }
-
-      // Find the index of the dragged item in the container
-      let idx = children.findIndex(child => draggedItem.pos.x < (child.rect.x + child.rect.width / 2))
-      idx = idx === -1 ? children.length - 1 : idx
-
-      if (dndState.draggedEl) {
-        const isLast = idx === children.length - 1
-        const isMoreRightThanLast = children.length === 0 || children[idx]!.rect.x + (children[idx]!.rect.width / 2) < draggedItem.pos.x
-
-        if (isLast && isMoreRightThanLast) {
-          dndState.targetContainerEl.append(dndState.draggedEl)
-        } else {
-          dndState.targetContainerEl.insertBefore(dndState.draggedEl, children[idx]!.el)
-        }
-      }
+    if (isInsideSelf || !dndState.draggedEl) {
+      return
     }
 
-    // Vertical
-    else if (direction === 'vertical') {
-      // Hovering over self
-      const {
-        x: draggedElX = 0,
-        width: draggedElWidth = 0,
-        y: draggedElY = 0,
-        height: draggedElHeight = 0,
-      } = dndState.draggedEl?.getBoundingClientRect() ?? {}
+    // Find the index of the dragged item in the container
+    const isHorizontal = direction === 'horizontal'
+    const pos = isHorizontal ? draggedItem.pos.x : draggedItem.pos.y
+    const middle = (rect: DOMRect) => isHorizontal
+      ? rect.x + rect.width / 2
+      : rect.y + rect.height / 2
 
-      const isInsideSelf = draggedItem.pos.y > draggedElY && draggedItem.pos.y < draggedElY + draggedElHeight
-        && draggedItem.pos.x > draggedElX && draggedItem.pos.x < draggedElX + draggedElWidth
+    let idx = children.findIndex(child => pos < middle(child.rect))
+    idx = idx === -1 ? children.length - 1 : idx
 
-      if (isInsideSelf) {
-        return
-      }
+    const isLast = idx === children.length - 1
+    const isPastLast = children.length === 0 || middle(children[idx]!.rect) < pos
 
-      // Find the index of the dragged item in the container
-      let idx = children.findIndex(child => draggedItem.pos.y < (child.rect.y + child.rect.height / 2))
-      idx = idx === -1 ? children.length - 1 : idx
-
-      if (dndState.draggedEl) {
-        const isLast = idx === children.length - 1
-        const isLowerThanLast = children.length === 0 || children[idx]!.rect.y + (children[idx]!.rect.height / 2) < draggedItem.pos.y
-
-        if (isLast && isLowerThanLast) {
-          dndState.targetContainerEl.appendChild(dndState.draggedEl)
-        } else {
-          dndState.targetContainerEl.insertBefore(dndState.draggedEl, children[idx]!.el)
-        }
-      }
+    if (isLast && isPastLast) {
+      dndState.targetContainerEl.append(dndState.draggedEl)
+    } else {
+      dndState.targetContainerEl.insertBefore(dndState.draggedEl, children[idx]!.el)
     }
-
-    // IMMEDIATE
-    // Remove from old container
-    // draggedContainerEl?.['removeItem'](draggedItem.ref)
-
-    // Add to new container
-    // dndState.targetContainerEl?.['insertItem'](items.length, draggedItem.ref)
-
-    // draggedContainerEl = dndState.targetContainerEl
   }
 
   function commitDrag() {
     if (draggedItem.value) {
       // Return the draged item to its original position
       const isSameContainer = dndState.draggedContainerEl === dndState.targetContainerEl
+      const targetContainerEl = dndState.targetContainerEl as IContainerEl | null | undefined
+      const draggedContainerEl = dndState.draggedContainerEl as IContainerEl | null | undefined
 
       // We need to rollback the changes to make sure we don't mess up
       // the Vue internals
@@ -530,17 +314,14 @@ export function useDragAndDrop<T = IItem>(
 
       // When moving within the same container, we need to `move` the item
       if (isSameContainer) {
-        (dndState.targetContainerEl as any)?.moveItem(
-          dndState.draggedElInitialIdx,
-          dndState.toIdx,
-        )
+        targetContainerEl?.moveItem?.(dndState.draggedElInitialIdx!, dndState.toIdx!)
       }
 
       // When moving to a different container, we need to `remove` the item from the old container
       // and `insert` it into the new container
       else {
-        ;(dndState.targetContainerEl as any)?.insertItem(dndState.toIdx, draggedItem.value.ref)
-        ;(dndState.draggedContainerEl as any)?.removeItem(draggedItem.value.ref)
+        targetContainerEl?.insertItem?.(dndState.toIdx!, draggedItem.value.ref)
+        draggedContainerEl?.removeItem?.(draggedItem.value.ref)
       }
     }
 
@@ -583,19 +364,23 @@ export function useDragAndDrop<T = IItem>(
     )
   }
 
+  // Ends the drag as canceled: the item goes back where it was, nothing is committed
+  let isCanceling = false
+
   function cancelDrag() {
-    document.removeEventListener('mousemove', handleMouseMove)
-    document.removeEventListener('mouseup', handleDragEnd)
-    document.removeEventListener('touchmove', handleTouchMove)
-    document.removeEventListener('touchend', handleDragEnd)
-    document.removeEventListener('keyup', handleKeyPress)
+    if (isCanceling) {
+      return
+    }
+
+    // A running pointer drag ends too (it reports back here: `isCanceling` ignores that)
+    isCanceling = true
+    drag?.cancel()
+    isCanceling = false
 
     onDragCancel?.()
 
     if (draggedItem.value && dndState.draggedEl) {
       rollbackToOriginalPosition()
-
-      clonedElement?.remove()
     }
 
     reset()
@@ -608,119 +393,8 @@ export function useDragAndDrop<T = IItem>(
     dndState.targetContainerEl = undefined
     originalNextSibling = null
     document.documentElement.style.overflowX = ''
-    lastEv = null
+    pressed = undefined
     hasMoved = false
-    startMousePosition = { x: 0, y: 0 }
-    scrollBy.value = { speedX: 0, speedY: 0 }
-    pause()
-    pauseRaf()
-  }
-
-  // Cloning
-  let clonedElement: HTMLElement | null = null
-
-  function cloneElement(event: MouseEvent | TouchEvent) {
-    clonedElement = dndState.draggedEl?.cloneNode(true) as HTMLElement
-
-    const item: T = (dndState.draggedEl as any)?.['get-item']?.()
-
-    if (clonedElement) {
-      let clientX: number, clientY: number
-
-      if (event instanceof MouseEvent) {
-        clientX = event.clientX
-        clientY = event.clientY
-      } else {
-        clientX = event.touches[0]!.clientX
-        clientY = event.touches[0]!.clientY
-      }
-
-      clonedElement.style.position = 'fixed'
-      clonedElement.style.left = `${clientX + mouseOffset.x}px`
-      clonedElement.style.top = `${clientY + mouseOffset.y}px`
-      clonedElement.style.width = `${dndState.draggedEl!.offsetWidth}px`
-      clonedElement.style.height = `${dndState.draggedEl!.offsetHeight}px`
-      clonedElement.style.zIndex = '9999'
-      clonedElement.style.opacity = '0.8'
-      clonedElement.style.pointerEvents = 'none'
-      clonedElement.style.touchAction = 'none'
-      clonedElement.style.transform = 'rotate(5deg)'
-      clonedElement.style.visibility = 'hidden'
-      // (inside the open modal dialog, which hides everything outside it)
-      getLayerHostEl(dndState.draggedEl).appendChild(clonedElement)
-
-      draggedItem.value = {
-        ref: item,
-        pos: { x: clientX, y: clientY },
-      }
-    }
-
-    resumeRaf()
-  }
-
-  // Scrolling
-  function calculateScroll(event: MouseEvent | TouchEvent) {
-    const x = event instanceof MouseEvent ? event.clientX : event.touches[0]!.clientX
-    const y = event instanceof MouseEvent ? event.clientY : event.touches[0]!.clientY
-    const containers = getContainersFromPosition({ x, y })
-
-    if (!clonedElement) {
-      return
-    }
-
-    containersToScroll.value = []
-
-    containers.forEach(scrollContainerEl => {
-      const containerRect = scrollContainerEl.getBoundingClientRect()
-      const threshold = 150 // Distance from edge of container in px
-      let speedX = 0
-      let speedY = 0
-
-      let clientX: number, clientY: number
-      if (event instanceof MouseEvent) {
-        clientX = event.clientX
-        clientY = event.clientY
-      } else {
-        clientX = event.touches[0]!.clientX
-        clientY = event.touches[0]!.clientY
-      }
-
-      // Scroll left
-      if (clientX < containerRect.left + threshold) {
-        speedX = -Math.max(1, (threshold - (clientX - containerRect.left)) / 10)
-      }
-
-      // Scroll right
-      else if (clientX > containerRect.right - threshold) {
-        speedX = Math.max(1, (threshold - (containerRect.right - clientX)) / 10)
-      }
-
-      // Scroll up
-      if (clientY < containerRect.top + threshold) {
-        speedY = -Math.max(1, (threshold - (clientY - containerRect.top)) / 10)
-      }
-
-      // Scroll down
-      else if (clientY > containerRect.bottom - threshold) {
-        speedY = Math.max(1, (threshold - (containerRect.bottom - clientY)) / 10)
-      }
-
-      scrollBy.value = { speedX, speedY }
-
-      if (speedX !== 0 || speedY !== 0) {
-        containersToScroll.value.push({
-          container: scrollContainerEl as HTMLElement,
-          speedX,
-          speedY,
-        })
-      }
-    })
-
-    if (containersToScroll.value.length) {
-      resume()
-    } else {
-      pause()
-    }
   }
 
   return {
@@ -729,9 +403,5 @@ export function useDragAndDrop<T = IItem>(
     onDragEnd,
     cancelDrag,
     commitDrag,
-
-    // Events
-    handleMouseDown,
-    handleTouchStart,
   }
 }

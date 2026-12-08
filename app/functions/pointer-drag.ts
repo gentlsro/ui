@@ -28,6 +28,23 @@ export type IPointerDragOptions = {
 
   /** The drag ended at `point`: dropped, or `canceled` (Escape, the browser took the pointer, the release). */
   onEnd: (canceled: boolean, point: IDragPoint) => void
+
+  /**
+   * Touch only: how long (ms) a finger must rest, within `HOLD_TOLERANCE` px, before it may drag. A finger that moves
+   * sooner scrolls the page as usual; once the time is up, the scroll stays off until the drag ends. For draggables
+   * without `touch-action: none`. Default: none (a touch drags as soon as it moves, like the mouse).
+   */
+  touchHold?: number
+}
+
+/** How far (px) a finger may wander during a `touchHold` and still drag. */
+const HOLD_TOLERANCE = 10
+
+// A touch drag after a hold keeps the browser from scrolling with the finger.
+function preventScroll(event: TouchEvent) {
+  if (event.cancelable) {
+    event.preventDefault()
+  }
 }
 
 // Text selection stays off while any drag runs (several pointers can drag at once).
@@ -89,6 +106,9 @@ export function attachPointerDrag(el: HTMLElement, options: IPointerDragOptions)
   let scroll: ReturnType<typeof createAutoScroll> | undefined
   let point: IDragPoint = { x: 0, y: 0 }
   let released = false
+  // Gives up a pending touch hold.
+  let stopHold: (() => void) | undefined
+  let scrollBlocked = false
   // Whether the press became a drag: one that lifts before the threshold ends without a drop.
   let started = false
 
@@ -110,6 +130,11 @@ export function attachPointerDrag(el: HTMLElement, options: IPointerDragOptions)
     releaseSelection?.()
     releaseSelection = undefined
 
+    if (scrollBlocked) {
+      scrollBlocked = false
+      el.ownerDocument.removeEventListener('touchmove', preventScroll)
+    }
+
     if (released) {
       el.removeEventListener('pointerdown', onPointerDown)
     }
@@ -118,10 +143,57 @@ export function attachPointerDrag(el: HTMLElement, options: IPointerDragOptions)
   function onPointerDown(down: PointerEvent) {
     const modified = down.ctrlKey || down.metaKey || down.shiftKey || down.altKey
 
-    if (down.button !== 0 || modified || stopDrag || !(options.accepts?.(down) ?? true)) {
+    if (down.button !== 0 || modified || stopDrag || stopHold || !(options.accepts?.(down) ?? true)) {
       return
     }
 
+    if (down.pointerType === 'touch' && options.touchHold) {
+      holdThenDrag(down, options.touchHold)
+    } else {
+      startDrag(down)
+    }
+  }
+
+  // The finger has to rest first: moving away, lifting or the browser taking the pointer (a scroll) gives up.
+  function holdThenDrag(down: PointerEvent, delay: number) {
+    const doc = el.ownerDocument
+
+    const onMove = (event: PointerEvent) => {
+      const moved = Math.hypot(event.clientX - down.clientX, event.clientY - down.clientY)
+
+      if (event.pointerId === down.pointerId && moved > HOLD_TOLERANCE) {
+        giveUp()
+      }
+    }
+
+    const onLift = (event: PointerEvent) => {
+      if (event.pointerId === down.pointerId) {
+        giveUp()
+      }
+    }
+
+    const timer = setTimeout(() => {
+      giveUp()
+      scrollBlocked = true
+      doc.addEventListener('touchmove', preventScroll, { passive: false })
+      startDrag(down)
+    }, delay)
+
+    function giveUp() {
+      clearTimeout(timer)
+      doc.removeEventListener('pointermove', onMove)
+      doc.removeEventListener('pointerup', onLift)
+      doc.removeEventListener('pointercancel', onLift)
+      stopHold = undefined
+    }
+
+    doc.addEventListener('pointermove', onMove)
+    doc.addEventListener('pointerup', onLift)
+    doc.addEventListener('pointercancel', onLift)
+    stopHold = giveUp
+  }
+
+  function startDrag(down: PointerEvent) {
     stopDrag = bindDrag(el, down, {
       threshold: dragThreshold,
       cancelOnEscape: true,
@@ -130,6 +202,7 @@ export function attachPointerDrag(el: HTMLElement, options: IPointerDragOptions)
 
         if (options.onStart?.(point) === false) {
           stopDrag = undefined
+          finish()
 
           return false
         }
@@ -165,6 +238,8 @@ export function attachPointerDrag(el: HTMLElement, options: IPointerDragOptions)
   }
 
   function cancel() {
+    stopHold?.()
+
     if (!stopDrag) {
       return
     }
@@ -186,6 +261,7 @@ export function attachPointerDrag(el: HTMLElement, options: IPointerDragOptions)
     cancel,
     release: (keepRunning = false) => {
       released = true
+      stopHold?.()
 
       if (!stopDrag) {
         el.removeEventListener('pointerdown', onPointerDown)
