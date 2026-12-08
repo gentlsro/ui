@@ -26,7 +26,7 @@ const emits = defineEmits<{
 
 // Layout
 const activePane = ref('date')
-const datePickerEl = useTemplateRef<{ sync: () => void }>('datePickerEl')
+const datePickerEl = useTemplateRef<{ sync: () => void, focus: () => void }>('datePickerEl')
 
 const datePickerProps = computed(() => ({
   allowedDays: props.allowedDays,
@@ -66,8 +66,19 @@ const timePaneStyle = computed(() => {
 
 const tabsUi: ITabsProps['ui'] = { base: 'px-1 pt-2 pb-1', list: 'px-1' }
 
+// Classes ~ both tabs of the narrow picker keep the calendar's width, so the dialog does not resize between them
+const PANE_CLASS = 'datetime-full-picker__pane flex flex-col pt-2'
+const COMPACT_PANE_CLASS = 'w-[min(90vw,400px)] max-w-full'
+const TITLE_CLASS = 'datetime-full-picker__title px-3 pt-2 pb-1 font-bold'
+
 defineExpose({
   sync: () => datePickerEl.value?.sync(),
+
+  /** Moves the keyboard focus into the calendar (on its tab on a narrow viewport) */
+  focusCalendar: () => {
+    activePane.value = 'date'
+    nextTick(() => datePickerEl.value?.focus())
+  },
   showPane: (pane: string) => {
     activePane.value = pane
   },
@@ -77,12 +88,14 @@ defineExpose({
 <template>
   <div
     v-if="isCompact"
-    class="datetime-full-picker__compact"
+    data-slot="datetime-full-picker"
+    data-layout="compact"
+    class="datetime-full-picker__compact relative"
   >
     <!-- The picker is a dialog on a narrow viewport, so the panes become tabs -->
     <!-- The dialog is closed explicitly – unlike on a desktop the picking continues in the other pane -->
     <Btn
-      class="datetime-full-picker__apply bg-primary color-on-primary"
+      class="datetime-full-picker__apply absolute top-2 right-2 z-1 bg-primary text-on-primary"
       :label="$t('general.apply')"
       size="sm"
       no-uppercase
@@ -102,7 +115,7 @@ defineExpose({
       >
         <div
           ref="calendarEl"
-          class="datetime-full-picker__pane is-compact"
+          :class="[PANE_CLASS, COMPACT_PANE_CLASS]"
         >
           <DatePicker
             ref="datePickerEl"
@@ -120,13 +133,14 @@ defineExpose({
         :label="$t('dataType.time')"
       >
         <div
-          class="datetime-full-picker__pane is-compact justify-center"
+          class="justify-center"
+          :class="[PANE_CLASS, COMPACT_PANE_CLASS]"
           :style="timePaneStyle"
         >
           <DateTimeFullInputTimePicker
             v-bind="timePickerProps"
             no-controls
-            class="w-50 m-x-auto"
+            class="mx-auto w-50"
             @clear="emits('clear')"
             @now="emits('now')"
             @update:model-value="emits('update:timeValue', $event)"
@@ -136,7 +150,10 @@ defineExpose({
     </Tabs>
 
     <!-- The actions are shared by both panes -->
-    <div class="datetime-full-picker__footer">
+    <div
+      data-slot="footer"
+      class="datetime-full-picker__footer flex items-center justify-end gap-x-1 border-t border-line-soft px-2 py-1"
+    >
       <Btn
         icon="mdi:eraser"
         :label="$t('general.remove')"
@@ -158,11 +175,12 @@ defineExpose({
 
   <div
     v-else
-    class="datetime-full-picker"
+    data-slot="datetime-full-picker"
+    class="datetime-full-picker flex items-stretch"
   >
     <!-- Desktop: both panes next to each other -->
-    <section class="datetime-full-picker__pane">
-      <div class="datetime-full-picker__title">
+    <section :class="PANE_CLASS">
+      <div :class="TITLE_CLASS">
         {{ $t('dataType.date') }}
       </div>
 
@@ -176,10 +194,7 @@ defineExpose({
       >
         <!-- The actions replace the `Today` button of the date picker -->
         <template #controls>
-          <div
-            flex="~ items-center gap-x-1"
-            m="l-auto"
-          >
+          <div class="ml-auto flex items-center gap-x-1">
             <Btn
               icon="mdi:eraser"
               :label="$t('general.remove')"
@@ -201,8 +216,11 @@ defineExpose({
       </DatePicker>
     </section>
 
-    <section class="datetime-full-picker__pane is-time">
-      <div class="datetime-full-picker__title">
+    <section
+      class="w-45 border-l border-line"
+      :class="PANE_CLASS"
+    >
+      <div :class="TITLE_CLASS">
         {{ $t('dataType.time') }}
       </div>
 
@@ -218,39 +236,3 @@ defineExpose({
     </section>
   </div>
 </template>
-
-<style lang="scss" scoped>
-.datetime-full-picker {
-  @apply flex items-stretch;
-}
-
-.datetime-full-picker__compact {
-  @apply relative;
-}
-
-.datetime-full-picker__pane {
-  @apply flex flex-col p-t-2;
-
-  &.is-time {
-    @apply border-l border-ca w-45;
-  }
-
-  // Both tabs keep the width of the calendar, so the dialog does not resize between them
-  &.is-compact {
-    width: min(90vw, 400px);
-    max-width: 100%;
-  }
-}
-
-.datetime-full-picker__apply {
-  @apply absolute right-2 top-2 z-1;
-}
-
-.datetime-full-picker__footer {
-  @apply flex items-center justify-end gap-x-1 p-x-2 p-y-1 border-t-1 border-slate-100 dark:border-dark-700;
-}
-
-.datetime-full-picker__title {
-  @apply font-bold p-x-3 p-b-1 p-t-2;
-}
-</style>

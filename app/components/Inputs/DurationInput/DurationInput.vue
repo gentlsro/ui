@@ -90,7 +90,7 @@ const units = computed(() => {
   return props.allowedUnits.map(unit => ({
     id: unit,
     label: $t(`general.${unit}`, 2),
-    class: durationUnit.value === unit ? 'bg-primary color-on-primary' : '',
+    isActive: durationUnit.value === unit,
     handler: () => handleDurationUnitChange(unit),
   }))
 })
@@ -155,18 +155,19 @@ defineExpose({
         cover
         no-transition
         :fit="false"
-        :ui="{ contentClass: ({ defaults }) => `${defaults.base} p-1 w-35 gap-2px` }"
+        :ui="{ content: 'w-35 gap-0.5 p-1' }"
       >
-        <template #trigger="{ props }">
+        <template #trigger="{ props: triggerProps }">
           <Btn
-            flex="shrink"
+            data-slot="unit"
+            class="shrink"
             :label="$t(`general.${durationUnit}`, Math.round(model)).toLowerCase()"
             size="xs"
             no-uppercase
             no-bold
             color="ca"
             tabindex="-1"
-            v-bind="props"
+            v-bind="triggerProps"
             @mousedown.stop.prevent
             @click.stop.prevent
           />
@@ -177,7 +178,8 @@ defineExpose({
             v-for="unit in units"
             :key="unit.id"
             :label="unit.label"
-            :class="unit.class"
+            :aria-pressed="unit.isActive"
+            class="aria-[pressed=true]:bg-primary aria-[pressed=true]:text-on-primary"
             size="sm"
             no-bold
             no-uppercase

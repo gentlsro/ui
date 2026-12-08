@@ -11,6 +11,7 @@ import type { ITimeInputProps } from './types/time-input-props.type'
 import { useInputUtils } from '../functions/useInputUtils'
 import { useInputValidationUtils } from '../functions/useInputValidationUtils'
 import { parseTimeParts, toDisplayHour as toDisplayHourValue, toStoredHour as toStoredHourValue } from '../functions/time-format'
+import { PICKER_ICON_CLASS } from '../functions/picker-focus'
 
 // Constants
 import { inputAddonClass } from '../../InputWrapper/input-wrapper.theme'
@@ -267,11 +268,6 @@ watch(() => props.modelValue, val => {
 
 const { path } = useInputValidationUtils(props)
 
-// Wrapper class
-const wrapperClass = computed(() => {
-  return !isBlurred.value ? 'is-focused' : ''
-})
-
 // Styles - append
 const appendClass = computed(() => inputAddonClass(mergedProps.value.ui))
 
@@ -289,7 +285,7 @@ defineExpose({
   <InputWrapper
     :id="inputId"
     v-bind="mergeProps(wrapperProps, $attrs)"
-    :class="wrapperClass"
+    :data-focused="!isBlurred || undefined"
     :has-content
     :ui="mergedProps.ui"
     .focus="focus"
@@ -323,14 +319,13 @@ defineExpose({
         :id="inputId"
         ref="el"
         :value="masked"
-        flex="1"
         type="text"
         inputmode="decimal"
         :placeholder="placeholder"
         :readonly="readonly"
         :disabled="disabled"
         :name="name || path || label || placeholder"
-        class="control"
+        class="control flex-1 tabular-nums"
         :class="inputClass"
         :style="{
           ...(hasNoValue && { color: 'var(--placeholder-color)' }),
@@ -350,6 +345,7 @@ defineExpose({
       #append
     >
       <div
+        data-slot="addon"
         :class="appendClass"
       >
         <slot
@@ -369,20 +365,21 @@ defineExpose({
           <!-- AM / PM switch -->
           <Btn
             v-if="is12h"
-            flex="shrink"
             :label="isAm ? $t('general.am') : $t('general.pm')"
             size="xs"
-            self-end
             color="ca"
             tabindex="-1"
-            :class="{ 'm-r-2': noIcon }"
+            class="shrink self-end"
+            :class="{ 'mr-2': noIcon }"
             @click.stop.prevent="isAm = !isAm"
             @mousedown.stop.prevent=""
           />
 
           <div
             v-if="!noIcon"
-            class="time-input-icon i-bx:time-five"
+            data-slot="picker-icon"
+            class="i-bx:time-five"
+            :class="PICKER_ICON_CLASS"
           />
         </template>
       </div>
@@ -412,18 +409,3 @@ defineExpose({
     </template>
   </InputWrapper>
 </template>
-
-<style lang="scss" scoped>
-.time-input-icon {
-  @apply cursor-pointer color-ca h-6 w-6 group-[.wrapper--sm]/wrapper:(h-4 w-4) group-[.wrapper--xs]/wrapper:(h-3.5 w-3.5);
-}
-
-.input-wrapper {
-  &--xs,
-  &--sm {
-    .time-input-icon {
-      @apply h-5 w-5;
-    }
-  }
-}
-</style>

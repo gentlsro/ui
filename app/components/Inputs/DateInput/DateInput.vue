@@ -10,6 +10,7 @@ import type { IDateInputProps } from './types/date-input-props.type'
 import { useInputUtils } from '../functions/useInputUtils'
 import { useInputValidationUtils } from '../functions/useInputValidationUtils'
 import { MaskedDateRange } from './functions/masked-date-range'
+import { PICKER_ICON_CLASS, usePickerKeyboard } from '../functions/picker-focus'
 
 // Constants
 import { inputAddonClass } from '../../InputWrapper/input-wrapper.theme'
@@ -52,7 +53,7 @@ function isDate(date?: any) {
  * through that pattern, because an unpatterned parse swaps or rejects
  * day-first formats such as `DD.MM.YYYY`.
  */
-function toDayjs(val: Datetime) {
+function toDateValue(val: Datetime) {
   if (typeof val === 'string' && props.format && !/^\d{4}-\d{2}-\d{2}/.test(val)) {
     const date = $date(val, props.format, true)
 
@@ -119,9 +120,9 @@ const mask = computed<FactoryOpts>(() => {
         return val
       }
 
-      // `toDayjs` drops whether the value was a serialized instant, and only
+      // `toDateValue` drops whether the value was a serialized instant, and only
       // such a value is shown in the display zone: pass it on as a timestamp
-      const date = toDayjs(val)
+      const date = toDateValue(val)
       const text = props.utc
         ? formatDate(date, 'utcShort')
         : formatDate(isSerializedInstant(val) ? date.valueOf() : date, 'short', shownTimeZone)
@@ -211,7 +212,7 @@ const {
   focus,
   select,
   handleBlur,
-  handleKeydown,
+  handleKeydown: handleInputKeydown,
   blur,
   clear,
   getInputElement,
@@ -233,13 +234,29 @@ const {
 
 const { path } = useInputValidationUtils(props)
 
-// The picker reads a `props.format` string through its pattern too
-const pickerModel = computed(() => isDate(model.value) ? toDayjs(model.value) : model.value)
-
-// Wrapper class
-const wrapperClass = computed(() => {
-  return !isBlurred.value ? 'is-focused' : ''
+// Keyboard ~ Alt + ArrowDown moves into the calendar, Escape or a pick there comes back
+const pickerKeyboard = usePickerKeyboard({
+  isOpen: () => isPickerActive.value,
+  open: () => menuProxyEl.value?.show(),
+  focusCalendar: () => datePickerEl.value?.focus(),
+  pickerId: () => inputId,
+  getInput: () => el.value,
+  onFocused: () => {
+    isBlurred.value = false
+    isTouched.value = !props.disabled && !props.readonly
+  },
 })
+
+function handleKeydown(event: KeyboardEvent) {
+  if (!props.readonly && !props.disabled && pickerKeyboard.handleKeydown(event)) {
+    return
+  }
+
+  handleInputKeydown(event)
+}
+
+// The picker reads a `props.format` string through its pattern too
+const pickerModel = computed(() => isDate(model.value) ? toDateValue(model.value) : model.value)
 
 // Styles - append
 const appendClass = computed(() => inputAddonClass(mergedProps.value.ui))
@@ -258,7 +275,7 @@ defineExpose({
   <InputWrapper
     v-bind="mergeProps(wrapperProps, $attrs)"
     :id="inputId"
-    :class="wrapperClass"
+    :data-focused="!isBlurred || undefined"
     :has-content
     :ui="mergedProps.ui"
     .focus="focus"
@@ -291,7 +308,6 @@ defineExpose({
       <input
         :id="inputId"
         ref="el"
-        flex="1"
         type="text"
         :value="masked"
         :placeholder
@@ -299,7 +315,7 @@ defineExpose({
         :disabled
         autocomplete="off"
         :name="name || path || label || placeholder"
-        class="control"
+        class="control flex-1 tabular-nums"
         :class="inputClass"
         :style="{
           ...(hasNoValue && { color: 'var(--placeholder-color)' }),
@@ -318,6 +334,7 @@ defineExpose({
       #append
     >
       <div
+        data-slot="addon"
         :class="appendClass"
       >
         <slot
@@ -335,7 +352,9 @@ defineExpose({
 
         <div
           v-if="!noPickerIcon && !readonly && !disabled"
-          class="picker-icon i-system-uicons:calendar-date"
+          data-slot="picker-icon"
+          class="i-system-uicons:calendar-date"
+          :class="PICKER_ICON_CLASS"
         />
       </div>
     </template>
@@ -351,12 +370,11 @@ defineExpose({
         :fit="false"
         :reference-target="el"
         :ignore-click-outside="ignoredEls"
-        h="!auto"
-        w="!auto"
-        min-w="!280px"
-        max-w="!400px"
-        :ui="{ contentClass: ({ defaults }) => `${defaults.base} !p-0` }"
+        class="h-auto! w-auto! max-w-[400px]! min-w-[280px]!"
+        :ui="{ content: 'p-0' }"
         data-onboarding="date-picker-menu"
+        :data-picker-for="inputId"
+        @before-hide="pickerKeyboard.handleBeforeHide"
         @hide="handlePickerHide"
       >
         <DatePicker
@@ -372,13 +390,3 @@ defineExpose({
     </template>
   </InputWrapper>
 </template>
-
-<style lang="scss" scoped>
-.control {
-  font-variant-numeric: tabular-nums;
-}
-
-.picker-icon {
-  @apply cursor-pointer color-ca h-6 w-6 group-[.wrapper--sm]/wrapper:(h-4 w-4) group-[.wrapper--xs]/wrapper:(h-3.5 w-3.5);
-}
-</style>

@@ -8,6 +8,7 @@ import type { IDateTimeFullInputProps } from './types/date-time-full-input-props
 import { useInputUtils } from '../functions/useInputUtils'
 import { useInputValidationUtils } from '../functions/useInputValidationUtils'
 import { createDateTimeMask } from './functions/masked-datetime'
+import { focusWithoutOpening, PICKER_ICON_CLASS, usePickerKeyboard } from '../functions/picker-focus'
 
 // Constants
 import { $bp } from '../../../constants/breakpoints'
@@ -137,7 +138,7 @@ const {
   focus,
   select,
   handleBlur,
-  handleKeydown,
+  handleKeydown: handleInputKeydown,
   blur,
   clear,
   getInputElement,
@@ -204,16 +205,7 @@ function getTimeCursorPosition() {
   return datePattern.value.length + 1
 }
 
-/**
- * The shared focus handler closes every open menu. Focusing the field to show
- * the caret has to stay local, otherwise the picker would close.
- */
-function focusInputWithoutClosingPicker(input: HTMLInputElement | HTMLTextAreaElement) {
-  input.addEventListener('focus', event => {
-    event.stopImmediatePropagation()
-  }, { capture: true, once: true })
-
-  input.focus({ preventScroll: true })
+function markFocused() {
   isBlurred.value = false
   isTouched.value = !props.disabled && !props.readonly
 }
@@ -226,8 +218,9 @@ function placeCursorOnTime() {
     return
   }
 
+  // The shared focus handler closes every open menu, so the caret moves without it
   if (document.activeElement !== input) {
-    focusInputWithoutClosingPicker(input)
+    focusWithoutOpening(input, markFocused)
   }
 
   mask.updateCursor(getTimeCursorPosition())
@@ -307,10 +300,23 @@ function handlePickerIconClick(ev: MouseEvent) {
   isPickerActive.value = true
 }
 
-// Wrapper class
-const wrapperClass = computed(() => {
-  return !isBlurred.value ? 'is-focused' : ''
+// Keyboard ~ Alt + ArrowDown moves into the calendar, Escape or a pick there comes back
+const pickerKeyboard = usePickerKeyboard({
+  isOpen: () => isPickerActive.value,
+  open: () => menuProxyEl.value?.show(),
+  focusCalendar: () => pickerEl.value?.focusCalendar(),
+  pickerId: () => inputId,
+  getInput: () => el.value,
+  onFocused: markFocused,
 })
+
+function handleKeydown(event: KeyboardEvent) {
+  if (!props.readonly && !props.disabled && pickerKeyboard.handleKeydown(event)) {
+    return
+  }
+
+  handleInputKeydown(event)
+}
 
 // Styles - append
 const appendClass = computed(() => inputAddonClass(mergedProps.value.ui))
@@ -329,7 +335,7 @@ defineExpose({
   <InputWrapper
     v-bind="wrapperProps"
     :id="inputId"
-    :class="wrapperClass"
+    :data-focused="!isBlurred || undefined"
     :has-content
     :ui="mergedProps.ui"
     .focus="focus"
@@ -362,7 +368,6 @@ defineExpose({
       <input
         :id="inputId"
         ref="el"
-        flex="1"
         type="text"
         :value="masked"
         :placeholder="placeholder"
@@ -370,7 +375,7 @@ defineExpose({
         :disabled
         autocomplete="off"
         :name="name || path || label || placeholder"
-        class="control"
+        class="control flex-1 tabular-nums"
         :class="inputClass"
         :style="{
           ...(hasNoValue && { color: 'var(--placeholder-color)' }),
@@ -387,6 +392,7 @@ defineExpose({
     <template #append>
       <div
         v-if="$slots.append || (!readonly && !disabled)"
+        data-slot="addon"
         :class="appendClass"
       >
         <slot
@@ -404,7 +410,9 @@ defineExpose({
 
         <div
           v-if="!noPickerIcon && !readonly && !disabled"
-          class="picker-icon i-system-uicons:calendar-date"
+          data-slot="picker-icon"
+          class="i-system-uicons:calendar-date"
+          :class="PICKER_ICON_CLASS"
           @mousedown="handlePickerIconClick"
           @click.stop.prevent
         />
@@ -422,11 +430,12 @@ defineExpose({
         :fit="false"
         :reference-target="el"
         :ignore-click-outside="ignoredEls"
-        h="!auto"
-        w="!auto"
-        :max-w="isCompact ? '!92vw' : '!90vw'"
-        :ui="{ contentClass: ({ defaults }) => `${defaults.base} !p-0` }"
+        class="h-auto! w-auto!"
+        :class="isCompact ? 'max-w-[92vw]!' : 'max-w-[90vw]!'"
+        :ui="{ content: 'p-0' }"
         data-onboarding="datetime-full-picker-menu"
+        :data-picker-for="inputId"
+        @before-hide="pickerKeyboard.handleBeforeHide"
         @hide="handlePickerHide"
         @show="handlePickerShow"
       >
@@ -449,13 +458,3 @@ defineExpose({
     </template>
   </InputWrapper>
 </template>
-
-<style lang="scss" scoped>
-.control {
-  font-variant-numeric: tabular-nums;
-}
-
-.picker-icon {
-  @apply cursor-pointer color-ca h-6 w-6 group-[.wrapper--sm]/wrapper:(h-4 w-4) group-[.wrapper--xs]/wrapper:(h-3.5 w-3.5);
-}
-</style>

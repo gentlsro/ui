@@ -142,13 +142,12 @@ defineExpose({ sync })
     <!-- Typing is faster than scrolling when there is no precise pointer -->
     <div
       v-if="usedTouch"
-      flex="~ gap-x-2 wrap"
-      p="t-1 b-2"
+      class="flex flex-wrap gap-x-2 pt-1 pb-2"
     >
       <TextInput
         layout="regular"
         :model-value="displayParts.hh"
-        flex="1"
+        class="flex-1"
         :mask="maskHours"
         :label="$t('general.hour', 1)"
         inputmode="decimal"
@@ -158,7 +157,7 @@ defineExpose({ sync })
       <TextInput
         layout="regular"
         :model-value="displayParts.mm"
-        flex="1"
+        class="flex-1"
         :mask="maskMinutes"
         :label="$t('general.minute', 1)"
         inputmode="decimal"
@@ -168,14 +167,14 @@ defineExpose({ sync })
     </div>
 
     <div
-      flex="~ gap-x-2 center"
-      :class="[denseWheels && 'font-rem-14', !denseWheels && 'relative']"
+      class="flex items-center justify-center gap-x-2"
+      :class="denseWheels ? 'text-sm' : 'relative'"
       @mousedown.stop.prevent
     >
       <VerticalScrollPicker
         ref="hourEl"
         :model-value="displayParts.hh"
-        flex="1"
+        class="flex-1"
         :items="hourOptions"
         :item-height="wheelItemHeight"
         :max-visible="wheelMaxVisible"
@@ -184,7 +183,7 @@ defineExpose({ sync })
       <VerticalScrollPicker
         ref="minuteEl"
         :model-value="displayParts.mm"
-        flex="1"
+        class="flex-1"
         :items="minuteOptions"
         :item-height="wheelItemHeight"
         :max-visible="wheelMaxVisible"
@@ -194,8 +193,7 @@ defineExpose({ sync })
       <!-- AM / PM – the wheel pair stays centered on its own, the period sits next to it -->
       <div
         v-if="is12h"
-        flex="~ col"
-        w="12"
+        class="flex w-12 flex-col"
         :class="[!denseWheels && 'absolute left-full top-1/2 -translate-y-1/2 ml-2']"
       >
         <Btn
@@ -205,8 +203,7 @@ defineExpose({ sync })
         >
           <template #label>
             <div
-              transition="transform duration-200"
-              font="mono"
+              class="font-mono transition-transform duration-200"
               :class="[
                 !isAm ? 'font-thin' : 'font-bold',
                 { 'scale-65': !isAm },
@@ -224,8 +221,7 @@ defineExpose({ sync })
         >
           <template #label>
             <div
-              transition="transform duration-200"
-              font="mono"
+              class="font-mono transition-transform duration-200"
               :class="[isAm ? 'font-thin scale-65' : 'font-bold']"
             >
               {{ $t('general.pm') }}
@@ -238,8 +234,7 @@ defineExpose({ sync })
     <!-- Actions -->
     <div
       v-if="!noControls"
-      flex="~ gap-x-1 center"
-      p="x-1 t-2"
+      class="flex items-center justify-center gap-x-1 px-1 pt-2"
     >
       <Btn
         icon="mdi:eraser"

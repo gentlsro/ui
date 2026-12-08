@@ -177,10 +177,7 @@ defineExpose({
     ref="menuProxyEl"
     v-model="isPickerActive"
     manual
-    min-w="!60"
-    max-w="!80"
-    w="80"
-    h="!auto"
+    class="h-auto! w-80 max-w-80! min-w-60!"
     position="top"
     placement="bottom-start"
     :reference-target
@@ -194,9 +191,7 @@ defineExpose({
       #header
     >
       <div
-        flex="~ gap-x-2 wrap"
-        p="l-1 r-1 y-2"
-        items-center
+        class="flex flex-wrap items-center gap-x-2 px-1 py-2"
       >
         <TextInput
           layout="regular"
@@ -223,20 +218,20 @@ defineExpose({
 
     <!-- Scrollers -->
     <div
-      flex="~ gap-x-2 center"
+      class="flex items-center justify-center gap-x-2"
       @mousedown.stop.prevent
     >
       <VerticalScrollPicker
         ref="hourEl"
         :model-value="localizedTimeParts.hh"
-        flex="1"
+        class="flex-1"
         :items="hourOptions"
         @update:model-value="setValue($event, 'h')"
       />
       <VerticalScrollPicker
         ref="minuteEl"
         :model-value="localizedTimeParts.mm"
-        flex="1"
+        class="flex-1"
         :items="minuteOptions"
         @update:model-value="setValue($event, 'm')"
       />
@@ -244,9 +239,7 @@ defineExpose({
       <!-- AM/PM -->
       <div
         v-if="is12h"
-        flex="~ col"
-        w="12"
-        p="t-8"
+        class="flex w-12 flex-col pt-8"
       >
         <Btn
           size="sm"
@@ -255,8 +248,7 @@ defineExpose({
         >
           <template #label>
             <div
-              transition="transform duration-200"
-              font="mono"
+              class="font-mono transition-transform duration-200"
               :class="[
                 !isAm ? 'font-thin' : 'font-bold',
                 { 'scale-65': !isAm },
@@ -274,8 +266,7 @@ defineExpose({
         >
           <template #label>
             <div
-              transition="transform duration-200"
-              font="mono"
+              class="font-mono transition-transform duration-200"
               :class="[isAm ? 'font-thin scale-65' : 'font-bold']"
             >
               {{ $t('general.pm') }}
@@ -291,12 +282,11 @@ defineExpose({
         v-if="shortcuts"
         :label="$t('general.shortcuts')"
         has-content
-        dense
-        p="t-4"
+        class="pt-4"
       >
         <HorizontalScroller
-          class="shortcuts"
-          :ui="{ contentClass: ({ defaults }) => `${defaults.base} gap-x-1 p-x-2` }"
+          class="h-9 [[data-placement^=top]_&]:-order-1 [[data-placement^=top]_&]:pb-1"
+          :ui="{ contentClass: ({ defaults }) => `${defaults.base} gap-x-1 px-2` }"
           arrows="outside"
         >
           <Chip
@@ -305,8 +295,8 @@ defineExpose({
             :label="shortcut.label"
             ripple
             center
-            class="shortcuts-chip"
-            :class="{ 'is-12h': is12h }"
+            class="cursor-pointer text-center text-muted"
+            :class="is12h ? 'min-w-22' : 'min-w-14'"
             @click="setValue(shortcut.value, 'both')"
           />
         </HorizontalScroller>
@@ -314,23 +304,3 @@ defineExpose({
     </slot>
   </MenuProxy>
 </template>
-
-<style lang="scss" scoped>
-.shortcuts {
-  @apply h-9;
-
-  &-chip {
-    @apply color-ca text-center cursor-pointer min-w-14;
-
-    &.is-12h {
-      @apply min-w-22;
-    }
-  }
-}
-
-.menu[placement^='top'] {
-  .shortcuts {
-    @apply order--1 p-b-1;
-  }
-}
-</style>
