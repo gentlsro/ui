@@ -8,14 +8,12 @@ import type { IListItemToAdd } from './types/list-item-to-add.type'
 
 // Functions
 import { listGetExposed } from './functions/list-get-exposed'
+import { useListKeyboard } from './composables/useListKeyboard'
 import { useListItemAdding } from './composables/useListItemAdding'
 import { getListItemKey } from './functions/helpers/get-list-item-key'
 
 // Store
 import { LIST_ID_KEY, useListStore } from './stores/list.store'
-
-// Constants
-import { LIST_DEFAULT_PROPS } from './constants/list-default-props.constant'
 
 const props = withDefaults(defineProps<IListProps>(), {
   ...getComponentProps('list'),
@@ -38,6 +36,8 @@ const mergedProps = computed(() => {
 const listStore = useListStore({ listProps: props })
 const {
   // Configs
+  ui: uiStore,
+  classes,
   addConfig,
   sortingConfig,
   searchConfig,
@@ -52,10 +52,12 @@ const {
   searchError,
   selection,
   isFirstFetch,
+  isDragging,
   containerEl,
   items: storeItems,
   listItems,
   itemFocusedIdx,
+  isFocusedWithin,
   emits: storeEmits,
   modifiers,
 } = listStore
@@ -84,16 +86,6 @@ const isSearchInputVisible = computed(() => {
   return mergedProps.value.searchConfig?.enabled && !mergedProps.value.searchConfig?.hidden
 })
 
-const containerClass = computed(() => {
-  return mergedProps.value.ui?.containerClass?.({
-    defaults: LIST_DEFAULT_PROPS.ui.containerClass(),
-  })
-})
-
-const containerStyle = computed(() => {
-  return mergedProps.value.ui?.containerStyle?.()
-})
-
 // Sync with store
 syncRef(items, storeItems, { direction: 'both', immediate: false })
 
@@ -103,6 +95,7 @@ const loadDataRef = computed(() => mergedProps.value.loadData)
 const sortingConfigRef = computed(() => mergedProps.value.sortingConfig)
 const modifiersRef = computed(() => mergedProps.value.modifiers)
 const selectionConfigRef = computed(() => mergedProps.value.selectionConfig)
+const uiRef = computed(() => mergedProps.value.ui)
 
 syncRefs(groupBySource, groupBySourceStore)
 syncRefs(addConfigRef, addConfig)
@@ -111,6 +104,12 @@ syncRefs(searchConfigRef, searchConfig)
 syncRefs(sortingConfigRef, sortingConfig)
 syncRefs(modifiersRef, modifiers)
 syncRefs(selectionConfigRef, selectionConfig)
+syncRefs(uiRef, uiStore)
+
+// Keyboard: the keys pressed anywhere in the List (search input, listbox) move and select the highlighted row
+const { handleKey } = useListKeyboard({ onSubmit: () => emits('submit') })
+
+whenever(() => !isFocusedWithin.value, () => itemFocusedIdx.value = -1)
 
 // Adding
 useListItemAdding()
@@ -161,11 +160,15 @@ defineExpose(listGetExposed(() => emits('submit')))
 </script>
 
 <template>
+  <!-- `list` is a hook: it carries no style of its own -->
   <div
     ref="containerEl"
+    data-slot="list"
+    :data-dense="dense || undefined"
+    :data-dragging="isDragging || undefined"
     class="list"
-    :class="[containerClass, { 'is-dense': dense }]"
-    :style="containerStyle"
+    :class="classes.base"
+    @keydown="handleKey"
     @mouseleave="itemFocusedIdx = -1"
   >
     <!-- Search -->
@@ -178,8 +181,6 @@ defineExpose(listGetExposed(() => emits('submit')))
         v-if="isSearchInputVisible"
         v-model:search="search"
         :search-config="mergedProps.searchConfig"
-        :ui="mergedProps.ui"
-        :dense
       >
         <template #right>
           <slot name="search-right" />
@@ -197,19 +198,17 @@ defineExpose(listGetExposed(() => emits('submit')))
     <!-- Content -->
     <slot
       name="content"
-      :ui="mergedProps.ui"
       :scroller-config="mergedProps.scrollerConfig"
     >
       <ListContent
         :no-hover
         :reorderable
         :disabled-fnc
-        :ui="mergedProps.ui"
         :scroller-config="mergedProps.scrollerConfig"
         :move-handle-target
         :move-handle-takes-space
-        :dense
-        @submit="emits('submit')"
+        :aria-label
+        :aria-labelledby
         @change:content-size="$emit('change:contentSize', $event)"
       >
         <template #item="itemData">
@@ -238,8 +237,6 @@ defineExpose(listGetExposed(() => emits('submit')))
       name="noData"
     >
       <ListNoData
-        :ui="mergedProps.ui"
-        @submit="emits('submit')"
         @change:content-size="$emit('change:contentSize', $event)"
       />
     </slot>
@@ -258,7 +255,7 @@ defineExpose(listGetExposed(() => emits('submit')))
 
     <!-- Loading -->
     <slot name="loading">
-      <ListLoading :ui="mergedProps.ui" />
+      <ListLoading />
     </slot>
 
     <slot

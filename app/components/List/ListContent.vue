@@ -8,14 +8,15 @@ import type { IVirtualScrollEvent } from '../VirtualScroller/types/virtual-scrol
 import { useListStore } from './stores/list.store'
 import { useListKeyboard } from './composables/useListKeyboard'
 
-// Constants
-import { LIST_DEFAULT_PROPS } from './constants/list-default-props.constant'
-
-type IProps = Pick<IListProps, 'ui' | 'noHover' | 'reorderable' | 'disabledFnc' | 'scrollerConfig' | 'moveHandleTarget' | 'moveHandleTakesSpace' | 'dense'>
+type IProps = Pick<
+  IListProps,
+  | 'noHover' | 'reorderable' | 'disabledFnc' | 'scrollerConfig' | 'moveHandleTarget'
+  | 'moveHandleTakesSpace' | 'dense' | 'ariaLabel' | 'ariaLabelledby'
+>
 
 const props = defineProps<IProps>()
-const emits = defineEmits<{
-  (e: 'submit'): void
+
+defineEmits<{
   (e: 'change:contentSize', payload: { height: number }): void
 }>()
 
@@ -24,18 +25,50 @@ const FETCH_MORE_THRESHOLD = 3 // How many items from the bottom to trigger the 
 
 // Layout
 const {
+  classes,
   listEl,
   listItems,
+  listboxId,
+  activeDescendantId,
+  selectionConfig,
   isDragging,
   isFetchMore,
   hasMore,
-  searchConfig,
   dragMeta,
   addedItemById,
   fetchAndSetData,
 } = useListStore()
 
-const { handleMouseEnter, handleMouseLeave } = useListKeyboard({ onSubmit: () => emits('submit') })
+const { handleMouseEnter, handleMouseLeave } = useListKeyboard({ onSubmit: () => {} })
+
+/**
+ * The pointer highlights the row under it: one delegated listener on the listbox, so any `rowComponent` (even one
+ * with a fragment root) and every recycled virtual row are covered without per-row listeners
+ */
+function handlePointerOver(ev: MouseEvent) {
+  if (props.noHover) {
+    return
+  }
+
+  const rowEl = (ev.target as Element).closest<HTMLElement>('[data-slot="row"]')
+  const index = Number(rowEl?.dataset.index ?? -1)
+  const row = listItems.value[index]
+
+  if (row) {
+    handleMouseEnter(row, index)
+  } else {
+    handleMouseLeave()
+  }
+}
+
+// `aria-posinset` / `aria-setsize`: the virtual rows' place among the items, group headers left out
+const positions = computed(() => {
+  let position = 0
+
+  return listItems.value.map(row => isGroupRow(row) ? 0 : ++position)
+})
+
+const itemCount = computed(() => positions.value.reduce((max, position) => Math.max(max, position), 0))
 
 function handleVirtualScroll(ev: IVirtualScrollEvent) {
   if (isDragging.value) {
@@ -53,19 +86,6 @@ function handleVirtualScroll(ev: IVirtualScrollEvent) {
   }
 }
 
-const contentClass = computed(() => {
-  return props.ui?.contentClass?.({
-    hasSearch: searchConfig.value?.enabled,
-    defaults: LIST_DEFAULT_PROPS.ui.contentClass({ hasSearch: searchConfig.value?.enabled }),
-  })
-})
-
-const contentStyle = computed(() => {
-  return props.ui?.contentStyle?.({
-    hasSearch: searchConfig.value?.enabled,
-  })
-})
-
 function isGroupRow(row?: IListItem | IGroupRow): row is IGroupRow {
   return !!row && 'isGroup' in row
 }
@@ -76,15 +96,24 @@ function isAddedRow(row?: IListItem | IGroupRow) {
 </script>
 
 <template>
+  <!-- `list-content` is a hook: it carries no style of its own -->
   <VirtualScroller
     v-if="listItems?.length"
     v-bind="scrollerConfig"
+    :id="listboxId"
     ref="listEl"
     :rows="listItems"
+    role="listbox"
+    :aria-label
+    :aria-labelledby
+    :aria-multiselectable="selectionConfig?.multi ? 'true' : undefined"
+    :aria-activedescendant="activeDescendantId"
+    data-slot="content"
+    :data-dense="dense || undefined"
     class="list-content"
     :fetch-more="isFetchMore"
-    :class="[contentClass, { 'is-dense': dense }]"
-    :style="contentStyle"
+    :class="classes.content"
+    @mouseover="handlePointerOver"
     @virtual-scroll="handleVirtualScroll"
     @change:content-size="$emit('change:contentSize', $event)"
   >
@@ -94,7 +123,6 @@ function isAddedRow(row?: IListItem | IGroupRow) {
           name="item-row"
           :row="slotProps.row"
           :index="slotProps.index"
-          :ui
           :is-group="isGroupRow(slotProps.row)"
           :is-last="slotProps.index === listItems.length - 1"
         >
@@ -102,7 +130,6 @@ function isAddedRow(row?: IListItem | IGroupRow) {
           <ListRowGroup
             v-if="isGroupRow(slotProps.row)"
             :item="slotProps.row"
-            :ui
           >
             <slot
               name="item-group"
@@ -115,15 +142,14 @@ function isAddedRow(row?: IListItem | IGroupRow) {
           <ListRowItem
             v-else
             :item="slotProps.row"
-            :no-hover
+            :index="slotProps.index"
+            :position="positions[slotProps.index] ?? 0"
+            :count="itemCount"
             :reorderable
-            :ui
             :is-last="slotProps.index === listItems.length - 1"
             :disabled-fnc
             :move-handle-target
             :move-handle-takes-space
-            @mouseenter="handleMouseEnter(slotProps.row, slotProps.index)"
-            @mouseleave="handleMouseLeave(slotProps.row, slotProps.index)"
           >
             <template #default="{ isDisabled, isSelected }">
               <slot
@@ -150,17 +176,3 @@ function isAddedRow(row?: IListItem | IGroupRow) {
     </template>
   </VirtualScroller>
 </template>
-
-<style lang="scss" scoped>
-// A thin scrollbar: the default one crowds the controls at the end of the rows
-.list-content {
-  @apply grow;
-
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, currentColor 35%, transparent) transparent;
-}
-
-.list-content.is-dense {
-  @apply p-0;
-}
-</style>

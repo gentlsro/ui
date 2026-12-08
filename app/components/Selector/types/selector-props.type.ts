@@ -1,5 +1,5 @@
 import type { NavigationTarget } from '../../../types/navigation-target.type'
-import type { AllowedComponentProps, CSSProperties } from 'vue'
+import type { AllowedComponentProps } from 'vue'
 
 // Types
 import type { IChipProps } from '../../Chip/types/chip-props.type'
@@ -7,11 +7,10 @@ import type { IListProps } from '../../List/types/list-props.type'
 import type { IMenuProps } from '../../Menu/types/menu-props.type'
 import type { IFieldProps } from '../../Field/types/field-props.type'
 import type { IDialogProps } from '../../Dialog/types/dialog-props.type'
+import type { IInputWrapperUi } from '../../InputWrapper/input-wrapper.theme'
+import type { ISelectorUi } from '../selector.theme'
 
-// Constants
-import type { SELECTOR_DEFAULT_PROPS } from '../constants/selector-default-props'
-
-export type ISelectorProps = IFieldProps & {
+export type ISelectorProps = Omit<IFieldProps, 'ui'> & {
   /**
    * Whether the Selector can be cleared -> will emit `emptyValue`
    */
@@ -181,19 +180,8 @@ export type ISelectorProps = IFieldProps & {
   useScroller?: boolean
 
   /**
-   * Visual configuration
+   * Classes for the parts: the input shell's (`inputWrapperTheme`) and the Selector's own (`selectorTheme`), each
+   * merged over its default
    */
-  ui?: {
-    /**
-     * Class to apply to the actual content inside the wrapper
-     */
-    innerClass?: (payload: {
-      defaults: ReturnType<typeof SELECTOR_DEFAULT_PROPS['ui']['innerClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the actual content inside the wrapper
-     */
-    innerStyle?: () => CSSProperties
-  }
+  ui?: IInputWrapperUi & ISelectorUi
 }

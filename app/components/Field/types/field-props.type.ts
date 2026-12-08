@@ -21,6 +21,12 @@ export type IFieldProps = Omit<IInputProps, 'ui'> & {
   }
 
   /**
+   * Attributes for the control (the focusable element), such as the roles and states of a component built on Field:
+   * Selector's `role="combobox"`, `aria-expanded`, …
+   */
+  controlAttrs?: Record<string, unknown>
+
+  /**
    * The value
    */
   modelValue?: any

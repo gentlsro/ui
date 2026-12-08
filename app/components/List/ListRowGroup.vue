@@ -1,56 +1,35 @@
 <script setup lang="ts" vapor>
-// Types
-import type { IListProps } from './types/list-props.type'
-
 // Store
 import { useListStore } from './stores/list.store'
 
-// Constants
-import { LIST_DEFAULT_PROPS } from './constants/list-default-props.constant'
-
 type IProps = {
   item: IGroupRow
-  ui?: IListProps['ui']
 }
 
 const props = defineProps<IProps>()
 
 // Store
-const { emits, itemFocusedIdx } = useListStore()
-
-// Layout
-const item = toRef(props, 'item')
-
-const rowGroupClass = computed(() => {
-  return props.ui?.rowGroupClass?.({
-    group: item.value,
-    level: item.value.groupIdx,
-    defaults: LIST_DEFAULT_PROPS.ui.rowGroupClass(),
-  })
-})
-
-const rowGroupStyle = computed(() => {
-  return props.ui?.rowGroupStyle?.({ group: item.value, level: item.value.groupIdx })
-})
+const { classes, emits, itemFocusedIdx } = useListStore()
 
 function handleClick() {
-  emits.value.groupClick(item.value)
+  emits.value.groupClick(props.item)
 }
 </script>
 
 <template>
+  <!-- A header between the options, not one of them; `list-row-group` is a hook (drag and drop, tests) -->
   <div
+    role="presentation"
+    data-slot="group"
     class="list-row-group"
-    :class="rowGroupClass"
-    :style="rowGroupStyle"
+    :class="classes.group"
+    :style="{ '--level': item.groupIdx }"
     :data-id="item.id"
     @mouseenter="itemFocusedIdx = -1"
     @click="handleClick"
   >
     <slot>
-      <span class="list-row-group__content">
-        {{ item.label }}
-      </span>
+      <span>{{ item.label }}</span>
     </slot>
   </div>
 </template>

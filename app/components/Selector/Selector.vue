@@ -3,6 +3,8 @@
 import type { ISelectorProps } from './types/selector-props.type'
 import type { ISelectorEmits } from './types/selector-emits.type'
 
+import { isTypeaheadKey } from '@ui-sdk/core'
+
 // Functions
 import { useSelector } from './composables/useSelector'
 import { useFieldUtils } from '../Field/functions/useFieldUtils'
@@ -14,8 +16,9 @@ import { SELECTOR_ID_KEY, useSelectorStore } from './stores/selector.store'
 import { selectorTransformOptions } from './functions/selector-transform-options'
 import { getListItemEmitValue, getListItemKey } from '../List/functions/helpers'
 
-// Constants
-import { INPUT_WRAPPER_DEFAULT_PROPS } from '../InputWrapper/constants/input-wrapper-default-props'
+// Theme
+import { selectorTheme } from './selector.theme'
+import { inputAddonClass } from '../InputWrapper/input-wrapper.theme'
 
 const props = withDefaults(defineProps<ISelectorProps>(), {
   ...getComponentProps('selector'),
@@ -77,8 +80,8 @@ const mergedProps = computed(() => getComponentMergedProps('selector', props))
 // Field
 const {
   inputId,
+  label: labelText,
   isEditable,
-  isBlurred,
   getFieldProps,
   handleBlur,
   handleFocusOrClick,
@@ -123,22 +126,25 @@ const referenceEl = ref<HTMLDivElement>()
 const size = toRef(props, 'size')
 const readonly = toRef(props, 'readonly')
 
-const wrapperClass = computed(() => {
-  return [
-    `menu--${placement.value}`,
-    {
-      'is-active': isPickerActive.value,
-      'has-content': hasContent.value,
-      'is-menu-width-matched': !props.noMenuMatchWidth,
-      'is-focused': !isBlurred.value && !isPickerActive.value,
-    },
-  ]
+// The listbox in the menu (the List's id + `-listbox`), which the control, a combobox, opens
+const listId = `${inputId}-list`
+
+const controlAttrs = computed(() => {
+  return {
+    'role': 'combobox',
+    'aria-haspopup': 'listbox',
+    'aria-expanded': String(isPickerActive.value),
+    'aria-controls': isPickerActive.value ? `${listId}-listbox` : undefined,
+    'aria-label': typeof labelText.value === 'string' ? labelText.value : undefined,
+    'aria-disabled': props.disabled || undefined,
+    'aria-readonly': props.readonly || undefined,
+  }
 })
 
 function handleSelectorClick(ev: MouseEvent) {
   // With the menu open, a click on the control closes it like a click anywhere else in the field;
   // `handleClickWrapper` still skips the click that finishes the opening gesture
-  const isControlClick = ev.target instanceof Element && !!ev.target.closest('.control')
+  const isControlClick = ev.target instanceof Element && !!ev.target.closest('[data-slot="control"]')
 
   if (isControlClick && !isPickerActive.value) {
     handleFocusOrClick(ev)
@@ -154,13 +160,29 @@ function handleClear() {
   emits('clear')
 }
 
-function handleSpaceKey(ev: KeyboardEvent) {
-  if (!isEditable.value || isPickerActive.value) {
+/**
+ * The closed control opens on Space and the arrow keys, as a select-only combobox does; a typed character opens it
+ * too, searching for that character (or, without the search, leaving the next ones to the listbox's typeahead)
+ */
+function handleKeydown(ev: KeyboardEvent) {
+  if (!isEditable.value || isPickerActive.value || ev.target !== fieldEl.value?.controlElement) {
+    return
+  }
+
+  const isOpenKey = ev.key === ' ' || ev.key === 'ArrowDown' || ev.key === 'ArrowUp'
+  const isTyped = !isOpenKey && isTypeaheadKey(ev)
+
+  if (!isOpenKey && !isTyped) {
     return
   }
 
   ev.preventDefault()
   ev.stopPropagation()
+
+  if (isTyped && !props.noSearch) {
+    search.value = ev.key
+  }
+
   isPreventNextFocus.value = false
   handleFocusOrClick(ev)
 }
@@ -185,8 +207,9 @@ const hasClearButton = computed(() => {
 // Picker
 const placement = ref(mergedProps.value?.menuProps?.placement ?? 'bottom')
 
+// The field's own parts toggle the menu themselves, so a press on them is not outside it
 const ignoredEls = computed(() => [
-  `#${inputId}-wrapper .input-wrapper__focusable`,
+  `#${inputId}-wrapper :is([data-slot="prepend"], [data-slot="field"], [data-slot="loading"], [data-slot="append"])`,
 ])
 
 const menuProps = computed(() => {
@@ -235,24 +258,35 @@ function preselectFirst() {
 
 preselectFirst()
 
-// Styles - append
-const appendClass = computed(() => {
-  return mergedProps.value.ui?.appendClass?.({
-    defaults: INPUT_WRAPPER_DEFAULT_PROPS.ui.appendClass(),
+// Styles: the shell's parts, with the frame of an open menu merged into its border
+const theme = computed(() => {
+  const isJoined = isPickerActive.value && !props.noMenuMatchWidth
+
+  return selectorTheme({
+    size: props.size,
+    open: isPickerActive.value,
+    wrap: !props.useScroller,
+    joined: isJoined ? (placement.value.startsWith('top') ? 'top' : 'bottom') : undefined,
   })
 })
 
-// Styles - append
-const appendStyle = computed(() => {
-  return mergedProps.value.ui?.appendStyle?.()
+const fieldUi = computed(() => {
+  const { inner: _inner, dropdownIcon: _dropdownIcon, ...own } = mergedProps.value.ui ?? {}
+
+  return {
+    ...own,
+    border: theme.value.border({ class: own.border }),
+  }
 })
 
-// Read the public Field contract after it mounts or changes layout.
+const addonClass = computed(() => inputAddonClass(mergedProps.value.ui))
+
+// The menu anchors to the field's frame; read it after the Field mounts or changes layout
 watch(
   [fieldEl, () => props.layout],
   () => {
     referenceEl.value = fieldEl.value?.element
-      ?.querySelector<HTMLDivElement>('.input-wrapper-border') ?? undefined
+      ?.querySelector<HTMLDivElement>('[data-slot="border"]') ?? undefined
   },
   { flush: 'post' },
 )
@@ -283,12 +317,13 @@ if (props.immediateFetch && mergedProps.value.loadData?.fnc) {
     v-bind="fieldProps"
     :id="inputId"
     ref="fieldEl"
-    :ui="mergedProps.ui"
+    :ui="fieldUi"
     :has-content
-    :class="wrapperClass"
+    :control-attrs
+    :data-state="isPickerActive ? 'open' : 'closed'"
     data-onboarding="selector"
     @focus="handleFocusOrClick"
-    @keydown.space="handleSpaceKey"
+    @keydown="handleKeydown"
     @pointerdown="handlePointerDown"
     @blur="handleBlur"
     @click="handleSelectorClick"
@@ -315,7 +350,7 @@ if (props.immediateFetch && mergedProps.value.loadData?.fnc) {
     <!-- Content -->
     <slot>
       <SelectorInner
-        :ui="mergedProps.ui"
+        :inner-class="theme.inner({ class: mergedProps.ui?.inner })"
         :use-scroller
         :max-chips-rows
         :readonly
@@ -349,10 +384,11 @@ if (props.immediateFetch && mergedProps.value.loadData?.fnc) {
 
     <!-- Append -->
     <template #append>
+      <!-- `selector-append` and `dropdown-icon` are hooks: they carry no style of their own -->
       <div
+        data-slot="addon"
         class="selector-append"
-        :class="appendClass"
-        :style="appendStyle"
+        :class="addonClass"
       >
         <InputClearBtn
           v-if="hasClearButton"
@@ -371,7 +407,12 @@ if (props.immediateFetch && mergedProps.value.loadData?.fnc) {
           name="dropdown-icon"
           :is-open="isPickerActive"
         >
-          <div class="dropdown-icon i-fluent:chevron-up-down-24-regular" />
+          <div
+            data-slot="dropdown-icon"
+            class="dropdown-icon"
+            :class="theme.dropdownIcon({ class: mergedProps.ui?.dropdownIcon })"
+            aria-hidden="true"
+          />
         </slot>
       </div>
     </template>
@@ -380,6 +421,7 @@ if (props.immediateFetch && mergedProps.value.loadData?.fnc) {
     <slot name="menu">
       <SelectorMenu
         v-model:placement="placement"
+        :list-id
         :menu-props
         :list-props="mergedProps.listProps"
         :label
@@ -442,61 +484,3 @@ if (props.immediateFetch && mergedProps.value.loadData?.fnc) {
     </slot>
   </Field>
 </template>
-
-<style lang="scss" scoped>
-.selector {
-  &-append {
-    @apply flex gap-1 flex-center shrink-0;
-  }
-}
-
-.dropdown-icon {
-  @apply shrink-0 color-ca inline cursor-pointer;
-}
-
-.wrapper--xs {
-  .dropdown-icon {
-    @apply h-3 w-3;
-  }
-}
-
-.wrapper--sm {
-  .dropdown-icon {
-    @apply h-3.5 w-3.5;
-  }
-}
-
-.wrapper--md {
-  .dropdown-icon {
-    @apply h-4 w-4;
-  }
-}
-
-.is-active {
-  :deep(.wrapper__body:after) {
-    @apply border-primary/50 dark:border-primary/50;
-  }
-}
-
-@screen sm {
-  .is-active.is-menu-width-matched.menu--bottom {
-    :deep(.wrapper__body:after) {
-      @apply rounded-b-0;
-    }
-
-    :deep(.input-wrapper-border) {
-      @apply rounded-b-0 border-primary/40;
-    }
-  }
-
-  .is-active.is-menu-width-matched.menu--top {
-    :deep(.wrapper__body:after) {
-      @apply rounded-t-0;
-    }
-
-    :deep(.input-wrapper-border) {
-      @apply rounded-t-0 border-primary/40;
-    }
-  }
-}
-</style>

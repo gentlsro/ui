@@ -109,7 +109,7 @@ function handleLayoutApply(layout?: ITableLayout) {
       item-label="name"
       data-cy="scheme-search"
       :search-config="{ inputProps: { size: 'sm' } }"
-      :ui="{ rowClass: ({ defaults }) => `${defaults.all} flex-col cursor-pointer items-start! p-y-1.5 rounded-lg border-1 border-true-gray-200 dark:border-true-gray-800` }"
+      :ui="{ row: 'flex-col cursor-pointer items-start py-1.5 rounded-lg border border-line' }"
       p="y-1"
       @click:item="handleLayoutApply($event.ref as any)"
     >

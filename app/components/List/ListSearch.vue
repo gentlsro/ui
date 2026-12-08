@@ -5,10 +5,7 @@ import type { IListProps } from './types/list-props.type'
 // Store
 import { useListStore } from './stores/list.store'
 
-// Constants
-import { LIST_DEFAULT_PROPS } from './constants/list-default-props.constant'
-
-type IProps = Pick<IListProps, 'ui' | 'search' | 'dense' | 'searchConfig'>
+type IProps = Pick<IListProps, 'search' | 'searchConfig'>
 
 const props = defineProps<IProps>()
 
@@ -20,54 +17,56 @@ defineSlots<{
 }>()
 
 // Store
-const { searchEl, isLoading, items, addItemArk } = useListStore()
+const { classes, searchEl, isLoading, items, addItemArk, listboxId, activeDescendantId } = useListStore()
 
 // Layout
 const search = defineModel<string>('search')
 
-const searchClass = computed(() => {
-  return props.ui?.searchClass?.({
-    defaults: LIST_DEFAULT_PROPS.ui.searchClass(),
-  })
-})
-
-const searchStyle = computed(() => {
-  return props.ui?.searchStyle?.()
+// The search input is a combobox over the always-open listbox: the highlighted option is its active descendant
+const inputProps = computed(() => {
+  return {
+    ...props.searchConfig?.inputProps?.inputProps,
+    'role': 'combobox',
+    'aria-expanded': 'true',
+    'aria-autocomplete': 'list',
+    'aria-controls': listboxId,
+    'aria-activedescendant': activeDescendantId.value,
+  }
 })
 </script>
 
 <template>
+  <!-- `list-search__container` is a hook (a Selector menu opening above moves it last): no style of its own -->
   <div
+    data-slot="search"
     class="list-search__container"
-    :class="[searchClass, { 'is-dense': dense }]"
-    :style="searchStyle"
+    :class="classes.search"
   >
     <slot
       :search
       :is-loading
       :items
     >
-      <div class="list-search">
+      <div class="flex items-center">
         <slot name="left" />
 
         <SearchInput
           ref="searchEl"
           v-model="search"
-          grow
+          class="grow"
           :loading="isLoading"
           autofocus
           v-bind="searchConfig?.inputProps"
+          :input-props
           :validation="addItemArk.getMeta('search')"
           data-cy="list-search"
         />
 
         <Btn
           size="sm"
-          icon="i-eva:close-fill !w-6 !h-6"
+          icon="i-eva:close-fill size-6!"
           :aria-label="$t('general.close')"
-          color="negative"
-          m="l-1"
-          class="mobile-close-btn"
+          class="list-search__close ml-1 hidden text-danger-ink"
           @click="$hide()"
         />
 
@@ -84,34 +83,15 @@ const searchStyle = computed(() => {
   </div>
 </template>
 
-<style lang="scss" scoped>
-.list-search {
-  @apply flex items-center;
-
-  &.is-dense {
-    @apply p-0;
-  }
-}
-
-// If the ListSearch is inside a `Selector`, and the menu is placed on top of the Selector,
-// we put the search input on the bottom
-.selector-menu[placement^='top'] .list-search__container {
-  @apply order-last;
-}
-
-.mobile-close-btn {
-  @apply hidden;
-}
-
+<style>
+/* On a touch screen in a dialog (a Selector's menu on a phone), a close button replaces the search input's append */
 @media (pointer: coarse) {
-  .dialog .list-search {
-    :deep(.input-wrapper__regular-append) {
-      @apply hidden;
-    }
+  .dialog [data-slot='search'] [data-slot='input-wrapper'] [data-slot='append'] {
+    display: none;
+  }
 
-    .mobile-close-btn {
-      @apply flex;
-    }
+  .dialog [data-slot='search'] .list-search__close {
+    display: flex;
   }
 }
 </style>

@@ -574,20 +574,7 @@ export const defaultComponentsConfig = {
       itemKey: 'id',
       itemLabel: 'label',
       clearable: true,
-      ui: {
-        rowStyle: ({ groupsCount }) => ({ paddingLeft: `${(groupsCount || 1) * 8}px` }),
-        rowGroupStyle: ({ level }) => ({ paddingLeft: `${level * 8}px` }),
-        containerClass: ({ defaults }) => defaults.all,
-        searchClass: ({ defaults }) => defaults.all,
-        moveHandleClass: ({ defaults }) => defaults.all,
-        contentClass: ({ defaults }) => defaults.all,
-        rowClass: ({ defaults }) => defaults.all,
-        rowContentClass: ({ defaults }) => defaults.all,
-        noDataClass: ({ defaults }) => defaults.all,
-        loadingClass: ({ defaults }) => defaults.all,
-        rowGroupClass: ({ defaults }) => defaults.all,
-        moveHandleIconClass: ({ defaults }) => defaults.all,
-      },
+      ui: {},
       search: '',
       searchConfig: {
         enabled: true,
@@ -606,7 +593,7 @@ export const defaultComponentsConfig = {
       selectionConfig: {
         enabled: false,
         multi: false,
-        checkboxProps: { class: 'm-t-2px' },
+        checkboxProps: { class: 'mt-[2px]' },
       },
       loadData: {
         fnc: undefined,
@@ -1073,15 +1060,9 @@ export const defaultComponentsConfig = {
       },
       ui: {
         control: 'flex items-center',
-        appendClass: ({ defaults }) => defaults.all,
-        innerClass: ({ defaults }) => defaults.all,
       },
       listProps: {
         clearable: false,
-        ui: {
-          contentClass: ({ defaults }) => defaults.all,
-          searchClass: ({ defaults }) => defaults.all,
-        },
         scrollerConfig: {
           ui: {
             rowClass: ({ defaults }) => `${defaults.all} p-b-px`,

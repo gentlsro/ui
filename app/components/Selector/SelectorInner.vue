@@ -8,15 +8,19 @@ import { useSelectorStore } from './stores/selector.store'
 import { getListItem, getListItemLabel } from '../List/functions/helpers'
 import { UILink } from '#components'
 
-// Constants
-import { SELECTOR_DEFAULT_PROPS } from './constants/selector-default-props'
-
 type IProps = Pick<
   ISelectorProps,
-  | 'useScroller' | 'ui' | 'maxChipsRows' | 'readonly' | 'disabled'
+  | 'useScroller' | 'maxChipsRows' | 'readonly' | 'disabled'
   | 'emptyValue' | 'multi' | 'optionLabel' | 'to' | 'name' | 'chipProps'
   | 'noItemsRemove' | 'noTruncate'
-> & { emits: ISelectorEmits }
+> & {
+  emits: ISelectorEmits
+
+  /**
+   * The classes of the multi Selector's chips container (`ui.inner` over the theme)
+   */
+  innerClass?: string
+}
 
 const props = defineProps<IProps>()
 
@@ -47,10 +51,6 @@ const maxHeight = computed(() => {
   return `${(props.maxChipsRows ?? 0) * 24}px`
 })
 
-const isEditable = computed(() => {
-  return !props.readonly && !props.disabled
-})
-
 function isLast(idx: number) {
   return idx === modelArray.value.length - 1
 }
@@ -66,17 +66,6 @@ function handleRemove(idx: number) {
     model.value = props.emptyValue
   }
 }
-
-// Styles - inner
-const innerClass = computed(() => {
-  return props.ui?.innerClass?.({
-    defaults: SELECTOR_DEFAULT_PROPS.ui.innerClass(),
-  })
-})
-
-const innerStyle = computed(() => {
-  return props.ui?.innerStyle?.()
-})
 </script>
 
 <template>
@@ -100,8 +89,8 @@ const innerStyle = computed(() => {
   <HorizontalScroller
     v-else-if="useScroller"
     :arrow-tabindex="-1"
+    data-slot="inner"
     :class="innerClass"
-    :style="innerStyle"
   >
     <template
       v-for="(item, idx) in modelArray"
@@ -129,11 +118,13 @@ const innerStyle = computed(() => {
     </template>
   </HorizontalScroller>
 
+  <!-- `selector__inner` is a hook: it carries no style of its own -->
   <ScrollArea
     v-else
+    data-slot="inner"
     class="selector__inner"
-    :class="[innerClass, { 'is-editable': isEditable }]"
-    :style="{ ...innerStyle, maxHeight }"
+    :class="innerClass"
+    :style="{ maxHeight }"
   >
     <template
       v-for="(item, idx) in modelArray"
@@ -162,14 +153,3 @@ const innerStyle = computed(() => {
     </template>
   </ScrollArea>
 </template>
-
-<style lang="scss" scoped>
-.selector__inner {
-  @apply flex items-center gap-1 flex-wrap;
-
-  // A chip never gets wider than the field: its label truncates instead of overflowing behind the field's edge
-  > :deep(*) {
-    @apply max-w-full min-w-0;
-  }
-}
-</style>

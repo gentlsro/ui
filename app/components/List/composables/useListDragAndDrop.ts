@@ -12,7 +12,8 @@ import { getListItemKey } from '../functions/helpers'
 import { attachPointerDrag } from '../../../functions/pointer-drag'
 import type { IDragPoint } from '../../../functions/pointer-drag'
 
-const LIST_ITEM_CLASSES = ['list-row-item', 'list-row-group']
+/** The rows a dragged row can land next to: the options and the group headers */
+const LIST_ROW_SELECTOR = '[data-slot="row"], [data-slot="group"]'
 
 type IConfig = {
   listEl: Readonly<Ref<{ element?: HTMLElement | null } | undefined>>
@@ -72,8 +73,7 @@ export function useListDragAndDrop(config: IConfig) {
     }
 
     const draggedOverItem = elements.find((el): el is HTMLElement => {
-      return el instanceof HTMLElement && listElDom.contains(el)
-        && LIST_ITEM_CLASSES.some(cls => el.classList.contains(cls))
+      return el instanceof HTMLElement && listElDom.contains(el) && el.matches(LIST_ROW_SELECTOR)
     })
     const draggedOverContentRow = draggedOverItem?.closest<HTMLElement>('.content-row')
 
@@ -277,13 +277,11 @@ export function useListDragAndDrop(config: IConfig) {
         onDragStart()
         lastY = point.y
         const item = listItems.value.find(item => item.id === itemId) as IListItem
-        containerEl.classList.add('hide-scrollbar')
 
         handleDragStart({ item, el })
       },
       onMove: point => handleDragMove(point, point.y - lastY),
       onEnd: (canceled, point) => {
-        containerEl.classList.remove('hide-scrollbar')
         cancelActiveDrag = undefined
         handleDragEnd(canceled ? undefined : point)
         onDragEnd()

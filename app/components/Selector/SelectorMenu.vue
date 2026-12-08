@@ -7,6 +7,7 @@ import type { ISelectorProps } from './types/selector-props.type'
 import type { ISelectorEmits } from './types/selector-emits.type'
 
 // Functions
+import { cn } from '../../theme/tv'
 import { getElementSize } from '#layers/utilities/app/functions/get-element-size'
 
 // Store
@@ -18,7 +19,16 @@ type IProps = Pick<
   | 'optionLabel' | 'emitKey' | 'noFilter' | 'noSort' | 'clearable' | 'multi'
   | 'loadData' | 'clearOptionsOnMenuHide' | 'noSearch'
 >
-& { referenceEl?: any, placement: Placement, emits: ISelectorEmits }
+& {
+  referenceEl?: any
+  placement: Placement
+  emits: ISelectorEmits
+
+  /**
+   * The List's id: its listbox is `${listId}-listbox`, which the Selector's control names in `aria-controls`
+   */
+  listId: string
+}
 
 const props = defineProps<IProps>()
 
@@ -38,15 +48,22 @@ const contentHeight = ref()
 const listEl = useTemplateRef('listEl')
 const placement = defineModel<Placement>('placement')
 
+const isPlacedAbove = computed(() => !!placement.value?.startsWith('top'))
+
 const listProps = computed(() => {
+  const own = props.listProps ?? {}
+
   return {
-    ...props.listProps ?? {},
+    ...own,
     ...(props.emitKey ? { selectionConfig: { emitKey: true } } : {}),
     ...(props.noFilter ? { searchConfig: { enabled: false } } : {}),
     ...(props.noSort ? { sortingConfig: { enabled: false } } : {}),
+    // The rows keep a gap on the side away from the field
+    ui: { ...own.ui, content: cn(isPlacedAbove.value ? 'pt-2' : 'pb-2', own.ui?.content) },
   } as IListProps
 })
 
+// `is-menu-width-matched` is a hook: Menu squares the menu's edge that meets the field
 const menuClass = computed(() => {
   return {
     'is-menu-width-matched': !props.noMenuMatchWidth,
@@ -67,11 +84,11 @@ function handleItemSelection(item: any) {
 
 function handleHeightChange(height: number) {
   const listDom = listEl.value?.element
-  const contentDom = listDom?.querySelector<HTMLElement>('.list-content')
+  const contentDom = listDom?.querySelector<HTMLElement>('[data-slot="content"]')
   // The scroller reports its inner content size without the viewport padding.
   const contentPadding = contentDom ? getElementSize(contentDom).padding.vertical : 0
   const nonContentEls = Array.from(listDom?.children ?? [])
-    .filter(el => !el.classList.contains('list-content')) as HTMLElement[]
+    .filter(el => el !== contentDom) as HTMLElement[]
 
   const nonContentHeight = nonContentEls.reduce((agg, el) => {
     const { total } = getElementSize(el)
@@ -95,16 +112,13 @@ watchThrottled(contentHeight, () => {
   menuEl.value?.recomputePosition()
 }, { throttle: 25, leading: true, trailing: true })
 
-// When the search is not enabled, we need to focus the content list
-// to be able to use keyboard navigation
+// Without the search, the listbox takes the focus, for its keyboard and typeahead
 const { start: focusList } = useTimeoutFn(() => {
   if (!isPickerActive.value) {
     return
   }
-  const listElDom = listEl.value?.element
-  const contentElDom = listElDom?.querySelector('.virtual-scroll') as HTMLElement
 
-  contentElDom?.focus()
+  listEl.value?.element?.querySelector<HTMLElement>('[role="listbox"]')?.focus()
 }, 0, { immediate: false })
 
 whenever(isPickerActive, () => {
@@ -137,6 +151,8 @@ whenever(isPickerActive, () => {
       v-model:search="search"
       v-model:added-items="addedItems"
       v-model:items="options"
+      :list-id
+      :aria-label="typeof label === 'string' ? label : undefined"
       :loading="isLoading"
       :load-data
       :item-key="optionKey"
@@ -159,22 +175,23 @@ whenever(isPickerActive, () => {
 
       <!-- Search -->
       <template #search>
+        <!-- Above the field, the search sits next to it, at the bottom -->
         <ListSearch
           v-if="!noSearch"
           v-model:search="search"
-          :ui="listProps.ui"
           :search-config="listProps.searchConfig"
+          :class="{ 'order-last': isPlacedAbove }"
         />
       </template>
 
       <!-- Content -->
-      <template #content="{ ui, scrollerConfig }">
+      <template #content="{ scrollerConfig }">
         <ListContent
-          :ui
           :scroller-config
           :disabled-fnc="listProps.disabledFnc"
           :no-hover="listProps.noHover"
           :dense="listProps.dense"
+          :aria-label="typeof label === 'string' ? label : undefined"
           @change:content-size="handleHeightChange($event.height)"
         >
           <template #item="{ row, index, isAdded }">
@@ -217,18 +234,6 @@ whenever(isPickerActive, () => {
 @media (max-width: 639px) {
   .selector-menu {
     --selector-menu-max-height: min(70dvh, calc(var(--visual-viewport-height, 100dvh) - 1rem));
-  }
-}
-
-.selector-menu[placement='top'] {
-  .list-content {
-    @apply p-t-2;
-  }
-}
-
-.selector-menu[placement='bottom'] {
-  .list-content {
-    @apply p-b-2;
   }
 }
 </style>

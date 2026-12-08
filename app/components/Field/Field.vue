@@ -105,7 +105,7 @@ defineExpose({
         class="control"
         :class="cn(inputClass, theme.control())"
         tabindex="0"
-        v-bind="ariaProps"
+        v-bind="{ ...ariaProps, ...controlAttrs }"
         :readonly
         :disabled
         :data-placeholder="placeholder"

@@ -18,6 +18,10 @@ import { listHandleAddSearch } from '../functions/list-handle-add-search'
 import { isListItemSelected } from '../functions/helpers/is-list-item-selected'
 import { getListDefaultSortBy } from '../functions/helpers/get-list-default-sort-by'
 
+// Theme
+import { listTheme } from '../list.theme'
+import type { IListUi } from '../list.theme'
+
 // Components
 import type { Type } from 'arktype'
 
@@ -47,6 +51,7 @@ function createStore(injectionKey?: string) {
     const { lastPointerDownType } = storeToRefs(useUIStore())
 
     // Configs
+    // (the `ui` merged with the app config's, synced by the List)
     const ui = ref(listProps?.ui) as Ref<IListProps['ui']>
     const modifiers = ref(listProps?.modifiers) as Ref<IListProps['modifiers']>
     const loadData = ref(listProps?.loadData) as Ref<IListProps['loadData']>
@@ -79,6 +84,28 @@ function createStore(injectionKey?: string) {
     const rowComponent = shallowRef(listProps?.rowComponent ?? 'div')
 
     const { focused: isFocusedWithin } = useFocusWithin(containerEl)
+
+    // Accessibility: the scroller is the listbox, each row an option named by its index
+    const listboxId = `${listProps?.listId ?? generateUUID()}-listbox`
+
+    function getRowId(index: number) {
+      return `${listboxId}-row-${index}`
+    }
+
+    // Styles: every part's classes, `ui` merged over the theme
+    const classes = computed(() => {
+      const theme = listTheme({
+        dense: !!listProps?.dense,
+        searchless: !searchConfig.value?.enabled,
+      })
+      const own = ui.value
+
+      return Object.fromEntries(
+        (Object.keys(listTheme.slots) as Array<keyof IListUi>).map(slot => {
+          return [slot, theme[slot]({ class: own?.[slot] })]
+        }),
+      ) as Required<IListUi>
+    })
 
     const isClearable = computed(() => listProps?.clearable === undefined ? false : listProps.clearable)
 
@@ -437,6 +464,13 @@ function createStore(injectionKey?: string) {
       return undefined
     })
 
+    // The highlighted option, for `aria-activedescendant` (a group header is never highlighted)
+    const activeDescendantId = computed(() => {
+      const item = itemFocused.value
+
+      return item && !('isGroup' in item) ? getRowId(itemFocusedIdx.value) : undefined
+    })
+
     // D'n'D
     const draggedItem = ref<IListItem>()
     const dragMeta = ref<IListDragMeta>({
@@ -501,6 +535,7 @@ function createStore(injectionKey?: string) {
       searchConfig,
       groupBySource,
       ui,
+      classes,
 
       // Utils
       refreshTrigger,
@@ -522,6 +557,8 @@ function createStore(injectionKey?: string) {
       isClearable,
       noFilter,
       isItemDisabled,
+      listboxId,
+      getRowId,
 
       // Search
       search,
@@ -552,6 +589,7 @@ function createStore(injectionKey?: string) {
       // Focus
       itemFocused,
       itemFocusedIdx,
+      activeDescendantId,
 
       // Data fetching
       isFirstFetch,

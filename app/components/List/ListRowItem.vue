@@ -10,22 +10,35 @@ import { isListItemSelected } from './functions/helpers/is-list-item-selected'
 // Store
 import { useListStore } from './stores/list.store'
 
-// Constants
-import { LIST_DEFAULT_PROPS } from './constants/list-default-props.constant'
-
 type ListMoveHandleExpose = {
   element: HTMLDivElement | null
 }
 
-type IProps = Pick<IListProps, 'ui' | 'noHover' | 'reorderable' | 'disabledFnc' | 'moveHandleTarget' | 'moveHandleTakesSpace'> & {
+type IProps = Pick<IListProps, 'reorderable' | 'disabledFnc' | 'moveHandleTarget' | 'moveHandleTakesSpace'> & {
   item: IListItem
   isLast: boolean
+
+  /**
+   * The row's index among the List's rows, which names the option (`aria-activedescendant`)
+   */
+  index: number
+
+  /**
+   * The row's place among the items, group headers left out (`aria-posinset`)
+   */
+  position?: number
+
+  /**
+   * The number of items (`aria-setsize`)
+   */
+  count?: number
 }
 
 const props = defineProps<IProps>()
 
 // Store
 const {
+  classes,
   listEl,
   createDraggable,
   addedItemById,
@@ -37,6 +50,7 @@ const {
   groupBy,
   itemKey,
   emits,
+  getRowId,
   handleSelect,
 } = useListStore()
 
@@ -52,6 +66,7 @@ const moveHandleEl = useTemplateRef<ListMoveHandleExpose>('moveHandleEl')
 const item = toRef(props, 'item')
 
 const isNew = computed(() => '_isNew' in item.value)
+const isAdded = computed(() => !!addedItemById.value[item.value.id])
 
 const isSelected = computed(() => {
   return isListItemSelected({
@@ -61,7 +76,16 @@ const isSelected = computed(() => {
   })
 })
 
-const isDisabled = computed(() => props.disabledFnc?.(item.value))
+const isDisabled = computed(() => !!props.disabledFnc?.(item.value))
+
+const isReorderable = computed(() => {
+  return typeof props.reorderable === 'function'
+    ? props.reorderable(item.value.ref)
+    : !!props.reorderable
+})
+
+const isHighlighted = computed(() => itemFocused.value?.id === item.value.id)
+const isDragged = computed(() => dragMeta.value.sourceEl?.dataset.id === String(item.value.id))
 
 function handleClick() {
   if (isDisabled.value || isDragging.value) {
@@ -95,9 +119,7 @@ onMounted(async () => {
     containerEl: container,
     moveHandleEl: handle,
     itemId: item.value.id,
-    canDrag: () => !isNew.value && !isDisabled.value && !!(typeof props.reorderable === 'function'
-      ? props.reorderable(item.value.ref)
-      : props.reorderable),
+    canDrag: () => !isNew.value && !isDisabled.value && isReorderable.value,
     onDragStart: () => {
       cancelAnimationFrame(dragEndFrame)
       isDragging.value = true
@@ -117,84 +139,43 @@ onBeforeUnmount(() => {
   // Virtualization may remove the row while the List still owns its active drag.
   releaseDrag?.(!!dragMeta.value.isVirtualScroll)
 })
-
-// Styles - Row
-const rowClass = computed(() => {
-  return props.ui?.rowClass?.({
-    groupsCount: groupBy.value.length,
-    row: item.value.ref,
-    isLast: props.isLast,
-    defaults: LIST_DEFAULT_PROPS.ui.rowClass(),
-  })
-})
-
-const rowClassLocal = computed(() => {
-  const sourceElId = dragMeta.value.sourceEl?.dataset.id
-
-  const isReorderable = typeof props.reorderable === 'function'
-    ? props.reorderable(item.value.ref)
-    : props.reorderable
-
-  return {
-    'is-reorderable': isReorderable,
-    'move-handle-takes-space': props.moveHandleTakesSpace,
-    'is-selected': isSelected.value,
-    'is-focused': itemFocused.value?.id === item.value?.id,
-    'is-selectable': selectionConfig.value?.enabled,
-    'is-added': !!addedItemById.value[item.value.id],
-    'is-new': isNew.value,
-    'is-dragging': sourceElId === String(item.value?.id),
-    'no-hover': props.noHover,
-    'uses-checkbox': selectionConfig.value?.useCheckbox,
-    'is-disabled disabled': isDisabled.value,
-    'is-multi': !!selectionConfig.value?.multi,
-  }
-})
-
-const rowStyle = computed(() => {
-  return props.ui?.rowStyle?.({
-    groupsCount: groupBy.value.length,
-    row: item.value.ref,
-    isLast: props.isLast,
-  })
-})
-
-// Styles - Row Content
-const rowContentClass = computed(() => {
-  return props.ui?.rowContentClass?.({
-    row: item.value.ref,
-    groupsCount: groupBy.value.length,
-    isLast: props.isLast,
-    defaults: LIST_DEFAULT_PROPS.ui.rowContentClass(),
-  })
-})
-
-const rowContentStyle = computed(() => {
-  return props.ui?.rowContentStyle?.({
-    row: item.value.ref,
-    groupsCount: groupBy.value.length,
-    isLast: props.isLast,
-  })
-})
 </script>
 
 <template>
+  <!-- `list-row-item` is a hook (drag and drop, tests): it carries no style of its own -->
   <Component
     :is="rowComponent"
+    :id="getRowId(index)"
     ref="el"
+    role="option"
+    :aria-selected="selectionConfig?.enabled ? String(isSelected) : undefined"
+    :aria-disabled="isDisabled || undefined"
+    :aria-posinset="position || undefined"
+    :aria-setsize="count || undefined"
     :data-id="item.id"
+    :data-index="index"
     :data-selected="isSelected"
+    data-slot="row"
+    :data-highlighted="isHighlighted || undefined"
+    :data-selectable="selectionConfig?.enabled || undefined"
+    :data-disabled="isDisabled || undefined"
+    :data-checkbox="selectionConfig?.useCheckbox || undefined"
+    :data-multi="selectionConfig?.multi || undefined"
+    :data-reorderable="isReorderable || undefined"
+    :data-dragging="isDragged || undefined"
+    :data-new="isNew || undefined"
+    :data-added="isAdded || undefined"
     data-cy="item-selectable"
     class="list-row-item"
-    :class="[rowClass, rowClassLocal]"
-    :style="rowStyle"
+    :class="classes.row"
+    :style="{ '--level': groupBy.length || 1 }"
     @click="handleClick"
   >
     <ListMoveHandle
       v-if="!isNew && !moveHandleTarget"
       ref="moveHandleEl"
-      class="list-move-handle"
-      :ui
+      :data-hidden="(!isReorderable && !moveHandleTakesSpace) || undefined"
+      :data-placeholder="(!isReorderable && moveHandleTakesSpace) || undefined"
     >
       <slot name="move-handle" />
     </ListMoveHandle>
@@ -208,8 +189,11 @@ const rowContentStyle = computed(() => {
         v-if="selectionConfig?.useCheckbox"
         :model-value="isSelected"
         :disabled="isDisabled"
-        class="list-row-item__selection-checkbox"
+        data-slot="checkbox"
+        :class="classes.checkbox"
         size="sm"
+        tabindex="-1"
+        aria-hidden="true"
         v-bind="selectionConfig?.checkboxProps"
       />
     </slot>
@@ -219,18 +203,25 @@ const rowContentStyle = computed(() => {
       :is-selected
     >
       <div
-        class="list-row-item__content"
-        :class="rowContentClass"
-        :style="rowContentStyle"
+        data-slot="row-content"
+        :class="classes.rowContent"
       >
         <span
-          class="break-words text-wrap"
+          data-slot="label"
+          :class="classes.label"
           v-html="item._highlighted"
         />
 
         <!-- New item -->
-        <span class="list-row-item__content-new">
-          <div class="icon" />
+        <span
+          v-if="isNew || isAdded"
+          data-slot="caption"
+          :class="classes.caption"
+        >
+          <span
+            :class="[classes.captionIcon, isNew ? 'i-eva:plus-fill' : 'i-gg:add']"
+            aria-hidden="true"
+          />
 
           <span>
             {{ isNew ? $t('general.newItem') : $t('general.addedItem') }}
@@ -240,56 +231,3 @@ const rowContentStyle = computed(() => {
     </slot>
   </Component>
 </template>
-
-<style lang="scss" scoped>
-.list-row-item__content-new {
-  @apply hidden text-caption font-rem-12;
-}
-
-.list-row-item__selection-checkbox {
-  @apply self-start shrink-0 pointer-events-none;
-}
-
-.list-row-item {
-  &.is-dragging {
-    @apply outline-2 outline-primary outline-dashed outline-offset--2 bg-primary/30;
-
-    &::after {
-      @apply content-empty absolute inset-0 bg-primary rounded-inherit;
-    }
-  }
-
-  &.is-added,
-  &.is-new {
-    .list-row-item__content-new {
-      @apply flex gap-1 items-center font-rem-12 text-caption;
-    }
-  }
-
-  &.is-new {
-    .icon {
-      @apply i-eva:plus-fill w-4 h-4 leading-none;
-    }
-  }
-
-  &.is-added {
-    .icon {
-      @apply i-gg:add w-4 h-4 leading-none;
-    }
-  }
-
-  &.is-selectable {
-    @apply cursor-pointer;
-  }
-
-  &:not(.is-reorderable) {
-    .list-move-handle {
-      @apply hidden;
-    }
-
-    &.move-handle-takes-space .list-move-handle {
-      @apply invisible flex;
-    }
-  }
-}
-</style>

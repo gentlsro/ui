@@ -287,10 +287,10 @@ function handleRemove(idx: number) {
 
             <template #content="contentProps">
               <ListContent v-bind="contentProps">
-                <template #item-row="{ row, ui, isLast }">
+                <template #item-row="{ row, index, isLast }">
                   <ListRowItem
                     v-if="!('isGroup' in row)"
-                    :ui
+                    :index
                     :is-last
                     :disabled-fnc="isDisabledFnc"
                     :item="row"

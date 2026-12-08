@@ -1,4 +1,4 @@
-import type { AllowedComponentProps, ConcreteComponent, CSSProperties, VaporComponent } from 'vue'
+import type { AllowedComponentProps, ConcreteComponent, VaporComponent } from 'vue'
 
 // Types
 import type { FloatingTarget } from '../../../composables/useFloatingUIUtils'
@@ -10,8 +10,7 @@ import type { ICheckboxProps } from '../../Checkbox/types/checkbox-props.type'
 import type { ITextInputProps } from '../../Inputs/TextInput/types/text-input-props.type'
 import type { IVirtualScrollerProps } from '../../VirtualScroller/types/virtual-scroller-props.type'
 
-// Constants
-import type { LIST_DEFAULT_PROPS } from '../constants/list-default-props.constant'
+import type { IListUi } from '../list.theme'
 import type { Type } from 'arktype'
 
 export type IListProps = {
@@ -379,156 +378,20 @@ export type IListProps = {
   }
 
   /**
-   * Visual configuration
+   * Classes for the parts, merged over `listTheme` (a class that conflicts with a default replaces it).
+   * A row's own look depending on its item goes in the `item` slot
    */
-  ui?: {
-    /**
-     * Class to apply to the container
-     */
-    containerClass?: (payload: {
-      defaults: ReturnType<typeof LIST_DEFAULT_PROPS['ui']['containerClass']>
-    }) => ClassType
+  ui?: IListUi
 
-    /**
-     * Style to apply to the container
-     */
-    containerStyle?: () => CSSProperties
+  /**
+   * The listbox's accessible name, when no element names it (`ariaLabelledby`)
+   */
+  ariaLabel?: string
 
-    /**
-     * Class to apply to the content area
-     */
-    contentClass?: (payload: {
-      hasSearch?: boolean
-      defaults: ReturnType<typeof LIST_DEFAULT_PROPS['ui']['contentClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the content area
-     */
-    contentStyle?: (payload: {
-      hasSearch?: boolean
-    }) => CSSProperties
-
-    /**
-     * Class to apply to the move handle
-     */
-    moveHandleClass?: (payload: {
-      defaults: ReturnType<typeof LIST_DEFAULT_PROPS['ui']['moveHandleClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the move handle
-     */
-    moveHandleStyle?: () => CSSProperties
-
-    /**
-     * Class to apply to the move handle icon
-     */
-    moveHandleIconClass?: (payload: {
-      defaults: ReturnType<typeof LIST_DEFAULT_PROPS['ui']['moveHandleIconClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the move handle icon
-     */
-    moveHandleIconStyle?: () => CSSProperties
-
-    /**
-     * Class to apply to the loading area
-     */
-    loadingClass?: (payload: {
-      defaults: ReturnType<typeof LIST_DEFAULT_PROPS['ui']['loadingClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the loading area
-     */
-    loadingStyle?: () => CSSProperties
-
-    /**
-     * Class to apply to the `Banner` when there are no items
-     */
-    noDataClass?: (payload: {
-      defaults: ReturnType<typeof LIST_DEFAULT_PROPS['ui']['noDataClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the `Banner` when there are no items
-     */
-    noDataStyle?: () => CSSProperties
-
-    /**
-     * Class to apply to the list row
-     */
-    rowClass?: (payload: {
-      row: IItem
-      groupsCount: number
-      isLast: boolean
-      defaults: ReturnType<typeof LIST_DEFAULT_PROPS['ui']['rowClass']>
-    },
-    ) => ClassType
-
-    /**
-     * Style to apply to the list row
-     */
-    rowStyle?: (payload: {
-      row: IItem
-      groupsCount: number
-      isLast: boolean
-    }) => CSSProperties
-
-    /**
-     * Class to apply to the list row content (excluding the `checkbox` and `moveHandle`)
-     */
-    rowContentClass?: (
-      payload: {
-        row: any
-        groupsCount: number
-        isLast: boolean
-        defaults: ReturnType<typeof LIST_DEFAULT_PROPS['ui']['rowContentClass']>
-      },
-    ) => ClassType
-
-    /**
-     * Style to apply to the list row content (excluding the `checkbox` and `moveHandle`)
-     */
-    rowContentStyle?: (
-      payload: {
-        row: any
-        groupsCount: number
-        isLast: boolean
-      },
-    ) => CSSProperties
-
-    /**
-     * Class to apply to the list row group
-     */
-    rowGroupClass?: (payload: {
-      group: IGroupRow
-      level: number
-      defaults: ReturnType<typeof LIST_DEFAULT_PROPS['ui']['rowGroupClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the list row group
-     */
-    rowGroupStyle?: (payload: {
-      group: IGroupRow
-      level: number
-    }) => CSSProperties
-
-    /**
-     * Class to apply to the search area
-     */
-    searchClass?: (payload: {
-      defaults: ReturnType<typeof LIST_DEFAULT_PROPS['ui']['searchClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the search area
-     */
-    searchStyle?: () => CSSProperties
-  }
+  /**
+   * The id of the element that names the listbox
+   */
+  ariaLabelledby?: string
 
   /**
    * Whether to use worker for the search, sort and grouping

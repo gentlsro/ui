@@ -1,11 +1,28 @@
+import { createTypeahead, isTypeaheadKey } from '@ui-sdk/core'
+
 // Store
 import { useListStore } from '../stores/list.store'
 
 // Provide / Inject
 import { formSubmitKey } from '../../Form/provide/form.provide'
 
-export function useListKeyboard(config: { onSubmit: () => void, registerKeyStroke?: boolean }) {
-  const { onSubmit, registerKeyStroke = true } = config
+/** How far each navigation key moves the highlight; PageUp/PageDown past an end wrap to the other one */
+const STEPS: Record<string, number> = {
+  ArrowDown: 1,
+  ArrowUp: -1,
+  PageDown: 5,
+  PageUp: -5,
+}
+
+/**
+ * The List's keyboard, the WAI-ARIA listbox pattern over the highlighted row (`aria-activedescendant`, so the focus
+ * stays in the search input or on the listbox): arrows, PageUp/PageDown and (on the listbox) Home/End move it past
+ * group headers and disabled rows, wrapping at the ends; Enter (and Space on the listbox) selects it; Ctrl/Cmd+Enter
+ * submits; Tab closes the floating element the List is in. Typing on the listbox jumps to the next row whose label
+ * starts with the typed text (typeahead); in the search input it filters instead
+ */
+export function useListKeyboard(config: { onSubmit: () => void }) {
+  const { onSubmit } = config
 
   // Injections
   const formSubmit = inject(formSubmitKey, () => {})
@@ -13,7 +30,6 @@ export function useListKeyboard(config: { onSubmit: () => void, registerKeyStrok
   // Store
   const {
     listEl,
-    containerEl,
     listItems,
     itemFocused,
     itemFocusedIdx,
@@ -22,199 +38,159 @@ export function useListKeyboard(config: { onSubmit: () => void, registerKeyStrok
     isItemDisabled,
   } = useListStore()
 
-  // Layout
-  const itemFocusedEl = shallowRef<HTMLElement | null>(null)
+  // Utils
+  const typeahead = createTypeahead()
+
+  /**
+   * After a key press the rows move under a resting pointer: its hover must not take the highlight back right away
+   */
+  let hoverPausedUntil = 0
+
+  function isSkipped(index: number) {
+    const item = listItems.value[index]
+
+    return !item || 'isGroup' in item || isItemDisabled(item)
+  }
+
+  /** The first row that can be highlighted from `start`, walking in `direction` and wrapping; -1 when there is none */
+  function findRow(start: number, direction: 1 | -1) {
+    const count = listItems.value.length
+
+    for (let step = 0; step < count; step++) {
+      const index = (((start + step * direction) % count) + count) % count
+
+      if (!isSkipped(index)) {
+        return index
+      }
+    }
+
+    return -1
+  }
+
+  function getNextIndex(key: string) {
+    const count = listItems.value.length
+
+    if (key === 'Home') {
+      return findRow(0, 1)
+    }
+
+    if (key === 'End') {
+      return findRow(count - 1, -1)
+    }
+
+    const step = STEPS[key]!
+    let target = itemFocusedIdx.value + step
+
+    if (target > count - 1) {
+      target = 0
+    } else if (target < 0) {
+      target = count - 1
+    }
+
+    return findRow(target, step > 0 ? 1 : -1)
+  }
+
+  function highlight(index: number) {
+    itemFocusedIdx.value = index
+    hoverPausedUntil = Date.now() + 50
+
+    if (index < 0) {
+      return
+    }
+
+    // The first row brings the group headers above it into view, the last one the end of the List
+    if (index === findRow(0, 1)) {
+      listEl.value?.scrollToTop()
+    } else if (index === findRow(listItems.value.length - 1, -1)) {
+      listEl.value?.scrollToBottom()
+    } else {
+      listEl.value?.scrollTo(index, { align: 'auto' })
+    }
+  }
 
   function handleMouseEnter(item: any, index: number) {
-    if (!('isGroup' in item) && !isItemDisabled(item) && !preventNextHoverEvent.value) {
+    if (!('isGroup' in item) && !isItemDisabled(item) && Date.now() > hoverPausedUntil) {
       itemFocusedIdx.value = index
     }
   }
 
-  function handleMouseLeave(item: any, index: number) {
+  function handleMouseLeave() {
     itemFocusedIdx.value = -1
   }
 
-  // Utils
-  const modifier = ref(0)
-
-  const { pause, resume } = useIntersectionObserver(
-    itemFocusedEl,
-    entries => {
-      const { intersectionRatio = 1 } = entries[0] ?? {}
-
-      if (intersectionRatio < 1) {
-        itemFocusedEl.value?.scrollIntoView({ block: 'nearest' })
-      }
-      pause()
-    },
-    { immediate: false },
-  )
-
   /**
-   * When we use keyboard to navigate, while having a mouse over some list item,
-   * this would cause the mouse to be "stuck" on that item, so we prevent that
+   * Handles a key press inside the List; `force` handles it while the focus is elsewhere (a consumer forwarding the
+   * keys of its own input)
    */
-  const preventNextHoverEvent = refAutoReset(false, 50)
-
-  const firstNonGroupItemIndex = computed(() => {
-    const items = toValue(listItems) ?? []
-
-    return items.findIndex(item => !('isGroup' in item) && !isItemDisabled(item))
-  })
-
-  function handleKey(
-    ev: KeyboardEvent,
-    options?: { force?: boolean, repeated?: boolean, skipped?: number },
-  ) {
-    // NOTE: When we get a `repeated` event, it means the user got under or above the list
-    // In that case, we need to adjust situations that would lead to stack overflow,
-    // for example when PageDown is pressed while there are only few items in the list
-    const { force = false, repeated, skipped = 0 } = options ?? {}
-
-    const isUnfocused = !isFocusedWithin.value && !force
-    if (!listItems.value || isUnfocused) {
+  function handleKey(ev: KeyboardEvent, options?: { force?: boolean }) {
+    if (!options?.force && !isFocusedWithin.value) {
       return
     }
 
-    // Each skipped row (group or disabled) moves one step, so after a full lap
-    // there is no row to land on (every row is a group or disabled)
-    if (skipped > listItems.value.length + 1) {
-      itemFocusedIdx.value = -1
+    const target = ev.target instanceof HTMLElement ? ev.target : null
+    const isEditable = !!target?.matches('input, textarea, select, [contenteditable]')
+    const isListbox = target?.getAttribute('role') === 'listbox'
 
-      return
-    }
-
-    const isCtrl = ev.ctrlKey || ev.metaKey
+    // A control of its own (a button in a row or a slot) keeps Enter and Space
+    const isOwnControl = !isListbox && !isEditable
+      && !!target?.closest('button, a[href], [role="button"], summary')
 
     switch (ev.key) {
-      // Move up
-      case 'ArrowUp':
-        itemFocusedIdx.value--
-        modifier.value = -1
-        ev.preventDefault?.()
-
-        break
-
-      // Move down
-      case 'ArrowDown':
-        itemFocusedIdx.value++
-        modifier.value = 1
-        ev.preventDefault?.()
-
-        break
-
-        // Move up 5 items
-      case 'PageUp':
-        itemFocusedIdx.value -= repeated ? 1 : 5
-        modifier.value = repeated ? -1 : -5
-        ev.preventDefault?.()
-
-        break
-
-        // Move down 5 items
-      case 'PageDown':
-        itemFocusedIdx.value += repeated ? 1 : 5
-        modifier.value = repeated ? 1 : 5
-        ev.preventDefault?.()
-
-        break
-
       case 'Tab':
         $hide()
 
         return
 
-      // Select
       case 'Enter':
-        ev.preventDefault?.()
-
-        if (isCtrl) {
+        if (ev.ctrlKey || ev.metaKey) {
+          ev.preventDefault()
           onSubmit()
-          formSubmit()
 
-          return
+          // Inside the `<form>` the key bubbles to the Form's own Ctrl+Enter handler; a teleported List (a menu)
+          // reaches its Form only through the injected submit
+          if (!target?.closest('form')) {
+            formSubmit()
+          }
+        } else if (!isOwnControl) {
+          ev.preventDefault()
+          handleSelect(itemFocused.value)
         }
-
-        handleSelect(itemFocused.value)
 
         return
     }
 
-    const items = toValue(listItems) ?? []
-    const itemSelected = items[itemFocusedIdx.value]
+    if (isListbox && isTypeaheadKey(ev)) {
+      // Space continues a query being typed, else it selects
+      if (ev.key === ' ' && !typeahead.active()) {
+        ev.preventDefault()
+        handleSelect(itemFocused.value)
 
-    // Got to the start or at the end of the list
-    if (!itemSelected) {
-      // Got above start
-      if (itemFocusedIdx.value < 0) {
-        listEl.value?.scrollToBottom({ makeSure: true })
-        itemFocusedIdx.value = items.length
+        return
       }
 
-      // Got under end
-      else {
-        listEl.value?.scrollToTop()
-        itemFocusedIdx.value = -1
+      const labels = listItems.value.map((item, index) => isSkipped(index) ? '' : String(item.label ?? ''))
+      const index = typeahead(ev.key, labels, itemFocusedIdx.value)
+      ev.preventDefault()
+
+      if (index !== -1) {
+        highlight(index)
       }
 
-      if (items.length) {
-        handleKey(ev, { force: options?.force, repeated: true, skipped: skipped + 1 })
-      }
+      return
     }
 
-    // Got to a group or a disabled row ~ move on to the next one
-    else if ('isGroup' in itemSelected || isItemDisabled(itemSelected)) {
-      const skipOptions = { force: true, skipped: skipped + 1 }
+    // Home and End move the caret in a text field
+    const isNavigation = ev.key in STEPS || (!isEditable && (ev.key === 'Home' || ev.key === 'End'))
 
-      if (ev.key === 'PageUp') {
-        handleKey({ ...ev, key: 'ArrowUp' }, skipOptions)
-      } else if (ev.key === 'PageDown') {
-        handleKey({ ...ev, key: 'ArrowDown' }, skipOptions)
-      } else {
-        handleKey(ev, skipOptions)
-      }
+    if (!isNavigation) {
+      return
     }
 
-    // Got to first non-group item
-    else if (
-      itemFocusedIdx.value === firstNonGroupItemIndex.value
-      && modifier.value === -1
-    ) {
-      listEl.value?.scrollToTop()
-    }
-
-    // Regular item
-    else {
-      nextTick(() => {
-        const listElDom: HTMLElement | undefined = listEl.value?.element
-        itemFocusedEl.value = listElDom?.querySelector<HTMLElement>('.list-row-item.is-focused') ?? null
-
-        if (itemFocusedEl.value) {
-          resume()
-        }
-      })
-    }
-
-    preventNextHoverEvent.value = true
-  }
-
-  // We register the key handling
-  if (registerKeyStroke) {
-    onKeyStroke(
-      ['ArrowUp', 'ArrowDown', 'Enter', 'PageUp', 'PageDown', 'Tab'],
-      handleKey,
-    )
-
-    whenever(
-      () => !isFocusedWithin.value,
-      () => itemFocusedIdx.value = -1,
-    )
+    ev.preventDefault()
+    highlight(listItems.value.length ? getNextIndex(ev.key) : -1)
   }
 
   return {
-    listEl,
-    containerEl,
     handleMouseEnter,
     handleMouseLeave,
     handleKey,

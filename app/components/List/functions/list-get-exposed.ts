@@ -16,7 +16,7 @@ export type IListRefreshOptions = {
 export function listGetExposed(onSubmit: () => void) {
   const store = useListStore()
   const { listItems, refreshTrigger, loadData, fetchAndSetData } = store
-  const { handleKey } = useListKeyboard({ onSubmit, registerKeyStroke: false })
+  const { handleKey } = useListKeyboard({ onSubmit })
 
   async function refresh(options?: IListRefreshOptions) {
     if (options?.reloadData && loadData.value?.fnc) {
