@@ -126,7 +126,7 @@ function setUnit(unitShortName: string) {
           w="40"
           :fit="false"
         >
-          <template #trigger="{ props }">
+          <template #trigger="{ props: triggerProps }">
             <Btn
               flex="shrink"
               :label="$t(`general.${agoValue.unit}`, Math.round(agoValue.value ?? 0) || 0).toLowerCase()"
@@ -136,7 +136,7 @@ function setUnit(unitShortName: string) {
               color="ca"
               tabindex="-1"
               w="16"
-              v-bind="props"
+              v-bind="triggerProps"
               @click.stop.prevent
               @mousedown.stop.prevent
             />

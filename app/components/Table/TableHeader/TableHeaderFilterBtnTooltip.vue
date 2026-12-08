@@ -1,4 +1,6 @@
 <script setup lang="ts" vapor>
+import type { FloatingTarget } from '../../../composables/useFloatingUIUtils'
+
 // Models
 import type { TableColumn } from '../models/table-column.model'
 
@@ -7,6 +9,9 @@ import { useTableStore } from '../stores/table.store'
 
 type IProps = {
   column: TableColumn
+
+  /** The filter button the tooltip explains */
+  referenceTarget?: FloatingTarget
 }
 
 defineProps<IProps>()
@@ -16,7 +21,10 @@ const { emptyValue } = useTableStore()
 </script>
 
 <template>
-  <Tooltip :offset="8">
+  <Tooltip
+    :reference-target
+    :offset="8"
+  >
     <div
       flex="~ gap-2 col"
       w="70"

@@ -95,7 +95,10 @@ export function hasTriggerSlot(element: ElementNode) {
 
 /** A popup that neither has a `#trigger` slot nor names its anchor: it takes its DOM parent as trigger */
 export function usesParentAsTrigger(element: ElementNode) {
-  return !!popupKind(element) && !hasTriggerSlot(element) && !hasProp(element, ANCHOR_PROPS)
+  // (a manual virtual menu opens at the pointer, from code)
+  const isVirtual = hasProp(element, ['manual']) && hasProp(element, ['virtualConfig'])
+
+  return !!popupKind(element) && !hasTriggerSlot(element) && !hasProp(element, ANCHOR_PROPS) && !isVirtual
 }
 
 export function parseTemplate(source: string) {
@@ -294,9 +297,23 @@ export function rewriteGroup(source: string, group: PopupGroup) {
     ...movedDirectives.map(prop => removalEdit(source, prop.loc.start.offset, prop.loc.end.offset)),
   ]
 
+  // A comment right before a popup labels it: it moves above the rewritten element
+  const labels = popups.flatMap(popup => {
+    const index = parent.children.indexOf(popup)
+    const previous = parent.children.slice(0, index).toReversed().find(child => child.type !== 2 || child.content.trim())
+
+    return previous?.type === 3 ? [previous] : []
+  })
+
+  if (!selfClose) {
+    parentEdits.push(...labels.map(label => removalEdit(source, label.loc.start.offset, label.loc.end.offset)))
+  }
+
   const parentText = source.slice(parent.loc.start.offset, parent.loc.end.offset)
+  // (a `props` slot variable would shadow the script's `props` in the slot)
+  const hasScriptProps = /\b(?:const|let|var)\s+props\b/.test(source)
   const variables = popups.length === 1
-    ? [slotVariable('props', parentText)]
+    ? [slotVariable(hasScriptProps ? 'triggerProps' : 'props', parentText)]
     : popups.map(popup => slotVariable(`${popupKind(popup)}Props`, parentText))
 
   const bindValue = variables.length === 1 ? variables[0] : `{ ${variables.map(name => `...${name}`).join(', ')} }`
@@ -304,6 +321,9 @@ export function rewriteGroup(source: string, group: PopupGroup) {
 
   const offset = parent.loc.start.offset
   const element = applyEdits(parentText, parentEdits.map(edit => ({ ...edit, start: edit.start - offset, end: edit.end - offset })))
+    // (what the removals leave: at most one blank line, none before the closing tag)
+    .replace(/\n[ \t]*\n(?:[ \t]*\n)+/g, '\n\n')
+    .replace(/\n[ \t]*\n([ \t]*<\/[\w.-]+>)$/, '\n$1')
 
   // Innermost first: each popup wraps what is built so far in its `#trigger` slot
   let inner = element
@@ -347,7 +367,9 @@ export function rewriteGroup(source: string, group: PopupGroup) {
     innerIndent = popupIndent
   }
 
-  return inner
+  const labelText = labels.map(label => `${source.slice(label.loc.start.offset, label.loc.end.offset)}\n${' '.repeat(baseIndent)}`)
+
+  return labelText.join('') + inner
 }
 
 /** `reindent`, except inside `keep` (already at its final indent) */

@@ -144,15 +144,22 @@ function handleComparatorChange(comparator: ComparatorEnum) {
     @update:model-value="handleComparatorChange"
   >
     <template #option="{ item: option }">
-      {{ option.label }}
-
       <Tooltip
         placement="right"
         :content="{
           title: option.label,
           description: $t(`comparator.${option.id.replaceAll('.', '|')}Description`),
         }"
-      />
+      >
+        <template #trigger="{ props: triggerProps }">
+          <span
+            class="grow"
+            v-bind="triggerProps"
+          >
+            {{ option.label }}
+          </span>
+        </template>
+      </Tooltip>
     </template>
   </Selector>
 </template>

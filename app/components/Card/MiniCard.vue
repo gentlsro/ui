@@ -118,7 +118,7 @@ const ui = computed(() => {
                   no-uplift
                   class="w-80"
                 >
-                  <template #trigger="{ props }">
+                  <template #trigger="{ props: triggerProps }">
                     <Btn
                       size="xs"
                       round
@@ -126,7 +126,7 @@ const ui = computed(() => {
                       :aria-label="$t('general.currentValue')"
                       class="text-white"
                       no-dim
-                      v-bind="props"
+                      v-bind="triggerProps"
                     />
                   </template>
 
@@ -170,7 +170,7 @@ const ui = computed(() => {
                     no-uplift
                     class="w-80"
                   >
-                    <template #trigger="{ props }">
+                    <template #trigger="{ props: triggerProps }">
                       <Btn
                         size="xs"
                         round
@@ -178,7 +178,7 @@ const ui = computed(() => {
                         :aria-label="$t('general.currentValue')"
                         class="text-white"
                         no-dim
-                        v-bind="props"
+                        v-bind="triggerProps"
                       />
                     </template>
 

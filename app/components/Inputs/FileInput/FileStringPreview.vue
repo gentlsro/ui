@@ -76,13 +76,13 @@ const imageUrl = computed(() => {
           :title="$t('file.remove')"
           @ok="$emit('remove')"
         >
-          <template #trigger="{ props }">
+          <template #trigger="{ props: triggerProps }">
             <Btn
               size="xs"
               preset="TRASH"
               :aria-label="$t('file.remove')"
               self-start
-              v-bind="props"
+              v-bind="triggerProps"
             />
           </template>
         </MenuConfirmation>

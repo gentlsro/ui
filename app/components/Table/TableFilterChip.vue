@@ -22,6 +22,8 @@ const { currentLocaleCode } = useLocale()
 
 // Layout
 const menuEl = useTemplateRef('menuEl')
+// (the whole chip opens the edit menu)
+const chipEl = useTemplateRef<HTMLElement>('chipEl')
 const itemEditEl = useTemplateRef('itemEditEl')
 
 // We create a local copy of the filter to avoid triggering query params with every change
@@ -118,7 +120,10 @@ const { validation } = useArk({
 </script>
 
 <template>
-  <div class="table-filter-chip">
+  <div
+    ref="chipEl"
+    class="table-filter-chip"
+  >
     <!-- Label -->
     <span class="table-filter-chip__label">
       {{ column?._label }}
@@ -146,6 +151,8 @@ const { validation } = useArk({
     <MenuProxy
       v-if="column"
       ref="menuEl"
+      :target="chipEl"
+      :reference-target="chipEl"
       :no-arrow="false"
       w="70"
       @before-show="handleMenuBeforeShow"

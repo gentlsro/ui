@@ -557,7 +557,7 @@ onBeforeUnmount(() => {
                 dense
                 no-uplift
               >
-                <template #trigger="{ props }">
+                <template #trigger="{ props: triggerProps }">
                   <Btn
                     size="auto"
                     no-uppercase
@@ -570,7 +570,7 @@ onBeforeUnmount(() => {
                     :ui="{
                       labelClass: ({ defaults }) => `font-rem-11 p-x-2`,
                     }"
-                    v-bind="props"
+                    v-bind="triggerProps"
                   />
                 </template>
 

@@ -296,6 +296,7 @@ const rootLabel = computed(() => {
     <!-- Tooltip -->
     <Tooltip
       v-if="tooltip || $slots.tooltip"
+      :reference-target="element"
       :offset="8"
       v-bind="tooltip?.props"
     >
@@ -415,6 +416,7 @@ const rootLabel = computed(() => {
     <!-- Tooltip -->
     <Tooltip
       v-if="tooltip || $slots.tooltip"
+      :reference-target="element"
       :offset="8"
       v-bind="tooltip?.props"
     >

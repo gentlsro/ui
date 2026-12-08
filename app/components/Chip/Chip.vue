@@ -63,10 +63,14 @@ const ui = computed(() => {
 const resolvedIcon = computed(() => {
   return resolveIconValue(props.icon)
 })
+
+// (the label tooltip opens from the chip itself)
+const chipEl = useTemplateRef<HTMLElement>('chipEl')
 </script>
 
 <template>
   <div
+    ref="chipEl"
     v-ripple="!to && ripple"
     data-slot="chip"
     :data-removable="hasRemove || undefined"
@@ -129,6 +133,7 @@ const resolvedIcon = computed(() => {
     <!-- Tooltip: consumer #tooltip content replaces the label bubble -->
     <Tooltip
       v-if="$slots.tooltip"
+      :reference-target="chipEl"
       :offset="8"
       v-bind="mergedProps.tooltip?.props"
     >
@@ -137,6 +142,7 @@ const resolvedIcon = computed(() => {
 
     <Tooltip
       v-else-if="tooltip"
+      :reference-target="chipEl"
       :offset="8"
       :content="{ title: tooltip?.label }"
       v-bind="mergedProps.tooltip?.props"

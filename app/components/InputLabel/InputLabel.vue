@@ -41,6 +41,7 @@ const isStacked = computed(() => !isInline.value && !!props.stackLabel)
 // Label hint
 const isLabelHintTooltipOpen = shallowRef(false)
 const labelHintTooltipId = useId()
+const labelHintEl = useTemplateRef<HTMLElement>('labelHintEl')
 const isMobileLabelHint = $bp.smaller('md')
 const hasLabelHint = computed(() => !!mergedProps.value.labelHint?.label)
 
@@ -113,6 +114,7 @@ onMounted(() => {
       <!-- Label hint -->
       <span
         v-if="hasLabelHint"
+        ref="labelHintEl"
         data-slot="hint"
         :class="ui.hint"
         role="button"
@@ -131,6 +133,7 @@ onMounted(() => {
         <Tooltip
           :id="labelHintTooltipId"
           v-model="isLabelHintTooltipOpen"
+          :reference-target="labelHintEl"
           :offset="8"
           :content="{ title: mergedProps.labelHint?.label }"
           v-bind="labelHintTooltipProps"

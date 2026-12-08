@@ -30,6 +30,7 @@ const { getColor } = useColors()
 const item = toRef(props, 'item')
 const isHovered = ref(false)
 const conditionMenuEl = useTemplateRef('conditionMenuEl')
+const conditionBtnEl = useTemplateRef('conditionBtnEl')
 
 const levelColor = computed(() => {
   const color = QUERY_BUILDER_LEVEL_COLORS[props.level % QUERY_BUILDER_LEVEL_COLORS.length] as string
@@ -143,8 +144,9 @@ function handleRemoveGroup() {
     ref="conditionMenuEl"
     :no-arrow="false"
   >
-    <template #trigger="{ props }">
+    <template #trigger="{ props: triggerProps }">
       <Btn
+        ref="conditionBtnEl"
         :label="$t(`queryBuilder.${item.condition.toLowerCase()}`)"
         size="xs"
         class="condition-btn color-blue-500 self-center"
@@ -158,12 +160,13 @@ function handleRemoveGroup() {
         no-dim
         :data-path="item.path"
         :disabled="noConditionChange || !editable"
-        v-bind="props"
+        v-bind="triggerProps"
         @mouseenter="isHovered = true"
         @mouseleave="isHovered = false"
       >
         <Tooltip
           v-if="noConditionChange"
+          :reference-target="conditionBtnEl"
           w="70"
           :offset="12"
           text="center"
@@ -172,8 +175,6 @@ function handleRemoveGroup() {
             {{ $t('table.columnFiltersHint') }}
           </span>
         </Tooltip>
-
-        <!-- Conditions -->
       </Btn>
     </template>
 

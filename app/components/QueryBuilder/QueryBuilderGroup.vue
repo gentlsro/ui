@@ -220,14 +220,14 @@ const collapseProps = computed(() => {
       <div class="qb-group-actions">
         <!-- Collapse -->
         <Tooltip>
-          <template #trigger="{ props }">
+          <template #trigger="{ props: triggerProps }">
             <Btn
               size="xs"
               no-uppercase
               :icon="collapseProps.icon"
               class="qb-group-actions__btn"
               :aria-label="collapseProps.label"
-              v-bind="props"
+              v-bind="triggerProps"
               @click="collapsedById[item.id] = !collapsedById[item.id]"
             />
           </template>
