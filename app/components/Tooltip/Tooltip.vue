@@ -37,8 +37,14 @@ const forwardedAttrs = shallowRef({ ...attrs })
 // The UI theme where the tooltip is declared: the shared bubble renders in <body>, outside it
 const uiThemeScope = useUIThemeScope()
 
+// Trigger ~ the `#trigger` slot binds these to its element (`v-bind="props"`);
+// the tooltip opens from it and points at it
+const trigger = usePopupTrigger('tooltip')
+const bubbleId = useId()
+
 // Shared ownership
 const owner = {
+  id: bubbleId,
   target: referenceEl,
   props: computed(() => props),
   attrs: forwardedAttrs,
@@ -55,6 +61,11 @@ const owner = {
 
 const isActive = computed(() => shared.active.value === owner)
 
+const triggerProps = computed(() => ({
+  ...trigger.attrs,
+  'aria-describedby': isActive.value ? bubbleId : undefined,
+}))
+
 // Target listeners
 watchEffect(onCleanup => {
   if (!isMounted.value) {
@@ -62,7 +73,7 @@ watchEffect(onCleanup => {
   }
 
   const parentEl = hostAnchor.value?.parentElement ?? undefined
-  const target = getElement({ elRef: props.referenceTarget ?? parentEl, parentEl })
+  const target = getElement({ elRef: props.referenceTarget ?? trigger.getEl() ?? parentEl, parentEl })
 
   referenceEl.value = target instanceof Element ? target : undefined
 
@@ -241,6 +252,11 @@ const arrowStyle = computed(() => {
 </script>
 
 <template>
+  <slot
+    name="trigger"
+    :props="triggerProps"
+  />
+
   <!-- The declaration keeps its own target and slot context; only the bubble is shared. -->
   <span
     ref="hostAnchor"

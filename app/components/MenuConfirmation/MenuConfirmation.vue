@@ -100,6 +100,16 @@ const confirmationTextStyle = computed(() => {
     @show="handleMenuShow"
     @hide="handleMenuHide"
   >
+    <template
+      v-if="$slots.trigger"
+      #trigger="triggerSlotProps"
+    >
+      <slot
+        name="trigger"
+        v-bind="triggerSlotProps"
+      />
+    </template>
+
     <slot name="prepend" />
 
     <slot

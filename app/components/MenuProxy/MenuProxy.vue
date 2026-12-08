@@ -39,6 +39,26 @@ const menuProxyEl = ref<IMenuProxyExpose>()
 
 const isMounted = ref(false)
 
+// Trigger ~ rendered once, outside the Menu / Dialog switch: the server renders
+// the Dialog branch, and the trigger must not move when the breakpoint changes.
+// Menu and Dialog get it as their `target` and `referenceTarget`
+const trigger = usePopupTrigger('menu')
+const triggerEl = shallowRef<HTMLElement | null>()
+const panelId = useId()
+
+const triggerProps = computed(() => ({
+  ...trigger.attrs,
+  'aria-haspopup': 'dialog' as const,
+  'aria-expanded': !!model.value,
+  'aria-controls': model.value ? panelId : undefined,
+}))
+
+// (the trigger's `aria-controls` points at the panel)
+const panelAttrs = { id: panelId, role: 'dialog' }
+
+const target = computed(() => props.target ?? triggerEl.value ?? undefined)
+const referenceTarget = computed(() => props.referenceTarget ?? triggerEl.value ?? undefined)
+
 const breakpointMatches = $bp.greaterOrEqual(() => props.breakpoint)
 const isMenu = computed(() => isMounted.value && breakpointMatches.value)
 
@@ -51,7 +71,10 @@ const noOverlay = computed(() => {
 })
 
 // Lifecycle
-onMounted(() => isMounted.value = true)
+onMounted(() => {
+  triggerEl.value = trigger.getEl()
+  isMounted.value = true
+})
 
 defineExpose({
   isOpen: computed(() => model.value),
@@ -68,12 +91,19 @@ defineExpose({
 </script>
 
 <template>
+  <slot
+    name="trigger"
+    :props="triggerProps"
+  />
+
   <Menu
     v-if="isMenu"
     ref="menuProxyEl"
-    v-bind="mergeProps($props, $attrs)"
+    v-bind="mergeProps($props, $attrs, $slots.trigger ? panelAttrs : {})"
     v-model="model"
     v-model:virtual-dimensions="virtualDimensions"
+    :target
+    :reference-target
     :ui="mergedProps.ui"
     :no-overlay
     @hide="emits('hide')"
@@ -118,9 +148,11 @@ defineExpose({
   <Dialog
     v-else
     ref="menuProxyEl"
-    v-bind="mergeProps($props, $attrs)"
+    v-bind="mergeProps($props, $attrs, $slots.trigger ? panelAttrs : {})"
     v-model="model"
     v-model:virtual-dimensions="virtualDimensions"
+    :target
+    :reference-target
     :ui="mergedProps.ui"
     :no-overlay
     @hide="emits('hide')"

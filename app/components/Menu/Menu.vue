@@ -28,7 +28,7 @@ const hostAnchor = useTemplateRef<HTMLSpanElement>('hostAnchor')
 
 // Trigger ~ the `#trigger` slot binds these to its element (`v-bind="props"`),
 // which then opens the menu and anchors it
-const triggerId = useId()
+const trigger = usePopupTrigger('menu')
 const panelId = useId()
 provideLocal(MENU_INJECTION_KEY, generateUUID())
 
@@ -58,7 +58,7 @@ const {
 } = useMenuStore({ menuProps: props })
 
 const triggerProps = computed(() => ({
-  'id': triggerId,
+  ...trigger.attrs,
   'aria-haspopup': 'dialog' as const,
   'aria-expanded': !!model.value,
   'aria-controls': model.value ? panelId : undefined,
@@ -104,7 +104,7 @@ const {
   menuProps: props,
   getHost: () => hostAnchor.value?.parentElement,
   onHide: () => emits('hide'),
-  getTriggerSlotEl: () => document.getElementById(triggerId),
+  getTriggerSlotEl: trigger.getEl,
 })
 
 watch(floatingEl, element => {

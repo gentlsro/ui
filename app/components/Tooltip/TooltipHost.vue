@@ -57,6 +57,7 @@ onBeforeUnmount(shared.dispose)
   <Teleport :to="layerHost">
     <div
       v-if="active"
+      :id="active.id"
       ref="tooltipEl"
       class="tooltip group/tooltip"
       role="tooltip"
