@@ -1,7 +1,54 @@
 import type { CSSProperties } from 'vue'
 
 // Constants
-import colors from '../constants/colors.json'
+import rawColors from '../constants/colors.json'
+
+const OKLCH_RE = /^oklch\(\s*([\d.]+)(%?)\s+([\d.]+)\s+([\d.]+)/i
+
+/**
+ * `oklch(L% C H)` as `#rrggbb`. Wind4 declares its palette in OKLCH; the colour helpers here, the ColorPicker and the
+ * values they write work in hex and rgba, so the palette is converted once on load
+ */
+export function oklchToHex(value: string) {
+  const match = value.match(OKLCH_RE)
+
+  if (!match) {
+    return value
+  }
+
+  const l = Number(match[1]) / (match[2] ? 100 : 1)
+  const c = Number(match[3])
+  const h = Number(match[4]) * Math.PI / 180
+  const a = c * Math.cos(h)
+  const b = c * Math.sin(h)
+
+  const l_ = (l + 0.3963377774 * a + 0.2158037573 * b) ** 3
+  const m_ = (l - 0.1055613458 * a - 0.0638541728 * b) ** 3
+  const s_ = (l - 0.0894841775 * a - 1.2914855480 * b) ** 3
+
+  const linear = [
+    4.0767416621 * l_ - 3.3077115913 * m_ + 0.2309699292 * s_,
+    -1.2684380046 * l_ + 2.6097574011 * m_ - 0.3413193965 * s_,
+    -0.0041960863 * l_ - 0.7034186147 * m_ + 1.7076147010 * s_,
+  ]
+
+  return `#${linear
+    .map(x => x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055)
+    .map(x => Math.round(Math.min(Math.max(x, 0), 1) * 255).toString(16).padStart(2, '0'))
+    .join('')}`
+}
+
+type IPalette = Record<string, string | Record<string, string>>
+
+function toHexPalette(obj: Record<string, unknown>): IPalette {
+  return Object.fromEntries(Object.entries(obj).map(([k, v]) => [
+    k,
+    v && typeof v === 'object' ? toHexPalette(v as Record<string, unknown>) : typeof v === 'string' ? oklchToHex(v) : v,
+  ])) as IPalette
+}
+
+/** The theme palette (`colors.json`, written from the UnoCSS presets) with every colour in hex */
+export const colors = toHexPalette(rawColors as Record<string, unknown>)
 
 function addColorsToMap(obj: Record<string, unknown>, path: string[], map: Map<string, string>) {
   for (const [k, v] of Object.entries(obj)) {

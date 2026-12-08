@@ -1,12 +1,11 @@
 <script setup lang="ts" vapor>
 import type { CSSProperties } from 'vue'
-import colors from '../../../constants/colors.json'
 
 // Types
 import type { IColorPickerProps } from './types/color-picker-props.type'
 
 // Functions
-import { useColors } from '../../../composables/useColors'
+import { colors, useColors } from '../../../composables/useColors'
 
 // Constants
 import { GENERIC_COLORS, THEME_COLORS } from './constants/brand-colors'
@@ -80,20 +79,21 @@ const colorSelected = computed(() => {
   return getColor(model.value.replace(/-/g, '.'), undefined, true)
 })
 
+const SHOWN_SHADES = new Set(['100', '300', '500', '700', '900'])
+
 const standardColorsByColumn = computed(() => {
   const _colors = pick(colors, GENERIC_COLORS)
 
   return Object.entries(_colors).reduce((agg, [key, value]) => {
-    const colors = Object.entries(value)
-      .map(([shade, color]) => {
+    // Every other shade from 100 to 900 (100, 300, 500, 700, 900)
+    const colors = Object.entries(value as Record<string, string>)
+      .filter(([shade]) => SHOWN_SHADES.has(shade))
+      .map(([shade, hex]) => {
         const tw = `${key.toLowerCase()}-${shade}`
-        const hex = color
         const rgba = hexToRgb(hex)
 
         return { tw, hex, rgba }
       })
-      .slice(9, -1)
-      .filter((_, i) => i % 2 === 1)
       .filter(color => !disallowedColors.value.has(color.tw))
 
     agg[key] = colors

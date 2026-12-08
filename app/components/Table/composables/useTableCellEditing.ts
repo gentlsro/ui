@@ -128,7 +128,7 @@ export function useTableCellEditing(rowEdit: Ref<ITableRowEdit | undefined>) {
       if (!edit.column.editComponent?.onSave) {
         const root = toPath(edit.column.field)[0]
 
-        if (root !== undefined && !Object.hasOwn(result, root)) {
+        if (root !== undefined && typeof root !== 'symbol' && !Object.hasOwn(result, root)) {
           result[root] = klona(row[root])
         }
 
