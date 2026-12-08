@@ -12,7 +12,7 @@ import { tv } from '../../theme/tv'
  * InputWrapper's CSS derives from the size, layout and label (`--field-h`, `--field-px`); a table row's edited cell
  * zeroes the last two.
  *
- * The grid of each layout is plain CSS in its component (InputWrapperRegular, …Inside, …Inline); state reaches the
+ * The grid of every layout is plain CSS in InputWrapper (one markup, placed by `data-layout`); state reaches the
  * classes as variants here and as data attributes on the root (`data-invalid`, `data-readonly`, …) for selectors
  * outside the component
  */

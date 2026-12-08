@@ -8,11 +8,6 @@ import { useInputValidationUtils } from '../Inputs/functions/useInputValidationU
 // Theme
 import { inputWrapperTheme } from './input-wrapper.theme'
 
-// Components
-import InputWrapperInline from './InputWrapperInline.vue'
-import InputWrapperInside from './InputWrapperInside.vue'
-import InputWrapperRegular from './InputWrapperRegular.vue'
-
 const props = withDefaults(defineProps<IInputWrapperProps>(), {
   ...getComponentProps('inputWrapper'),
 })
@@ -123,19 +118,50 @@ const ariaProps = computed(() => {
 // A cell keeps its row height: errors float over the content below instead of taking space
 const isErrorTakingSpace = computed(() => !isCell.value && props.errorTakesSpace)
 
-// Wrapper
-const WrapperComponent = computed(() => {
-  switch (props.layout) {
-    case 'inline':
-      return InputWrapperInline
+// Layout parts
+const isLabelInside = computed(() => props.layout === 'label-inside')
 
-    case 'label-inside':
-      return InputWrapperInside
+// A regular field's label starts after the prepend (the grid's second column) while it rests in the box; floating, it
+// moves to the field's left edge by the prepend's width as a negative offset. The prepend is observed, so resizing
+// or hiding it stays correct
+const prependEl = useTemplateRef<HTMLDivElement>('prependEl')
+const prependWidth = ref(0)
+const isMounted = ref(false)
+const isLabelTransitionReady = ref(false)
+let transitionFrame = 0
 
-    default:
-      return InputWrapperRegular
+function measurePrepend() {
+  const element = prependEl.value
+  if (!element) {
+    return
   }
+
+  const width = element.clientWidth
+  if (isMounted.value && width === prependWidth.value) {
+    return
+  }
+
+  // The label's column and its negative offset change together: only focus and value changes animate, never this
+  isLabelTransitionReady.value = false
+  prependWidth.value = width
+  cancelAnimationFrame(transitionFrame)
+  transitionFrame = requestAnimationFrame(() => {
+    transitionFrame = requestAnimationFrame(() => {
+      isLabelTransitionReady.value = true
+    })
+  })
+}
+
+// (slot updates can change the grid before ResizeObserver delivers in WebKit)
+onUpdated(measurePrepend)
+useResizeObserver(prependEl, measurePrepend)
+
+onMounted(() => {
+  measurePrepend()
+  isMounted.value = true
 })
+
+onUnmounted(() => cancelAnimationFrame(transitionFrame))
 
 defineExpose({ element: wrapperEl })
 </script>
@@ -162,17 +188,24 @@ defineExpose({ element: wrapperEl })
     :class="[`wrapper--${size}`, ui.base]"
     data-cy="input-field"
   >
-    <Component
-      :is="WrapperComponent"
-      :ui
-      :has-label="!!label"
-      class="wrapper__body"
-      :class="ui.body"
+    <!-- One grid for every layout: `data-layout` on the root places the parts (the style below) -->
+    <div
+      data-slot="body"
+      class="wrapper__body input-wrapper__body"
+      :class="[ui.body, isLabelInside && ui.box]"
+      :data-label="!!label || undefined"
+      :data-mounted="isMounted || undefined"
+      :style="{
+        '--prependWidth': `${-prependWidth}px`,
+        '--labelLeftTransitionDuration': isLabelTransitionReady ? '0.15s' : '0s',
+      }"
     >
       <!-- Label -->
-      <template
+      <div
         v-if="label"
-        #label
+        data-slot="label-container"
+        class="input-wrapper__label"
+        :class="ui.label"
       >
         <slot
           name="label"
@@ -185,62 +218,74 @@ defineExpose({ element: wrapperEl })
             @click="$emit('label-click', $event)"
           />
         </slot>
-      </template>
+      </div>
+
+      <!-- Border (the box's background too, except with the label inside, where the body carries it) -->
+      <div
+        data-slot="border"
+        class="input-wrapper__border input-wrapper-border"
+        :class="[ui.border, !isLabelInside && ui.box]"
+      />
 
       <!-- Prepend -->
-      <template
-        v-if="$slots.prepend"
-        #prepend
+      <div
+        ref="prependEl"
+        data-slot="prepend"
+        class="input-wrapper__prepend input-wrapper__focusable"
+        :class="ui.prepend"
       >
         <slot name="prepend" />
-      </template>
+      </div>
 
       <!-- Input -->
-      <template #input>
+      <div
+        data-slot="field"
+        class="input-wrapper__input input-wrapper__focusable"
+        :class="ui.field"
+      >
         <slot
           :input-class="ui.control"
           :aria-props
         />
-      </template>
+      </div>
 
       <!-- Loading -->
-      <template
-        v-if="loading"
-        #loading
+      <div
+        data-slot="loading"
+        class="input-wrapper__loading input-wrapper__focusable"
+        :class="ui.loading"
       >
         <LoaderBlock
+          v-if="loading"
           size="h-5 w-5"
           class="loading"
         />
-      </template>
+      </div>
 
       <!-- Append -->
-      <template
-        v-if="$slots.append"
-        #append
+      <div
+        data-slot="append"
+        class="input-wrapper__append input-wrapper__focusable"
+        :class="ui.append"
       >
         <slot name="append" />
-      </template>
+      </div>
 
-      <!-- Error -->
-      <template
-        v-if="errorVisible && issues?.length"
-        #error
-      >
-        <InputErrorContainer
-          :id="errorId"
-          :error-takes-space="isErrorTakingSpace"
-          :errors="issues"
-          :class="ui.error"
-        />
-      </template>
+      <!-- Background filler: hides a scrolled value behind a label inside -->
+      <div
+        v-if="isLabelInside && label"
+        class="input-wrapper__filler"
+      />
 
-      <!-- Hint -->
-      <template
-        v-if="hint || $slots.hint"
-        #hint
+      <!-- Hint & errors -->
+      <div
+        data-slot="below"
+        class="input-wrapper__below"
       >
-        <slot name="hint">
+        <slot
+          v-if="hint || $slots.hint"
+          name="hint"
+        >
           <InputHintContainer
             v-if="hint"
             :id="hintId"
@@ -347,5 +392,173 @@ defineExpose({ element: wrapperEl })
 [data-slot='input-wrapper'][data-prefer-margin] {
   --padding: 0 var(--field-px);
   --margin: var(--field-pt) 0 var(--field-pb);
+}
+</style>
+
+<style scoped>
+/* The parts on one grid, placed by the root's `data-layout`: prepend, input, loading and append on the box's row,
+   the hint and errors below it, the label above (regular), over the value (label-inside) or beside the box from
+   medium screens (inline). The border spans the box's row in every layout */
+.input-wrapper__body {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto 1fr auto auto;
+}
+
+.input-wrapper__border {
+  grid-column: prepend-start / append-end;
+  grid-row: input;
+}
+
+.input-wrapper__prepend {
+  grid-area: prepend;
+}
+
+.input-wrapper__input {
+  grid-area: input;
+}
+
+.input-wrapper__loading {
+  grid-area: loading;
+}
+
+.input-wrapper__append {
+  grid-area: append;
+}
+
+.input-wrapper__below {
+  display: flex;
+  flex-direction: column;
+  grid-area: below;
+  padding-inline: 0.25rem;
+}
+
+/* Regular: the label on a 16 px row above the box; it spans the box too, as it rests over the value */
+[data-layout='regular'] > .input-wrapper__body {
+  grid-template-areas:
+    'prepend input loading append'
+    '.       below below   below';
+  grid-template-rows: 1fr auto;
+}
+
+[data-layout='regular'] > .input-wrapper__body[data-label] {
+  grid-template-areas:
+    '.       label label   label'
+    'prepend input loading append'
+    '.       below below   below';
+  grid-template-rows: 16px auto 1fr;
+}
+
+[data-layout='regular'] > .input-wrapper__body > .input-wrapper__label {
+  position: relative;
+  align-self: start;
+  grid-column: label-start / label-end;
+  grid-row: label-start / input-end;
+  width: 100%;
+  height: 100%;
+}
+
+/* Before mount (the server's render) a filled field's label spans the whole row: the prepend isn't measured yet */
+[data-layout='regular'][data-filled] > .input-wrapper__body:not([data-mounted]) > .input-wrapper__label {
+  grid-column: 1 / -1;
+}
+
+/* Label inside: the label over the value's column, the box two rows tall (the label's and the value's) */
+[data-layout='label-inside'] > .input-wrapper__body {
+  grid-template-areas:
+    'prepend input loading append'
+    'prepend input loading append'
+    '.       below below   below';
+  grid-template-rows: 18px 1fr auto;
+}
+
+[data-layout='label-inside']:is([data-size='xs'], [data-size='sm']) > .input-wrapper__body {
+  grid-template-rows: 16px 1fr auto;
+}
+
+/* (the label lets a tap through to the input; its hint takes pointer events of its own, InputLabel) */
+[data-layout='label-inside'] > .input-wrapper__body > .input-wrapper__label {
+  position: relative;
+  order: 2;
+  grid-area: input;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+[data-layout='label-inside'] > .input-wrapper__body > .input-wrapper__below {
+  padding-inline: 0.75rem;
+}
+
+.input-wrapper__filler {
+  position: absolute;
+  order: 1;
+  grid-column: input;
+  grid-row: 1 / 2;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  border-top-left-radius: var(--input-radius);
+  border-top-right-radius: var(--input-radius);
+  background-color: inherit;
+}
+
+/* With a label above the value, a prepend and the append's text (a unit, a suffix: a span or a labelled button, in the
+   append or its wrapper) sit on the value's line, half the label's offset below the middle; icons (clear, step, a
+   dropdown or picker icon) and buttons stay in the middle of the field */
+[data-layout='label-inside'] > .input-wrapper__body[data-label] {
+  --valueLineOffset: 7px;
+}
+
+[data-layout='label-inside']:is([data-size='xs'], [data-size='sm']) > .input-wrapper__body[data-label] {
+  --valueLineOffset: 6px;
+}
+
+[data-layout='label-inside'] > .input-wrapper__body[data-label] > .input-wrapper__prepend,
+[data-layout='label-inside'] > .input-wrapper__body[data-label] > .input-wrapper__append :deep(> :is(span, .btn.has-label)),
+[data-layout='label-inside'] > .input-wrapper__body[data-label] > .input-wrapper__append :deep(> div > :is(span, .btn.has-label)) {
+  transform: translateY(var(--valueLineOffset));
+}
+
+/* Inline: the label above the box on phones, beside it (as tall as the box at least) from medium screens; the errors
+   above the hint */
+[data-layout='inline'] > .input-wrapper__body {
+  grid-template-areas:
+    'label   label label   label'
+    'prepend input loading append'
+    'below   below below   below';
+}
+
+[data-layout='inline'] > .input-wrapper__body > .input-wrapper__label {
+  grid-area: label;
+}
+
+[data-layout='inline'] > .input-wrapper__body > .input-wrapper__below {
+  flex-direction: column-reverse;
+  line-height: 1;
+}
+
+@media (min-width: 768px) {
+  /* (a label taller than the box spans the row below too, which takes the extra height, so the box keeps its own) */
+  [data-layout='inline'] > .input-wrapper__body {
+    grid-template-areas:
+      'label prepend input loading append'
+      'label below   below below   below';
+    grid-template-columns: auto auto 1fr auto auto;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  [data-layout='inline'] > .input-wrapper__body > .input-wrapper__label {
+    display: flex;
+    align-self: start;
+    align-items: center;
+    overflow: hidden;
+    min-height: var(--field-h);
+    margin-right: 0.5rem;
+  }
+
+  [data-layout='inline'] > .input-wrapper__body > .input-wrapper__below {
+    align-self: start;
+  }
 }
 </style>
