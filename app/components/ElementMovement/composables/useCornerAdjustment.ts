@@ -1,7 +1,7 @@
-import { Draggable, PointerSensor } from 'dragdoll'
+import { bindDrag } from '@ui-sdk/core'
 import { disableDocumentSelection } from '../functions/disable-document-selection'
 
-// @vapor-ready — native handles and scope-owned Dragdoll registration.
+// @vapor-ready — native handles and scope-owned ui-sdk drag registration.
 
 // Types
 import type { ICornerResizeProps } from '../types/corner-resize-props.type'
@@ -52,58 +52,66 @@ export function useCornerAdjustment(payload: {
     if (!element) {
       return
     }
-    let corner: Corner | undefined
     let restoreSelection: (() => void) | undefined
-    const sensor = new PointerSensor(element, {
-      sourceEvents: 'pointer',
-      listenerOptions: { passive: false },
-      cancelOnEscape: true,
-      startPredicate: event => {
-        if (!(event instanceof PointerEvent) || event.button !== 0) {
-          return false
-        }
-        corner = event.target instanceof Element
-          ? event.target.closest<HTMLElement>('[data-adjust-corner]')?.dataset.adjustCorner as Corner | undefined
-          : undefined
-        if (!corner || !(corner in (corners.value ?? {}))) {
-          return false
-        }
-        event.preventDefault()
+    let stopDrag: (() => void) | undefined
 
-        return true
-      },
-    })
-    const draggable = new Draggable([sensor], {
-      // Vue updates the values; Dragdoll samples pointer movement in RAF.
-      elements: () => [],
-      startPredicate: () => true,
-      onStart: drag => {
-        restoreSelection = disableDocumentSelection()
-        cornerStart.value = {
-          corner: corner!,
-          startMouse: { x: drag.startEvent.x, y: drag.startEvent.y },
-          originalValue: corners.value?.[corner!] ?? 0,
-        }
-        isAdjusting.value = true
-        activeCorner.value = corner!
-      },
-      onMove: drag => updateCorner(drag.moveEvent),
-      onEnd: drag => {
-        // Commit the release position even when its sampled frame has not run yet.
-        if (drag.endEvent?.type === 'end') {
-          updateCorner(drag.endEvent)
-        }
-        isAdjusting.value = false
-        activeCorner.value = null
-        cornerStart.value = null
-        restoreSelection?.()
-        restoreSelection = undefined
-      },
-    })
+    // Escape ends the gesture where it is and still reaches anything around it
+    function onEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape' && stopDrag) {
+        stopDrag()
+        endDrag()
+      }
+    }
+
+    function endDrag() {
+      document.removeEventListener('keydown', onEscape, true)
+      stopDrag = undefined
+      isAdjusting.value = false
+      activeCorner.value = null
+      cornerStart.value = null
+      restoreSelection?.()
+      restoreSelection = undefined
+    }
+
+    function onPointerDown(down: PointerEvent) {
+      if (down.button !== 0 || stopDrag) {
+        return
+      }
+
+      const corner = down.target instanceof Element
+        ? down.target.closest<HTMLElement>('[data-adjust-corner]')?.dataset.adjustCorner as Corner | undefined
+        : undefined
+
+      if (!corner || !(corner in (corners.value ?? {}))) {
+        return
+      }
+
+      down.preventDefault()
+      // The gesture starts with the press (no threshold)
+      restoreSelection = disableDocumentSelection()
+      cornerStart.value = {
+        corner,
+        startMouse: { x: down.clientX, y: down.clientY },
+        originalValue: corners.value?.[corner] ?? 0,
+      }
+      isAdjusting.value = true
+      activeCorner.value = corner
+      document.addEventListener('keydown', onEscape, true)
+      stopDrag = bindDrag(element!, down, {
+        onMove: updateCorner,
+        onEnd: endDrag,
+      })
+    }
+
+    element.addEventListener('pointerdown', onPointerDown)
     onCleanup(() => {
-      sensor.cancel()
-      draggable.destroy()
-      sensor.destroy()
+      element.removeEventListener('pointerdown', onPointerDown)
+
+      // A gesture running when the handles go away ends where it is
+      if (stopDrag) {
+        stopDrag()
+        endDrag()
+      }
     })
   }, { immediate: true, flush: 'post' })
 

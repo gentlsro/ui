@@ -1,13 +1,13 @@
-import { Draggable, PointerSensor } from 'dragdoll'
+import { bindDrag } from '@ui-sdk/core'
 import { disableDocumentSelection } from '../functions/disable-document-selection'
 
 // @vapor-ready — callers pass native DOM refs; active gestures are scoped to their owner.
 
-// Slot consumers can start the same sensor lifecycle from a mouse/pointer handler.
-class MovementPointerSensor extends PointerSensor {
-  start(event: MouseEvent | PointerEvent) {
-    this._onStart(event)
-  }
+// The press behind a `mousedown` (every `mousedown` follows its `pointerdown`), for `startMove`.
+let lastPointerDown: PointerEvent | undefined
+
+if (import.meta.client) {
+  document.addEventListener('pointerdown', event => lastPointerDown = event, { capture: true, passive: true })
 }
 
 type Corner = 'nw' | 'n' | 'ne' | 'w' | 'e' | 'sw' | 's' | 'se'
@@ -60,127 +60,129 @@ export function useElementMovement(payload: {
   const moveStart = ref<MoveStart>({ x: 0, y: 0, originalX: 0, originalY: 0 })
   const resizeStart = ref<ResizeStart | null>(null)
 
-  function registerHandle(element: HTMLElement, resizing: boolean, sourceEvents: 'pointer' | 'mouse' = 'pointer') {
-    let corner: Corner | undefined
-    let restoreSelection: (() => void) | undefined
-    const sensor = new MovementPointerSensor(element, {
-      sourceEvents,
-      listenerOptions: { passive: false },
-      cancelOnEscape: true,
-      startPredicate: event => {
-        if (!(event instanceof MouseEvent) || event.button !== 0 || isMoving.value || isResizing.value) {
-          return false
-        }
-        if (resizing) {
-          corner = event.target instanceof Element
-            ? event.target.closest<HTMLElement>('[data-resize-corner]')?.dataset.resizeCorner as Corner | undefined
-            : undefined
-          if (!corner) {
-            return false
-          }
-        } else if (payload.canMove && !payload.canMove()) {
-          return false
-        }
-        event.preventDefault()
+  let stopDrag: (() => void) | undefined
+  let endDrag: (() => void) | undefined
 
-        return true
-      },
-    })
-    const draggable = new Draggable([sensor], {
-      // Vue owns the geometry; Dragdoll provides pointer lifecycle and RAF sampling.
-      elements: () => [],
-      startPredicate: () => true,
-      onStart: drag => {
-        restoreSelection = disableDocumentSelection()
-        const pos = drag.startEvent
-        if (resizing && corner) {
-          // The model describes the box; the reference rect (the handle layer,
-          // inside any border) only fills values the model does not set yet,
-          // such as a Menu's size before its first measurement (0 or unset).
-          const rect = toValue(referenceEl)?.getBoundingClientRect()
-          resizeStart.value = {
-            corner,
-            startMouse: { x: pos.x, y: pos.y },
-            original: {
-              x: dimensions.value.x ?? rect?.x ?? 0,
-              y: dimensions.value.y ?? rect?.y ?? 0,
-              w: dimensions.value.w || rect?.width || 0,
-              h: dimensions.value.h || rect?.height || 0,
-            },
-          }
-          isResizing.value = true
-          activeCorner.value = corner
-        } else {
-          moveStart.value = {
-            x: pos.x,
-            y: pos.y,
-            originalX: dimensions.value.x ?? 0,
-            originalY: dimensions.value.y ?? 0,
-          }
-          isMoving.value = true
-        }
-      },
-      onMove: drag => resizing ? updateResize(drag.moveEvent) : updateMove(drag.moveEvent),
-      onEnd: drag => {
-        // The release can arrive before Dragdoll's next sampled frame.
-        if (drag.endEvent?.type === 'end') {
-          if (resizing) {
-            updateResize(drag.endEvent)
-          } else {
-            updateMove(drag.endEvent)
-          }
-        }
-        restoreSelection?.()
-        restoreSelection = undefined
-        isMoving.value = false
-        isResizing.value = false
-        activeCorner.value = null
-      },
-    })
-
-    return {
-      sensor,
-      dispose() {
-        sensor.cancel()
-        draggable.destroy()
-        sensor.destroy()
-      },
-    }
+  /** Ends a running gesture where it is (the owner or its handle went away). */
+  function cancelDrag() {
+    stopDrag?.()
+    endDrag?.()
   }
 
-  let slotMove: ReturnType<typeof registerHandle> | undefined
-  function disposeSlotMove() {
-    slotMove?.dispose()
-    slotMove = undefined
-  }
-
-  function startMove(event: MouseEvent | PointerEvent) {
-    if (!(event.currentTarget instanceof HTMLElement) || event.button !== 0
-      || isMoving.value || isResizing.value || (payload.canMove && !payload.canMove())) {
+  /** Starts moving (or, on a `[data-resize-corner]` handle, resizing) from a primary press on `element`. */
+  function startDrag(element: HTMLElement, down: PointerEvent, resizing: boolean) {
+    if (down.button !== 0 || isMoving.value || isResizing.value || stopDrag) {
       return
     }
 
-    disposeSlotMove()
-    slotMove = registerHandle(event.currentTarget, false, event instanceof PointerEvent ? 'pointer' : 'mouse')
-    slotMove.sensor.start(event)
+    let corner: Corner | undefined
+
+    if (resizing) {
+      corner = down.target instanceof Element
+        ? down.target.closest<HTMLElement>('[data-resize-corner]')?.dataset.resizeCorner as Corner | undefined
+        : undefined
+
+      if (!corner) {
+        return
+      }
+    } else if (payload.canMove && !payload.canMove()) {
+      return
+    }
+
+    down.preventDefault()
+    let restoreSelection: (() => void) | undefined
+
+    // Escape ends the gesture where it is and still reaches the Menu around it (which closes)
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        cancelDrag()
+      }
+    }
+
+    endDrag = () => {
+      stopDrag = undefined
+      endDrag = undefined
+      document.removeEventListener('keydown', onEscape, true)
+      restoreSelection?.()
+      restoreSelection = undefined
+      isMoving.value = false
+      isResizing.value = false
+      activeCorner.value = null
+    }
+
+    // The gesture starts with the press (no threshold): the handle is the only thing it can mean.
+    restoreSelection = disableDocumentSelection()
+    const pos = { x: down.clientX, y: down.clientY }
+
+    if (resizing && corner) {
+      // The model describes the box; the reference rect (the handle layer,
+      // inside any border) only fills values the model does not set yet,
+      // such as a Menu's size before its first measurement (0 or unset).
+      const rect = toValue(referenceEl)?.getBoundingClientRect()
+      resizeStart.value = {
+        corner,
+        startMouse: pos,
+        original: {
+          x: dimensions.value.x ?? rect?.x ?? 0,
+          y: dimensions.value.y ?? rect?.y ?? 0,
+          w: dimensions.value.w || rect?.width || 0,
+          h: dimensions.value.h || rect?.height || 0,
+        },
+      }
+      isResizing.value = true
+      activeCorner.value = corner
+    } else {
+      moveStart.value = {
+        ...pos,
+        originalX: dimensions.value.x ?? 0,
+        originalY: dimensions.value.y ?? 0,
+      }
+      isMoving.value = true
+    }
+
+    // Vue owns the geometry; ui-sdk provides the pointer lifecycle (capture, Escape, the release's click).
+    document.addEventListener('keydown', onEscape, true)
+    stopDrag = bindDrag(element, down, {
+      onMove: pos => resizing ? updateResize(pos) : updateMove(pos),
+      onEnd: () => endDrag?.(),
+    })
+  }
+
+  function registerHandle(element: HTMLElement, resizing: boolean) {
+    const onPointerDown = (event: PointerEvent) => startDrag(element, event, resizing)
+    element.addEventListener('pointerdown', onPointerDown)
+
+    return () => element.removeEventListener('pointerdown', onPointerDown)
+  }
+
+  /**
+   * A slot's own move handle, bound to `pointerdown` or `mousedown` (or both: the `mousedown` that follows a
+   * `pointerdown` finds the drag running). A `mousedown` drags with the press that caused it.
+   */
+  function startMove(event: MouseEvent | PointerEvent) {
+    const down = event instanceof PointerEvent ? event : lastPointerDown
+
+    if (down && event.currentTarget instanceof HTMLElement && down.target === event.target) {
+      startDrag(event.currentTarget, down, false)
+    }
   }
 
   // Handles and their owner can mount later (for example when a Menu opens).
   watch(
     () => [toValue(payload.moveHandle), toValue(payload.resizeHandles), toValue(referenceEl)] as const,
     ([moveHandle, resizeHandles], _, onCleanup) => {
-      const registrations = [
+      const releases = [
         moveHandle ? registerHandle(moveHandle, false) : undefined,
         resizeHandles ? registerHandle(resizeHandles, true) : undefined,
       ]
       onCleanup(() => {
-        registrations.forEach(registration => registration?.dispose())
-        disposeSlotMove()
+        releases.forEach(release => release?.())
+        cancelDrag()
       })
     },
     { immediate: true, flush: 'post' },
   )
-  onScopeDispose(disposeSlotMove)
+  onScopeDispose(cancelDrag)
 
   // Visible viewport without scrollbars; the moved/resized boxes are fixed
   // and measured with getBoundingClientRect

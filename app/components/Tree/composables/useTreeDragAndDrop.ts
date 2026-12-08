@@ -1,12 +1,15 @@
-import { autoScrollPlugin, Draggable, PointerSensor } from 'dragdoll'
-import '../../../functions/dragdoll-ticker'
-import type { AnyDraggable, PointerSensorMoveEvent } from 'dragdoll'
-
 // Types
 import type { ITreeNode } from '../types/tree-node.type'
 import type { ITreeNodeMeta } from '../types/tree-node-meta.type'
 import type { ITreeDragMeta } from '../types/tree-drag-meta.type'
 import type { ITreeProps } from '../types/tree-props.type'
+
+// Functions
+import { attachPointerDrag } from '../../../functions/pointer-drag'
+import type { IDragPoint } from '../../../functions/pointer-drag'
+
+/** The running drag, for Escape to stop (as canceled). */
+export type ITreeActiveDrag = { stop: () => void }
 
 type IConfig<T extends IItem> = {
   treeEl: Ref<HTMLElement | undefined>
@@ -14,7 +17,7 @@ type IConfig<T extends IItem> = {
   draggedNode: Ref<ITreeNode<T> | undefined>
   dragMeta: Ref<ITreeDragMeta<T>>
   cancelDrag: Ref<boolean>
-  activeDraggable: Ref<AnyDraggable | null>
+  activeDraggable: Ref<ITreeActiveDrag | null>
   nodeById: Readonly<Ref<Record<string, ITreeNode<T>>>>
   nodeMetaById: Ref<Record<string, ITreeNodeMeta>>
   dndConfig: Ref<ITreeProps<T>['dndConfig']>
@@ -42,7 +45,6 @@ export function useTreeDragAndDrop<T extends IItem>(config: IConfig<T>) {
   } = config
 
   // Utils
-  let scrollFrame = 0
   let cancelActiveDrag: (() => void) | undefined
 
   onBeforeUnmount(() => cancelActiveDrag?.())
@@ -53,8 +55,6 @@ export function useTreeDragAndDrop<T extends IItem>(config: IConfig<T>) {
     }
   }, { flush: 'post' })
   let shouldMove = true
-  let startMousePosition = { x: 0, y: 0 }
-  let pointerPosition = { x: 0, y: 0 }
   let isOutside = false
 
   // Hover-to-expand collapsed folders
@@ -103,10 +103,6 @@ export function useTreeDragAndDrop<T extends IItem>(config: IConfig<T>) {
   }
 
   function handleDragStart(payload: { item: ITreeNode<T>, el: HTMLElement }) {
-    // Turn off selection while dragging
-    getSelection()?.removeAllRanges()
-    document.documentElement.classList.add('select-none')
-
     isOutside = false
     draggedNode.value = payload.item
     dragMeta.value = {
@@ -116,11 +112,8 @@ export function useTreeDragAndDrop<T extends IItem>(config: IConfig<T>) {
     }
   }
 
-  function handleDragMove(
-    ev: Pick<PointerSensorMoveEvent, 'x' | 'y'>,
-  ) {
+  function handleDragMove(ev: IDragPoint) {
     const { x, y } = ev
-    pointerPosition = { x, y }
     const elements = document.elementsFromPoint(x, y)
     shouldMove = true
     reportDragOutside(elements, { x, y })
@@ -257,35 +250,23 @@ export function useTreeDragAndDrop<T extends IItem>(config: IConfig<T>) {
     }
   }
 
-  function handleDragEnd(drag?: Draggable['drag']) {
-    // Dragdoll cancels queued movement on end; resolve the release position before committing.
-    if (drag?.endEvent?.type === 'end') {
-      handleDragMove(drag.endEvent)
+  /** The drag ended at `position`, dropped or `canceled` (Escape, the browser took the pointer, a release). */
+  function handleDragEnd(canceled: boolean, position: IDragPoint) {
+    // Resolve the release position before committing: the last move may not have been handled yet.
+    if (!canceled) {
+      handleDragMove(position)
     }
 
     clearHoverExpandTimer()
-    cancelAnimationFrame(scrollFrame)
 
-    const endEvent = drag?.endEvent
-    const lastEvent = endEvent && 'x' in endEvent ? endEvent : drag?.moveEvent ?? pointerPosition
-    const position = { x: lastEvent.x, y: lastEvent.y }
     const isDragOutOfTree = !isOverTree(document.elementsFromPoint(position.x, position.y))
-    const isCancelled = !drag || cancelDrag.value || endEvent?.type === 'cancel' || endEvent?.type === 'destroy'
+    const isCancelled = canceled || cancelDrag.value
     const nodeOutside = isDragOutOfTree ? draggedNode.value : undefined
     const outsidePhase = isCancelled ? 'cancel' : 'drop'
     isOutside = false
 
-    const dragItem = drag?.items[0]
-
-    // Turn on selection
-    getSelection()?.removeAllRanges()
-    document.documentElement.classList.remove('select-none')
-
-    // Remove the ghost element.
-    dragItem?.element.remove()
-
     // Resolve the drag
-    if (drag && draggedNode.value && !isDragOutOfTree && shouldMove && !isCancelled && dragMeta.value.dropAllowed !== false) {
+    if (draggedNode.value && !isDragOutOfTree && shouldMove && !isCancelled && dragMeta.value.dropAllowed !== false) {
       onMove(draggedNode.value, { ...dragMeta.value })
     }
 
@@ -301,52 +282,6 @@ export function useTreeDragAndDrop<T extends IItem>(config: IConfig<T>) {
     }
   }
 
-  function handleScroll() {
-    cancelAnimationFrame(scrollFrame)
-    scrollFrame = requestAnimationFrame(() => {
-      handleDragMove(pointerPosition)
-    })
-  }
-
-  function createClone(el: HTMLElement) {
-    const elemRect = el.getBoundingClientRect()
-    const clone = el.cloneNode(true) as HTMLElement
-    clone.style.zIndex = '9999'
-    clone.style.position = 'fixed'
-    clone.style.width = `${elemRect.width}px`
-    clone.style.height = `${elemRect.height}px`
-    clone.style.left = `${elemRect.left}px`
-    clone.style.top = `${elemRect.top}px`
-
-    // Add the ghost and dragging class to the clone. The ghost element will be
-    // in dragging state for the duration of it's existence.
-    clone.classList.add('ghost', 'dragging', 'pointer-events-none')
-
-    // We need to reset the transform to avoid the ghost element being offset
-    // unintentionally. In this specific case, if we don't reset the transform,
-    // the ghost element will be offset by the original element's transform.
-    clone.style.transform = ''
-
-    // Append the ghost element to the body.
-    document.body.appendChild(clone)
-
-    return clone
-  }
-
-  function handleMouseMovePredicate(payload: { x: number, y: number }): boolean | undefined {
-    const { x, y } = payload
-
-    const diffX = Math.abs(x - startMousePosition.x)
-    const diffY = Math.abs(y - startMousePosition.y)
-    const pyth = Math.sqrt(diffX ** 2 + diffY ** 2)
-
-    if (pyth > 3) {
-      return true
-    }
-
-    return undefined
-  }
-
   function createDraggable(payload: {
     el: HTMLElement
     item: ITreeNode<T>
@@ -359,93 +294,33 @@ export function useTreeDragAndDrop<T extends IItem>(config: IConfig<T>) {
       return
     }
 
-    let disposed = false
-    let released = false
-    let clone: HTMLElement | undefined
-
-    const pointerSensor = new PointerSensor(el)
-    const draggable = new Draggable([pointerSensor], {
-      elements: () => {
-        clone = createClone(el)
-
-        return [clone]
-      },
-      frozenStyles: () => ['left', 'top'],
-      onStart: drag => {
-        cancelActiveDrag?.()
-        pointerPosition = { x: drag.startEvent.x, y: drag.startEvent.y }
-        cancelActiveDrag = dispose
-        scrollElement.addEventListener('scroll', handleScroll)
-        scrollElement.classList.add('hide-scrollbar')
-
-        activeDraggable.value = draggable
-        handleDragStart({ item: getItem?.() ?? item, el })
-      },
-      // Dragdoll samples pointer events through its RAF ticker before calling onMove.
-      onMove: drag => handleDragMove(drag.moveEvent as PointerSensorMoveEvent),
-      onEnd: drag => {
-        onEnd?.()
-        scrollElement.removeEventListener('scroll', handleScroll)
-        scrollElement.classList.remove('hide-scrollbar')
-        activeDraggable.value = null
-
-        cancelActiveDrag = undefined
-        handleDragEnd(disposed ? undefined : drag)
-        if (released) {
-          queueMicrotask(dispose)
-        }
-      },
-      startPredicate: data => {
+    const drag = attachPointerDrag(el, {
+      scroller: () => scrollElement,
+      // The copy is in dragging state for as long as it exists
+      decorate: copy => copy.classList.add('ghost', 'dragging'),
+      onStart: () => {
         if (!dndConfig.value?.enabled) {
           return false
         }
 
-        const { x, y, type } = data.event
-
-        if (type === 'start') {
-          startMousePosition = { x, y }
-        }
-
-        return handleMouseMovePredicate({ x, y })
+        cancelActiveDrag?.()
+        cancelActiveDrag = drag.cancel
+        scrollElement.classList.add('hide-scrollbar')
+        activeDraggable.value = { stop: drag.cancel }
+        handleDragStart({ item: getItem?.() ?? item, el })
       },
-    }).use(autoScrollPlugin({
-      speed: (_, { distance, threshold }) => {
-        const x = Math.min(threshold, threshold - distance) / threshold
-
-        return x * 450
-      },
-      targets: [
-        {
-          element: scrollElement,
-          axis: 'y',
-          padding: { top: Infinity, bottom: Infinity },
-          threshold: 50,
-        },
-      ],
-    }))
-
-    // Destroying a registration ends Dragdoll's session; cancellation must not move a node.
-    function dispose() {
-      if (disposed) {
-        return
-      }
-
-      disposed = true
-      draggable.destroy()
-      pointerSensor.destroy()
-      clone?.remove()
-      if (cancelActiveDrag === dispose) {
+      onMove: handleDragMove,
+      onEnd: (canceled, point) => {
+        onEnd?.()
+        scrollElement.classList.remove('hide-scrollbar')
+        activeDraggable.value = null
         cancelActiveDrag = undefined
-      }
-    }
+        handleDragEnd(canceled, point)
+      },
+    })
 
-    return (preserveActive = false) => {
-      if (preserveActive && draggable.drag && !draggable.drag.isEnded) {
-        released = true
-      } else {
-        dispose()
-      }
-    }
+    // `keepActive`: a virtual node scrolled out of view lets its running drag finish.
+    return (keepActive = false) => drag.release(keepActive)
   }
 
   return {

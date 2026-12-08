@@ -1,9 +1,5 @@
 // @unocss-include
 
-import { autoScrollPlugin, Draggable, PointerSensor } from 'dragdoll'
-import '../../../functions/dragdoll-ticker'
-import type { PointerSensorMoveEvent } from 'dragdoll'
-
 // Types
 import type { IListItem } from '../types/list-item.type'
 import type { IListDragMeta } from '../types/list-drag-meta.type'
@@ -13,6 +9,8 @@ import type { IListEmitFncs } from '../types/list-emit-fncs.type'
 import { getElementSize } from '#layers/utilities/app/functions/get-element-size'
 
 import { getListItemKey } from '../functions/helpers'
+import { attachPointerDrag } from '../../../functions/pointer-drag'
+import type { IDragPoint } from '../../../functions/pointer-drag'
 
 const LIST_ITEM_CLASSES = ['list-row-item', 'list-row-group']
 
@@ -32,8 +30,6 @@ export function useListDragAndDrop(config: IConfig) {
   // Utils
   let lastY = 0
   let moveFrame = 0
-  let scrollFrame = 0
-  const { x, y } = useSharedMouse()
   let cancelActiveDrag: (() => void) | undefined
 
   // The List owns the active session even while virtualization recycles its source row.
@@ -46,10 +42,6 @@ export function useListDragAndDrop(config: IConfig) {
   }, { flush: 'post' })
 
   function handleDragStart(payload: { item: IListItem, el: HTMLElement }) {
-    // Turn off selection while dragging
-    getSelection()?.removeAllRanges()
-    document.documentElement.classList.add('select-none')
-
     const listElDom = listEl.value?.element
 
     draggedItem.value = payload.item
@@ -69,7 +61,7 @@ export function useListDragAndDrop(config: IConfig) {
     }
   }
 
-  function handleDragMove(ev: Pick<PointerSensorMoveEvent, 'x' | 'y'>, delta = 0) {
+  function handleDragMove(ev: IDragPoint, delta = 0) {
     const { x, y } = ev
     lastY = y
     const elements = document.elementsFromPoint(x, y)
@@ -204,22 +196,14 @@ export function useListDragAndDrop(config: IConfig) {
     })
   }
 
-  function handleDragEnd(drag?: Draggable['drag']) {
-    // Dragdoll cancels queued movement on end; resolve the release position before committing.
-    if (drag?.endEvent?.type === 'end') {
-      handleDragMove(drag.endEvent)
+  /** The drag ended at `point`; `point` is undefined when it was canceled, which moves nothing. */
+  function handleDragEnd(point?: IDragPoint) {
+    // Resolve the release position before committing: the last move may not have been handled yet.
+    if (point) {
+      handleDragMove(point)
     }
 
     cancelAnimationFrame(moveFrame)
-    cancelAnimationFrame(scrollFrame)
-    const dragItem = drag?.items[0]
-
-    // Turn on selection
-    getSelection()?.removeAllRanges()
-    document.documentElement.classList.remove('select-none')
-
-    // Remove the ghost element.
-    dragItem?.element.remove()
 
     const targetId = dragMeta.value.target?.id
     const fromIdx = items.value.findIndex(item => {
@@ -239,7 +223,7 @@ export function useListDragAndDrop(config: IConfig) {
       toIdx = toIdx - 1
     }
 
-    if (drag && !isNil(targetId) && fromIdx >= 0 && toIdx >= 0) {
+    if (point && !isNil(targetId) && fromIdx >= 0 && toIdx >= 0) {
       items.value = moveItem(items.value, fromIdx, toIdx)
       onItemMoved(draggedItem.value!.ref, items.value)
     }
@@ -266,41 +250,6 @@ export function useListDragAndDrop(config: IConfig) {
     }
   }
 
-  function createClone(el: HTMLElement) {
-    const elemRect = el.getBoundingClientRect()
-    const clone = el.cloneNode(true) as HTMLElement
-    clone.style.zIndex = '9999'
-    clone.style.position = 'fixed'
-    clone.style.width = `${elemRect.width}px`
-    clone.style.height = `${elemRect.height}px`
-    clone.style.left = `${elemRect.left}px`
-    clone.style.top = `${elemRect.top}px`
-
-    // Add the ghost and dragging class to the clone. The ghost element will be
-    // in dragging state for the duration of it's existence.
-    clone.classList.add('ghost', 'dragging', 'pointer-events-none')
-
-    // We need to reset the transform to avoid the ghost element being offset
-    // unintentionally. In this specific case, if we don't reset the transform,
-    // the ghost element will be offset by the original element's transform.
-    clone.style.transform = ''
-
-    // Append the ghost element to the body.
-    document.body.appendChild(clone)
-
-    return clone
-  }
-
-  function handleScroll() {
-    cancelAnimationFrame(scrollFrame)
-    scrollFrame = requestAnimationFrame(() => {
-      handleDragMove({
-        x: x.value,
-        y: y.value,
-      })
-    })
-  }
-
   function createDraggable(payload: {
     el: HTMLElement
     containerEl: HTMLElement
@@ -312,93 +261,43 @@ export function useListDragAndDrop(config: IConfig) {
   }) {
     const { el, containerEl, itemId, moveHandleEl, canDrag, onDragStart, onDragEnd } = payload
 
-    let disposed = false
-    let released = false
-    let clone: HTMLElement | undefined
-    const pointerSensor = new PointerSensor(moveHandleEl)
-    const draggable = new Draggable([pointerSensor], {
-      startPredicate: () => canDrag(),
-      elements: () => {
-        const listElDom = listEl.value?.element
-        dragMeta.value.isVirtualScroll = !!listElDom?.classList.contains('is-virtual')
-        clone = createClone(el)
+    const drag = attachPointerDrag(moveHandleEl, {
+      preview: () => el,
+      scroller: () => containerEl,
+      // The copy is in dragging state for as long as it exists
+      decorate: copy => copy.classList.add('ghost', 'dragging'),
+      onStart: point => {
+        if (!canDrag()) {
+          return false
+        }
 
-        return [clone]
-      },
-      frozenStyles: () => ['left', 'top'],
-      onStart: drag => {
         cancelActiveDrag?.()
-        cancelActiveDrag = dispose
+        cancelActiveDrag = drag.cancel
+        dragMeta.value.isVirtualScroll = !!listEl.value?.element?.classList.contains('is-virtual')
         onDragStart()
-        lastY = drag.startEvent.y
+        lastY = point.y
         const item = listItems.value.find(item => item.id === itemId) as IListItem
-        containerEl.addEventListener('scroll', handleScroll)
         containerEl.classList.add('hide-scrollbar')
 
         handleDragStart({ item, el })
       },
-      // Dragdoll samples pointer events through its RAF ticker before calling onMove.
-      onMove: drag => handleDragMove(drag.moveEvent as PointerSensorMoveEvent, drag.moveEvent.y - lastY),
-      onEnd: drag => {
-        containerEl.removeEventListener('scroll', handleScroll)
+      onMove: point => handleDragMove(point, point.y - lastY),
+      onEnd: (canceled, point) => {
         containerEl.classList.remove('hide-scrollbar')
-
         cancelActiveDrag = undefined
-        handleDragEnd(disposed ? undefined : drag)
+        handleDragEnd(canceled ? undefined : point)
         onDragEnd()
-
-        if (released) {
-          // Finish Draggable's end callback before destroying the orphaned registration.
-          queueMicrotask(dispose)
-        }
       },
-    }).use(autoScrollPlugin({
-      speed: (_, { distance, threshold }) => {
-        const x = Math.min(threshold, threshold - distance) / threshold
+    })
 
-        return x * 450
-      },
-      targets: [
-        {
-          element: containerEl,
-          axis: 'y',
-          padding: { top: Infinity, bottom: Infinity },
-          threshold: 50,
-        },
-      ],
-    }))
-
-    // Draggable.destroy() calls onEnd; disposal must cancel, not commit a move.
-    // The sensor has its own listeners and must be destroyed separately.
-    function dispose() {
-      if (disposed) {
-        return
-      }
-
-      disposed = true
-      draggable.destroy()
-      pointerSensor.destroy()
-      clone?.remove()
-
-      if (cancelActiveDrag === dispose) {
-        cancelActiveDrag = undefined
-      }
-    }
-
-    return (preserveActive = false) => {
-      if (preserveActive && draggable.drag && !draggable.drag.isEnded) {
-        released = true
-      } else {
-        dispose()
-      }
-    }
+    // `keepActive`: a virtual row scrolled out of view lets its running drag finish.
+    return (keepActive = false) => drag.release(keepActive)
   }
 
   return {
     handleDragStart,
     handleDragMove,
     handleDragEnd,
-    createClone,
     createDraggable,
   }
 }

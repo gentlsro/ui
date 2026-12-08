@@ -1,5 +1,4 @@
 // Types
-import type { AnyDraggable } from 'dragdoll'
 import type { ComponentExposed } from 'vue-component-type-helpers'
 import type VirtualScroller from '../../VirtualScroller/VirtualScroller.vue'
 import type { ITreeNode } from '../types/tree-node.type'
@@ -7,6 +6,7 @@ import type { ITreeProps } from '../types/tree-props.type'
 import type { ITreeEmitFncs } from '../types/tree-emit-fncs.type'
 import type { ITreeNodeMeta } from '../types/tree-node-meta.type'
 import type { ITreeDragMeta } from '../types/tree-drag-meta.type'
+import type { ITreeActiveDrag } from '../composables/useTreeDragAndDrop'
 
 // Composables
 import { useTreeDragAndDrop } from '../composables/useTreeDragAndDrop'
@@ -101,7 +101,7 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
     const draggedNode = ref<ITreeNode<T> | undefined>()
     const dragMeta = ref<ITreeDragMeta<T>>({}) as Ref<ITreeDragMeta<T>>
     const cancelDrag = ref(false)
-    const activeDraggable = shallowRef<AnyDraggable | null>(null)
+    const activeDraggable = shallowRef<ITreeActiveDrag | null>(null)
 
     // Nodes
     const nodesFlattened = shallowRef<ITreeNode<T>[]>([])
