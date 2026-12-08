@@ -1,0 +1,197 @@
+import { bindDrag, bindDragPreview, createAutoScroll, dragThreshold } from '@ui-sdk/core'
+import type { DragPreview } from '@ui-sdk/core'
+
+/** A pointer position in viewport pixels. */
+export type IDragPoint = { x: number, y: number }
+
+export type IPointerDragOptions = {
+  /** Whether a press may start a drag (a press on a button inside an entry may not). Default: any primary press. */
+  accepts?: (event: PointerEvent) => boolean
+
+  /** The element the floating copy is made of. Default: the element the drag is attached to. */
+  preview?: () => HTMLElement
+
+  /** The drag starts (the pointer moved past the threshold); return `false` to let the press go. */
+  onStart?: (point: IDragPoint) => boolean | void
+
+  /** The pointer moved, or a scroller under it scrolled (the content moved under a still pointer). */
+  onMove: (point: IDragPoint) => void
+
+  /**
+   * The list's scroller: while the pointer is past its top or bottom (within its width), it keeps scrolling as if the
+   * pointer were on its edge. Without it only the scrollers under the pointer scroll.
+   */
+  scroller?: () => HTMLElement | null | undefined
+
+  /** Adjusts the floating copy once made (strip the row's state, add a class). */
+  decorate?: (copy: HTMLElement) => void
+
+  /** The drag ended at `point`: dropped, or `canceled` (Escape, the browser took the pointer, the release). */
+  onEnd: (canceled: boolean, point: IDragPoint) => void
+}
+
+// Text selection stays off while any drag runs (several pointers can drag at once).
+let selectionLocks = 0
+
+function lockSelection(doc: Document) {
+  const root = doc.documentElement
+
+  if (selectionLocks++ === 0) {
+    root.classList.add('select-none')
+  }
+
+  let held = true
+
+  return () => {
+    if (held) {
+      held = false
+
+      if (--selectionLocks === 0) {
+        root.classList.remove('select-none')
+      }
+    }
+  }
+}
+
+/**
+ * A point past the scroller's top or bottom, within its width, moved onto its edge, where auto-scroll scrolls it
+ * fastest.
+ */
+function toEdge(point: IDragPoint, scroller: HTMLElement | null | undefined): IDragPoint {
+  if (!scroller) {
+    return point
+  }
+
+  const box = scroller.getBoundingClientRect()
+
+  if (point.x < box.left || point.x > box.right || (point.y >= box.top && point.y <= box.bottom)) {
+    return point
+  }
+
+  return { x: point.x, y: point.y < box.top ? box.top + 1 : box.bottom - 1 }
+}
+
+/**
+ * Drags `el` with the pointer on ui-sdk's drag building blocks (the engine of List, Tree, QueryBuilder and the Pivot
+ * configuration; their hit-testing stays their own). A press moves nothing until the pointer travels `dragThreshold`
+ * (3 px), so a click stays a click; then a copy of the element (`data-drag-preview`) follows the pointer in the top
+ * layer, above popups and modal dialogs, the scroller under the pointer scrolls near its edges, any scroll finds the
+ * target again, Escape cancels without reaching a popup around it, and the release swallows the click it would send.
+ *
+ * Returns `cancel` (ends a running drag as canceled; `el` stays draggable) and `release` (detaches from `el`: it ends a
+ * running drag as canceled, unless `keepRunning` (a virtual row scrolled out of view whose drag goes on), and then
+ * lets the drag finish first).
+ */
+export function attachPointerDrag(el: HTMLElement, options: IPointerDragOptions) {
+  let releaseSelection: (() => void) | undefined
+  let stopDrag: (() => void) | undefined
+  let preview: DragPreview | undefined
+  let scroll: ReturnType<typeof createAutoScroll> | undefined
+  let point: IDragPoint = { x: 0, y: 0 }
+  let released = false
+  // Whether the press became a drag: one that lifts before the threshold ends without a drop.
+  let started = false
+
+  // Any scroll during the drag (the wheel, auto-scroll) moves the content under a still pointer: find the target again.
+  let scrollFrame = 0
+  const onAnyScroll = () => {
+    cancelAnimationFrame(scrollFrame)
+    scrollFrame = requestAnimationFrame(() => options.onMove(point))
+  }
+
+  function finish() {
+    cancelAnimationFrame(scrollFrame)
+    document.removeEventListener('scroll', onAnyScroll, { capture: true })
+    stopDrag = undefined
+    scroll?.stop()
+    scroll = undefined
+    preview?.remove()
+    preview = undefined
+    releaseSelection?.()
+    releaseSelection = undefined
+
+    if (released) {
+      el.removeEventListener('pointerdown', onPointerDown)
+    }
+  }
+
+  function onPointerDown(down: PointerEvent) {
+    const modified = down.ctrlKey || down.metaKey || down.shiftKey || down.altKey
+
+    if (down.button !== 0 || modified || stopDrag || !(options.accepts?.(down) ?? true)) {
+      return
+    }
+
+    stopDrag = bindDrag(el, down, {
+      threshold: dragThreshold,
+      cancelOnEscape: true,
+      onStart: () => {
+        point = { x: down.clientX, y: down.clientY }
+
+        if (options.onStart?.(point) === false) {
+          stopDrag = undefined
+
+          return false
+        }
+
+        started = true
+        getSelection()?.removeAllRanges()
+        releaseSelection = lockSelection(el.ownerDocument)
+        preview = bindDragPreview(options.preview?.() ?? el, point)
+        // A virtual row's own transform would offset the copy, which sits at the row's box already.
+        preview.el.style.transform = 'none'
+        preview.el.style.boxShadow = 'var(--shadow-lg, 0 10px 15px -3px rgb(0 0 0 / 0.1))'
+        options.decorate?.(preview.el)
+        scroll = createAutoScroll({ edge: 40, speed: 12, ignore: () => preview?.el })
+        document.addEventListener('scroll', onAnyScroll, { capture: true, passive: true })
+      },
+      onMove: ({ x, y }) => {
+        point = { x, y }
+        preview?.move(x, y)
+        const edge = toEdge(point, options.scroller?.())
+        scroll?.update(edge.x, edge.y)
+        options.onMove(point)
+      },
+      onEnd: (_event, canceled) => {
+        const dragged = started
+        started = false
+        finish()
+
+        if (dragged) {
+          options.onEnd(canceled, point)
+        }
+      },
+    })
+  }
+
+  function cancel() {
+    if (!stopDrag) {
+      return
+    }
+
+    const stop = stopDrag
+    const dragged = started
+    started = false
+    finish()
+    stop()
+
+    if (dragged) {
+      options.onEnd(true, point)
+    }
+  }
+
+  el.addEventListener('pointerdown', onPointerDown)
+
+  return {
+    cancel,
+    release: (keepRunning = false) => {
+      released = true
+
+      if (!stopDrag) {
+        el.removeEventListener('pointerdown', onPointerDown)
+      } else if (!keepRunning || !started) {
+        cancel()
+      }
+    },
+  }
+}

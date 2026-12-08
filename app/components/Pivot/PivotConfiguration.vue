@@ -1,6 +1,4 @@
 <script setup lang="ts" vapor generic="T extends IItem = IItem">
-import Sortable from 'sortablejs'
-import type { SortableEvent } from 'sortablejs'
 import { klona } from 'klona/full'
 
 // Models
@@ -31,6 +29,13 @@ import type {
   IPivotConfigurationValueEntry,
 } from './functions/pivot-configuration-draft'
 
+// Composables
+import { usePivotConfigurationDnd } from './composables/usePivotConfigurationDnd'
+import type {
+  IPivotConfigurationDragSource,
+  IPivotConfigurationDrop,
+} from './composables/usePivotConfigurationDnd'
+
 // Store
 import { usePivotStore } from './stores/pivot.store'
 
@@ -44,10 +49,6 @@ type IEmits = {
 
 const props = defineProps<IProps>()
 const emit = defineEmits<IEmits>()
-
-const SORTABLE_GROUP = 'pivot-configuration'
-
-const SORTABLE_FILTER = '.pivot-configuration__no-drag'
 
 const SUMMARY_OPTIONS = [
   SummaryEnum.SUM,
@@ -78,17 +79,18 @@ const draftColumns = computed(() => getPivotItemsBySingleUsage(draftItems.value,
 const draftValues = computed(() => getPivotItemsByMultiUsage(draftItems.value, 'value'))
 const draftFilters = computed(() => getPivotFilterItems(draftItems.value))
 
-let sortableInstances: Sortable[] = []
-
 const draftValueEntries = computed(() => getPivotConfigurationValueEntries(draftItems.value))
 
-const sortableOptions = {
-  animation: 150,
-  draggable: '.pivot-configuration__item',
-  ghostClass: 'opacity-50',
-  filter: SORTABLE_FILTER,
-  preventOnFilter: true,
-} satisfies Partial<Sortable.Options>
+const { dropTarget, attach: attachDnd, isDragged } = usePivotConfigurationDnd({
+  lists: () => [
+    allFieldsEl.value,
+    rowFieldsEl.value,
+    columnFieldsEl.value,
+    filterFieldsEl.value,
+    dataFieldsEl.value,
+  ],
+  onDrop: handleDrop,
+})
 
 function clonePivotItem(item: PivotItem<T>) {
   const source = klona(toRaw(item))
@@ -133,16 +135,6 @@ function resetDraftItems() {
   normalizeDraftUsage()
 }
 
-function getItemFromEl(el: HTMLElement) {
-  const field = el.dataset.field
-
-  if (!field) {
-    return undefined
-  }
-
-  return draftItems.value.find(item => String(item.field) === field)
-}
-
 function setRoleOrder(role: IPivotConfigurationRole, ordered: PivotItem<T>[]) {
   setPivotConfigurationRoleOrder(draftItems.value, role, ordered)
 }
@@ -184,45 +176,42 @@ function toggleItem(item: PivotItem<T>) {
   togglePivotConfigurationItem({ items: draftItems.value, item })
 }
 
-function handleSortableAdd(role: IPivotConfigurationRole, evt: SortableEvent) {
-  const item = getItemFromEl(evt.item)
+function getRoleEntries(role: Exclude<IPivotConfigurationRole, 'value'>) {
+  return role === 'row'
+    ? draftRows.value
+    : role === 'column'
+      ? draftColumns.value
+      : draftFilters.value
+}
+
+/**
+ * A dragged entry landed at `drop.index` among the target list's other entries: a field from the field list is added
+ * (it stays there), an entry from another list moves, an entry in its own list is reordered.
+ */
+function handleDrop(source: IPivotConfigurationDragSource, drop: IPivotConfigurationDrop) {
+  const item = draftItems.value.find(item => String(item.field) === source.field)
 
   if (!item) {
-    evt.item.remove()
-
     return
   }
 
-  const sourceRole = (evt.from as HTMLElement).dataset.role as IPivotConfigurationRole | 'all' | undefined
-  const measureId = evt.item.dataset.measureId
-  const index = evt.newDraggableIndex ?? evt.newIndex ?? 0
+  if (source.list === drop.list) {
+    if (drop.list === 'value') {
+      const entries = draftValueEntries.value
+      const from = entries.findIndex(entry => entry.id === source.measureId)
 
-  evt.item.remove()
+      setPivotConfigurationValueOrder(draftItems.value, movePivotConfigurationEntry(entries, from, drop.index))
+    } else {
+      const entries = getRoleEntries(drop.list)
 
-  if (sourceRole && sourceRole !== 'all' && sourceRole !== role) {
-    removeRoleEntry(item, sourceRole, measureId)
-  }
-
-  addItemToRole(item, role, index)
-}
-
-function handleSortableUpdate(role: IPivotConfigurationRole, evt: SortableEvent) {
-  const from = evt.oldDraggableIndex ?? evt.oldIndex ?? 0
-  const to = evt.newDraggableIndex ?? evt.newIndex ?? 0
-
-  if (role === 'value') {
-    setPivotConfigurationValueOrder(
-      draftItems.value,
-      movePivotConfigurationEntry(draftValueEntries.value, from, to),
-    )
+      setRoleOrder(drop.list, movePivotConfigurationEntry(entries, entries.indexOf(item), drop.index))
+    }
   } else {
-    const entries = role === 'row'
-      ? draftRows.value
-      : role === 'column'
-        ? draftColumns.value
-        : draftFilters.value
+    if (source.list !== 'all') {
+      removeRoleEntry(item, source.list, source.measureId)
+    }
 
-    setRoleOrder(role, movePivotConfigurationEntry(entries, from, to))
+    addItemToRole(item, drop.list, drop.index)
   }
 
   normalizeDraftUsage()
@@ -255,11 +244,7 @@ function handleEntryKeydown(
     return
   }
 
-  const entries = role === 'row'
-    ? draftRows.value
-    : role === 'column'
-      ? draftColumns.value
-      : draftFilters.value
+  const entries = getRoleEntries(role)
   const currentIndex = entries.indexOf(item)
   const targetIndex = Math.max(0, Math.min(currentIndex + direction, entries.length - 1))
 
@@ -299,62 +284,6 @@ async function handleSubmit() {
   }
 }
 
-function createSortable(
-  el: HTMLElement | null | undefined,
-  options: Sortable.Options,
-) {
-  if (!el) {
-    return undefined
-  }
-
-  return Sortable.create(el, options)
-}
-
-function initSortables() {
-  destroySortables()
-
-  sortableInstances = [
-    createSortable(allFieldsEl.value, {
-      ...sortableOptions,
-      group: {
-        name: SORTABLE_GROUP,
-        pull: 'clone',
-        put: false,
-      },
-      sort: false,
-    }),
-    createSortable(rowFieldsEl.value, {
-      ...sortableOptions,
-      group: SORTABLE_GROUP,
-      onAdd: evt => handleSortableAdd('row', evt),
-      onUpdate: evt => handleSortableUpdate('row', evt),
-    }),
-    createSortable(columnFieldsEl.value, {
-      ...sortableOptions,
-      group: SORTABLE_GROUP,
-      onAdd: evt => handleSortableAdd('column', evt),
-      onUpdate: evt => handleSortableUpdate('column', evt),
-    }),
-    createSortable(filterFieldsEl.value, {
-      ...sortableOptions,
-      group: SORTABLE_GROUP,
-      onAdd: evt => handleSortableAdd('filter', evt),
-      onUpdate: evt => handleSortableUpdate('filter', evt),
-    }),
-    createSortable(dataFieldsEl.value, {
-      ...sortableOptions,
-      group: SORTABLE_GROUP,
-      onAdd: evt => handleSortableAdd('value', evt),
-      onUpdate: evt => handleSortableUpdate('value', evt),
-    }),
-  ].filter((instance): instance is Sortable => !!instance)
-}
-
-function destroySortables() {
-  sortableInstances.forEach(instance => instance.destroy())
-  sortableInstances = []
-}
-
 watch(() => props.isOpen, async isOpen => {
   if (!isOpen) {
     cancelTransform()
@@ -364,17 +293,16 @@ watch(() => props.isOpen, async isOpen => {
 
   resetDraftItems()
   await nextTick()
-  initSortables()
+  attachDnd()
 })
 
 onMounted(() => {
   resetDraftItems()
-  initSortables()
+  attachDnd()
 })
 
 onBeforeUnmount(() => {
   cancelTransform()
-  destroySortables()
 })
 </script>
 
@@ -452,10 +380,17 @@ onBeforeUnmount(() => {
             data-role="filter"
           >
             <div
+              v-if="dropTarget?.list === 'filter'"
+              class="pivot-configuration__drop-line"
+              :style="{ top: `${dropTarget.line}px` }"
+            />
+
+            <div
               v-for="item in draftFilters"
               :key="`filter-${String(item.field)}`"
               class="pivot-configuration__item flex items-center gap-2 min-h-7 p-2 rounded-custom bg-white dark:bg-dark-950 cursor-grab"
               :data-field="String(item.field)"
+              :class="{ 'opacity-50': isDragged('filter', String(item.field)) }"
               data-role="filter"
               tabindex="0"
               @keydown="handleEntryKeydown($event, 'filter', item)"
@@ -510,10 +445,17 @@ onBeforeUnmount(() => {
             data-role="row"
           >
             <div
+              v-if="dropTarget?.list === 'row'"
+              class="pivot-configuration__drop-line"
+              :style="{ top: `${dropTarget.line}px` }"
+            />
+
+            <div
               v-for="item in draftRows"
               :key="`row-${String(item.field)}`"
               class="pivot-configuration__item flex items-center gap-2 min-h-7 p-2 rounded-custom bg-white dark:bg-dark-950 cursor-grab"
               :data-field="String(item.field)"
+              :class="{ 'opacity-50': isDragged('row', String(item.field)) }"
               data-role="row"
               tabindex="0"
               @keydown="handleEntryKeydown($event, 'row', item)"
@@ -546,10 +488,17 @@ onBeforeUnmount(() => {
             data-role="column"
           >
             <div
+              v-if="dropTarget?.list === 'column'"
+              class="pivot-configuration__drop-line"
+              :style="{ top: `${dropTarget.line}px` }"
+            />
+
+            <div
               v-for="item in draftColumns"
               :key="`column-${String(item.field)}`"
               class="pivot-configuration__item flex items-center gap-2 min-h-7 p-2 rounded-custom bg-white dark:bg-dark-950 cursor-grab"
               :data-field="String(item.field)"
+              :class="{ 'opacity-50': isDragged('column', String(item.field)) }"
               data-role="column"
               tabindex="0"
               @keydown="handleEntryKeydown($event, 'column', item)"
@@ -582,11 +531,18 @@ onBeforeUnmount(() => {
             data-role="value"
           >
             <div
+              v-if="dropTarget?.list === 'value'"
+              class="pivot-configuration__drop-line"
+              :style="{ top: `${dropTarget.line}px` }"
+            />
+
+            <div
               v-for="entry in draftValueEntries"
               :key="entry.id"
               class="pivot-configuration__item flex items-center gap-1 min-h-7 p-2 rounded-custom bg-white dark:bg-dark-950 cursor-grab"
               :data-field="String(entry.item.field)"
               :data-measure-id="entry.id"
+              :class="{ 'opacity-50': isDragged('value', entry.id) }"
               data-role="value"
               tabindex="0"
               @keydown="handleEntryKeydown($event, 'value', entry.item, entry.id)"
@@ -650,7 +606,7 @@ section {
   @apply flex grow flex-col gap-1;
 
   .section-content {
-    @apply flex grow flex-col gap-1 overflow-auto p-1 rounded-custom overflow-x-hidden
+    @apply relative flex grow flex-col gap-1 overflow-auto p-1 rounded-custom overflow-x-hidden
     bg-slate-100 dark:bg-dark-900;
   }
 }
@@ -661,5 +617,9 @@ section {
 
 .pivot-configuration__item {
   @apply flex items-center gap-2 p-2 rounded-custom cursor-grab;
+}
+
+.pivot-configuration__drop-line {
+  @apply absolute inset-x-1 h-0.5 rounded-full bg-primary pointer-events-none z-1;
 }
 </style>
