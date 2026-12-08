@@ -20,12 +20,12 @@ export type IDatePickerProps = {
   /**
    * Days that are allowed to be selected
    */
-  allowedDays?: Array<Dayjs> | ((date: Dayjs) => boolean)
+  allowedDays?: Array<DateValue> | ((date: DateValue) => boolean)
 
   /**
    * Days that are disabled
    */
-  disabledDays?: Array<Dayjs> | ((date: Dayjs) => boolean)
+  disabledDays?: Array<DateValue> | ((date: DateValue) => boolean)
 
   /**
    * Events for given days

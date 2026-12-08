@@ -1,4 +1,3 @@
-import dayjs from 'dayjs/esm'
 // Types
 import type { ITableFilterItem } from '../types/table-filter-item.type'
 import type { IQueryBuilderRow } from '../../QueryBuilder/types/query-builder-row-props.type'
@@ -29,7 +28,7 @@ export function tableSerializeFilters(
         let val: string | number = item.value
 
         // Date
-        if (dayjs.isDayjs(item.value)) {
+        if (isDateValue(item.value)) {
           val = item.value.format('YYYY-MM-DD')
         }
 
