@@ -41,6 +41,17 @@ Every component a family pass touches ends up like Checkbox:
    `[data-slot="checkbox"][data-state="checked"]`.
 7. **Tests follow the attributes**: locate by role or `data-slot`, assert `data-state` / `aria-*`, not classes.
 
+## Popups get their trigger through `#trigger`
+
+Menu, MenuProxy, MenuConfirmation and Tooltip never use their parent element as the trigger. Render the trigger in the
+`#trigger` slot and bind its `props` (`<template #trigger="{ props }"><Btn v-bind="props" /></template>`); merge two
+sets for a menu and a tooltip on one element (`v-bind="{ ...menuProps, ...tooltipProps }"`). When the trigger can't be
+in the slot, pass `target` / `referenceTarget` (an element ref), or use `manual` / `virtualConfig`. Name the slot
+variable `triggerProps` in a component whose script has `props`, so it doesn't shadow them.
+`bun packages/UI/scripts/guards/popup-trigger.ts [paths]` fails on a popup inside its would-be trigger;
+`bun packages/UI/scripts/codemods/popup-trigger.ts [--write] <paths>` rewrites them. Consumer guide:
+`docs/en-US/popups.md`.
+
 ## Themes and scopes
 
 - `app/css/theme.css` is gentl-solid's role tokens as `light-dark()` pairs on `:root`; `color-scheme` follows the
