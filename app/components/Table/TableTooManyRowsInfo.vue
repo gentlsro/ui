@@ -5,24 +5,17 @@ const tooManyRowsWarningVisible = ref(true)
 <template>
   <div
     v-if="tooManyRowsWarningVisible"
-    class="too-many-rows-warning"
+    class="too-many-rows-warning m-1 flex items-center justify-between gap-x-2 rounded-xl bg-danger px-2 text-white"
   >
     <div>
       {{ $t('table.tooManyData') }}
     </div>
 
     <Btn
-      m="y-2"
+      class="my-2"
       :label="$t('general.understood')"
       size="sm"
       @click="tooManyRowsWarningVisible = false"
     />
   </div>
 </template>
-
-<style lang="scss" scoped>
-.too-many-rows-warning {
-  @apply flex gap-x-2 bg-red color-white items-center justify-between
-    p-x-2 m-1 rounded-3;
-}
-</style>

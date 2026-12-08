@@ -61,12 +61,15 @@ function handleLayoutApply(layout?: ITableLayout) {
   onDataFetchQueue.value.push(fitColumns)
   $hide()
 }
+
+// Styles
+const actionClass = 'rounded-md font-medium text-muted hover:bg-hover hover:text-ink'
 </script>
 
 <template>
   <Menu
     placement="bottom-end"
-    w="100"
+    class="w-100"
     :offset="4"
     no-uplift
   >
@@ -81,13 +84,13 @@ function handleLayoutApply(layout?: ITableLayout) {
         v-bind="props2"
       >
         <!-- Label -->
-        <div class="items-center hidden @2xl:flex gap-1">
-          <span text="xs">
+        <div class="hidden items-center gap-1 @2xl:flex">
+          <span class="text-xs">
             {{ $t('table.useLayout') }}
           </span>
         </div>
 
-        <div class="i-lucide:chevron-down w-3.5 h-3.5 opacity-60 shrink-0 chevron-icon" />
+        <div class="i-lucide:chevron-down absolute -bottom-1.5 left-1/2 size-3.5 shrink-0 -translate-x-1/2 opacity-60 @2xl:static @2xl:translate-x-0" />
 
         <!-- Layout selector menu -->
 
@@ -110,29 +113,28 @@ function handleLayoutApply(layout?: ITableLayout) {
       item-label="name"
       data-cy="scheme-search"
       :search-config="{ inputProps: { size: 'sm' } }"
-      :ui="{ row: 'flex-col cursor-pointer items-start py-1.5 rounded-lg border border-line' }"
-      p="y-1"
+      :ui="{ base: 'py-1', row: 'flex-col cursor-pointer items-start py-1.5 rounded-lg border border-line' }"
       @click:item="handleLayoutApply($event.ref as any)"
     >
       <template #above>
-        <div class="actions">
+        <div class="-mt-1 mb-1 flex items-center justify-between gap-1 px-1">
           <!-- Save -->
           <Btn
             icon="i-lucide:save"
             size="xs"
-            class="actions__btn"
+            :class="actionClass"
             no-uppercase
             :label="$t('general.save')"
             data-cy="settings"
             @click="[$hide(), isLayoutSaveDialogOpen = true]"
           />
 
-          <div flex="~ gap-2">
+          <div class="flex gap-2">
             <!-- Layout options -->
             <Btn
               icon="i-lucide:settings-2"
               size="xs"
-              class="actions__btn"
+              :class="actionClass"
               no-uppercase
               :label="$t('general.option', 2)"
               @click="[$hide(), isOptionsDialogOpen = true]"
@@ -141,7 +143,8 @@ function handleLayoutApply(layout?: ITableLayout) {
             <!-- Reset -->
             <Btn
               size="xs"
-              class="actions__btn actions__btn--negative"
+              class="hover:bg-danger/8! hover:text-danger-ink!"
+              :class="[actionClass]"
               no-uppercase
               icon="i-lucide:rotate-ccw"
               :label="$t('table.layoutStateReset')"
@@ -152,19 +155,19 @@ function handleLayoutApply(layout?: ITableLayout) {
       </template>
 
       <template #noData>
-        <div class="layouts-empty">
-          <div class="i-lucide:layout-template w-5 h-5" />
+        <div class="flex flex-col items-center gap-2 py-6 text-sm text-subtle">
+          <div class="i-lucide:layout-template size-5" />
           {{ $t('table.noSavedLayouts') }}
         </div>
       </template>
 
       <template #item="{ row }">
-        <span grow>
+        <span class="grow">
           {{ row.label }}
         </span>
 
         <!-- Actions -->
-        <div class="layout-item-actions">
+        <div class="layout-item-actions absolute top-1 right-1 flex items-center gap-px">
           <Btn
             size="xs"
             preset="EDIT"
@@ -186,15 +189,11 @@ function handleLayoutApply(layout?: ITableLayout) {
               @delete="handleDelete(row.ref)"
             >
               <template #confirmation>
-                <div flex="~ center">
-                  <div class="i-clarity:warning-solid w-8 h-8 color-negative" />
+                <div class="flex items-center justify-center">
+                  <div class="i-clarity:warning-solid size-8 text-danger-ink" />
                 </div>
 
-                <span
-                  text="caption center"
-                  font="rem-12"
-                  p="x-3 y-1"
-                >
+                <span class="px-3 py-1 text-center text-xs text-subtle">
                   {{ $t('general.deleteItemConfirmation') }}
                 </span>
               </template>
@@ -207,35 +206,3 @@ function handleLayoutApply(layout?: ITableLayout) {
     </List>
   </Menu>
 </template>
-
-<style scoped lang="scss">
-.actions {
-  @apply flex items-center gap-1 justify-between p-x-1 m-b-1 m-t--1;
-
-  &__btn {
-    @apply rounded-md font-medium color-true-gray-600 dark:color-true-gray-300;
-
-    &:hover {
-      @apply bg-true-gray-100 dark:bg-true-gray-800 color-true-gray-900 dark:color-white;
-    }
-
-    &--negative:hover {
-      @apply color-negative bg-negative/8;
-    }
-  }
-}
-
-.layouts-empty {
-  @apply flex flex-col items-center gap-2 p-y-6 text-sm color-true-gray-500 dark:color-true-gray-400;
-}
-
-.layout-item-actions {
-  @apply absolute top-1 right-1 items-center gap-px flex;
-}
-
-.chevron-icon {
-  @container (max-width: 671px) {
-    @apply absolute bottom--1.5 left-1/2 -translate-x-1/2;
-  }
-}
-</style>

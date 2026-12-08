@@ -35,13 +35,12 @@ async function handleExportData(exportDefinition: ITableExport) {
   <Menu
     placement="bottom-end"
     :offset="4"
-    min-w="40"
+    class="min-w-40"
   >
     <template #trigger="{ props }">
       <Btn
         icon="i-lucide:download"
-        class="table-export-btn"
-        p="!x-2"
+        class="table-export-btn rounded-lg px-2! font-medium text-muted hover:bg-hover hover:text-ink aria-expanded:bg-hover aria-expanded:text-ink"
         no-uppercase
         no-dim
         size="sm"
@@ -50,7 +49,7 @@ async function handleExportData(exportDefinition: ITableExport) {
         :loading="isExporting"
         v-bind="props"
       >
-        <div class="i-lucide:chevron-down w-3.5 h-3.5 opacity-60" />
+        <div class="i-lucide:chevron-down size-3.5 opacity-60" />
       </Btn>
     </template>
 
@@ -68,14 +67,3 @@ async function handleExportData(exportDefinition: ITableExport) {
     />
   </Menu>
 </template>
-
-<style scoped lang="scss">
-.table-export-btn {
-  @apply rounded-lg font-medium color-true-gray-600 dark:color-true-gray-300;
-
-  &:hover,
-  &.is-menu-active {
-    @apply bg-true-gray-100 dark:bg-true-gray-800 color-true-gray-900 dark:color-white;
-  }
-}
-</style>

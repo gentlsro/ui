@@ -29,7 +29,7 @@ const searchableColumnLabels = computed(() => {
   <SearchInput
     v-model="search"
     class="table-search"
-    :ui="{ base: '[--input-border:color-mix(in_oklab,var(--color-line)_60%,transparent)] [--input-border-hover:var(--color-line)] [--input-radius:0.5rem]' }"
+    :ui="{ base: 'w-full max-w-72 [--input-border:color-mix(in_oklab,var(--color-line)_60%,transparent)] [--input-border-hover:var(--color-line)] [--input-radius:0.5rem]' }"
     size="sm"
     :debounce="500"
     :loading="isDataLoading && !!search"
@@ -41,7 +41,7 @@ const searchableColumnLabels = computed(() => {
         icon="i-lucide:info"
         :aria-label="$t('table.searchHelp')"
         size="xs"
-        class="table-search__help"
+        class="table-search__help mr-1 rounded-md text-faint hover:text-ink"
         @click.stop.prevent
         @mousedown.stop.prevent
       >
@@ -52,23 +52,23 @@ const searchableColumnLabels = computed(() => {
           :offset="4"
           match-width
         >
-          <div class="table-search-help">
-            <span class="table-search-help__title">
+          <div class="table-search-help flex flex-col gap-2 p-1">
+            <span class="text-xs font-medium text-subtle">
               {{ $t('table.searchPossibleInColumns') }}
             </span>
 
-            <div class="table-search-help__columns">
+            <div class="flex flex-wrap gap-1">
               <span
                 v-for="label in searchableColumnLabels"
                 :key="label"
-                class="table-search-help__column"
+                class="table-search-help__column inline-flex h-6 items-center rounded-md bg-hover px-2 text-xs font-medium text-ink"
               >
                 {{ label }}
               </span>
             </div>
 
-            <p class="table-search-help__hint">
-              <span class="i-lucide:info w-3.5 h-3.5 shrink-0 m-t-2px" />
+            <p class="flex gap-1.5 border-t border-line/60 pt-2 text-xs leading-snug text-subtle">
+              <span class="i-lucide:info mt-[2px] size-3.5 shrink-0" />
               {{ $t('table.nonSearchableColumnsInfo') }}
             </p>
           </div>
@@ -77,39 +77,3 @@ const searchableColumnLabels = computed(() => {
     </template>
   </SearchInput>
 </template>
-
-<style lang="scss" scoped>
-.table-search {
-  @apply w-full max-w-72;
-
-  &__help {
-    @apply color-true-gray-400 rounded-md m-r-1;
-
-    &:hover {
-      @apply color-true-gray-700 dark:color-true-gray-200;
-    }
-  }
-}
-
-.table-search-help {
-  @apply flex flex-col gap-2 p-1;
-
-  &__title {
-    @apply text-xs font-medium color-true-gray-500 dark:color-true-gray-400;
-  }
-
-  &__columns {
-    @apply flex flex-wrap gap-1;
-  }
-
-  &__column {
-    @apply h-6 inline-flex items-center p-x-2 rounded-md text-xs font-medium
-      bg-true-gray-100 color-true-gray-700 dark:bg-true-gray-800 dark:color-true-gray-200;
-  }
-
-  &__hint {
-    @apply flex gap-1.5 p-t-2 border-t-1 border-true-gray-100 dark:border-true-gray-800
-      text-xs leading-snug color-true-gray-500 dark:color-true-gray-400;
-  }
-}
-</style>

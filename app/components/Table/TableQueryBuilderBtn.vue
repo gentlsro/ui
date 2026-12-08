@@ -79,18 +79,15 @@ const { validation } = useArk({ name: 'TableQueryBuilderBtn', scope: '_qb' })
         size="sm"
         no-uppercase
         no-dim
-        class="qb-dialog-btn"
-        :class="{ 'is-active': queryBuilderHasChildren }"
+        class="qb-dialog-btn rounded-lg border border-line/60 bg-surface text-muted hover:bg-hover hover:text-ink data-[active]:border-primary/40 data-[active]:bg-primary/8 data-[active]:text-primary-ink dark:bg-darker dark:data-[active]:bg-primary/30 dark:data-[active]:text-white"
+        :data-active="queryBuilderHasChildren || undefined"
         icon="i-lucide:list-filter"
         :aria-label="$t('queryBuilder.self')"
         v-bind="props2"
       >
         <Dialog
           :title="$t('queryBuilder.self')"
-          w="280"
-          max-h="90%"
-          min-h="100"
-          h="auto"
+          :ui="{ base: 'h-auto max-h-9/10 min-h-100 w-280' }"
           position="top"
           dense
           @before-show="syncFromParent"
@@ -124,18 +121,3 @@ const { validation } = useArk({ name: 'TableQueryBuilderBtn', scope: '_qb' })
     {{ $t('queryBuilder.self') }}
   </Tooltip>
 </template>
-
-<style scoped lang="scss">
-.qb-dialog-btn {
-  @apply border-1 border-true-gray-200 dark:border-true-gray-700 bg-white dark:bg-true-gray-900
-    color-true-gray-600 dark:color-true-gray-300 rounded-lg;
-
-  &:hover {
-    @apply bg-true-gray-50 dark:bg-true-gray-800 color-true-gray-900 dark:color-white;
-  }
-
-  &.is-active {
-    @apply border-primary/40 bg-primary/8 color-primary dark:bg-primary/30 dark:color-white;
-  }
-}
-</style>

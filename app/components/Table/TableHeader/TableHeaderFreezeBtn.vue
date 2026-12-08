@@ -17,7 +17,7 @@ const { internalColumns } = useTableStore()
 // Layout
 const btnProps = computed(() => {
   return props.column.frozen
-    ? { class: 'is-active', icon: 'i-lucide:lock' }
+    ? { icon: 'i-lucide:lock' }
     : { icon: 'i-lucide:lock-open' }
 })
 
@@ -26,6 +26,13 @@ const a11yAttrs = computed(() => ({
   'aria-label': $t('table.freezeColumn', { column: props.column._label }),
   'aria-pressed': String(!!props.column.frozen),
 }))
+
+// Shown on the header cell's hover, and always while the column is frozen; a numeric column's opens to the right
+const freezeBtnClass = [
+  'absolute! right-[calc(100%+2px)] hidden! rounded-md bg-surface text-subtle hover:bg-hover hover:text-ink',
+  'group-hover/th:flex! group-data-[numeric]/th:right-auto group-data-[numeric]/th:left-[calc(100%+2px)]',
+  'aria-pressed:flex! aria-pressed:bg-primary/10 aria-pressed:text-primary-ink dark:bg-darker dark:aria-pressed:bg-primary/45',
+]
 
 function handleFreezeColumn() {
   props.column.freeze(internalColumns.value)
@@ -36,32 +43,9 @@ function handleFreezeColumn() {
   <Btn
     v-bind="{ ...a11yAttrs, ...btnProps }"
     class="column-lock"
+    :class="freezeBtnClass"
     size="xs"
     no-dim
     @click="handleFreezeColumn"
   />
 </template>
-
-<style scoped lang="scss">
-.column-lock {
-  @apply rounded-md color-true-gray-500 dark:color-true-gray-400 bg-white dark:bg-true-gray-900;
-
-  display: none !important;
-  position: absolute !important;
-  right: calc(100% + 2px);
-
-  &:hover {
-    @apply bg-true-gray-200 dark:bg-true-gray-700 color-true-gray-800 dark:color-true-gray-100;
-  }
-
-  &.is-active {
-    @apply color-primary bg-primary/10 dark:color-true-gray-100 dark:bg-primary/45;
-
-    display: flex !important;
-  }
-}
-
-.th:hover > .th__actions > .column-lock {
-  display: flex !important;
-}
-</style>

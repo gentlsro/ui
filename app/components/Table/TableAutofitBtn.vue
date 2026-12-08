@@ -12,8 +12,7 @@ const { classes } = useTableStore()
 
 <template>
   <Tooltip
-    flex="~ col gap-1"
-    p="2"
+    :ui="{ content: 'flex flex-col gap-1 p-2' }"
     :delay="[1500, 0]"
   >
     <template #trigger="{ props }">
@@ -28,37 +27,31 @@ const { classes } = useTableStore()
         @click="fitColumns"
       >
         <!-- Label -->
-        <div class="items-center hidden @2xl:flex gap-1">
-          <span text="xs">
+        <div class="hidden items-center gap-1 @2xl:flex">
+          <span class="text-xs">
             {{ $t('table.fitColumns') }}
           </span>
         </div>
       </Btn>
     </template>
 
-    <div
-      text="caption"
-      flex="~ gap-1"
-    >
+    <div class="flex gap-1 text-subtle">
       <KeyboardShortcut
         icon="i-hugeicons:mouse-left-click-01"
         with-ctrl
         force-visibility
-        shrink-0
+        class="shrink-0"
       />
 
       {{ $t('table.justifyColumns') }}
     </div>
 
-    <div
-      text="caption"
-      flex="~ gap-1"
-    >
+    <div class="flex gap-1 text-subtle">
       <KeyboardShortcut
         icon="i-hugeicons:mouse-left-click-01"
         with-shift
         force-visibility
-        shrink-0
+        class="shrink-0"
       />
 
       {{ $t('table.stretchColumns') }}

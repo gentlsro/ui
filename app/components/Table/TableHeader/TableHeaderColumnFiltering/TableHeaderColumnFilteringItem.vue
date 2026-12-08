@@ -30,13 +30,13 @@ defineExpose({ focus: () => valueInputEl.value?.focus() })
 </script>
 
 <template>
-  <div class="filtering-item">
-    <div class="filtering-item__comparator">
+  <div class="filtering-item flex flex-col gap-1.5">
+    <div class="flex items-center gap-1">
       <TableHeaderColumnFilteringComparator
         :column
         :item
         editable
-        grow
+        class="grow"
         @update:model-value="modifyFnc?.(item)"
       />
 
@@ -45,7 +45,7 @@ defineExpose({ focus: () => valueInputEl.value?.focus() })
         icon="i-lucide:x"
         size="sm"
         tabindex="-1"
-        class="filtering-item__remove"
+        class="filtering-item__remove shrink-0 rounded-md text-faint hover:bg-danger/10 hover:text-danger-ink"
         :title="$t('general.remove')"
         @click="$emit('remove:item')"
       />
@@ -64,20 +64,3 @@ defineExpose({ focus: () => valueInputEl.value?.focus() })
     />
   </div>
 </template>
-
-<style scoped lang="scss">
-@use '#layers/ui/app/css/subtle-remove-btn-mixin.scss' as *;
-
-.filtering-item {
-  @apply flex flex-col gap-1.5;
-
-  &__comparator {
-    @apply flex items-center gap-1;
-  }
-
-  &__remove {
-    @apply shrink-0;
-    @include subtle-remove-btn;
-  }
-}
-</style>

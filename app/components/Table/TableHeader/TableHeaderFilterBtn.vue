@@ -40,13 +40,12 @@ const isTooltipAccessible = computed(() => {
   return !isMenuOpen.value && (col.filterDbQuery.length || col.sort)
 })
 
-const btnClass = computed(() => {
-  return {
-    'is-filtered': !!column.value.filterDbQuery.length,
-    'is-sorted': !!column.value.sort,
-    'is-open': isMenuOpen.value,
-  }
-})
+// Sorted or filtered columns are tinted; primary on a primary tint is too dark to read in dark mode, hence the ink
+const btnClass = [
+  'rounded-md px-1 text-subtle hover:bg-hover hover:text-ink data-[open]:bg-hover data-[open]:text-ink',
+  'data-[filtered]:bg-primary/10 data-[filtered]:text-primary-ink data-[sorted]:bg-primary/10 data-[sorted]:text-primary-ink',
+  'dark:data-[filtered]:bg-primary/30 dark:data-[sorted]:bg-primary/30',
+]
 
 // The sort order only matters when more than one column is sorted
 const isMultiSort = computed(() => {
@@ -160,11 +159,8 @@ onKeyStroke('Enter', ev => {
 <template>
   <MenuProxy
     v-model="isMenuOpen"
-    w="90"
     manual
-    h="!auto"
-    max-h="!2/3"
-    :ui="{ content: 'gap-3' }"
+    :ui="{ base: 'h-auto max-h-2/3 w-90', content: 'gap-3' }"
     :no-arrow="false"
     no-transition
     dense
@@ -178,27 +174,30 @@ onKeyStroke('Enter', ev => {
         size="xs"
         no-dim
         :class="btnClass"
+        :data-filtered="!!column.filterDbQuery.length || undefined"
+        :data-sorted="!!column.sort || undefined"
+        :data-open="isMenuOpen || undefined"
         :aria-label="$t('table.columnOptions', { column: column._label })"
         v-bind="triggerProps"
         @click="handleClick"
       >
         <!-- Icon -->
         <template #icon>
-          <div class="filter-btn__icons">
+          <div class="filter-btn__icons flex items-center gap-0.5">
             <!-- Sort direction -->
             <div
               v-if="column.sort"
-              class="filter-btn__sort"
+              class="filter-btn__sort flex items-center"
               data-cy="sort-outline"
             >
               <div
-                class="icon"
+                class="icon size-3.5 shrink-0"
                 :class="column.sort === 'asc' ? 'i-lucide:arrow-up' : 'i-lucide:arrow-down'"
               />
 
               <span
                 v-if="isMultiSort"
-                class="filter-btn__sort-order"
+                class="filter-btn__sort-order text-[10px] leading-none font-semibold tabular-nums"
               >
                 {{ column.sortOrder }}
               </span>
@@ -207,13 +206,13 @@ onKeyStroke('Enter', ev => {
             <!-- Filter -->
             <div
               v-if="column.filterable || column.filterDbQuery.length"
-              class="icon i-lucide:list-filter"
+              class="icon i-lucide:list-filter size-3.5 shrink-0"
             />
 
             <!-- Idle -->
             <div
               v-if="!column.filterable && !column.sort && !column.filterDbQuery.length"
-              class="icon i-lucide:chevron-down"
+              class="icon i-lucide:chevron-down size-3.5 shrink-0"
             />
           </div>
         </template>
@@ -235,7 +234,7 @@ onKeyStroke('Enter', ev => {
     <div
       v-if="column.filterable"
       ref="filteringEl"
-      display="contents"
+      class="contents"
     >
       <TableHeaderColumnFiltering
         :column="columnCopy"
@@ -250,40 +249,7 @@ onKeyStroke('Enter', ev => {
       outlined
       variant="info"
       icon-center
-      m="x-2 b-2"
+      class="mx-2 mb-2"
     />
   </MenuProxy>
 </template>
-
-<style scoped lang="scss">
-.filter-btn {
-  @apply color-true-gray-500 dark:color-true-gray-400 rounded-md p-x-1;
-
-  &:hover,
-  &.is-open {
-    @apply bg-true-gray-200/70 dark:bg-white/10 color-true-gray-800 dark:color-true-gray-100;
-  }
-
-  &.is-sorted,
-  &.is-filtered {
-    // Primary on a primary tint is too dark to read in dark mode
-    @apply color-primary bg-primary/10 dark:(color-blue-300 bg-primary/30);
-  }
-
-  &__icons {
-    @apply flex items-center gap-0.5;
-  }
-
-  &__sort {
-    @apply flex items-center;
-
-    &-order {
-      @apply text-10px font-semibold leading-none tabular-nums;
-    }
-  }
-
-  .icon {
-    @apply w-3.5 h-3.5 shrink-0;
-  }
-}
-</style>

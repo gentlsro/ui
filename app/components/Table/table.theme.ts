@@ -41,7 +41,7 @@ export const tableTheme = tv({
 
     // Header
     header: 'relative shrink-0',
-    headerCell: 'flex min-h-9 w-(--colWidth) shrink-0 items-center gap-1 border-line/60 bg-surface pr-1 pl-2 text-subtle transition-colors not-data-[helper]:hover:bg-hover not-data-[helper]:has-[.filter-btn.is-open]:bg-hover data-[numeric]:flex-row-reverse data-[numeric]:pr-2 data-[numeric]:pl-1 dark:bg-darker dark:text-muted',
+    headerCell: 'group/th flex min-h-9 w-(--colWidth) shrink-0 items-center gap-1 border-line/60 bg-surface pr-1 pl-2 text-subtle transition-colors not-data-[helper]:hover:bg-hover not-data-[helper]:has-[.filter-btn[data-open]]:bg-hover data-[numeric]:flex-row-reverse data-[numeric]:pr-2 data-[numeric]:pl-1 dark:bg-darker dark:text-muted',
     headerCellInner: 'line-clamp-2 grow text-xs leading-tight font-medium in-data-[numeric]:text-right',
     headerActions: 'relative flex items-center',
     rowActionsHeader: 'border-line/60 bg-surface px-1 dark:bg-darker',

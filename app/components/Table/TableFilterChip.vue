@@ -122,20 +122,21 @@ const { validation } = useArk({
 <template>
   <div
     ref="chipEl"
-    class="table-filter-chip"
+    class="table-filter-chip relative flex min-h-7 shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-line/60 bg-surface pr-0.5 pl-2 text-xs transition-colors hover:border-line hover:bg-hover dark:bg-darker"
   >
     <!-- Label -->
-    <span class="table-filter-chip__label">
+    <span class="table-filter-chip__label max-w-30 truncate font-medium text-ink">
       {{ column?._label }}
     </span>
 
     <!-- Comparator -->
-    <span class="table-filter-chip__comparator">
+    <span class="table-filter-chip__comparator whitespace-nowrap text-subtle lowercase">
       {{ $t(`comparator.${filter.comparator.replaceAll('.', '|')}`) }}
     </span>
 
     <!-- Value -->
-    <span class="table-filter-chip__value">
+    <!-- (an even 20px height, as the inline query builder value, so it sits on whole pixels) -->
+    <span class="table-filter-chip__value max-w-60 min-w-5 truncate rounded-md bg-primary/10 px-1.5 py-[2px] text-center leading-4 font-medium text-primary-ink dark:bg-primary/40 dark:text-white">
       {{ formattedValue }}
     </span>
 
@@ -144,7 +145,7 @@ const { validation } = useArk({
       size="xs"
       icon="i-lucide:x"
       :aria-label="$t('general.remove')"
-      class="table-filter-chip__remove"
+      class="table-filter-chip__remove rounded-md text-faint hover:bg-danger/10 hover:text-danger-ink"
       @click.stop="handleRemoveFilter"
     />
 
@@ -154,7 +155,7 @@ const { validation } = useArk({
       :target="chipEl"
       :reference-target="chipEl"
       :no-arrow="false"
-      w="70"
+      class="w-70"
       @before-show="handleMenuBeforeShow"
       @before-hide="handleMenuBeforeHide"
       @show="itemEditEl?.focus()"
@@ -176,35 +177,3 @@ const { validation } = useArk({
     </MenuProxy>
   </div>
 </template>
-
-<style scoped lang="scss">
-@use '#layers/ui/app/css/subtle-remove-btn-mixin.scss' as *;
-
-.table-filter-chip {
-  @apply relative flex items-center gap-1 shrink-0 min-h-7 p-l-2 p-r-0.5 rounded-lg font-rem-12
-    border-1 border-true-gray-200 dark:border-true-gray-700 bg-white dark:bg-true-gray-900
-    cursor-pointer transition-colors;
-
-  &:hover {
-    @apply border-true-gray-300 dark:border-true-gray-600 bg-true-gray-50 dark:bg-true-gray-800;
-  }
-
-  &__label {
-    @apply font-medium truncate max-w-30 color-true-gray-800 dark:color-true-gray-100;
-  }
-
-  &__comparator {
-    @apply whitespace-nowrap lowercase color-true-gray-500 dark:color-true-gray-400;
-  }
-
-  &__value {
-    /* Even 20px height (see the inline query builder value), so it sits on whole pixels */
-    @apply rounded-md p-x-1.5 p-y-2px leading-4 font-medium min-w-5 text-center max-w-60 truncate
-      bg-primary/10 color-primary dark:bg-primary/40 dark:color-white;
-  }
-
-  &__remove {
-    @include subtle-remove-btn;
-  }
-}
-</style>

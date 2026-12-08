@@ -71,8 +71,7 @@ onKeyStroke(['d', 'D'], (ev: KeyboardEvent) => {
         icon="i-lucide:x"
         no-uppercase
         no-dim
-        class="remove-filters"
-        p="!x-2"
+        class="remove-filters shrink-0 rounded-lg px-2! font-medium text-subtle hover:bg-danger/8 hover:text-danger-ink aria-expanded:bg-danger/8 aria-expanded:text-danger-ink"
         data-cy="remove-filters"
         v-bind="props"
       />
@@ -104,26 +103,15 @@ onKeyStroke(['d', 'D'], (ev: KeyboardEvent) => {
       :label="$t('table.removeAllFilters')"
       size="sm"
       no-uppercase
-      color="negative"
+      class="text-danger-ink"
       data-cy="remove-all-filters"
       @click="handleClearFilters('all')"
     >
       <KeyboardShortcut
         char="D"
         with-ctrl
-        class="!absolute top--1 right-1"
+        class="absolute! -top-1 right-1"
       />
     </Btn>
   </Menu>
 </template>
-
-<style scoped lang="scss">
-.remove-filters {
-  @apply shrink-0 rounded-lg color-true-gray-500 dark:color-true-gray-400 font-medium;
-
-  &:hover,
-  &.is-menu-active {
-    @apply bg-negative/8 color-negative;
-  }
-}
-</style>

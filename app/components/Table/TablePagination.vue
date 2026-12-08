@@ -50,12 +50,17 @@ const pages = computed(() => {
     ]
   }
 })
+
+// Styles
+const elClass = computed(() => [
+  'rounded-md font-medium text-muted aria-[current=page]:bg-primary aria-[current=page]:text-on-primary',
+  { invisible: !paginationConfig.value?.enabled },
+])
 </script>
 
 <template>
   <div
-    class="table-pagination"
-    :class="{ 'has-pagination': paginationConfig?.enabled }"
+    class="table-pagination relative flex items-center gap-[2px] py-1"
   >
     <!-- First page -->
     <Btn
@@ -63,6 +68,7 @@ const pages = computed(() => {
       size="xm"
       disable-style="flat"
       class="pagination-el"
+      :class="elClass"
       icon="i-lucide:chevrons-left"
       :aria-label="$t('table.firstPage')"
       @click="currentPage = 1"
@@ -74,6 +80,7 @@ const pages = computed(() => {
       size="xm"
       disable-style="flat"
       class="pagination-el"
+      :class="elClass"
       icon="i-lucide:chevron-left"
       :aria-label="$t('table.previousPage')"
       @click="currentPage--"
@@ -89,12 +96,14 @@ const pages = computed(() => {
         size="xm"
         :label="page"
         class="pagination-el"
-        :class="{ 'is-active': page === currentPage }"
+        :class="elClass"
+        :aria-current="page === currentPage ? 'page' : undefined"
         @click="currentPage = page"
       />
       <div
         v-else
-        class="font-rem-12 m-t-1 pagination-el"
+        class="pagination-el mt-1 text-xs"
+        :class="{ invisible: !paginationConfig?.enabled }"
       >
         ...
       </div>
@@ -107,6 +116,7 @@ const pages = computed(() => {
       icon="i-lucide:chevron-right"
       :aria-label="$t('table.nextPage')"
       class="pagination-el"
+      :class="elClass"
       @click="currentPage++"
     />
 
@@ -116,31 +126,10 @@ const pages = computed(() => {
       size="xm"
       disable-style="flat"
       class="pagination-el"
+      :class="elClass"
       icon="i-lucide:chevrons-right"
       :aria-label="$t('table.lastPage')"
       @click="currentPage = Math.max(totalPages, 1)"
     />
   </div>
 </template>
-
-<style scoped lang="scss">
-.table-pagination {
-  @apply relative flex gap-2px items-center p-y-1;
-
-  &:not(.has-pagination) > .pagination-el {
-    @apply invisible;
-  }
-
-  .pagination-el {
-    @apply rounded-md font-medium;
-
-    &:not(.is-active) {
-      @apply color-true-gray-600 dark:color-true-gray-300;
-    }
-  }
-
-  .is-active {
-    @apply bg-primary color-on-primary;
-  }
-}
-</style>

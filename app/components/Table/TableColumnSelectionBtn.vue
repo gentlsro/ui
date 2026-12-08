@@ -162,6 +162,11 @@ function handleRemove(idx: number) {
 
   movableColumnsLocal.value = movableColumnsLocal.value.toSpliced(idx, 1)
 }
+
+// Styles
+const countClass = 'inline-flex h-5 items-center rounded-md bg-hover px-1.5 text-xs font-medium text-muted tabular-nums'
+const actionClass = 'rounded-md font-medium text-muted hover:bg-hover'
+const rowBtnClass = 'rounded-md text-faint hover:bg-hover hover:text-ink'
 </script>
 
 <template>
@@ -175,30 +180,27 @@ function handleRemove(idx: number) {
     data-cy="columns-button"
   >
     <!-- Label -->
-    <div class="items-center hidden @2xl:flex gap-1">
-      <span text="xs">
+    <div class="hidden items-center gap-1 @2xl:flex">
+      <span class="text-xs">
         {{ $t('general.column', 2) }}
       </span>
 
-      <span font="rem-10">
+      <span class="text-[0.625rem]">
         ({{ visibleNonHelperColumns.length }}/{{ interactiveNonHelperColumns.length }})
       </span>
     </div>
 
-    <div class="hidden i-lucide:chevron-down w-3.5 h-3.5 opacity-60 shrink-0 lt-lg:(flex absolute bottom--1.5 left-1/2 -translate-x-1/2)" />
+    <div class="i-lucide:chevron-down hidden size-3.5 shrink-0 opacity-60 max-lg:absolute max-lg:-bottom-1.5 max-lg:left-1/2 max-lg:flex max-lg:-translate-x-1/2" />
 
     <Dialog
-      w="screen-md"
-      min-h="1/2"
-      max-h="8/10"
-      h="auto"
+      :ui="{ base: 'h-auto max-h-8/10 min-h-1/2 w-3xl' }"
       dense
       v-bind="columnSelectionDialogProps"
       @before-show="initVisibleColumns"
     >
       <template #title>
-        <div class="dialog-title">
-          <h6 p="r-2">
+        <div class="dialog-title flex grow flex-col gap-1 pt-2 pb-1">
+          <h6 class="pr-2">
             {{ $t('table.customizeColumns') }}
           </h6>
         </div>
@@ -230,13 +232,15 @@ function handleRemove(idx: number) {
         @submit="handleApply"
       >
         <!-- Left -->
-        <div class="columns__left">
-          <div class="columns__left-header">
-            <div class="columns__title">
-              <h6>{{ $t('table.availableMetrics') }}</h6>
-              <span class="columns__count">{{ nonHelperColumns.length }}</span>
+        <div class="columns__left flex flex-col gap-2 overflow-auto border-r border-line/60 px-2">
+          <div class="flex flex-col gap-0.5 pt-2 pl-2">
+            <div class="flex items-center gap-2">
+              <h6 class="text-sm font-semibold">
+                {{ $t('table.availableMetrics') }}
+              </h6>
+              <span :class="countClass">{{ nonHelperColumns.length }}</span>
             </div>
-            <span class="columns__subtitle">{{ $t('table.selectVisibleColumns') }}</span>
+            <span class="text-xs text-subtle">{{ $t('table.selectVisibleColumns') }}</span>
           </div>
 
           <List
@@ -248,21 +252,18 @@ function handleRemove(idx: number) {
             :disabled-fnc="isDisabledFnc"
           >
             <template #above="{ listItems, items }">
-              <div
-                flex="~ gap-1 items-center justify-between"
-                p="y-1 x-2"
-              >
-                <span text="caption xs">
+              <div class="flex items-center justify-between gap-1 px-2 py-1">
+                <span class="text-xs text-subtle">
                   {{ listItems.length }}
                   {{ $t('general.column', 2).toLowerCase() }}
                 </span>
 
-                <div flex="~ gap-1">
+                <div class="flex gap-1">
                   <!-- Select visible -->
                   <Btn
                     size="xs"
                     no-uppercase
-                    class="columns__action"
+                    :class="actionClass"
                     :label="listItems.length === items.length
                       ? $t('general.selectAll')
                       : $t('general.selectFiltered')"
@@ -274,7 +275,8 @@ function handleRemove(idx: number) {
                   <Btn
                     size="xs"
                     no-uppercase
-                    class="columns__action columns__action--negative"
+                    class="hover:bg-danger/8! hover:text-danger-ink!"
+                    :class="[actionClass]"
                     :label="listItems.length === items.length
                       ? $t('general.clearAll')
                       : $t('general.clearFiltered')"
@@ -302,26 +304,6 @@ function handleRemove(idx: number) {
                         :disabled="isDisabled"
                       />
                     </template>
-
-                    <!-- <template #default="{ isDisabled }">
-                      <div
-                        flex="~ col grow"
-                        p="y-1"
-                      >
-                        <span font="rem-14">
-                          {{ row.label }}
-                        </span>
-
-                        <span
-                          v-if="isDisabled"
-                          font="rem-12"
-                          text="caption"
-                          leading="tight"
-                        >
-                          {{ $t('table.nonInteractiveColumn') }}
-                        </span>
-                      </div>
-                    </template> -->
                   </ListRowItem>
                 </template>
               </ListContent>
@@ -330,29 +312,31 @@ function handleRemove(idx: number) {
         </div>
 
         <!-- Right -->
-        <div class="columns__right">
-          <div class="columns__right-header">
-            <div class="columns__title">
-              <h6>{{ $t('table.columnsSelected') }}</h6>
-              <span class="columns__count">{{ visibleColumnsLocal.length }}</span>
+        <div class="columns__right flex flex-col gap-2 overflow-auto px-2">
+          <div class="flex flex-col gap-0.5 pt-2 pl-2">
+            <div class="flex items-center gap-2">
+              <h6 class="text-sm font-semibold">
+                {{ $t('table.columnsSelected') }}
+              </h6>
+              <span :class="countClass">{{ visibleColumnsLocal.length }}</span>
             </div>
-            <span class="columns__subtitle">{{ $t('general.dragToReorder') }}</span>
+            <span class="text-xs text-subtle">{{ $t('general.dragToReorder') }}</span>
           </div>
 
           <!-- Locked -->
           <div
             v-if="lockedColumnsLocal.length"
-            class="columns__locked"
+            class="mx-2 flex flex-col border-b border-line/60 pb-1"
           >
             <div
               v-for="col in lockedColumnsLocal"
               :key="col.field"
-              class="columns__locked-row"
+              class="flex items-center gap-1 py-1.5 pl-2 text-sm leading-5 text-subtle"
               :title="$t('table.lockedColumn')"
             >
-              <div class="columns__locked-icon" />
+              <div class="i-lucide:lock mr-1 size-4 shrink-0" />
 
-              <span grow>
+              <span class="grow">
                 {{ col.label }}
               </span>
             </div>
@@ -372,7 +356,7 @@ function handleRemove(idx: number) {
                 no-hover
               >
                 <template #item="{ row, index }">
-                  <span grow>
+                  <span class="grow">
                     {{ row.label }}
                   </span>
 
@@ -382,7 +366,7 @@ function handleRemove(idx: number) {
                     size="xs"
                     icon="i-lucide:arrow-up-to-line"
                     :aria-label="$t('table.moveToTop')"
-                    class="columns__row-btn"
+                    :class="rowBtnClass"
                     data-cy="arrow-pin-to-top"
                     @click="handleMoveUp(index)"
                   />
@@ -393,7 +377,8 @@ function handleRemove(idx: number) {
                     icon="i-lucide:x"
                     :aria-label="$t('general.remove')"
                     size="xs"
-                    class="columns__row-btn columns__row-btn--remove"
+                    class="hover:bg-danger/10! hover:text-danger-ink!"
+                    :class="[rowBtnClass]"
                     data-cy="trash-icon"
                     @click="handleRemove(index)"
                   />
@@ -406,77 +391,3 @@ function handleRemove(idx: number) {
     </Dialog>
   </Btn>
 </template>
-
-<style scoped lang="scss">
-.dialog-title {
-  @apply flex flex-col gap-1 p-t-2 p-b-1 grow;
-}
-
-.columns {
-  &__left {
-    @apply flex flex-col gap-2 overflow-auto border-r-1 border-true-gray-100 dark:border-true-gray-800 p-x-2;
-  }
-
-  &__right {
-    @apply flex flex-col gap-2 overflow-auto p-x-2;
-  }
-
-  &__left-header,
-  &__right-header {
-    @apply flex flex-col gap-0.5 p-t-2 p-l-2;
-  }
-
-  &__title {
-    @apply flex items-center gap-2;
-
-    h6 {
-      @apply font-semibold font-rem-14;
-    }
-  }
-
-  &__count {
-    @apply inline-flex items-center h-5 p-x-1.5 rounded-md text-xs font-medium tabular-nums
-      bg-true-gray-100 color-true-gray-600 dark:bg-true-gray-800 dark:color-true-gray-300;
-  }
-
-  &__subtitle {
-    @apply text-xs color-true-gray-500 dark:color-true-gray-400;
-  }
-
-  &__action {
-    @apply rounded-md font-medium color-true-gray-600 dark:color-true-gray-300;
-
-    &:hover {
-      @apply bg-true-gray-100 dark:bg-true-gray-800;
-    }
-
-    &--negative:hover {
-      @apply color-negative bg-negative/8;
-    }
-  }
-
-  &__locked {
-    @apply flex flex-col m-x-2 p-b-1 border-b-1 border-true-gray-100 dark:border-true-gray-800;
-  }
-
-  &__locked-row {
-    @apply flex items-center gap-1 p-y-1.5 p-l-2 font-rem-14 leading-20px color-true-gray-500 dark:color-true-gray-400;
-  }
-
-  &__locked-icon {
-    @apply i-lucide:lock w-4 h-4 m-r-1 shrink-0;
-  }
-
-  &__row-btn {
-    @apply rounded-md color-true-gray-400;
-
-    &:hover {
-      @apply color-true-gray-700 dark:color-true-gray-200 bg-true-gray-100 dark:bg-true-gray-800;
-    }
-
-    &--remove:hover {
-      @apply color-negative bg-negative/10;
-    }
-  }
-}
-</style>

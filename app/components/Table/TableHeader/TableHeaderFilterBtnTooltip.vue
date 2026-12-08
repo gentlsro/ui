@@ -18,6 +18,9 @@ defineProps<IProps>()
 
 // Store
 const { emptyValue } = useTableStore()
+
+// Styles
+const wrapperClass = 'flex gap-1 rounded-custom px-2 py-1'
 </script>
 
 <template>
@@ -25,17 +28,10 @@ const { emptyValue } = useTableStore()
     :reference-target
     :offset="8"
   >
-    <div
-      flex="~ gap-2 col"
-      w="70"
-      p="t-2 b-1"
-    >
+    <div class="flex w-70 flex-col gap-2 pt-2 pb-1">
       <!-- Column label -->
-      <div flex="~ col">
-        <span
-          text="caption"
-          font="semibold"
-        >
+      <div class="flex flex-col">
+        <span class="font-semibold text-subtle">
           {{ column._label }}
         </span>
 
@@ -45,10 +41,11 @@ const { emptyValue } = useTableStore()
       <!-- Sorting -->
       <div
         v-if="column.sort"
-        class="wrapper items-center"
+        class="items-center"
+        :class="[wrapperClass]"
       >
         <div :class="[column.sort === 'asc' ? 'i-ph:sort-descending-bold' : 'i-ph:sort-ascending-bold']" />
-        <span text="xs">
+        <span class="text-xs">
           {{ $t(`general.sorting.${column.sort}`) }}
         </span>
       </div>
@@ -58,10 +55,11 @@ const { emptyValue } = useTableStore()
         <div
           v-for="filter in column.filters"
           :key="filter.id"
-          class="wrapper flex-col"
+          class="flex-col"
+          :class="[wrapperClass]"
         >
           <!-- Comparator -->
-          <span text="caption xs">
+          <span class="text-xs text-subtle">
             {{ $t(`comparator.${filter.comparator.replaceAll('.', '|')}`) }}
           </span>
 
@@ -73,13 +71,12 @@ const { emptyValue } = useTableStore()
             :format="column.filterLabelFormat ?? column.format"
             :comparator="filter.comparator"
             :empty-value-string="$t('general.empty')"
-            text="sm"
+            class="text-sm"
           />
 
           <span
             v-if="filter.nonInteractive"
-            text="xs caption right"
-            border="t-1 ca"
+            class="border-t border-line text-right text-xs text-subtle"
           >
             {{ $t('table.nonInteractiveFilter') }}
           </span>
@@ -88,9 +85,3 @@ const { emptyValue } = useTableStore()
     </div>
   </Tooltip>
 </template>
-
-<style scoped lang="scss">
-.wrapper {
-  @apply flex gap-1 p-x-2 p-y-1 border-ca border-dashed rounded-custom;
-}
-</style>

@@ -132,12 +132,10 @@ onMounted(() => {
 </script>
 
 <template>
-  <div
-    class="filtering"
-  >
+  <div class="filtering flex flex-col gap-2 p-3 pt-2">
     <!-- Title -->
-    <div class="filtering__title">
-      <span class="filtering__title-label">
+    <div class="flex min-h-6 items-center gap-2">
+      <span class="grow text-xs font-medium text-subtle">
         {{ $t('general.filter', 2) }}
       </span>
 
@@ -147,13 +145,13 @@ onMounted(() => {
         :label="$t('general.clearFilter')"
         size="xs"
         no-uppercase
-        class="filtering__clear"
+        class="filtering__clear rounded-md font-medium text-subtle hover:bg-danger/8 hover:text-danger-ink"
         @click="handleClearFilter"
       />
     </div>
 
     <!-- Content -->
-    <div class="filtering__content">
+    <div class="filtering__content flex flex-col gap-3 empty:hidden">
       <TableHeaderColumnFilteringItem
         v-for="item in interactiveFilters"
         :ref="target => setFilteringItem(item.id, target)"
@@ -172,48 +170,9 @@ onMounted(() => {
       no-uppercase
       no-dim
       icon="i-lucide:plus"
-      class="filtering__add"
+      class="filtering__add rounded-lg border border-dashed border-line font-medium text-muted hover:border-primary/60 hover:bg-primary/5 hover:text-primary-ink dark:hover:text-white"
       :label="$t('table.addFilter')"
       @click="handleAddFilter"
     />
   </div>
 </template>
-
-<style scoped lang="scss">
-.filtering {
-  @apply flex flex-col gap-2 p-3 p-t-2;
-
-  &__title {
-    @apply flex items-center gap-2 min-h-6;
-
-    &-label {
-      @apply grow text-xs font-medium color-true-gray-500 dark:color-true-gray-400;
-    }
-  }
-
-  &__clear {
-    @apply color-true-gray-500 dark:color-true-gray-400 rounded-md font-medium;
-
-    &:hover {
-      @apply color-negative bg-negative/8;
-    }
-  }
-
-  &__content {
-    @apply flex flex-col gap-3;
-
-    &:empty {
-      @apply hidden;
-    }
-  }
-
-  &__add {
-    @apply rounded-lg border-1 border-dashed border-true-gray-300 dark:border-true-gray-600
-      color-true-gray-600 dark:color-true-gray-300 font-medium;
-
-    &:hover {
-      @apply border-primary/60 color-primary bg-primary/5 dark:color-white;
-    }
-  }
-}
-</style>

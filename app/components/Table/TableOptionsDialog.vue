@@ -17,16 +17,17 @@ const { uiState } = storeToRefs(useUIStore())
 function setFitColumns(mode: NonNullable<IUIState['table']>['fit'], unset?: boolean) {
   set(uiState.value, 'table.fit', unset ? null : mode)
 }
+
+// Styles
+const hintClass = 'rounded-custom p-2 text-xs text-subtle'
 </script>
 
 <template>
   <Dialog
     v-model="model"
-    h="!auto"
-    w="200"
     manual
     :title="$t('table.options')"
-    :ui="{ content: 'gap-1' }"
+    :ui="{ base: 'h-auto w-200', content: 'gap-1' }"
   >
     <!-- Auto-save table layout -->
     <Toggle
@@ -34,11 +35,11 @@ function setFitColumns(mode: NonNullable<IUIState['table']>['fit'], unset?: bool
       :label="$t('table.autoSaveLayout')"
     />
 
-    <span class="hint">
+    <span :class="hintClass">
       {{ $t('table.autoSaveLayoutExplain') }}
     </span>
 
-    <Separator m="y-2" />
+    <Separator :ui="{ base: 'my-2' }" />
 
     <!-- Auto-fit columns -->
     <Checkbox
@@ -47,11 +48,11 @@ function setFitColumns(mode: NonNullable<IUIState['table']>['fit'], unset?: bool
       @update:model-value="setFitColumns('fit', uiState.table?.fit === 'fit')"
     />
 
-    <span class="hint">
+    <span :class="hintClass">
       {{ $t('table.autoFitColumnsExplain') }}
     </span>
 
-    <Separator m="y-2" />
+    <Separator :ui="{ base: 'my-2' }" />
 
     <!-- Auto-fit columns with header -->
     <Checkbox
@@ -60,11 +61,11 @@ function setFitColumns(mode: NonNullable<IUIState['table']>['fit'], unset?: bool
       @update:model-value="setFitColumns('fit-with-header', uiState.table?.fit === 'fit-with-header')"
     />
 
-    <span class="hint">
+    <span :class="hintClass">
       {{ $t('table.autoFitColumnsWithHeaderExplain') }}
     </span>
 
-    <Separator m="y-2" />
+    <Separator :ui="{ base: 'my-2' }" />
 
     <!-- Auto-justify columns -->
     <Checkbox
@@ -73,15 +74,18 @@ function setFitColumns(mode: NonNullable<IUIState['table']>['fit'], unset?: bool
       @update:model-value="setFitColumns('justify', uiState.table?.fit === 'justify')"
     />
 
-    <span class="hint">
+    <span :class="hintClass">
       {{ $t('table.autoJustifyColumnsExplain') }}
     </span>
 
-    <span class="hint m-t--4">
+    <span
+      class="-mt-4"
+      :class="[hintClass]"
+    >
       {{ $t('table.autoJustifyColumnsExplain2') }}
     </span>
 
-    <Separator m="y-2" />
+    <Separator :ui="{ base: 'my-2' }" />
 
     <!-- Auto-stretch columns -->
     <Checkbox
@@ -90,14 +94,8 @@ function setFitColumns(mode: NonNullable<IUIState['table']>['fit'], unset?: bool
       @update:model-value="setFitColumns('stretch', uiState.table?.fit === 'stretch')"
     />
 
-    <span class="hint">
+    <span :class="hintClass">
       {{ $t('table.autoStretchColumnsExplain') }}
     </span>
   </Dialog>
 </template>
-
-<style scoped lang="scss">
-.hint {
-  @apply text-caption font-rem-12 rounded-custom p-2;
-}
-</style>

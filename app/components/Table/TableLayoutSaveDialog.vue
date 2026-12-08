@@ -167,16 +167,17 @@ const { validation } = useArk({
   schema: type({ name: 'string > 0' }),
   scope: '_layoutSaveDialog',
 })
+
+// Styles
+const headerClass = 'pb-1 text-xs font-medium text-subtle'
 </script>
 
 <template>
   <Dialog
     v-model="model"
-    w="150"
-    h="auto"
     manual
     :title="$t('table.layoutSave')"
-    :ui="{ content: 'px-3 pt-3 pb-1' }"
+    :ui="{ base: 'h-auto w-150', content: 'px-3 pt-3 pb-1' }"
     @before-show="loadLayout"
     @hide="handleHide"
   >
@@ -197,48 +198,48 @@ const { validation } = useArk({
         v-model="layout.name"
         :label="$t('table.layoutName')"
         stack-label
-        col=" md:span-2"
+        class="md:col-span-2"
         :validation-path="{ path: 'name', scope: '_layoutSaveDialog' }"
       />
 
-      <Separator class=" md:col-span-2 m-y-2" />
+      <Separator :ui="{ base: 'my-2 md:col-span-2' }" />
 
       <!-- Left -->
-      <div class="left">
-        <div class="left__header">
+      <div class="flex flex-col gap-2 md:h-60">
+        <div :class="headerClass">
           {{ $t('table.layoutSaveEntities') }}
         </div>
 
         <!-- Columns -->
         <Toggle
           v-model="toSave.columns"
-          class="bg-white dark:bg-black p-x-2"
+          class="bg-surface px-2"
           :label="$t('table.saveColumns')"
         >
           <template #prepend>
-            <div class="i-lucide:columns-3 h-4.5 w-4.5 color-true-gray-500 dark:color-true-gray-400" />
+            <div class="i-lucide:columns-3 size-4.5 text-subtle" />
           </template>
         </Toggle>
 
         <!-- Filters -->
         <Toggle
           v-model="toSave.filters"
-          class="bg-white dark:bg-black p-x-2"
+          class="bg-surface px-2"
           :label="$t('table.saveFilters')"
         >
           <template #prepend>
-            <div class="i-lucide:list-filter h-4.5 w-4.5 color-true-gray-500 dark:color-true-gray-400" />
+            <div class="i-lucide:list-filter size-4.5 text-subtle" />
           </template>
 
           <template #append>
             <Tooltip v-if="!urlSchema.filters && !urlSchema.queryBuilder && toSave.filters">
               <template #trigger="{ props: triggerProps }">
                 <div v-bind="triggerProps">
-                  <div class="i-lucide:triangle-alert w-4.5 h-4.5 color-amber-500" />
+                  <div class="i-lucide:triangle-alert size-4.5 text-warning-ink" />
                 </div>
               </template>
 
-              <span color="amber-500">
+              <span class="text-warning-ink">
                 {{ $t('table.emptyFilters') }}
               </span>
             </Tooltip>
@@ -248,22 +249,22 @@ const { validation } = useArk({
         <!-- Sort -->
         <Toggle
           v-model="toSave.sorting"
-          class="bg-white dark:bg-black p-x-2"
+          class="bg-surface px-2"
           :label="$t('table.saveSort')"
         >
           <template #prepend>
-            <div class="i-lucide:arrow-up-down h-4.5 w-4.5 color-true-gray-500 dark:color-true-gray-400" />
+            <div class="i-lucide:arrow-up-down size-4.5 text-subtle" />
           </template>
 
           <template #append>
             <Tooltip v-if="!urlSchema.sorting && toSave.sorting">
               <template #trigger="{ props: triggerProps }">
                 <div v-bind="triggerProps">
-                  <div class="i-lucide:triangle-alert w-4.5 h-4.5 color-amber-500" />
+                  <div class="i-lucide:triangle-alert size-4.5 text-warning-ink" />
                 </div>
               </template>
 
-              <span color="amber-500">
+              <span class="text-warning-ink">
                 {{ $t('table.emptySorting') }}
               </span>
             </Tooltip>
@@ -272,29 +273,29 @@ const { validation } = useArk({
       </div>
 
       <!-- Right -->
-      <div class="right">
-        <div class="right__header">
+      <div class="flex flex-col gap-2 max-md:pt-6 md:h-60">
+        <div :class="headerClass">
           {{ $t('table.layoutSaveOptions') }}
         </div>
 
         <!-- Public -->
         <Toggle
           v-model="toSave.isPublic"
-          class="bg-white dark:bg-black p-x-2"
+          class="bg-surface px-2"
           :label="$t('table.savePublic')"
         >
           <template #prepend>
-            <div class="i-lucide:globe h-4.5 w-4.5 color-true-gray-500 dark:color-true-gray-400" />
+            <div class="i-lucide:globe size-4.5 text-subtle" />
           </template>
         </Toggle>
 
         <Toggle
           v-model="toSave.isDefault"
-          class="bg-white dark:bg-black p-x-2"
+          class="bg-surface px-2"
           :label="$t('table.saveDefault')"
         >
           <template #prepend>
-            <div class="i-lucide:star h-4.5 w-4.5 color-true-gray-500 dark:color-true-gray-400" />
+            <div class="i-lucide:star size-4.5 text-subtle" />
           </template>
         </Toggle>
       </div>
@@ -304,7 +305,7 @@ const { validation } = useArk({
         v-if="!canBeSaved"
         variant="info"
         outlined
-        col=" md:span-2"
+        class="md:col-span-2"
         :label="$t('table.layoutStateAtLeastOneEntityToSave')"
       />
 
@@ -313,7 +314,7 @@ const { validation } = useArk({
           v-bind="controlsProps"
           :label="$t('general.save')"
           :submit-btn-props="{ size: 'sm' }"
-          p="t-2"
+          class="pt-2"
         >
           <template
             v-if="layout.id"
@@ -331,21 +332,3 @@ const { validation } = useArk({
     </Form>
   </Dialog>
 </template>
-
-<style scoped lang="scss">
-.left {
-  @apply flex flex-col gap-2 md:h-60;
-
-  &__header {
-    @apply text-xs font-medium color-true-gray-500 dark:color-true-gray-400 p-b-1;
-  }
-}
-
-.right {
-  @apply flex flex-col gap-2 md:h-60 lt-md:p-t-6;
-
-  &__header {
-    @apply text-xs font-medium color-true-gray-500 dark:color-true-gray-400 p-b-1;
-  }
-}
-</style>

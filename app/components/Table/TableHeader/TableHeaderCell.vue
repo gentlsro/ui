@@ -172,10 +172,4 @@ function handleSelect() {
   border-right-width: 1px;
   @include frozen-edge-shadow(1);
 }
-
-// The freeze button of a numeric column opens towards the (usually empty) left side of the label
-.th[data-numeric] :deep(.column-lock) {
-  right: auto;
-  left: calc(100% + 2px);
-}
 </style>
