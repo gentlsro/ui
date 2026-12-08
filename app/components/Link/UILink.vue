@@ -10,6 +10,20 @@ const emits = defineEmits<{ click: [event: MouseEvent] }>()
 const element = useTemplateRef<HTMLAnchorElement>('element')
 const link = useUILink(props, element)
 const { attrs, href, isActive, isExactActive, navigate, prefetch } = link
+
+// For selectors outside: `[data-slot="link"][data-state="active"]`
+const state = computed(() => {
+  if (props.noActiveLink) {
+    return undefined
+  }
+
+  if (isExactActive.value) {
+    return 'exact-active'
+  }
+
+  return (props.exact ? false : isActive.value) ? 'active' : undefined
+})
+
 function handleClick(event: MouseEvent) {
   // Parent preventDefault handlers (for example Table row actions) run before
   // navigation. Descendant links/buttons retain their own browser behavior.
@@ -26,6 +40,9 @@ defineExpose({ element, focus: (options?: FocusOptions) => element.value?.focus(
 <template>
   <a
     ref="element"
+    data-slot="link"
+    :data-state="state"
+    :data-disabled="disabled || undefined"
     v-bind="mergeProps(attrs, $attrs)"
     @click="handleClick"
   >

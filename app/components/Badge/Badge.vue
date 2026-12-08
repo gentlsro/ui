@@ -2,8 +2,8 @@
 // Types
 import type { IBadgeProps } from './types/badge-props.type'
 
-// Constants
-import { BADGE_DEFAULT_PROPS } from './constants/badge-default-props.constant'
+// Theme
+import { badgeTheme } from './badge.theme'
 
 const props = withDefaults(defineProps<IBadgeProps>(), {
   ...getComponentProps('badge'),
@@ -18,24 +18,23 @@ const mergedProps = computed(() => {
   return getComponentMergedProps('badge', props)
 })
 
-// Styles - container
-const containerClass = computed(() => {
-  return mergedProps.value?.ui?.containerClass?.({
-    defaults: BADGE_DEFAULT_PROPS.ui.containerClass(),
-  })
-})
+// Styles
+const ui = computed(() => {
+  const theme = badgeTheme({ inline: !!props.inline, color: props.color })
 
-const containerStyle = computed(() => {
-  return mergedProps.value?.ui?.containerStyle?.()
+  return {
+    base: theme.base({ class: mergedProps.value?.ui?.base }),
+  }
 })
 </script>
 
 <template>
   <div
     ref="rootEl"
-    class="badge"
-    :class="containerClass"
-    :style="containerStyle"
+    data-slot="badge"
+    :data-inline="inline || undefined"
+    :data-color="color"
+    :class="ui.base"
   >
     <slot>
       {{ counter }}
