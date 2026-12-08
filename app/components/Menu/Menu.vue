@@ -25,6 +25,11 @@ const emits = defineEmits<IMenuEmits>()
 
 // Init
 const hostAnchor = useTemplateRef<HTMLSpanElement>('hostAnchor')
+
+// Trigger ~ the `#trigger` slot binds these to its element (`v-bind="props"`),
+// which then opens the menu and anchors it
+const triggerId = useId()
+const panelId = useId()
 provideLocal(MENU_INJECTION_KEY, generateUUID())
 
 const mergedProps = computed(() => {
@@ -37,6 +42,7 @@ const {
   contentEl,
   floatingEl,
   referenceEl,
+  triggerEl,
   isReferenceElTransparent,
 
   // State
@@ -50,6 +56,13 @@ const {
   virtualConfig,
   virtualDimensions,
 } = useMenuStore({ menuProps: props })
+
+const triggerProps = computed(() => ({
+  'id': triggerId,
+  'aria-haspopup': 'dialog' as const,
+  'aria-expanded': !!model.value,
+  'aria-controls': model.value ? panelId : undefined,
+}))
 
 // Utils
 const { color } = useTheme()
@@ -84,7 +97,6 @@ const {
   menuClass,
   menuStyle,
   bounce,
-  handleClickOutside,
 
   // Refresh
   refreshAnchors,
@@ -92,11 +104,12 @@ const {
   menuProps: props,
   getHost: () => hostAnchor.value?.parentElement,
   onHide: () => emits('hide'),
+  getTriggerSlotEl: () => document.getElementById(triggerId),
 })
 
 watch(floatingEl, element => {
   if (element) {
-    Object.assign(element, { hide, hideOnEscape })
+    Object.assign(element, { hide })
   }
 }, { flush: 'post' })
 
@@ -129,7 +142,17 @@ function onBeforeLeave(el: Element) {
 // We sync the model with the debouncedModel immediately when the value is `true`
 // to show the content immediately to trigger the transition.
 // `immediate` covers menus that mount already open (manual + v-if + v-model).
+// The menu renders where its anchor is: inside an open modal dialog (the rest
+// of the page is inert under it), else in the body
+const layerHost = shallowRef<HTMLElement | 'body'>('body')
+
+useLayerHostFallback(layerHost)
+
 whenever(model, isVisible => {
+  if (!debouncedModel.value) {
+    layerHost.value = resolveLayerHost(referenceEl.value ?? hostAnchor.value)
+  }
+
   debouncedModel.value = isVisible
 
   applyUplift()
@@ -183,12 +206,56 @@ watch(shouldTrackAnchor, (track, _previous, onCleanup) => {
   onCleanup(() => scope.stop())
 }, { immediate: true })
 
-// Click outside
-onClickOutside(
-  floatingEl,
-  handleClickOutside,
-  { ignore: props.ignoreClickOutside },
-)
+// Escape and outside presses, in the layer stack every overlay shares
+const uiStore = useUIStore()
+
+useLayer({
+  el: () => floatingEl.value,
+  contains: target => isInsideMenu(target),
+  onDismiss: reason => {
+    if (!model.value) {
+      return
+    }
+
+    // Escape forces a persistent menu closed, unless the focus is in an input
+    if (reason === 'escape-key') {
+      hideOnEscape(!uiStore.isActiveElementInput())
+
+      return
+    }
+
+    if (props.persistent) {
+      bounce()
+
+      return
+    }
+
+    hide()
+  },
+})
+
+/**
+ * Presses that don't count as outside: the body, the `ignoreClickOutside`
+ * selectors, and the trigger and reference of an anchored menu (they toggle
+ * it themselves). A virtual menu closes on a press on its trigger, so the
+ * click opens it again at the new pointer position.
+ */
+function isInsideMenu(target: Node) {
+  if (target === document.body) {
+    return true
+  }
+
+  const anchors = isVirtual.value ? [] : [triggerEl.value, referenceEl.value]
+  const isAnchor = anchors.some(anchor => anchor instanceof Element && anchor.contains(target))
+
+  if (isAnchor) {
+    return true
+  }
+
+  const element = target instanceof Element ? target : target.parentElement
+
+  return !!props.ignoreClickOutside?.some(selector => element?.closest(selector))
+}
 
 defineExpose(menuGetExposed({
   modelHandler,
@@ -226,6 +293,11 @@ const contentStyle = computed(() => {
 </script>
 
 <template>
+  <slot
+    name="trigger"
+    :props="triggerProps"
+  />
+
   <span
     ref="hostAnchor"
     hidden
@@ -233,7 +305,7 @@ const contentStyle = computed(() => {
 
   <Teleport
     v-if="debouncedModel"
-    to="body"
+    :to="layerHost"
   >
     <!-- Overlay -->
     <MenuOverlay
@@ -254,7 +326,9 @@ const contentStyle = computed(() => {
     >
       <div
         v-if="model"
+        :id="panelId"
         ref="floatingEl"
+        :role="$slots.trigger ? 'dialog' : undefined"
         class="floating-element menu group/menu"
         :data-open="model"
         :class="[uiThemeScope?.class, menuClassComputed, menuClass]"

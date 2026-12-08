@@ -97,10 +97,11 @@ function handleTransition(
   ev: TransitionEvent,
   state: 'start' | 'end',
 ) {
-  const animatedProperty = isRelative.value ? 'width' : 'transform'
+  // Tailwind 4's `translate-*` utilities animate `translate`, older ones `transform`
+  const animatedProperties = isRelative.value ? ['width'] : ['translate', 'transform']
 
   // Transitions of the content (a Collapse chevron…) bubble up here as well
-  if (ev.target === drawerEl.value && ev.propertyName === animatedProperty) {
+  if (ev.target === drawerEl.value && animatedProperties.includes(ev.propertyName)) {
     const toEmit = [
       state === 'start' ? 'before-' : '',
       model.value ? 'show' : 'hide',
@@ -207,9 +208,11 @@ onClickOutside(drawerEl, handleClickOutside, {
 
 <style scoped lang="scss">
 .drawer {
-  /* `visibility` flips at the end of the slide out (and at the start of the slide in) */
+  /* `visibility` flips at the end of the slide out (and at the start of the slide in);
+     Tailwind 4's `translate-*` slides through `translate` */
   transition:
     opacity ease-out 200ms,
+    translate ease-out 200ms,
     transform ease-out 200ms,
     width ease-out 200ms,
     visibility 200ms;
@@ -222,6 +225,7 @@ onClickOutside(drawerEl, handleClickOutside, {
   &.is-resizing {
     transition:
       opacity ease-out 200ms,
+      translate ease-out 200ms,
       transform ease-out 200ms,
       visibility 200ms;
   }

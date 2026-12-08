@@ -286,14 +286,15 @@ header.is-hidden ~ .page-drawer {
 }
 
 .page-drawer {
-  /* visibility flips at the end of the slide out (and at the start of the slide in) */
-  transition-property: width, transform, visibility;
+  /* visibility flips at the end of the slide out (and at the start of the slide in);
+     Tailwind 4's `translate-*` slides through `translate` */
+  transition-property: width, translate, transform, visibility;
   transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   transition-duration: 150ms;
 
   // The width follows the pointer while resizing, so it must not transition
   &.is-resizing {
-    transition-property: transform, visibility;
+    transition-property: translate, transform, visibility;
   }
 
   // A closed drawer is slid off-screen; hiding it also keeps it out of the tab order

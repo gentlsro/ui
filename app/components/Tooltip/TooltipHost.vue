@@ -15,6 +15,9 @@ const props = computed(() => active.value?.props.value)
 const appearance = computed(() => active.value?.appearance.value)
 const referenceEl = computed(() => active.value?.target.value)
 
+// Inside the open modal dialog the target sits in (the page under it is inert)
+const layerHost = computed(() => resolveLayerHost(referenceEl.value))
+
 // The host sits early in <body>, so it must outrank the topmost menu or dialog instead of tying with it
 const zIndex = computed(() => {
   return active.value ? getLastFloatingUIZindex() + 1 : 2999
@@ -51,7 +54,7 @@ onBeforeUnmount(shared.dispose)
 </script>
 
 <template>
-  <Teleport to="body">
+  <Teleport :to="layerHost">
     <div
       v-if="active"
       ref="tooltipEl"

@@ -17,8 +17,14 @@ export function useMenu(payload: {
   menuProps: IMenuProps
   getHost: () => HTMLElement | null | undefined
   onHide: () => void
+
+  /**
+   * The element the `#trigger` slot rendered, found after mount; it is the
+   * trigger and the reference unless `target` / `referenceTarget` say otherwise
+   */
+  getTriggerSlotEl?: () => HTMLElement | null | undefined
 }) {
-  const { menuProps, getHost, onHide } = payload
+  const { menuProps, getHost, onHide, getTriggerSlotEl } = payload
   let removeTriggerListener: (() => void) | undefined
   const floatingSyncFrames = new Set<number>()
   const isMounted = ref(false)
@@ -26,16 +32,18 @@ export function useMenu(payload: {
   // Utils
   const { getElement } = useFloatingUIUtils()
 
+  const triggerSlotEl = shallowRef<HTMLElement | null>()
+
   const resolvedTrigger = computed(() => {
     const parentEl = getHost() ?? undefined
 
-    return getElement({ elRef: menuProps.target ?? parentEl, parentEl })
+    return getElement({ elRef: menuProps.target ?? triggerSlotEl.value ?? parentEl, parentEl })
   })
 
   const resolvedReference = computed(() => {
     const parentEl = getHost() ?? undefined
 
-    return getElement({ elRef: menuProps.referenceTarget ?? parentEl, parentEl })
+    return getElement({ elRef: menuProps.referenceTarget ?? triggerSlotEl.value ?? parentEl, parentEl })
   })
 
   /**
@@ -45,6 +53,9 @@ export function useMenu(payload: {
     if (!isMounted.value) {
       return
     }
+
+    // The `#trigger` slot may have rendered a new element since the last refresh
+    triggerSlotEl.value = getTriggerSlotEl?.()
 
     removeTriggerListener?.()
     removeTriggerListener = undefined
@@ -374,40 +385,10 @@ export function useMenu(payload: {
     floatingEl.value?.classList.add('bounce')
   }
 
-  function handleClickOutside(ev: Event) {
-    if (!model.value) {
-      return
-    }
-
-    const targetEl = ev.target as HTMLElement
-
-    const isTargetBody = targetEl === document.body
-    const isPartOfFloatingUI = floatingEl.value?.contains(targetEl)
-    const isPartOfReferenceEl = !isVirtual.value && (floatingReferenceEl.value as any)!.contains(targetEl)
-
-    const lastFloatingElement = Array.from(document.querySelectorAll('.floating-element')).pop()
-    const isNotifications = !!targetEl.closest('.notifications')
-
-    if (
-      !isTargetBody
-      && !isPartOfFloatingUI
-      && !isPartOfReferenceEl
-      && !isNotifications
-      && lastFloatingElement === floatingEl.value
-    ) {
-      if (menuProps.persistent) {
-        bounce()
-
-        return
-      }
-
-      hide()
-    }
-  }
-
   // Lifecycle
   onMounted(() => {
     isMounted.value = true
+    triggerSlotEl.value = getTriggerSlotEl?.()
     refreshAnchors()
   })
 
@@ -442,7 +423,6 @@ export function useMenu(payload: {
     menuClass,
     menuStyle,
     bounce,
-    handleClickOutside,
 
     // Refresh
     refreshAnchors,

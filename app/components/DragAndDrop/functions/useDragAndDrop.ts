@@ -646,7 +646,8 @@ export function useDragAndDrop<T = IItem>(
       clonedElement.style.touchAction = 'none'
       clonedElement.style.transform = 'rotate(5deg)'
       clonedElement.style.visibility = 'hidden'
-      document.body.appendChild(clonedElement)
+      // (inside the open modal dialog, which hides everything outside it)
+      getLayerHostEl(dndState.draggedEl).appendChild(clonedElement)
 
       draggedItem.value = {
         ref: item,

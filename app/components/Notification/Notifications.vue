@@ -8,6 +8,12 @@ import { NOTIFICATIONS_DEFAULT_PROPS } from './constants/notifications-default-p
 // Store
 import { useNotificationStore } from './stores/notification.store'
 
+// Layers
+import { bindPersistentLayer } from '@ui-sdk/core'
+
+// (the root is a Teleport, so the attributes go on the host element)
+defineOptions({ inheritAttrs: false })
+
 const props = withDefaults(defineProps<INotificationsProps>(), {
   ...getComponentProps('notifications'),
 })
@@ -21,11 +27,21 @@ const { notifications } = storeToRefs(notificationStore)
 
 // Layout
 const notificationsEl = useTemplateRef<HTMLDivElement>('notificationsEl')
-watch(notificationsEl, element => {
-  if (element) {
-    Object.assign(element, { hide: notificationStore.removeAllNotifications })
+watch(notificationsEl, (element, _prevEl, onCleanup) => {
+  if (!element) {
+    return
   }
+
+  Object.assign(element, { hide: notificationStore.removeAllNotifications })
+
+  // A press on a notification is not a press outside the open menus and dialogs
+  onCleanup(bindPersistentLayer(element))
 }, { flush: 'post' })
+
+// While a modal dialog is open the rest of the page is inert, so the
+// notifications move into the topmost one and back out when it closes
+const topModal = useTopModal()
+
 const placementClass = computed(() => {
   switch (props.placement) {
     case 'top-left':
@@ -70,21 +86,27 @@ const containerStyle = computed(() => {
 </script>
 
 <template>
-  <div
-    ref="notificationsEl"
-    class="notifications"
-    :class="[placementClass, containerClass]"
-    :style="containerStyle"
+  <Teleport
+    :to="topModal ?? 'body'"
+    :disabled="!topModal"
   >
-    <TransitionGroup name="list">
-      <NotificationRow
-        v-for="notification in notifications"
-        :key="notification.id"
-        :notification
-        @hide="notificationStore.removeNotification(notification.id)"
-      />
-    </TransitionGroup>
-  </div>
+    <div
+      ref="notificationsEl"
+      class="notifications"
+      :class="[placementClass, containerClass]"
+      :style="containerStyle"
+      v-bind="$attrs"
+    >
+      <TransitionGroup name="list">
+        <NotificationRow
+          v-for="notification in notifications"
+          :key="notification.id"
+          :notification
+          @hide="notificationStore.removeNotification(notification.id)"
+        />
+      </TransitionGroup>
+    </div>
+  </Teleport>
 </template>
 
 <style lang="scss">

@@ -29,7 +29,13 @@ export function retainIosKeyboardFocus() {
     holder.autocomplete = 'off'
     holder.setAttribute('aria-hidden', 'true')
     holder.style.cssText = 'position:fixed;left:0;top:0;opacity:0;height:0;width:0;font-size:16px;border:0;padding:0;pointer-events:none;'
-    document.body.appendChild(holder)
+  }
+
+  // Focus cannot move outside an open modal dialog, so the holder sits in it
+  const host = getLayerHostEl(document.activeElement)
+
+  if (holder.parentElement !== host) {
+    host.appendChild(holder)
   }
 
   holder.focus()
