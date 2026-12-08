@@ -38,6 +38,8 @@ const highlightColor = inject(QUERY_BUILDER_HIGHLIGHT_COLOR_KEY, undefined)
 
 // Layout
 const menuEl = useTemplateRef('menuEl')
+// (the whole row opens the edit menu)
+const rowEl = useTemplateRef<HTMLElement>('rowEl')
 const itemEditEl = useTemplateRef('itemEditEl')
 
 const {
@@ -132,6 +134,7 @@ const { validation } = useArk({ name: 'QueryBuilderItemInline', scope: '_qb' })
 
 <template>
   <li
+    ref="rowEl"
     class="qb-row qb-item"
     :class="{ 'is-first-child': isFirstChild, 'is-root': isRootLevel }"
     :style="{
@@ -186,12 +189,14 @@ const { validation } = useArk({ name: 'QueryBuilderItemInline', scope: '_qb' })
     <Menu
       v-if="editable"
       ref="menuEl"
+      :target="rowEl"
+      :reference-target="rowEl"
       :no-arrow="false"
       :no-item-overlay
       :fit="false"
       placement="bottom-start"
       min-w="min"
-      :ui="{ contentClass: ({ defaults }) => `${defaults.all} !p-0` }"
+      :ui="{ content: 'p-0' }"
       @show="itemEditEl?.focusInput()"
       @before-show="syncFromParent"
       @before-hide="handleMenuBeforeHide"

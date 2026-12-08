@@ -7,8 +7,8 @@ import type { IMenuEmits } from './types/menu-emits.type'
 import { useMenu } from './composables/useMenu'
 import { useElementMovement } from '../ElementMovement/composables/useElementMovement'
 
-// Constants
-import { MENU_DEFAULT_PROPS } from './constants/menu-default-props.constant'
+// Theme
+import { menuTheme } from './menu.theme'
 
 // Store
 import { MENU_INJECTION_KEY, useMenuStore } from './store/menu.store'
@@ -94,7 +94,6 @@ const {
   // Template
   transitionClass,
   transitionStyle,
-  menuClass,
   menuStyle,
   bounce,
 
@@ -132,10 +131,10 @@ function resetUplift(el?: unknown) {
   menuResetUplift({ referenceEl: el })
 }
 
-// A leaving branch no longer updates its bindings, so `data-open` is switched here,
+// A leaving branch no longer updates its bindings, so `data-state` is switched here,
 // as soon as the close starts; the element stays until its leave transition ends
 function onBeforeLeave(el: Element) {
-  el.setAttribute('data-open', 'false')
+  el.setAttribute('data-state', 'closed')
   emits('beforeHide')
 }
 
@@ -266,29 +265,28 @@ defineExpose(menuGetExposed({
   calculateVirtualElement,
 }))
 
-// Styles - menu
-const menuClassComputed = computed(() => {
-  return mergedProps.value?.ui?.menuClass?.({
-    defaults: MENU_DEFAULT_PROPS.ui.menuClass(),
-  })
-})
-
-const menuStyleComputed = computed(() => {
-  return mergedProps.value?.ui?.menuStyle?.()
-})
-
-// (teleported to <body>, out of its scope's element: it carries the scope's UI theme itself)
+// (teleported out of its scope's element: it carries the scope's UI theme itself)
 const uiThemeScope = useUIThemeScope()
 
-// Styles - content
-const contentClass = computed(() => {
-  return mergedProps.value?.ui?.contentClass?.({
-    defaults: MENU_DEFAULT_PROPS.ui.contentClass(),
+// Styles
+const ui = computed(() => {
+  const own = mergedProps.value?.ui
+  const theme = menuTheme({
+    placement: menuPlacement.value,
+    cover: !!props.cover,
+    dense: !!props.dense,
+    movable: !!isVirtual.value && !!virtualConfig.value?.movable,
   })
-})
 
-const contentStyle = computed(() => {
-  return mergedProps.value?.ui?.contentStyle?.()
+  return {
+    base: theme.base({ class: [uiThemeScope.value?.class, own?.base] }),
+    overlay: theme.overlay({ class: own?.overlay }),
+    arrow: theme.arrow({ class: own?.arrow }),
+    header: theme.header({ class: own?.header }),
+    title: theme.title({ class: own?.title }),
+    close: theme.close({ class: own?.close }),
+    content: theme.content({ class: own?.content }),
+  }
 })
 </script>
 
@@ -311,7 +309,7 @@ const contentStyle = computed(() => {
     <MenuOverlay
       v-if="!noOverlay"
       :transition-duration
-      :ui="mergedProps.ui"
+      :class="ui.overlay"
     />
 
     <Transition
@@ -329,16 +327,20 @@ const contentStyle = computed(() => {
         :id="panelId"
         ref="floatingEl"
         :role="$slots.trigger ? 'dialog' : undefined"
-        class="floating-element menu group/menu"
-        :data-open="model"
-        :class="[uiThemeScope?.class, menuClassComputed, menuClass]"
-        :style="{ ...transitionStyle, ...uiThemeScope?.style, ...menuStyleComputed, ...menuStyle, ...floatingStyles }"
-        :placement="menuPlacement"
+        data-slot="menu"
+        data-state="open"
+        :data-placement="menuPlacement"
+        :data-cover="cover || undefined"
+        :data-transition="!noTransition || undefined"
+        class="floating-element menu"
+        :class="ui.base"
+        :style="{ ...transitionStyle, ...uiThemeScope?.style, ...menuStyle, ...floatingStyles }"
         v-bind="$attrs"
       >
         <!-- Arrow -->
         <MenuArrow
           v-if="!noArrow && !isVirtual"
+          :class="ui.arrow"
           :style="arrowStyles"
         />
 
@@ -352,7 +354,7 @@ const contentStyle = computed(() => {
         >
           <MenuHeader
             ref="menuHeader"
-            :ui="mergedProps.ui"
+            :ui
             :no-close
             :hide
           >
@@ -378,13 +380,8 @@ const contentStyle = computed(() => {
         <!-- Content -->
         <div
           ref="contentEl"
-          class="menu__content"
-          :class="[
-            contentClass,
-            { 'is-dense': dense },
-          ]"
-          :style="contentStyle"
-          bg="inherit"
+          data-slot="content"
+          :class="ui.content"
         >
           <slot :hide="hide" />
         </div>
@@ -399,80 +396,24 @@ const contentStyle = computed(() => {
   </Teleport>
 </template>
 
-<style lang="scss" scoped>
-.menu {
-  @apply z-$zIndex;
-}
-
-// Transition
-.menu[placement='top'] {
-  @apply transform-origin-bottom;
-}
-
-.menu[placement='top-start'] {
-  @apply transform-origin-bottom-left;
-}
-
-.menu[placement='top-end'] {
-  @apply transform-origin-bottom-right;
-}
-
-.menu[placement='bottom'] {
-  @apply transform-origin-top;
-}
-
-.menu[placement='bottom-start'] {
-  @apply transform-origin-top-left;
-}
-
-.menu[placement='bottom-end'] {
-  @apply transform-origin-top-right;
-}
-
-.menu[placement='left'] {
-  @apply transform-origin-right;
-}
-
-.menu[placement='left-start'] {
-  @apply transform-origin-top-right;
-}
-
-.menu[placement='left-end'] {
-  @apply transform-origin-bottom-right;
-}
-
-.menu[placement='right'] {
-  @apply transform-origin-left;
-}
-
-.menu[placement='right-start'] {
-  @apply transform-origin-top-left;
-}
-
-.menu[placement='right-end'] {
-  @apply transform-origin-bottom-left;
-}
-
-.menu.is-cover {
-  @apply transform-origin-center;
-}
-
+<style scoped>
 .v-enter-active,
 .v-leave-active {
-  @apply pointer-events-none;
-
-  transition-duration: var(--transitionDuration);
+  pointer-events: none;
   transition:
     opacity 0.3s ease,
-    transform 0.3s cubic-bezier(0.19, 1, 0.22, 1);
+    transform 0.3s cubic-bezier(0.19, 1, 0.22, 1),
+    translate 0.3s cubic-bezier(0.19, 1, 0.22, 1),
+    scale 0.3s cubic-bezier(0.19, 1, 0.22, 1);
+  transition-duration: var(--transitionDuration);
 }
 
-// Bounce
-.bounce {
-  animation: myBounce 100ms ease-in-out 0s 2 alternate forwards;
+/* Bounce (a persistent menu refusing to close) */
+[data-slot='menu'][data-bounce] {
+  animation: menu-bounce 100ms ease-in-out 0s 2 alternate forwards;
 }
 
-@keyframes myBounce {
+@keyframes menu-bounce {
   0% {
     transform: scale(1);
   }
@@ -482,14 +423,14 @@ const contentStyle = computed(() => {
   }
 }
 
-// Selector
-.selector-menu.is-menu-width-matched {
-  &[placement^='top'] {
-    @apply rounded-b-0;
-  }
+/* A Selector's menu as wide as its field joins it: the edge that meets the field is square */
+.selector-menu.is-menu-width-matched[data-placement^='top'] {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
 
-  &[placement^='bottom'] {
-    @apply rounded-t-0;
-  }
+.selector-menu.is-menu-width-matched[data-placement^='bottom'] {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
 }
 </style>

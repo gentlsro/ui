@@ -36,14 +36,14 @@ function handleBeforeHide() {
     w="90"
     h="!auto"
     max-h="!2/3"
-    :ui="{ contentClass: ({ defaults }) => `${defaults.all} gap-2` }"
+    :ui="{ content: 'gap-2' }"
     :no-arrow="false"
     no-transition
     no-uplift
     dense
     @before-hide="handleBeforeHide"
   >
-    <template #trigger="{ props }">
+    <template #trigger="{ props: triggerProps }">
       <Btn
         class="pivot-filter-btn"
         :class="btnClass"
@@ -57,7 +57,7 @@ function handleBeforeHide() {
             ? `flex items-center gap-1 rounded-custom p-y-2px p-l-3 p-r-1`
             : 'rounded-custom p-2px',
         }"
-        v-bind="props"
+        v-bind="triggerProps"
       >
         <template v-if="showLabel">
           <span

@@ -28,6 +28,7 @@ const { filterValueChangeDebounce = tableFilterValueChangeDebounce } = modifiers
 
 // Layout
 const filteringEl = useTemplateRef<HTMLElement>('filteringEl')
+const filterBtnEl = useTemplateRef('filterBtnEl')
 const column = toRef(props, 'column')
 const columnCopy = ref(klona(column.value))
 const isMenuOpen = ref(false)
@@ -163,22 +164,22 @@ onKeyStroke('Enter', ev => {
     manual
     h="!auto"
     max-h="!2/3"
-    :ui="{ contentClass: ({ defaults }) => `${defaults.all} gap-3` }"
+    :ui="{ content: 'gap-3' }"
     :no-arrow="false"
     no-transition
     dense
     @before-show="handleMenuBeforeShow"
     @before-hide="handleMenuBeforeHide"
   >
-    <template #trigger="{ props }">
+    <template #trigger="{ props: triggerProps }">
       <Btn
+        ref="filterBtnEl"
         class="filter-btn"
         size="xs"
         no-dim
         :class="btnClass"
         :aria-label="$t('table.columnOptions', { column: column._label })"
-        :aria-expanded="isMenuOpen"
-        v-bind="props"
+        v-bind="triggerProps"
         @click="handleClick"
       >
         <!-- Icon -->
@@ -221,9 +222,8 @@ onKeyStroke('Enter', ev => {
         <TableHeaderFilterBtnTooltip
           v-if="isTooltipAccessible"
           :column
+          :reference-target="filterBtnEl"
         />
-
-        <!-- Menu -->
       </Btn>
     </template>
 

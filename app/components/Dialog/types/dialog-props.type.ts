@@ -2,7 +2,7 @@ import type { FloatingTarget } from '../../../composables/useFloatingUIUtils'
 import type { CSSProperties } from 'vue'
 
 // Constants
-import type { DIALOG_DEFAULT_PROPS } from '../constants/dialog-default-props.constant'
+import type { IDialogUi } from '../dialog.theme'
 
 export type DialogPosition = 'center' | 'top' | 'bottom' | 'left' | 'right'
 
@@ -93,77 +93,8 @@ export type IDialogProps = {
    */
   trigger?: 'click' | 'contextmenu'
 
-  ui?: {
-    /**
-     * Class to apply to the `backdrop`
-     */
-    backdropClass?: (payload: {
-      defaults: ReturnType<typeof DIALOG_DEFAULT_PROPS['ui']['backdropClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the `backdrop`
-     */
-    backdropStyle?: () => CSSProperties
-
-    /**
-     * Class to apply to the `wrapper`
-     */
-    wrapperClass?: (payload: {
-      defaults: ReturnType<typeof DIALOG_DEFAULT_PROPS['ui']['wrapperClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the `wrapper`
-     */
-    wrapperStyle?: () => CSSProperties
-
-    /**
-     * Class to apply to the `dialog` itself
-     */
-    dialogClass?: (payload: {
-      defaults: ReturnType<typeof DIALOG_DEFAULT_PROPS['ui']['dialogClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the `dialog` itself
-     */
-    dialogStyle?: () => CSSProperties
-
-    /**
-     * Class to apply to the `header`
-     */
-    headerClass?: (payload: {
-      defaults: ReturnType<typeof DIALOG_DEFAULT_PROPS['ui']['headerClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the `header`
-     */
-    headerStyle?: () => CSSProperties
-
-    /**
-     * Class to apply to the `title`
-     */
-    titleClass?: (payload: {
-      defaults: ReturnType<typeof DIALOG_DEFAULT_PROPS['ui']['titleClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the `title`
-     */
-    titleStyle?: () => CSSProperties
-
-    /**
-     * Class to apply to the `content`
-     */
-    contentClass?: (payload: {
-      defaults: ReturnType<typeof DIALOG_DEFAULT_PROPS['ui']['contentClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the `content`
-     */
-    contentStyle?: () => CSSProperties
-  }
+  /**
+   * Classes for the Dialog's parts, merged over `dialogTheme`
+   */
+  ui?: IDialogUi
 }

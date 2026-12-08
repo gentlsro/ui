@@ -26,7 +26,7 @@ function setFitColumns(mode: NonNullable<IUIState['table']>['fit'], unset?: bool
     w="200"
     manual
     :title="$t('table.options')"
-    :ui="{ contentClass: ({ defaults }) => `${defaults.all} gap-1` }"
+    :ui="{ content: 'gap-1' }"
   >
     <!-- Auto-save table layout -->
     <Toggle

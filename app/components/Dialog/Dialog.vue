@@ -5,8 +5,8 @@ import type { IDialogProps } from './types/dialog-props.type'
 // Functions
 import { useDialogLayout } from './functions/useDialogLayout'
 
-// Constants
-import { DIALOG_DEFAULT_PROPS } from './constants/dialog-default-props.constant'
+// Theme
+import { dialogTheme } from './dialog.theme'
 
 defineOptions({ inheritAttrs: false })
 
@@ -85,15 +85,15 @@ const transitionClass = computed(() => {
 
   switch (props.position) {
     case 'top':
-      return 'opacity-0 transform-origin-top translate-y--10'
+      return 'opacity-0 origin-top -translate-y-10'
     case 'bottom':
-      return 'opacity-0 transform-origin-bottom translate-y-10'
+      return 'opacity-0 origin-bottom translate-y-10'
     case 'left':
-      return 'opacity-0 transform-origin-left translate-x--10'
+      return 'opacity-0 origin-left -translate-x-10'
     case 'right':
-      return 'opacity-0 transform-origin-right translate-x-10'
+      return 'opacity-0 origin-right translate-x-10'
     default:
-      return 'opacity-0 transform-origin-center scale-60'
+      return 'opacity-0 origin-center scale-60'
   }
 })
 
@@ -379,7 +379,7 @@ function isInsideDialog(target: Node) {
 
 // Animations
 useEventListener(floatingEl, 'animationend', () => {
-  floatingEl.value?.classList.remove('bounce')
+  floatingEl.value?.removeAttribute('data-bounce')
 })
 
 function bounce() {
@@ -387,84 +387,29 @@ function bounce() {
     return
   }
 
-  floatingEl.value?.classList.add('bounce')
+  floatingEl.value?.setAttribute('data-bounce', '')
 }
 
-// Styles - backdrop
-const backdropClass = computed(() => {
-  return mergedProps.value?.ui?.backdropClass?.({
-    defaults: DIALOG_DEFAULT_PROPS.ui.backdropClass(),
-  })
-})
-
-const backdropStyle = computed(() => {
-  return mergedProps.value?.ui?.backdropStyle?.()
-})
-
-// Styles - wrapper
-const wrapperClass = computed(() => {
-  return mergedProps.value?.ui?.wrapperClass?.({
-    defaults: DIALOG_DEFAULT_PROPS.ui.wrapperClass(),
-  })
-})
-
-const wrapperStyle = computed(() => {
-  return mergedProps.value?.ui?.wrapperStyle?.()
-})
-
-// (teleported to <body>, out of its scope's element: it carries the scope's UI theme itself)
+// (teleported out of its scope's element: it carries the scope's UI theme itself)
 const uiThemeScope = useUIThemeScope()
 
-// Styles - dialog
-const dialogClass = computed(() => {
-  return mergedProps.value?.ui?.dialogClass?.({
-    defaults: DIALOG_DEFAULT_PROPS.ui.dialogClass({
-      position: props.position ?? 'center',
-    }),
+// Styles
+const ui = computed(() => {
+  const own = mergedProps.value?.ui
+  const theme = dialogTheme({
+    position: props.position ?? 'center',
+    transition: !props.noTransition,
+    dense: !!props.dense,
   })
-})
 
-const dialogStyle = computed(() => {
-  return mergedProps.value?.ui?.dialogStyle?.()
-})
-
-// Styles - header
-const headerClass = computed(() => {
-  return mergedProps.value?.ui?.headerClass?.({
-    defaults: DIALOG_DEFAULT_PROPS.ui.headerClass(),
-  })
-})
-
-const headerStyle = computed(() => {
-  return mergedProps.value?.ui?.headerStyle?.()
-})
-
-// Styles - title
-const titleClass = computed(() => {
-  return mergedProps.value?.ui?.titleClass?.({
-    defaults: DIALOG_DEFAULT_PROPS.ui.titleClass(),
-  })
-})
-
-const titleStyle = computed(() => {
-  return mergedProps.value?.ui?.titleStyle?.()
-})
-
-// Styles - content
-const contentClass = computed(() => {
-  return mergedProps.value?.ui?.contentClass?.({
-    defaults: DIALOG_DEFAULT_PROPS.ui.contentClass(),
-  })
-})
-
-const contentStyle = computed(() => {
-  return mergedProps.value?.ui?.contentStyle?.()
-})
-
-// Classes
-const contentClasses = computed(() => {
   return {
-    'is-dense': props.dense,
+    overlay: theme.overlay({ class: own?.overlay }),
+    wrapper: theme.wrapper({ class: [uiThemeScope.value?.class, own?.wrapper] }),
+    base: theme.base({ class: own?.base }),
+    header: theme.header({ class: own?.header }),
+    title: theme.title({ class: own?.title }),
+    close: theme.close({ class: own?.close }),
+    content: theme.content({ class: own?.content }),
   }
 })
 </script>
@@ -482,7 +427,7 @@ const contentClasses = computed(() => {
       ref="layerEl"
       class="dialog-layer"
       closedby="none"
-      :class="{ 'is-modeless': noOverlay }"
+      :data-modeless="noOverlay || undefined"
       :aria-label="title ? String(title) : undefined"
       :style="{ '--zIndex': zIndex }"
       @cancel="handleCancel"
@@ -492,13 +437,14 @@ const contentClasses = computed(() => {
       floating UI layer, which consumes the clicks in the layers below -->
       <div
         v-if="!noOverlay"
-        class="backdrop floating-overlay"
+        class="floating-overlay"
+        data-slot="overlay"
+        :data-state="model ? 'open' : 'closed'"
         :style="{
-          ...backdropStyle,
           '--transitionDuration': `${transitionDuration}ms`,
           '--zIndex': zIndex,
         }"
-        :class="[backdropClass, { 'is-active': model }]"
+        :class="ui.overlay"
       />
 
       <Transition
@@ -514,13 +460,13 @@ const contentClasses = computed(() => {
         <div
           v-if="model && isLayerMounted"
           ref="dialogWrapperEl"
-          class="dialog__wrapper floating-element group/dialog"
-          :class="[uiThemeScope?.class, wrapperClass]"
-          :data-open="model"
-          :position
+          class="dialog__wrapper floating-element"
+          data-slot="wrapper"
+          :data-state="model ? 'open' : 'closed'"
+          :data-position="position ?? 'center'"
+          :class="ui.wrapper"
           :style="{
             ...uiThemeScope?.style,
-            ...wrapperStyle,
             '--dialogMaxHeight': dialogMaxHeight,
             '--zIndex': zIndex,
           }"
@@ -529,16 +475,10 @@ const contentClasses = computed(() => {
           <div
             ref="floatingEl"
             class="dialog"
-            :style="{
-              ...dialogStyle,
-              '--transitionDuration': `${transitionDuration}ms`,
-            }"
-            :class="[
-              dialogClass,
-              { 'has-transition': !noTransition },
-            ]"
-            h="120"
-            w="100"
+            data-slot="dialog"
+            :data-transition="!noTransition || undefined"
+            :style="{ '--transitionDuration': `${transitionDuration}ms` }"
+            :class="ui.base"
             v-bind="$attrs"
           >
             <!-- Header -->
@@ -548,9 +488,8 @@ const contentClasses = computed(() => {
               :hide="hide"
             >
               <div
-                class="dialog__header"
-                :class="headerClass"
-                :style="headerStyle"
+                data-slot="header"
+                :class="ui.header"
               >
                 <!-- Title -->
                 <slot
@@ -559,9 +498,8 @@ const contentClasses = computed(() => {
                   :hide="hide"
                 >
                   <h6
-                    class="dialog__header-title"
-                    :class="titleClass"
-                    :style="titleStyle"
+                    data-slot="title"
+                    :class="ui.title"
                   >
                     {{ title }}
                   </h6>
@@ -575,7 +513,8 @@ const contentClasses = computed(() => {
                   preset="CLOSE"
                   :aria-label="$t('general.close')"
                   size="sm"
-                  self-start
+                  data-slot="close"
+                  :class="ui.close"
                   @click="hide()"
                 />
               </div>
@@ -584,9 +523,8 @@ const contentClasses = computed(() => {
             <!-- Content -->
             <div
               ref="contentEl"
-              class="dialog__content"
-              :class="[contentClasses, contentClass]"
-              :style="contentStyle"
+              data-slot="content"
+              :class="ui.content"
             >
               <slot :hide="hide" />
             </div>
@@ -622,7 +560,7 @@ const contentClasses = computed(() => {
   }
 
   // Presses outside the box reach the page under a dialog without an overlay
-  &.is-modeless {
+  &[data-modeless] {
     pointer-events: none;
   }
 }
@@ -630,14 +568,14 @@ const contentClasses = computed(() => {
 // Transition
 .v-enter-active,
 .v-leave-active {
-  @apply pointer-events-none transition-all;
-
+  pointer-events: none;
+  transition-property: all;
   transition-timing-function: ease-out;
   transition-duration: var(--transitionDuration);
 }
 
-// Bounce
-.bounce {
+// Bounce (a persistent dialog refusing to close)
+[data-slot='dialog'][data-bounce] {
   animation: myBounce 100ms ease-in-out 0s 2 alternate forwards;
 }
 

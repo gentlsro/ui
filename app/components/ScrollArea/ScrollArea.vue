@@ -62,7 +62,7 @@ onMounted(() => {
   if (scrollArea.value) {
     const parentFloatingUI = scrollArea.value.closest<HTMLElement>('.menu, .dialog')
 
-    if (parentFloatingUI?.classList.contains('has-transition') && !props.immediate) {
+    if (parentFloatingUI?.hasAttribute('data-transition') && !props.immediate) {
       const transitionDurationString = parentFloatingUI.style.getPropertyValue('--transitionDuration')
       const transitionDuration = Number(stringToFloat(transitionDurationString))
 

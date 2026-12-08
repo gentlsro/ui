@@ -6,7 +6,7 @@ import type { Boundary, OffsetOptions, Placement } from '@floating-ui/dom'
 import type { IElementMovementProps } from '../../ElementMovement/types/element-movement-props.type'
 
 // Constants
-import type { MENU_DEFAULT_PROPS } from '../constants/menu-default-props.constant'
+import type { IMenuUi } from '../menu.theme'
 
 export type IMenuProps = {
   /**
@@ -201,65 +201,8 @@ export type IMenuProps = {
     resizable?: boolean
   }
 
-  ui?: {
-    /**
-     * Class to apply to the `menu` itself
-     */
-    menuClass?: (payload: {
-      defaults: ReturnType<typeof MENU_DEFAULT_PROPS['ui']['menuClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the `menu` itself
-     */
-    menuStyle?: () => CSSProperties
-
-    /**
-     * Class to apply to the `overlay`
-     */
-    overlayClass?: (payload: {
-      defaults: ReturnType<typeof MENU_DEFAULT_PROPS['ui']['overlayClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the `overlay`
-     */
-    overlayStyle?: () => CSSProperties
-
-    /**
-     * Class to apply to the `content`
-     */
-    contentClass?: (payload: {
-      defaults: ReturnType<typeof MENU_DEFAULT_PROPS['ui']['contentClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the `content`
-     */
-    contentStyle?: () => CSSProperties
-
-    /**
-     * Class to apply to the `header`
-     */
-    headerClass?: (payload: {
-      defaults: ReturnType<typeof MENU_DEFAULT_PROPS['ui']['headerClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the `header`
-     */
-    headerStyle?: () => CSSProperties
-
-    /**
-     * Class to apply to the `title`
-     */
-    titleClass?: (payload: {
-      defaults: ReturnType<typeof MENU_DEFAULT_PROPS['ui']['titleClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the `title`
-     */
-    titleStyle?: () => CSSProperties
-  }
+  /**
+   * Classes for the Menu's parts, merged over `menuTheme`
+   */
+  ui?: IMenuUi
 }

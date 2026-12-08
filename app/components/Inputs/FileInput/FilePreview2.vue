@@ -248,10 +248,7 @@ const downloadUrl = computed(() => {
     <Dialog
       v-model="isPreviewOpen"
       manual
-      :ui="{
-        wrapperStyle: () => ({ alignItems: 'center', justifyContent: 'center' }),
-        dialogStyle: () => ({ width: 'auto', height: 'auto' }),
-      }"
+      :ui="{ wrapper: 'items-center justify-center', base: 'h-auto w-auto' }"
     >
       <img
         v-if="imageUrl"

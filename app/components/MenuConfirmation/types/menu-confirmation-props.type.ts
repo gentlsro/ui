@@ -1,11 +1,10 @@
-import type { AllowedComponentProps, CSSProperties } from 'vue'
+import type { AllowedComponentProps } from 'vue'
 
 // Types
 import type { IBtnProps } from '../../Button/types/btn-props.type'
 import type { IMenuProps } from '../../Menu/types/menu-props.type'
 
-// Constants
-import type { MENU_CONFIRMATION_DEFAULT_PROPS } from '../constants/menu-confirmation-default-props.constant'
+import type { IMenuConfirmationUi } from '../menu-confirmation.theme'
 
 export type IMenuConfirmationProps = IMenuProps & {
   /**
@@ -40,31 +39,7 @@ export type IMenuConfirmationProps = IMenuProps & {
   confirmBtnProps?: IBtnProps & AllowedComponentProps
 
   /**
-   * UI configuration
+   * Classes for the parts: the confirmation's own (`confirmationText`, `confirmBtn`) and the panel's
    */
-  ui?: IMenuProps['ui'] & {
-    /**
-     * Class to apply to the 'confirm' button
-     */
-    confirmBtnClass?: (payload: {
-      defaults: ReturnType<typeof MENU_CONFIRMATION_DEFAULT_PROPS['ui']['confirmBtnClass']>
-    }) => ClassType
-
-    /**
-     * Style to apply to the 'confirm' button
-     */
-    confirmBtnStyle?: () => CSSProperties
-
-    /**
-     * Style to apply to the confirmation text
-     */
-    confirmationTextStyle?: () => CSSProperties
-
-    /**
-     * Class to apply to the confirmation text
-     */
-    confirmationTextClass?: (payload: {
-      defaults: ReturnType<typeof MENU_CONFIRMATION_DEFAULT_PROPS['ui']['confirmationTextClass']>
-    }) => ClassType
-  }
+  ui?: IMenuProps['ui'] & IMenuConfirmationUi
 }

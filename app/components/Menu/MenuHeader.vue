@@ -1,57 +1,31 @@
 <script setup lang="ts" vapor>
 // Types
 import type { IMenuProps } from './types/menu-props.type'
-
-// Constants
-import { MENU_DEFAULT_PROPS } from './constants/menu-default-props.constant'
+import type { IMenuUi } from './menu.theme'
 
 // Store
 import { useMenuStore } from './store/menu.store'
 
-type IProps = Pick<IMenuProps, 'ui' | 'noClose'>
-  & { hide: (force?: boolean) => void }
+type IProps = Pick<IMenuProps, 'noClose'> & {
+  /** The Menu's parts, already merged over its theme */
+  ui: Required<Pick<IMenuUi, 'header' | 'title' | 'close'>>
+  hide: (force?: boolean) => void
+}
 
-const props = defineProps<IProps>()
+defineProps<IProps>()
 
 const element = useTemplateRef<HTMLDivElement>('element')
 defineExpose({ element })
 
 // Store
-const { title, virtualConfig } = useMenuStore()
-
-const isMovable = computed(() => {
-  return virtualConfig?.value?.enabled && virtualConfig?.value?.movable
-})
-
-// Styles - header
-const headerClass = computed(() => {
-  return props.ui?.headerClass?.({
-    defaults: MENU_DEFAULT_PROPS.ui.headerClass(),
-  })
-})
-
-const headerStyle = computed(() => {
-  return props.ui?.headerStyle?.()
-})
-
-// Styles - title
-const titleClass = computed(() => {
-  return props.ui?.titleClass?.({
-    defaults: MENU_DEFAULT_PROPS.ui.titleClass(),
-  })
-})
-
-const titleStyle = computed(() => {
-  return props.ui?.titleStyle?.()
-})
+const { title } = useMenuStore()
 </script>
 
 <template>
   <div
     ref="element"
-    class="menu-header"
-    :class="[headerClass, { 'is-movable': isMovable, 'touch-none': isMovable }]"
-    :style="headerStyle"
+    data-slot="header"
+    :class="ui.header"
   >
     <!-- Title -->
     <slot
@@ -60,9 +34,8 @@ const titleStyle = computed(() => {
       :hide="hide"
     >
       <h6
-        class="menu-header__title"
-        :class="titleClass"
-        :style="titleStyle"
+        data-slot="title"
+        :class="ui.title"
       >
         {{ title }}
       </h6>
@@ -76,7 +49,8 @@ const titleStyle = computed(() => {
       preset="CLOSE"
       :aria-label="$t('general.close')"
       size="sm"
-      self="start"
+      data-slot="close"
+      :class="ui.close"
       @click="hide(true)"
     />
   </div>

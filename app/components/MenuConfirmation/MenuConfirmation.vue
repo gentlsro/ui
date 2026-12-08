@@ -2,8 +2,8 @@
 // Types
 import type { IMenuConfirmationProps } from './types/menu-confirmation-props.type'
 
-// Constants
-import { MENU_CONFIRMATION_DEFAULT_PROPS } from './constants/menu-confirmation-default-props.constant'
+// Theme
+import { menuConfirmationTheme } from './menu-confirmation.theme'
 
 // Functions
 import { useMenuUtils } from '../Menu/composables/useMenuUtils'
@@ -67,26 +67,17 @@ defineExpose({
   show: () => menuEl.value?.show(),
 })
 
-// Styles - confirmBtn
-const confirmBtnClass = computed(() => {
-  return mergedProps.value?.ui?.confirmBtnClass?.({
-    defaults: MENU_CONFIRMATION_DEFAULT_PROPS.ui.confirmBtnClass(),
-  })
-})
+// Styles
+const ui = computed(() => {
+  const theme = menuConfirmationTheme()
+  const { confirmationText, confirmBtn, ...panel } = mergedProps.value?.ui ?? {}
 
-const confirmBtnStyle = computed(() => {
-  return mergedProps.value?.ui?.confirmBtnStyle?.()
-})
-
-// Styles - confirmationText
-const confirmationTextClass = computed(() => {
-  return mergedProps.value?.ui?.confirmationTextClass?.({
-    defaults: MENU_CONFIRMATION_DEFAULT_PROPS.ui.confirmationTextClass(),
-  })
-})
-
-const confirmationTextStyle = computed(() => {
-  return mergedProps.value?.ui?.confirmationTextStyle?.()
+  return {
+    confirmationText: theme.confirmationText({ class: confirmationText }),
+    confirmBtn: theme.confirmBtn({ class: confirmBtn }),
+    // (the panel's parts go on to the MenuProxy, the confirmation is at least 15rem wide)
+    panel: { ...panel, base: `min-w-60 ${panel.base ?? ''}` },
+  }
 })
 </script>
 
@@ -94,8 +85,7 @@ const confirmationTextStyle = computed(() => {
   <MenuProxy
     ref="menuEl"
     v-bind="menuProps"
-    min-w="60"
-    position="top"
+    :ui="ui.panel"
     :title="menuProps.title ?? $t('general.confirmAction')"
     @show="handleMenuShow"
     @hide="handleMenuHide"
@@ -117,8 +107,8 @@ const confirmationTextStyle = computed(() => {
       :hide="() => menuEl?.hide()"
     >
       <div
-        :class="confirmationTextClass"
-        :style="confirmationTextStyle"
+        data-slot="confirmation-text"
+        :class="ui.confirmationText"
       >
         {{ confirmationText || $t('general.confirmAction') }}
       </div>
@@ -130,11 +120,9 @@ const confirmationTextStyle = computed(() => {
       v-if="!isConfirmation && !noConfirmBtn"
       ref="confirmBtnEl"
       :label="$t('general.confirm')"
-      bg="primary"
-      color="on-primary"
       data-cy="confirm-delete"
-      :class="confirmBtnClass"
-      :style="confirmBtnStyle"
+      data-slot="confirm-btn"
+      :class="ui.confirmBtn"
       v-bind="confirmBtnProps"
       @click="handleConfirm"
     />

@@ -176,7 +176,7 @@ const { validation } = useArk({
     h="auto"
     manual
     :title="$t('table.layoutSave')"
-    :ui="{ contentClass: ({ defaults }) => `${defaults.all} !p-x-3 !p-t-3 !p-b-1` }"
+    :ui="{ content: 'px-3 pt-3 pb-1' }"
     @before-show="loadLayout"
     @hide="handleHide"
   >
@@ -232,8 +232,8 @@ const { validation } = useArk({
 
           <template #append>
             <Tooltip v-if="!urlSchema.filters && !urlSchema.queryBuilder && toSave.filters">
-              <template #trigger="{ props }">
-                <div v-bind="props">
+              <template #trigger="{ props: triggerProps }">
+                <div v-bind="triggerProps">
                   <div class="i-lucide:triangle-alert w-4.5 h-4.5 color-amber-500" />
                 </div>
               </template>
@@ -257,8 +257,8 @@ const { validation } = useArk({
 
           <template #append>
             <Tooltip v-if="!urlSchema.sorting && toSave.sorting">
-              <template #trigger="{ props }">
-                <div v-bind="props">
+              <template #trigger="{ props: triggerProps }">
+                <div v-bind="triggerProps">
                   <div class="i-lucide:triangle-alert w-4.5 h-4.5 color-amber-500" />
                 </div>
               </template>

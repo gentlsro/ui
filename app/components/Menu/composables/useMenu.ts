@@ -37,13 +37,14 @@ export function useMenu(payload: {
   const resolvedTrigger = computed(() => {
     const parentEl = getHost() ?? undefined
 
-    return getElement({ elRef: menuProps.target ?? triggerSlotEl.value ?? parentEl, parentEl })
+    // (the host only scopes a selector `target`, it is never the trigger itself)
+    return getElement({ elRef: menuProps.target ?? triggerSlotEl.value, parentEl })
   })
 
   const resolvedReference = computed(() => {
     const parentEl = getHost() ?? undefined
 
-    return getElement({ elRef: menuProps.referenceTarget ?? triggerSlotEl.value ?? parentEl, parentEl })
+    return getElement({ elRef: menuProps.referenceTarget ?? triggerSlotEl.value ?? menuProps.target, parentEl })
   })
 
   /**
@@ -323,25 +324,25 @@ export function useMenu(payload: {
       case 'top':
       case 'top-end':
       case 'top-start':
-        return 'opacity-0 transform-origin-top translate-y-6'
+        return 'opacity-0 translate-y-6'
 
       case 'bottom':
       case 'bottom-end':
       case 'bottom-start':
-        return 'opacity-0 transform-origin-bottom translate-y--6'
+        return 'opacity-0 -translate-y-6'
 
       case 'left':
       case 'left-end':
       case 'left-start':
-        return 'opacity-0 transform-origin-left translate-x-6'
+        return 'opacity-0 translate-x-6'
 
       case 'right':
       case 'right-end':
       case 'right-start':
-        return 'opacity-0 transform-origin-right translate-x--6'
+        return 'opacity-0 -translate-x-6'
 
       default:
-        return 'opacity-0 transform-origin-center scale-20'
+        return 'opacity-0 scale-20'
     }
   })
 
@@ -350,18 +351,6 @@ export function useMenu(payload: {
       '--transitionDuration': `${menuProps.transitionDuration}ms`,
       '--zIndex': zIndex.value,
     }
-  })
-
-  const menuClass = computed(() => {
-    return [
-      {
-        'is-cover': menuProps.cover,
-        'is-fit': menuProps.fit,
-        'is-match-width': menuProps.matchWidth,
-        'is-match-height': menuProps.matchHeight,
-        'has-transition': !menuProps.noTransition,
-      },
-    ]
   })
 
   const menuStyle = computed(() => {
@@ -374,7 +363,7 @@ export function useMenu(payload: {
   })
 
   useEventListener(floatingEl, 'animationend', () => {
-    floatingEl.value?.classList.remove('bounce')
+    floatingEl.value?.removeAttribute('data-bounce')
   })
 
   function bounce() {
@@ -382,7 +371,7 @@ export function useMenu(payload: {
       return
     }
 
-    floatingEl.value?.classList.add('bounce')
+    floatingEl.value?.setAttribute('data-bounce', '')
   }
 
   // Lifecycle
@@ -390,6 +379,16 @@ export function useMenu(payload: {
     isMounted.value = true
     triggerSlotEl.value = getTriggerSlotEl?.()
     refreshAnchors()
+
+    // A wrapper (MenuProxy) hands its trigger down from its own `onMounted`, which runs after this one
+    if (import.meta.dev) {
+      nextTick(() => {
+        // (a `target` passed as a template ref that is still empty is fine: it may render later)
+        if (menuProps.target === undefined && menuProps.referenceTarget === undefined && !triggerSlotEl.value && !menuProps.virtualConfig) {
+          console.warn('[Menu] No trigger: render it through the `#trigger` slot or pass `target` / `referenceTarget`; the parent element is not the trigger anymore', getHost())
+        }
+      })
+    }
   })
 
   onBeforeUnmount(() => {
@@ -420,7 +419,6 @@ export function useMenu(payload: {
     // Template
     transitionClass,
     transitionStyle,
-    menuClass,
     menuStyle,
     bounce,
 
