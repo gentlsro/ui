@@ -203,11 +203,16 @@ const rowClass = computed(() => mergedProps.value.ui?.rowClass?.({ defaults: VIR
 const rowStyle = computed(() => mergedProps.value.ui?.rowStyle?.())
 const slotStyle = computed(() => ({ minHeight: `${props.rowHeight}px` }))
 
-/** The element's border box in document coordinates (as mezr's `getRect` gave it). */
+/**
+ * The element's border box in document coordinates, exactly what mezr's `getRect(el)` returned: its default edge is
+ * the border box, which is the bounding client rect (padding, border and scrollbar adjustments only apply to the other
+ * edges), offset by the scroll of the element's own window.
+ */
 function getDocumentRect(el: HTMLElement) {
   const { width, height, left, top } = el.getBoundingClientRect()
-  const x = left + window.scrollX
-  const y = top + window.scrollY
+  const view = el.ownerDocument.defaultView
+  const x = left + (view?.scrollX ?? 0)
+  const y = top + (view?.scrollY ?? 0)
 
   return { width, height, left: x, top: y, right: x + width, bottom: y + height }
 }
