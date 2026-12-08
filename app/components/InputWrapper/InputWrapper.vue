@@ -121,9 +121,10 @@ const isErrorTakingSpace = computed(() => !isCell.value && props.errorTakesSpace
 // Layout parts
 const isLabelInside = computed(() => props.layout === 'label-inside')
 
-// A regular field's label starts after the prepend (the grid's second column) while it rests in the box; floating, it
-// moves to the field's left edge by the prepend's width as a negative offset. The prepend is observed, so resizing
-// or hiding it stays correct
+// A regular field's resting label (`stackLabel` false, the field empty) starts after the prepend, then floats to the
+// field's left edge. Only then is the prepend measured (and observed, so resizing or hiding it stays correct); a
+// stacked or floating label spans the row from the field's edge without it
+const isPrependMeasured = computed(() => props.layout === 'regular' && props.stackLabel === false && !!props.label)
 const prependEl = useTemplateRef<HTMLDivElement>('prependEl')
 const prependWidth = ref(0)
 const isMounted = ref(false)
@@ -132,16 +133,16 @@ let transitionFrame = 0
 
 function measurePrepend() {
   const element = prependEl.value
-  if (!element) {
+  if (!element || !isPrependMeasured.value) {
     return
   }
 
-  const width = element.clientWidth
+  const width = element.getBoundingClientRect().width
   if (isMounted.value && width === prependWidth.value) {
     return
   }
 
-  // The label's column and its negative offset change together: only focus and value changes animate, never this
+  // Only focus and value changes animate the label's offset, never a measurement
   isLabelTransitionReady.value = false
   prependWidth.value = width
   cancelAnimationFrame(transitionFrame)
@@ -154,7 +155,7 @@ function measurePrepend() {
 
 // (slot updates can change the grid before ResizeObserver delivers in WebKit)
 onUpdated(measurePrepend)
-useResizeObserver(prependEl, measurePrepend)
+useResizeObserver(() => isPrependMeasured.value ? prependEl.value : undefined, measurePrepend)
 
 onMounted(() => {
   measurePrepend()
@@ -194,9 +195,8 @@ defineExpose({ element: wrapperEl })
       class="wrapper__body input-wrapper__body"
       :class="[ui.body, isLabelInside && ui.box]"
       :data-label="!!label || undefined"
-      :data-mounted="isMounted || undefined"
       :style="{
-        '--prependWidth': `${-prependWidth}px`,
+        '--prepend-width': isPrependMeasured ? `${prependWidth}px` : undefined,
         '--labelLeftTransitionDuration': isLabelTransitionReady ? '0.15s' : '0s',
       }"
     >
@@ -293,16 +293,24 @@ defineExpose({ element: wrapperEl })
             :class="ui.hint"
           />
         </slot>
-      </template>
-    </Component>
+
+        <InputErrorContainer
+          v-if="errorVisible && issues?.length"
+          :id="errorId"
+          :error-takes-space="isErrorTakingSpace"
+          :errors="issues"
+          :class="ui.error"
+        />
+      </div>
+    </div>
 
     <!-- Marker -->
     <Tooltip v-if="marker">
-      <template #trigger="{ props }">
+      <template #trigger="{ props: triggerProps }">
         <div
           data-slot="marker"
           :class="ui.marker"
-          v-bind="props"
+          v-bind="triggerProps"
         />
       </template>
 
@@ -433,7 +441,8 @@ defineExpose({ element: wrapperEl })
   padding-inline: 0.25rem;
 }
 
-/* Regular: the label on a 16 px row above the box; it spans the box too, as it rests over the value */
+/* Regular: the label on a 16 px row above the box, from the field's edge; it spans the box too, as it rests over the
+   value (after the prepend: InputLabel's offset) */
 [data-layout='regular'] > .input-wrapper__body {
   grid-template-areas:
     'prepend input loading append'
@@ -452,15 +461,10 @@ defineExpose({ element: wrapperEl })
 [data-layout='regular'] > .input-wrapper__body > .input-wrapper__label {
   position: relative;
   align-self: start;
-  grid-column: label-start / label-end;
+  grid-column: 1 / -1;
   grid-row: label-start / input-end;
   width: 100%;
   height: 100%;
-}
-
-/* Before mount (the server's render) a filled field's label spans the whole row: the prepend isn't measured yet */
-[data-layout='regular'][data-filled] > .input-wrapper__body:not([data-mounted]) > .input-wrapper__label {
-  grid-column: 1 / -1;
 }
 
 /* Label inside: the label over the value's column, the box two rows tall (the label's and the value's) */
