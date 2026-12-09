@@ -24,6 +24,7 @@
   "dependencies": {
     "@pinia/nuxt": "1.0.3",
     "@ui-sdk/core": "0.1.0-beta.24",
+    "@ui-sdk/vue": "0.1.0-beta.24",
     "arktype": "2.2.10",
     "axios": "1.21.1",
     "change-case": "5.4.4",
