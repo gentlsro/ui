@@ -27,6 +27,15 @@ export function useTableCellNavigation(
     visibleColumns,
     isCardView,
     virtualScrollEl,
+    isGrouped,
+    bodyItems,
+    groupLines,
+    getItemGroup,
+    getRowLineIndex,
+    isGroupExpanded,
+    toggleGroup,
+    selectGroup,
+    getGroupSelection,
   } = store
 
   // Focus management
@@ -226,6 +235,94 @@ export function useTableCellNavigation(
     return true
   }
 
+  // Group rows (treegrid while grouped): their label cell is an arrow-key stop between the rows
+  function findGroupLabel(id: string) {
+    return Array.from(tableEl.value?.querySelectorAll<HTMLElement>('[data-slot="group-label"][data-group-id]') ?? [])
+      .find(el => el.dataset.groupId === id)
+  }
+
+  async function focusGroup(id: string) {
+    selectedCell.value = undefined
+    pendingFocus = false
+
+    if (!findGroupLabel(id)) {
+      const line = bodyItems.value.findIndex(item => getItemGroup(item)?.id === id)
+
+      if (line < 0) {
+        return
+      }
+
+      virtualScrollEl.value?.scrollTo?.(line)
+      virtualScrollEl.value?.triggerScrollEvent?.()
+      await nextTick()
+    }
+
+    const el = findGroupLabel(id)
+    el?.focus({ preventScroll: true })
+    el?.scrollIntoView({ block: 'nearest' })
+  }
+
+  /** The row's first cell that can be edited, selected (and focused) as the arrow keys would */
+  function selectFirstCell(row: IItem) {
+    const column = visibleColumns.value.find(column => tableIsCellEditable(row, column))
+
+    if (column) {
+      selectedCell.value = { rowKey: row[rowKey.value], field: column.field }
+    }
+
+    return !!column
+  }
+
+  /** ↑ / ↓ from the line `line`: onto the group row or the row next to it */
+  function moveFromLine(line: number, step: -1 | 1) {
+    const item = bodyItems.value[line + step]
+
+    if (!item) {
+      return false
+    }
+
+    const group = getItemGroup(item)
+
+    if (group) {
+      void focusGroup(group.id)
+
+      return true
+    }
+
+    return selectFirstCell(item as IItem)
+  }
+
+  function handleGroupKey(ev: KeyboardEvent, id: string) {
+    const group = groupLines.value?.groups.find(group => group.id === id)
+
+    if (!group) {
+      return false
+    }
+
+    const line = bodyItems.value.findIndex(item => getItemGroup(item)?.id === id)
+    const isOpen = isGroupExpanded(group)
+
+    if (ev.key === 'ArrowRight' && !isOpen) {
+      toggleGroup(group, true)
+    } else if (ev.key === 'ArrowLeft') {
+      if (isOpen) {
+        toggleGroup(group, false)
+      } else if (group.parentId) {
+        void focusGroup(group.parentId)
+      }
+    } else if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+      moveFromLine(line, ev.key === 'ArrowDown' ? 1 : -1)
+    } else if (ev.key === ' ' && ev.shiftKey) {
+      void selectGroup(group, getGroupSelection(group) !== 'all')
+    } else if (ev.key === 'Enter' || ev.key === ' ') {
+      toggleGroup(group)
+    } else if (ev.key !== 'ArrowRight') {
+      return false
+    }
+
+    return true
+  }
+
   // Keyboard navigation
   // Return false when native Tab should move focus out of the table.
   function moveSelection(ev: KeyboardEvent, target: HTMLElement, rowIndex: number, columnIndex: number) {
@@ -331,6 +428,16 @@ export function useTableCellNavigation(
     const editing = cellEdit.value.length > 0
     const isRowEdit = editing ? store.cellEditMode.value === 'row' : typeof editMode === 'object' && editMode.mode === 'row'
 
+    // A group row's label cell
+    if (enabled && isGrouped.value && target.matches('[data-slot="group-label"][data-group-id]')) {
+      if (!ev.ctrlKey && !ev.metaKey && handleGroupKey(ev, target.dataset.groupId!)) {
+        ev.preventDefault()
+        ev.stopPropagation()
+      }
+
+      return
+    }
+
     if (!enabled || isRowEdit || !selectedCell.value) {
       return
     }
@@ -377,6 +484,28 @@ export function useTableCellNavigation(
     } else if ((editing && ev.key === 'Enter') || ev.key === 'Tab' || (!editing && ev.key.startsWith('Arrow'))) {
       if (ev.ctrlKey || ev.metaKey) {
         return
+      }
+
+      // While grouped, ↑ / ↓ stop on the group row next to the row, and ← from its first cell goes to its group row
+      if (!editing && isGrouped.value && !ev.shiftKey) {
+        const line = getRowLineIndex(row)
+        const neighbour = ev.key === 'ArrowDown' || ev.key === 'ArrowUp'
+          ? bodyItems.value[line + (ev.key === 'ArrowDown' ? 1 : -1)]
+          : undefined
+        const neighbourGroup = neighbour && getItemGroup(neighbour)
+        const isFirstCell = ev.key === 'ArrowLeft'
+          && !visibleColumns.value.slice(0, columnIndex).some(col => tableIsCellEditable(row, col))
+        const ownGroup = isFirstCell
+          ? groupLines.value?.groups.findLast(group => group.rows.includes(row))
+          : undefined
+
+        if (neighbourGroup || ownGroup) {
+          void focusGroup((neighbourGroup || ownGroup)!.id)
+          ev.preventDefault()
+          ev.stopPropagation()
+
+          return
+        }
       }
 
       if (!moveSelection(ev, target, rowIndex, columnIndex)) {

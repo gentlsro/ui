@@ -101,7 +101,7 @@ export const tableTheme = tv({
     // Grouping (as gentl-solid). A group row keeps the row's cell grid on `line-soft`: one label cell from the first
     // data column up to the first aggregated one, then the aggregates. Data rows are never indented
     groupRow: 'flex bg-line-soft text-[0.8125rem] dark:bg-line-soft',
-    groupLabel: 'flex shrink-0 cursor-pointer items-center overflow-hidden border-b border-line/60 bg-inherit w-(--colWidth)',
+    groupLabel: 'flex shrink-0 cursor-pointer items-center overflow-hidden border-b border-line/60 bg-inherit w-(--colWidth) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-ink focus-visible:outline-solid',
     groupLabelInner: 'sticky left-(--table-group-label-left,0px) flex min-w-0 items-center gap-1 bg-inherit py-0.5 pr-2 pl-[calc(8px+var(--level,0)*var(--table-group-indent,16px))] leading-5',
     groupToggle: 'flex size-6 shrink-0 items-center justify-center rounded-md text-faint hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-ink focus-visible:outline-solid aria-[expanded=false]:text-ink [&>.icon]:transition-[rotate] [&>.icon]:duration-120 motion-reduce:[&>.icon]:transition-none',
     groupName: 'truncate font-semibold',

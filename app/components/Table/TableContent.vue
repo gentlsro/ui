@@ -39,6 +39,7 @@ const {
   virtualScrollEl,
   visibleColumns,
   isCardView,
+  isGrouped,
   cellEdit,
   hasMore,
   isFetchMore,
@@ -115,6 +116,15 @@ const scrollerUi = computed(() => {
   return hasRowDetail.value ? { ...ui, row: [ui?.row, 'flex-wrap'].filter(Boolean).join(' ') } : ui
 })
 
+// While grouped (row view), the group row of the lines at the top stays pinned above them
+const groupStickyIndices = computed(() => {
+  if (!isGrouped.value || isCardView.value) {
+    return undefined
+  }
+
+  return bodyItems.value.flatMap((item, index) => getItemGroup(item) ? [index] : [])
+})
+
 const { width: viewportWidth } = useElementSize(() => virtualScrollEl.value?.element as HTMLElement | undefined)
 
 async function handleVirtualScroll(ev: IVirtualScrollEvent) {
@@ -177,6 +187,7 @@ useTableCellNavigation(tableStore, toRef(props, 'editable'))
     :ui="scrollerUi"
     :style="hasRowDetail ? { '--table-viewport-width': `${viewportWidth}px` } : undefined"
     :rows="bodyItems"
+    :sticky-indices="groupStickyIndices"
     :columns="isCardView ? undefined : visibleColumns"
     data-slot="content"
     class="table-content"

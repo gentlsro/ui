@@ -271,6 +271,8 @@ function handleToggleClick(ev: MouseEvent) {
       }"
       :role="hasTableRoles ? 'rowheader' : undefined"
       :aria-colspan="hasTableRoles && layout.label.length > 1 ? layout.label.length : undefined"
+      :data-group-id="group.id"
+      :tabindex="isGrid ? -1 : undefined"
       @click="handleLabelClick"
     >
       <div
