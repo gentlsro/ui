@@ -13,7 +13,8 @@ the steps to migrate. Changes that already landed on `2.3` are in the [CHANGELOG
 too if you come from an older 2.x.
 
 Two pages go deeper: [Popups and overlays](./popups.md) describes each overlay component, and the
-[Temporal reference](../../../Utilities/docs/date-migration.md) maps every dayjs call to Temporal.
+[Temporal reference](../../../Utilities/docs/date-migration.md) maps every dayjs call to Temporal (the Utilities
+layer's `docs/date-migration.md`; the link works in a checkout that holds both layers, such as app-playground).
 
 ## Upgrade checklist
 
@@ -53,9 +54,10 @@ Do these in order. Each step links to its section.
 
 ### Tailwind 4 spelling and role tokens
 
-The UI layer is moving from UnoCSS (Wind 3 with attributify) to Tailwind 4. Its components already use Tailwind 4
-class names and the colour role tokens of `theme.css` (`bg-surface`, `text-ink`, `border-line`, `text-primary-ink`,
-`bg-danger`, …), with no attributify.
+The UI layer is moving from UnoCSS (Wind 3 with attributify) to Tailwind 4, family by family. The
+[themed components](#ui-is-a-map-of-class-strings) already use Tailwind 4 class names and the colour role tokens of
+`theme.css` (`bg-surface`, `text-ink`, `border-line`, `text-primary-ink`, `bg-danger`, …), with no attributify. The
+other components follow.
 
 - Write classes in Tailwind 4 spelling: `px-2` not `p-x-2`, `text-red-500` not `color-red-500`, `opacity-50` not
   `op-50`, and no variant groups (`hover:(a b)`). A class passed in `ui` or `class` is merged with tailwind-merge,
@@ -69,8 +71,8 @@ class names and the colour role tokens of `theme.css` (`bg-surface`, `text-ink`,
 
 ### `ui` is a map of class strings
 
-Every component with a `tv()` theme takes `ui` as a map of class strings over the theme's slots. The `*Class` and
-`*Style` callbacks are gone, and so are the `*_DEFAULT_PROPS` constants (`TABLE_DEFAULT_PROPS`,
+Every component in the list below takes `ui` as a map of class strings over its `tv()` theme's slots. Their `*Class`
+and `*Style` callbacks are gone, and so are their `*_DEFAULT_PROPS` constants (`TABLE_DEFAULT_PROPS`,
 `INPUT_WRAPPER_DEFAULT_PROPS`, `DATE_PICKER_DEFAULT_PROPS`, …). Set component defaults in the app config's
 `<component>.props.ui`, with the same map.
 
@@ -89,7 +91,7 @@ callbacks have no replacement in `ui`: use classes (arbitrary values such as `[-
 component. A callback that returned its own string without `defaults` replaced every default, so write the overrides
 it meant instead.
 
-Components with a theme: Badge, Breadcrumbs, Btn, ButtonGroup, Checkbox, Chip, Collapse, CrudBtns, CrudEditBtn,
+Components with a class map: Badge, Breadcrumbs, ButtonGroup, Checkbox, Chip, Collapse, CrudBtns, CrudEditBtn,
 DatePicker, Dialog, Field, Form, Heading, InputLabel, InputWrapper, KeyboardShortcut, List, Loader, Menu,
 MenuConfirmation, MenuProxy, MiniCard, Notifications, NotificationRow, NumberInputStep, PageTitle, PageWrapper,
 Pivot, ProgressBar, QueryBuilder, Radio, Section, Selector, Separator, Skeleton, Stepper, Table, Tabs, Toggle,
@@ -129,8 +131,8 @@ The renames that are more than a dropped suffix:
 
 ### State classes became data attributes
 
-Every component part carries `data-slot`, and its state is a `data-*` or ARIA attribute. The `is-*`, `has-*` and
-`variant--*` state classes are gone. Use the attributes in CSS and tests (`data-[state=open]:…` in a class). A
+In the themed components, every part carries `data-slot`, and its state is a `data-*` or ARIA attribute. Their
+`is-*`, `has-*` and `variant--*` state classes are gone. Use the attributes in CSS and tests (`data-[state=open]:…` in a class). A
 handful of functional hook classes stay, listed per family below.
 
 Boolean attributes may render as `"true"`: select their presence (`[data-selected]`), not an empty value.
@@ -300,6 +302,8 @@ and `#layers/utilities/shared/utils/merge`.
 
 - **`useRefReset`**: `emitName` is deprecated and works only in a VDOM component. Pass
   `onSyncToOrigin: value => emit('update:modelValue', value)` instead.
+- **`useFiles()`** without a `name` no longer keys its files by the calling component's name: each call gets its
+  own key. Pass the same `name` where two places shared files that way.
 - **`useOverflow`**, `getScrollbarWidth` and `IOverflowOptions` come from Utilities only (the UI re-export is gone).
   `onOverflow` takes a DOM element, ref or getter, not a component.
 - **Direct callers of internal helpers** pass explicit callbacks: `useScrollerScroll(onScrolled)`,
@@ -354,3 +358,5 @@ and `#layers/utilities/shared/utils/merge`.
   drag.
 - **VirtualScrollerVertical.** `virtualizerOptions` has its own type (`overscan`, `scrollMargin`,
   `getScrollElement`), not TanStack's.
+- **Internal helpers removed:** `tableGetStorageKey`, `loadXlsx`, `useDragRelease`, `useMenuMiddleware`,
+  `addActiveStickyIndex`, `resolvePivotFilteredData`, and the DatePicker's `DatePickerDay` with its prop types.

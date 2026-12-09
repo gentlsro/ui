@@ -18,9 +18,9 @@ steps and the order to do them in; the table below is the summary.
 | Vue 3.6 (Vapor) and Nuxt 4.7 are required; refs to UI components no longer have `$el` and the other instance properties | Every app; code using `componentRef.$el` | Upgrade the runtime; use the exposed `element` / `focus()`. See [Runtime](docs/en-US/migration-2.3-vapor.md#runtime). |
 | A Dialog is a native modal `<dialog>`: content appended to `document.body` is inert while one is open | Code appending popups or ghosts to the body | Append to `getLayerHostEl()`. |
 | `Notifications` is mounted by the UI layer, like `TooltipHost` | Apps rendering `<Notifications />` themselves | Remove it. |
-| Tailwind 4 spelling and role tokens; the UI layer no longer uses attributify | Classes passed to UI components, CSS using gentl's old colour names | Write Tailwind 4 names and role tokens. See [Tailwind 4](docs/en-US/migration-2.3-vapor.md#tailwind-4-spelling-and-role-tokens). |
+| Tailwind 4 spelling and role tokens; the themed components no longer use attributify | Classes passed to UI components, CSS using gentl's old colour names | Write Tailwind 4 names and role tokens. See [Tailwind 4](docs/en-US/migration-2.3-vapor.md#tailwind-4-spelling-and-role-tokens). |
 | `ui` is a map of class strings for every themed component; the `*Class` / `*Style` callbacks and the `*_DEFAULT_PROPS` constants are removed | Every `ui` prop and app config `props.ui` | Rewrite the callbacks as class maps. See [`ui` class maps](docs/en-US/migration-2.3-vapor.md#ui-is-a-map-of-class-strings). |
-| State classes (`is-*`, `has-*`, `variant--*`) became `data-slot`, `data-state`, `data-*` and ARIA attributes | CSS and E2E selectors | Use the attributes. See [the selector table](docs/en-US/migration-2.3-vapor.md#state-classes-became-data-attributes). |
+| In the themed components, state classes (`is-*`, `has-*`, `variant--*`) became `data-slot`, `data-state`, `data-*` and ARIA attributes | CSS and E2E selectors | Use the attributes. See [the selector table](docs/en-US/migration-2.3-vapor.md#state-classes-became-data-attributes). |
 | InputWrapper renders one markup: the `input-wrapper__regular` / `__inside` / `__inline` classes, `.control` and `.input-wrapper__focusable` are gone; border colour and radius are CSS variables | CSS and tests on input internals; `ui.borderRadius` / `borderColor` | Use `data-layout`, the `data-slot` parts, `[data-slot="control"]`, `[data-focusable]` and `--input-border*` / `--input-radius`. See [Inputs](docs/en-US/migration-2.3-vapor.md#inputs). |
 | Menu, MenuProxy, MenuConfirmation and Tooltip no longer use their parent element as trigger | Every popup nested in its trigger | Run the `popup-trigger` codemod and use `#trigger`. See [Popups](docs/en-US/migration-2.3-vapor.md#popups-open-from-their-trigger-slot). |
 | Menu and Dialog elements no longer carry `hide()`; `useDialogLayout` takes a host getter; `useDialog()` needs a `<DialogHost>` | Code calling a `.floating-element`'s `hide()`; direct callers of these helpers | Use `$hide({ target })`, pass the host getter, render `<DialogHost :dialogs />`. See [Overlays](docs/en-US/migration-2.3-vapor.md#overlays-share-one-layer-stack). |
@@ -45,7 +45,7 @@ page that handles Archive in `CrudBtns` or `MainBar`: check those before upgradi
 | `TableColumn.semiFrozen` removed, also from the saved layout state (`ITableStateColumn`) | Code reading or setting it | Use `column.frozen`. The columns before the frozen one are handled by the table. Old saved layouts containing `semiFrozen` are ignored. |
 | `column.freeze(columns, scope)` is now `freeze(columns)` | Direct callers of `freeze` | Drop the second argument. Freezing no longer rewrites column widths to px, nor writes `left` / `position` into `headerStyle` / `cellStyle`. |
 | `TableCell.vue` deleted | Anyone rendering `<TableCell>` | It was not used by the table. Copy it into the project if needed. |
-| `TABLE_DEFAULT_PROPS.ui.cellClass()` no longer returns `rowBorderedFirst` / `rowBorderedLast`; `bottomClass()`'s `loading` / `limitReached` are empty | Custom `ui.cellClass` / `ui.bottomClass` using those parts of `defaults` | Remove the references. Those classes never applied (their selectors did not match). |
+| `TABLE_DEFAULT_PROPS.ui.cellClass()` (removed since, see above) no longer returns `rowBorderedFirst` / `rowBorderedLast`; `bottomClass()`'s `loading` / `limitReached` are empty | Custom `ui.cellClass` / `ui.bottomClass` using those parts of `defaults` | Remove the references. Those classes never applied (their selectors did not match). |
 | Rows render the cell, `row-actions` and `row-inside` slots from the Table's own slots | Projects rendering `TableContent` / `TableRow` themselves (e.g. a `#row` override passing slots to `<TableRow>`) | Pass these slots to `<Table>`. `TableRow` ignores slots passed to it, its `inner` slot and `isVisibleByColumnField` prop are gone, and `TableContent` no longer accepts cell / `row-actions` / `row-inside` slots. |
 | `useQueryBuilderStore().queryBuilderElRect` removed | Custom code using the query builder store | Measure `queryBuilderEl` when needed. |
 | Test ids: `data-cy="clear-sorting"` removed (each sort chip is `remove-sorting`); `data-cy="sort-outline"` only exists while the column is sorted; the filter chips' "No filters" text is gone | E2E tests | Update the selectors. |
@@ -135,7 +135,7 @@ page that handles Archive in `CrudBtns` or `MainBar`: check those before upgradi
 - Menu: a trigger click on an open menu goes through `beforeHideFnc` and `persistent`, and Escape force-closes
   only a `persistent` menu (others run `beforeHideFnc`). `cover` centres the menu on its reference for every
   placement (it was one reference height too high on `top`), and a `vh` `maxHeight` is applied.
-- Menu honours `noClose` and `transitionClass`; MenuConfirmation forwards `boundary`, `ignoreClickOutside`,
+- Menu honours `noClose` and `transitionClass`; MenuConfirmation forwards `ignoreClickOutside`,
   `noBounce`, `noClose`, `noMove`, `noTransition`, `transitionClass` and `trigger` to its menu.
 - Dialog no longer adds an `animationend` listener on every bounce.
 - A Dialog that mounts open (DialogHost / `useDialog()` entries, `v-if` with `v-model` true) locks the
@@ -156,12 +156,12 @@ page that handles Archive in `CrudBtns` or `MainBar`: check those before upgradi
 - TextArea `autogrow` follows the prop after mount; turning it off returns the field to its `rows` height.
 - DatePicker hydrates in the server's time zone: today, the month an empty picker opens on, and the selected
   days, events and `disabledDays` / `allowedDays` entries given as instants (a timestamp or a date string with
-  a zone) are placed on the server's day while the page hydrates, then on the browser's day. `Date` / `Dayjs`
+  a zone) are placed on the server's day while the page hydrates, then on the browser's day. `Date` / Temporal
   values and function rules are read in the zone the code runs in, so build them the same on server and client.
 - `Tree` `collapseConfig.btnProps` accepts ARIA attributes, so an `aria-label` there names the collapse button
   without a cast.
 - DatePicker, DateInput and DateTimeFullInput `allowedDays` / `disabledDays` arrays accept instants (timestamps
-  and date strings with a zone) in their types, not only `Dayjs`.
+  and date strings with a zone) in their types, not only date objects.
 - MonthSelector with an empty model shows and is named by today's month (the button was blank). MonthSelector
   and YearSelector read stored instants and today in the server's zone while hydrating, like MonthSelectorGrid,
   so they no longer mismatch near a month or year boundary. In `utc` mode today is UTC too, so MonthSelector and
@@ -181,7 +181,7 @@ page that handles Archive in `CrudBtns` or `MainBar`: check those before upgradi
 - Pivot:
   - the worker filters app number types (`dataTypeExtend.numberDataTypes`) by value, like the main thread
     (`in [15]` also kept `1.5`);
-  - while hydrating in another zone, `Date` / `Dayjs` values keep their own calendar day in date groups, and
+  - while hydrating in another zone, `Date` and Temporal values keep their own calendar day in date groups, and
     date filters read instants in the server's zone, so the server and the browser show the same rows and
     totals. A Pivot with an active date filter recomputes after mount.
 - Utilities filtering:
