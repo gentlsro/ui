@@ -1,14 +1,11 @@
 import type { ComponentInternalInstance } from 'vue'
 
-type FloatingElement = Element & {
-  hide?: (force?: boolean) => void
-}
-
 /**
  * Closes the current dialog/menu
  *
  * If we provide a DOM `target`, it will close its nearest dialog/menu.
- * Otherwise it will close the latest dialog/menu.
+ * Otherwise it will close the latest dialog/menu. The open overlays come
+ * from the layer stack (`useLayer`), oldest first.
  */
 export function $hide(options?: {
   /**
@@ -53,32 +50,21 @@ export function $hide(options?: {
     return
   }
 
-  let { target, all, ignore = [], ignoreUntilEl, type, force = false } = options ?? {}
-  let selector = '.floating-element'
+  const { target, all, ignoreUntilEl, type, force = false } = options ?? {}
+  let { ignore = [] } = options ?? {}
 
-  if (type === 'menu') {
-    selector += '.menu'
-  } else if (type === 'dialog') {
-    selector += '.dialog__wrapper'
-  }
-
-  const floatingEls = Array.from(document.querySelectorAll<FloatingElement>(selector))
+  const layers = getHideableLayers().filter(layer => !type || layer.type === type)
 
   if (all) {
     if (ignoreUntilEl) {
-      const idx = floatingEls.findIndex(el => el === ignoreUntilEl)
+      const idx = layers.findIndex(layer => layer.el === ignoreUntilEl)
 
-      ignore = floatingEls.slice(0, idx + 1)
+      ignore = layers.slice(0, idx + 1).map(layer => layer.el)
     }
 
-    floatingEls.forEach(el => {
-      const isIgnored = ignore.includes(el)
-
-      if (!isIgnored) {
-        const hideFn = (el as { hide?: (force?: boolean) => void })?.hide
-        hideFn?.(force)
-      }
-    })
+    layers
+      .filter(layer => !ignore.includes(layer.el))
+      .forEach(layer => layer.hide(force))
 
     return
   }
@@ -86,18 +72,19 @@ export function $hide(options?: {
   if (options && ('target' in options || 'instance' in options)) {
     const root = 'target' in options ? target : options.instance?.vnode.el
     const element = root instanceof Element ? root : root?.parentElement
-    const floatingEl = element?.closest(selector) as FloatingElement | null | undefined
 
-    floatingEl?.hide?.(force)
+    // The innermost overlay around it, which opened last of those around it
+    const layer = element && layers.findLast(layer => layer.el.contains(element))
+
+    layer?.hide(force)
 
     return
   }
 
   // Ignoring the latest overlay does not fall through to an older one.
-  const floatingEl = floatingEls[floatingEls.length - 1]
-  const isIgnored = floatingEl && ignore.includes(floatingEl)
+  const latest = layers.at(-1)
 
-  if (!isIgnored) {
-    floatingEl?.hide?.(force)
+  if (latest && !ignore.includes(latest.el)) {
+    latest.hide(force)
   }
 }

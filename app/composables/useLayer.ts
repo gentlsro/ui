@@ -27,6 +27,39 @@ export type ILayerOptions = {
    * would open it again.
    */
   contains?: (target: Node) => boolean
+
+  /**
+   * Lets `$hide()` find and close this overlay. Drawers leave it out, so
+   * `$hide()` never closes them.
+   */
+  hideable?: IHideableOptions
+}
+
+export type IHideableOptions = {
+  /** What `$hide({ type })` matches */
+  type: 'menu' | 'dialog'
+
+  /** Closes the overlay; `force` closes a persistent one too */
+  hide: (force?: boolean) => void
+
+  /**
+   * The element `$hide()` callers know the overlay by, when it isn't `el`:
+   * a dialog's wrapper rather than its box
+   */
+  el?: () => HTMLElement | null | undefined
+}
+
+export type IHideableLayer = {
+  el: HTMLElement
+  type: IHideableOptions['type']
+  hide: IHideableOptions['hide']
+}
+
+/** The open overlays `$hide()` can close, oldest first */
+const hideableLayers: IHideableLayer[] = []
+
+export function getHideableLayers(): readonly IHideableLayer[] {
+  return hideableLayers
 }
 
 /**
@@ -48,7 +81,25 @@ export function useLayer(options: ILayerOptions) {
       onDismiss: options.onDismiss,
       contains: target => !!options.contains?.(target) || isInLaterOverlay(el, target),
     }))
+
+    if (options.hideable) {
+      onCleanup(addHideableLayer(el, options.hideable))
+    }
   }, { flush: 'post', immediate: true })
+}
+
+function addHideableLayer(el: HTMLElement, options: IHideableOptions) {
+  const layer: IHideableLayer = {
+    el: options.el?.() ?? el,
+    type: options.type,
+    hide: options.hide,
+  }
+
+  hideableLayers.push(layer)
+
+  return () => {
+    hideableLayers.splice(hideableLayers.indexOf(layer), 1)
+  }
 }
 
 /**

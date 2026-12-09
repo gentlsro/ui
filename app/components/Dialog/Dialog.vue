@@ -114,12 +114,6 @@ function hide(ignorePersistent = true) {
   modelHandler.value = false
 }
 
-watch(dialogWrapperEl, element => {
-  if (element) {
-    Object.assign(element, { hide })
-  }
-}, { flush: 'post' })
-
 function commitHide() {
   if (model.value) {
     return
@@ -342,6 +336,7 @@ function handleNativeClose() {
 useLayer({
   el: () => floatingEl.value,
   contains: target => isInsideDialog(target),
+  hideable: { type: 'dialog', hide, el: () => dialogWrapperEl.value },
   onDismiss: reason => {
     if (!model.value) {
       return

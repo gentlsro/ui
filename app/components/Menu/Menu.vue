@@ -104,12 +104,6 @@ const {
   getTriggerSlotEl: trigger.getEl,
 })
 
-watch(floatingEl, element => {
-  if (element) {
-    Object.assign(element, { hide })
-  }
-}, { flush: 'post' })
-
 function applyUplift() {
   menuUplift({
     zIndex,
@@ -174,6 +168,7 @@ const uiStore = useUIStore()
 useLayer({
   el: () => floatingEl.value,
   contains: target => isInsideMenu(target),
+  hideable: { type: 'menu', hide },
   onDismiss: reason => {
     if (!model.value) {
       return
