@@ -480,15 +480,18 @@ defineExpose({ element: wrapperEl })
 }
 
 /* A label that can rest in the box starts after the prepend, where it rests (the server's render included); floating,
-   it moves back by the measured prepend width (InputLabel). Until the prepend is measured, a floating one spans the
-   row from the field's edge instead */
+   it moves back by the measured prepend width (InputLabel). Until the prepend is measured (before hydration), a
+   floating one, or one floated by the focus, spans the row from the field's edge instead */
 [data-layout='regular'] > .input-wrapper__body[data-resting-label] > .input-wrapper__label {
   grid-column: input-start / -1;
 }
 
 [data-layout='regular']
   > .input-wrapper__body[data-resting-label]:not([data-prepend-measured])
-  > .input-wrapper__label:has(> [data-floating]) {
+  > .input-wrapper__label:has(> [data-floating]),
+[data-layout='regular']
+  > .input-wrapper__body[data-resting-label]:not([data-prepend-measured]):focus-within
+  > .input-wrapper__label {
   grid-column: 1 / -1;
 }
 
