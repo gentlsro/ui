@@ -40,6 +40,32 @@ let columnsByFilterField: Record<string, TableColumn<any>> = {}
  * Will generate the appropriate path for the current row
  * The result will look like this: `0.children.1.children.2`
  */
+/**
+ * Splits a list value on its commas. The serializer escapes a comma or a backslash inside an item with a backslash,
+ * so `(a\,b,c)` reads as `a,b` and `c`
+ */
+function splitListValue(text: string): string[] {
+  const values: string[] = []
+  let current = ''
+
+  for (let idx = 0; idx < text.length; idx++) {
+    const char = text[idx]!
+
+    if (char === '\\' && idx + 1 < text.length) {
+      current += text[++idx]
+    } else if (char === ',') {
+      values.push(current)
+      current = ''
+    } else {
+      current += char
+    }
+  }
+
+  values.push(current)
+
+  return values
+}
+
 function generatePath(parentPath: string, idx: number): string {
   return parentPath ? `${parentPath}.children.${idx}` : `${idx}`
 }
@@ -244,7 +270,7 @@ function parseItemSegment(
 
   if (isSelectorComparator && !isNil(value)) {
     _value = value.startsWith('(') && value.endsWith(')')
-      ? value.slice(1, -1).split(',')
+      ? splitListValue(value.slice(1, -1))
       : [value]
   }
 

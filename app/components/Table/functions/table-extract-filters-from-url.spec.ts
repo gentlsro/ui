@@ -27,7 +27,7 @@ describe('tableExtractFiltersFromUrl', () => {
           { field: 'name', comparator: 'eq', value: 'Smith, John' },
           { field: 'name', comparator: 'cs', value: 'a(b' },
           { field: 'name', comparator: 'eq', value: 'x)' },
-          { field: 'status', comparator: 'in', value: ['a(b', 'c)'] },
+          { field: 'status', comparator: 'in', value: ['a(b', 'c)', 'Smith, John', 'C:\\'] },
         ],
       },
       { field: 'id', comparator: 'gt', value: '2' },
@@ -35,17 +35,16 @@ describe('tableExtractFiltersFromUrl', () => {
     const qb = tableSerializeFilters(rows)
     const [group, sibling] = parse(qb) as any[]
 
-    expect(group.children.map((child: any) => child.value)).toEqual(['Smith, John', 'a(b', 'x)', ['a(b', 'c)']])
+    expect(group.children.map((child: any) => child.value)).toEqual(['Smith, John', 'a(b', 'x)', ['a(b', 'c)', 'Smith, John', 'C:\\']])
     expect(sibling).toMatchObject({ field: 'id', comparator: 'gt', value: '2', path: '1' })
     expect(tableSerializeFilters(parse(qb))).toBe(qb)
   })
 
   it('round-trips generated values through the serializer', () => {
-    // The serializer writes values into brackets unescaped and joins list items
-    // with commas, so the parser cannot restore a `]` in a value, a comma in a
-    // list item or an empty value; the generated values leave those out
+    // The serializer writes values into brackets unescaped, so the parser cannot
+    // restore a `]` in a value or an empty value; the generated values leave those
+    // out. A comma or a backslash in a list item is escaped
     const text = fc.string({ minLength: 1 }).filter(value => !value.includes(']'))
-    const listItem = text.filter(value => !value.includes(','))
     const condition = fc.record({
       field: fc.constantFrom('name', 'status'),
       comparator: fc.constantFrom('eq', 'cs', 'stw'),
@@ -54,7 +53,7 @@ describe('tableExtractFiltersFromUrl', () => {
     const listCondition = fc.record({
       field: fc.constant('tags'),
       comparator: fc.constantFrom('in', 'not.in'),
-      value: fc.array(listItem, { minLength: 1, maxLength: 4 }),
+      value: fc.array(text, { minLength: 1, maxLength: 4 }),
     })
     const rows = fc.array(fc.oneof(condition, listCondition), { minLength: 1, maxLength: 4 })
       .chain(children => fc.record({

@@ -34,7 +34,8 @@ export function tableSerializeFilters(
 
         // Array
         if (Array.isArray(item.value)) {
-          val = `(${item.value.join(',')})`
+          // A comma (or a backslash) inside a value is escaped, so the value stays one when read back
+          val = `(${item.value.map(v => String(v).replace(/[\\,]/g, '\\$&')).join(',')})`
         }
 
         // Includes comma & is SELECTOR_COMPARATOR
