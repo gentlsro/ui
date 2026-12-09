@@ -36,11 +36,13 @@ export function useSelector(payload: {
   // Picker
   const isPreventNextFocus = ref(false)
 
-  function handleBeforeHide() {
-    const element = getElement()
-    isPreventNextFocus.value = !!element && document.activeElement !== element
-    element?.focus()
-    isPreventNextFocus.value = false
+  function handleBeforeHide(payload?: { restoreFocus?: boolean }) {
+    if (payload?.restoreFocus !== false) {
+      const element = getElement()
+      isPreventNextFocus.value = !!element && document.activeElement !== element
+      element?.focus()
+      isPreventNextFocus.value = false
+    }
 
     emits('picker-before-hide')
   }

@@ -9,6 +9,10 @@ import { isListItemSelected } from './functions/helpers/is-list-item-selected'
 
 // Store
 import { useListStore } from './stores/list.store'
+import { useListCombobox } from './composables/useListCombobox'
+
+// Components
+import ListComboboxOption from './ListComboboxOption.vue'
 
 type ListMoveHandleExpose = {
   element: HTMLDivElement | null
@@ -56,6 +60,7 @@ const {
 
 // Utils
 const { getElement } = useFloatingUIUtils()
+const combobox = useListCombobox()
 
 // Layout
 let dragEndFrame = 0
@@ -92,9 +97,37 @@ function handleClick() {
     return
   }
 
-  handleSelect(item.value)
+  // In a combobox, its press selects (`onRowPress` covers the presses it does not report)
+  if (combobox) {
+    combobox.onRowPress?.(item.value)
+  } else {
+    handleSelect(item.value)
+  }
+
   emits.value.itemClick(item.value)
 }
+
+// The row's own ARIA and highlight; in a combobox, the option part sets them
+const ariaAttrs = computed(() => {
+  if (combobox) {
+    return {
+      value: String(item.value.id),
+      label: String(item.value.label ?? ''),
+      index: (props.position ?? 1) - 1,
+      disabled: isDisabled.value,
+    }
+  }
+
+  return {
+    'id': getRowId(props.index),
+    'role': 'option',
+    'aria-selected': selectionConfig.value?.enabled ? String(isSelected.value) : undefined,
+    'aria-disabled': isDisabled.value || undefined,
+    'aria-posinset': props.position || undefined,
+    'aria-setsize': props.count || undefined,
+    'data-highlighted': isHighlighted.value || undefined,
+  }
+})
 
 // Root and handle are stable for the row's lifetime. Wait for the parent scroller ref.
 let releaseDrag: ReturnType<typeof createDraggable> | undefined
@@ -144,19 +177,13 @@ onBeforeUnmount(() => {
 <template>
   <!-- `list-row-item` is a hook (drag and drop, tests): it carries no style of its own -->
   <Component
-    :is="rowComponent"
-    :id="getRowId(index)"
+    :is="combobox ? ListComboboxOption : rowComponent"
     ref="el"
-    role="option"
-    :aria-selected="selectionConfig?.enabled ? String(isSelected) : undefined"
-    :aria-disabled="isDisabled || undefined"
-    :aria-posinset="position || undefined"
-    :aria-setsize="count || undefined"
+    v-bind="ariaAttrs"
     :data-id="item.id"
     :data-index="index"
     :data-selected="isSelected"
     data-slot="row"
-    :data-highlighted="isHighlighted || undefined"
     :data-selectable="selectionConfig?.enabled || undefined"
     :data-disabled="isDisabled || undefined"
     :data-checkbox="selectionConfig?.useCheckbox || undefined"

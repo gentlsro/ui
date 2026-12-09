@@ -417,12 +417,12 @@ function getRowStyle(item: VirtualItem) {
 <template>
   <div
     ref="virtualScrollEl"
+    tabindex="0"
     v-bind="$attrs"
     data-slot="virtual-scroller"
     :data-virtual="isMounted && isVirtual || undefined"
     class="virtual-scroll"
     :class="classes.base"
-    tabindex="0"
   >
     <div
       ref="contentEl"

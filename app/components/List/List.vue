@@ -10,6 +10,7 @@ import type { IListItemToAdd } from './types/list-item-to-add.type'
 import { listGetExposed } from './functions/list-get-exposed'
 import { useListKeyboard } from './composables/useListKeyboard'
 import { useListItemAdding } from './composables/useListItemAdding'
+import { useListCombobox } from './composables/useListCombobox'
 import { getListItemKey } from './functions/helpers/get-list-item-key'
 
 // Store
@@ -61,6 +62,18 @@ const {
   emits: storeEmits,
   modifiers,
 } = listStore
+
+// Inside a combobox (a Selector's menu), it reads the rows and the selection from the store
+const combobox = useListCombobox()
+
+if (combobox) {
+  combobox.store.value = listStore
+  onScopeDispose(() => {
+    if (combobox.store.value === listStore) {
+      combobox.store.value = undefined
+    }
+  })
+}
 
 // Set emits
 storeEmits.value = {

@@ -142,6 +142,14 @@ const controlAttrs = computed(() => {
 })
 
 function handleSelectorClick(ev: MouseEvent) {
+  // The menu's popup sits in the field's DOM (in the top layer): a click in it is the menu's own. A popup the field
+  // itself sits in (a dialog) contains the listener's element instead
+  const popup = ev.target instanceof Element ? ev.target.closest('[popover]') : null
+
+  if (popup && !(ev.currentTarget instanceof Node && popup.contains(ev.currentTarget))) {
+    return
+  }
+
   // With the menu open, a click on the control closes it like a click anywhere else in the field;
   // `handleClickWrapper` still skips the click that finishes the opening gesture
   const isControlClick = ev.target instanceof Element && !!ev.target.closest('[data-slot="control"]')
@@ -422,6 +430,7 @@ if (props.immediateFetch && mergedProps.value.loadData?.fnc) {
       <SelectorMenu
         v-model:placement="placement"
         :list-id
+        :control-id="inputId"
         :menu-props
         :list-props="mergedProps.listProps"
         :label

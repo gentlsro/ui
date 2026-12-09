@@ -7,6 +7,7 @@ import type { IVirtualScrollEvent } from '../VirtualScroller/types/virtual-scrol
 // Store
 import { useListStore } from './stores/list.store'
 import { useListKeyboard } from './composables/useListKeyboard'
+import { useListCombobox } from './composables/useListCombobox'
 
 type IProps = Pick<
   IListProps,
@@ -41,12 +42,31 @@ const {
 
 const { handleMouseEnter, handleMouseLeave } = useListKeyboard({ onSubmit: () => {} })
 
+// In a combobox, its list part is the listbox and its options carry the highlight
+const combobox = useListCombobox()
+
+const listboxAttrs = computed(() => {
+  // The combobox's input holds the focus: the list is not a Tab stop of its own
+  if (combobox) {
+    return { tabindex: '-1' }
+  }
+
+  return {
+    'id': listboxId,
+    'role': 'listbox',
+    'aria-label': props.ariaLabel,
+    'aria-labelledby': props.ariaLabelledby,
+    'aria-multiselectable': selectionConfig.value?.multi ? 'true' : undefined,
+    'aria-activedescendant': activeDescendantId.value,
+  }
+})
+
 /**
  * The pointer highlights the row under it: one delegated listener on the listbox, so any `rowComponent` (even one
  * with a fragment root) and every recycled virtual row are covered without per-row listeners
  */
 function handlePointerOver(ev: MouseEvent) {
-  if (props.noHover) {
+  if (props.noHover || combobox) {
     return
   }
 
@@ -99,15 +119,9 @@ function isAddedRow(row?: IListItem | IGroupRow) {
   <!-- `list-content` is a hook: it carries no style of its own -->
   <VirtualScroller
     v-if="listItems?.length"
-    v-bind="scrollerConfig"
-    :id="listboxId"
+    v-bind="{ ...scrollerConfig, ...listboxAttrs }"
     ref="listEl"
     :rows="listItems"
-    role="listbox"
-    :aria-label
-    :aria-labelledby
-    :aria-multiselectable="selectionConfig?.multi ? 'true' : undefined"
-    :aria-activedescendant="activeDescendantId"
     data-slot="content"
     :data-dense="dense || undefined"
     class="list-content"

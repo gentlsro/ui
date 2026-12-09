@@ -2,6 +2,7 @@ import { createTypeahead, isTypeaheadKey } from '@ui-sdk/core'
 
 // Store
 import { useListStore } from '../stores/list.store'
+import { useListCombobox } from './useListCombobox'
 
 // Provide / Inject
 import { formSubmitKey } from '../../Form/provide/form.provide'
@@ -40,6 +41,7 @@ export function useListKeyboard(config: { onSubmit: () => void }) {
 
   // Utils
   const typeahead = createTypeahead()
+  const combobox = useListCombobox()
 
   /**
    * After a key press the rows move under a resting pointer: its hover must not take the highlight back right away
@@ -137,7 +139,10 @@ export function useListKeyboard(config: { onSubmit: () => void }) {
 
     switch (ev.key) {
       case 'Tab':
-        $hide()
+        // A combobox closes as the focus leaves its input
+        if (!combobox) {
+          $hide()
+        }
 
         return
 
@@ -151,12 +156,17 @@ export function useListKeyboard(config: { onSubmit: () => void }) {
           if (!target?.closest('form')) {
             formSubmit()
           }
-        } else if (!isOwnControl) {
+        } else if (!isOwnControl && !combobox) {
           ev.preventDefault()
           handleSelect(itemFocused.value)
         }
 
         return
+    }
+
+    // In a combobox, it moves the highlight and picks
+    if (combobox) {
+      return
     }
 
     if (isListbox && isTypeaheadKey(ev)) {
