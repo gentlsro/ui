@@ -23,7 +23,6 @@
   },
   "dependencies": {
     "@pinia/nuxt": "1.0.3",
-    "@tanstack/vue-virtual": "3.13.55",
     "@ui-sdk/core": "0.1.0-beta.24",
     "arktype": "2.2.10",
     "axios": "1.21.1",

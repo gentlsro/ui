@@ -1,8 +1,6 @@
 /**
  * Sticky rows (e.g. group headers): the last sticky row at or above the first rendered row stays rendered and
  * pinned to the top while its rows scroll by.
- *
- * @see https://tanstack.com/virtual/latest/docs/framework/vue/examples/sticky
  */
 
 /** Sorted, unique, non-negative integer indices (the lookups below binary-search them) */
@@ -35,21 +33,4 @@ export function getActiveStickyIndex(stickyIndices: number[], startIndex?: numbe
   }
 
   return active
-}
-
-/**
- * Adds the active sticky row to the rendered indexes (ascending), unless nothing is rendered (a cleared scroller)
- * or the index no longer exists
- */
-export function addActiveStickyIndex(
-  indexes: number[],
-  payload: { activeIndex?: number, count: number },
-) {
-  const { activeIndex, count } = payload
-
-  if (activeIndex === undefined || activeIndex >= count || !indexes.length || indexes.includes(activeIndex)) {
-    return indexes
-  }
-
-  return [activeIndex, ...indexes].sort((a, b) => a - b)
 }

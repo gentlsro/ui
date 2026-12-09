@@ -1,5 +1,3 @@
-import type { VirtualizerOptions } from '@tanstack/vue-virtual'
-
 import type { IVirtualScrollerUi } from '../virtual-scroller.theme'
 
 export type IVirtualScrollerVerticalProps<T extends IItem = IItem> = {
@@ -35,19 +33,18 @@ export type IVirtualScrollerVerticalProps<T extends IItem = IItem> = {
    *
    * Typically group headers. The active sticky row updates as you scroll.
    *
-   * @see https://tanstack.com/virtual/latest/docs/framework/vue/examples/sticky
    */
   stickyIndices?: number[]
 
   /**
-   * The options to pass to the virtualizer
-   *
-   * @see https://tanstack.com/virtual/latest/docs/api/virtualizer
+   * Virtualizer options: `overscan` (rows rendered past each edge, 5 by default), `scrollMargin` (px above the rows
+   * inside the scroller) and `getScrollElement` (another element that scrolls the rows)
    */
-  virtualizerOptions?: Partial<Pick<
-    VirtualizerOptions<HTMLDivElement, HTMLDivElement>,
-  'overscan' | 'scrollMargin' | 'getScrollElement'
-  >>
+  virtualizerOptions?: {
+    overscan?: number
+    scrollMargin?: number
+    getScrollElement?: () => HTMLElement | null | undefined
+  }
 
   /** Classes for the parts (`base`, `content`, `row`), merged over the theme */
   ui?: IVirtualScrollerUi

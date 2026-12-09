@@ -1,16 +1,12 @@
 <script setup lang="ts" vapor generic="T, C extends IVirtualScrollerColumn = TableColumn<T>">
 import type { CSSProperties } from 'vue'
-import { defaultRangeExtractor, useVirtualizer } from '@tanstack/vue-virtual'
-import type { Range, ScrollToOptions, VirtualItem } from '@tanstack/vue-virtual'
 import type { IVirtualScrollEvent } from './types/virtual-scroll-event.type'
 import type { IVirtualScrollerColumn, IVirtualScrollerProps } from './types/virtual-scroller-props.type'
 import { getElementSize } from '#layers/utilities/app/functions/get-element-size'
 import { getVirtualScrollerClasses } from './virtual-scroller.theme'
-import {
-  addActiveStickyIndex,
-  getActiveStickyIndex,
-  normalizeStickyIndices,
-} from './functions/virtual-scroller-sticky'
+import { getActiveStickyIndex, normalizeStickyIndices } from './functions/virtual-scroller-sticky'
+import { useVirtualList } from './functions/use-virtual-list'
+import type { VirtualAlign, VirtualItem } from './functions/use-virtual-list'
 
 // Forward attributes and listeners once, to the actual scroll viewport.
 defineOptions({ inheritAttrs: false })
@@ -69,39 +65,10 @@ function getItemKey(index: number) {
 const stickyIndices = computed(() => normalizeStickyIndices(props.stickyIndices))
 const stickyIndexSet = computed(() => new Set(stickyIndices.value))
 
-const baseRangeExtractor = computed(() => {
-  if (cleared.value) {
-    return () => []
-  }
+function getIndexes(first: number, last: number) {
+  return Array.from({ length: Math.max(0, last - first + 1) }, (_, offset) => first + offset)
+}
 
-  const fixedRange = rangeOverride.value ?? (isVirtual.value
-    ? undefined
-    : { first: 0, last: rows.value.length - 1 })
-
-  if (!fixedRange) {
-    return defaultRangeExtractor
-  }
-
-  return (range: Range) => {
-    const last = Math.min(fixedRange.last, range.count - 1)
-    const count = Math.max(0, last - fixedRange.first + 1)
-
-    return Array.from({ length: count }, (_, index) => fixedRange.first + index)
-  }
-})
-// The active sticky row stays rendered after it scrolls out of the range
-const rowRangeExtractor = computed(() => {
-  const extract = baseRangeExtractor.value
-
-  if (cleared.value || !stickyIndices.value.length) {
-    return extract
-  }
-
-  return (range: Range) => addActiveStickyIndex(extract(range), {
-    activeIndex: getActiveStickyIndex(stickyIndices.value, range.startIndex),
-    count: range.count,
-  })
-})
 const rowOverscan = computed(() => {
   if (!isMounted.value) {
     return 0
@@ -112,37 +79,67 @@ const rowOverscan = computed(() => {
   return Math.ceil(pixels / props.rowHeight)
 })
 
-// Rows start below the viewport's top padding, which TanStack does not measure.
-// Reserve it at the end so `align: 'auto' | 'end'` scrolls a row fully into view.
-const rowScrollPaddingEnd = ref(0)
+// Rows start below the viewport's top padding: the virtualizer's scroll margin, so `align: 'auto' | 'end'` scrolls a
+// row fully into view
+const rowsOffset = ref(0)
 watch(viewport.height, () => {
   const el = virtualScrollEl.value
-  rowScrollPaddingEnd.value = el ? Number.parseFloat(getComputedStyle(el).paddingTop) || 0 : 0
+  rowsOffset.value = el ? Number.parseFloat(getComputedStyle(el).paddingTop) || 0 : 0
 })
-const rowVirtualizer = useVirtualizer<HTMLDivElement, HTMLDivElement>(computed(() => ({
-  count: rows.value.length,
-  getScrollElement: () => virtualScrollEl.value,
-  estimateSize: () => estimateOverride.value ?? props.rowHeight ?? 0,
-  getItemKey,
-  rangeExtractor: rowRangeExtractor.value,
-  initialRect: { width: 0, height: needsServerEstimate ? initialCount * props.rowHeight : 0 },
-  overscan: rowOverscan.value,
-  scrollPaddingEnd: rowScrollPaddingEnd.value,
-  // Row measurement changes rendered geometry; defer it out of ResizeObserver delivery.
-  useAnimationFrameWithResizeObserver: true,
-})))
-const firstVisibleIndex = computed(() => rowVirtualizer.value.range?.startIndex)
+
+const rowList = useVirtualList({
+  count: () => rows.value.length,
+  key: getItemKey,
+  estimate: () => Math.max(1, estimateOverride.value ?? props.rowHeight ?? 0),
+  overscan: () => rowOverscan.value,
+  scrollMargin: () => rowsOffset.value,
+  scroller: virtualScrollEl,
+  visibleArea: () => ({ size: viewport.height.value, margin: 0 }),
+  keep: () => {
+    const fixedRange = rangeOverride.value ?? (isVirtual.value
+      ? undefined
+      : { first: 0, last: rows.value.length - 1 })
+
+    if (fixedRange) {
+      return getIndexes(fixedRange.first, Math.min(fixedRange.last, rows.value.length - 1))
+    }
+
+    // Hydration must match the populated server range
+    return !isMounted.value && needsServerEstimate
+      ? getIndexes(0, Math.min(initialCount, rows.value.length) - 1)
+      : undefined
+  },
+})
+const visibleItems = rowList.visible
+const firstVisibleIndex = computed(() => visibleItems.value?.first.index ?? 0)
 const activeStickyIndex = computed(() => {
   return getActiveStickyIndex(stickyIndices.value, firstVisibleIndex.value)
 })
-const virtualRows = computed(() => rowVirtualizer.value
-  .getVirtualItems()
+const renderedItems = computed(() => {
+  if (cleared.value) {
+    return []
+  }
+
+  const fixed = rangeOverride.value
+  const items = fixed
+    ? rowList.items.value.filter(item => item.index >= fixed.first && item.index <= fixed.last)
+    : rowList.items.value
+  const active = activeStickyIndex.value
+
+  // The active sticky row stays rendered after it scrolls out of the range; it sticks, so its place does not matter
+  if (active === undefined || active >= rows.value.length || !items.length || items.some(item => item.index === active)) {
+    return items
+  }
+
+  return [{ index: active, key: getItemKey(active), start: 0, size: props.rowHeight }, ...items]
+})
+const virtualRows = computed(() => renderedItems.value
   .map(item => ({
     ...item,
     row: rows.value[item.index],
     isSticky: stickyIndexSet.value.has(item.index),
     isActiveSticky: item.index === activeStickyIndex.value,
-    isStuck: item.index === activeStickyIndex.value && item.index < (firstVisibleIndex.value ?? 0),
+    isStuck: item.index === activeStickyIndex.value && item.index < firstVisibleIndex.value,
   }))
   .filter((item): item is VirtualItem & {
     row: T
@@ -152,7 +149,7 @@ const virtualRows = computed(() => rowVirtualizer.value
   } => {
     return item.row !== undefined
   }))
-const totalHeight = computed(() => rowVirtualizer.value.getTotalSize())
+const totalHeight = computed(() => rowList.size.value)
 
 // Column virtualization
 const columns = computed(() => props.columns ?? [])
@@ -162,50 +159,58 @@ const hasVirtualColumns = computed(() => props.virtualizeColumns && columns.valu
 const columnWidths = computed(() => columns.value.map(column => {
   return column._width || (column.width.endsWith('px') ? Number.parseFloat(column.width) : 200)
 }))
-const columnVirtualizer = useVirtualizer<HTMLDivElement, HTMLDivElement>(computed(() => ({
-  count: hasVirtualColumns.value ? columns.value.length : 0,
+const columnList = useVirtualList({
+  count: () => hasVirtualColumns.value ? columns.value.length : 0,
   horizontal: true,
-  enabled: hasVirtualColumns.value,
-  getScrollElement: () => virtualScrollEl.value,
-  getItemKey: (index: number) => {
+  key: (index: number) => {
     const column = columns.value[index] as Record<string, unknown> | undefined
 
     return String(column?.[props.columnKey] ?? index)
   },
-  estimateSize: (index: number) => columnWidths.value[index] ?? 200,
-  initialRect: { width: needsServerEstimate ? 1280 : 0, height: 0 },
-  overscan: isMounted.value ? 1 : 0,
-})))
-const virtualColumns = computed(() => columnVirtualizer.value.getVirtualItems())
+  estimate: (index: number) => columnWidths.value[index] ?? 200,
+  overscan: () => isMounted.value ? 1 : 0,
+  scroller: () => hasVirtualColumns.value ? virtualScrollEl.value : undefined,
+  keep: () => {
+    if (isMounted.value || !needsServerEstimate) {
+      return
+    }
+
+    // The server renders the columns of a 1280px wide viewport
+    const indexes: number[] = []
+    let start = 0
+
+    for (let index = 0; index < columnWidths.value.length && start < 1280; index++) {
+      indexes.push(index)
+      start += columnWidths.value[index]!
+    }
+
+    return indexes
+  },
+})
+const virtualColumns = computed(() => hasVirtualColumns.value ? columnList.items.value : [])
 const visibleColumns = computed(() => hasVirtualColumns.value
   ? virtualColumns.value
       .map(item => columns.value[item.index])
       .filter((column): column is C => column !== undefined)
   : props.columns)
-const totalWidth = computed(() => hasVirtualColumns.value ? columnVirtualizer.value.getTotalSize() : undefined)
-const columnPadding = computed(() => ({
-  paddingLeft: `${virtualColumns.value[0]?.start ?? 0}px`,
-  paddingRight: `${(totalWidth.value ?? 0) - (virtualColumns.value.at(-1)?.end ?? 0)}px`,
-}))
-watch(columnWidths, () => {
-  columnVirtualizer.value.measure()
+const totalWidth = computed(() => hasVirtualColumns.value ? columnList.size.value : undefined)
+const columnPadding = computed(() => {
+  const last = virtualColumns.value.at(-1)
+
+  return {
+    paddingLeft: `${virtualColumns.value[0]?.start ?? 0}px`,
+    paddingRight: `${(totalWidth.value ?? 0) - (last ? last.start + last.size : 0)}px`,
+  }
 })
+watch(columnWidths, () => columnList.refresh())
 
 // Row measurement and scroll events
-function measureRow(target: unknown) {
-  const el = target instanceof HTMLDivElement ? target : null
-
-  // Vapor assigns function refs before insertion. Measuring that detached row
-  // as zero would make TanStack compensate the scroll offset when it grows.
-  nextTick(() => {
-    if (!el || el.isConnected) {
-      rowVirtualizer.value.measureElement(el)
-    }
-  })
+function measureRow(target: unknown, index: number) {
+  rowList.measure(target, index)
 }
 
 function toScrollEventItem(item: VirtualItem) {
-  return { index: item.index, key: String(item.key), size: item.size }
+  return { index: item.index, key: item.key, size: item.size }
 }
 
 function emitVirtualScroll() {
@@ -213,12 +218,9 @@ function emitVirtualScroll() {
     return
   }
 
-  const virtualizer = rowVirtualizer.value
-  const offset = virtualScrollEl.value?.scrollTop ?? virtualizer.scrollOffset ?? 0
-  const first = virtualizer.getVirtualItemForOffset(offset)
-  const last = virtualizer.getVirtualItemForOffset(offset + viewport.height.value - 1)
+  const visible = rowList.getVisibleItems()
 
-  if (!first || !last) {
+  if (!visible) {
     return
   }
 
@@ -226,8 +228,8 @@ function emitVirtualScroll() {
   const virtualEnd = virtualRows.value.at(-1)
 
   emits('virtualScroll', {
-    visibleStartItem: toScrollEventItem(first),
-    visibleEndItem: toScrollEventItem(last),
+    visibleStartItem: toScrollEventItem(visible.first),
+    visibleEndItem: toScrollEventItem(visible.last),
     virtualStartItem: virtualStart && toScrollEventItem(virtualStart),
     virtualEndItem: virtualEnd && toScrollEventItem(virtualEnd),
   })
@@ -236,10 +238,17 @@ function emitVirtualScroll() {
 // Loading another page need not change scrollTop or even the content's DOM
 // height. Re-evaluate the visible end after every page and viewport change.
 const scrollTask = useRafTask<void>(emitVirtualScroll)
-watch(() => rowVirtualizer.value.scrollOffset, () => {
-  rangeOverride.value = undefined
-  scrollTask.schedule()
-})
+// (a horizontal scroll moves no row)
+let lastScrollTop = 0
+useEventListener(virtualScrollEl, 'scroll', (event: Event) => {
+  const { scrollTop } = event.currentTarget as HTMLElement
+
+  if (scrollTop !== lastScrollTop) {
+    lastScrollTop = scrollTop
+    rangeOverride.value = undefined
+    scrollTask.schedule()
+  }
+}, { passive: true })
 watch(
   [rows, viewport.height, totalHeight],
   ([data, height, total], [previousData, previousHeight]) => {
@@ -266,6 +275,7 @@ watch([contentSize.height, contentSize.width], () => contentSizeTask.schedule())
 watch(rows, () => {
   cleared.value = false
   rangeOverride.value = undefined
+  rowList.refresh()
   if (!props.fetchMore) {
     estimateOverride.value = undefined
     rerender(true)
@@ -282,10 +292,10 @@ function rerender(noEmit = false, resetHeights = true) {
   cleared.value = false
   rangeOverride.value = undefined
   if (resetHeights) {
-    rowVirtualizer.value.measure()
+    rowList.reset()
   }
   nextTick(() => {
-    contentEl.value?.querySelectorAll<HTMLDivElement>(':scope > [data-index]').forEach(measureRow)
+    rowList.remeasure()
     if (!noEmit) {
       scrollTask.schedule()
     }
@@ -293,17 +303,17 @@ function rerender(noEmit = false, resetHeights = true) {
 }
 
 function scrollToColumn(index: number) {
-  columnVirtualizer.value.scrollToIndex(index, { align: 'auto' })
+  columnList.scrollToIndex(index, 'auto')
 }
 
-function scrollTo(index: number, options?: Pick<ScrollToOptions, 'align'>) {
+function scrollTo(index: number, options?: { align?: VirtualAlign }) {
   rangeOverride.value = undefined
-  rowVirtualizer.value.scrollToIndex(index, { align: options?.align ?? 'start' })
+  rowList.scrollToIndex(index, options?.align ?? 'start')
 }
 
 function scrollToBottom(_payload?: { makeSure?: boolean }) {
   rangeOverride.value = undefined
-  rowVirtualizer.value.scrollToIndex(rows.value.length - 1, { align: 'end' })
+  rowList.scrollToIndex(rows.value.length - 1, 'end')
 }
 
 type VisibleRangeOptions = {
@@ -313,30 +323,30 @@ type VisibleRangeOptions = {
 }
 
 function renderOnlyVisible(alsoRerender?: boolean, options: VisibleRangeOptions = {}) {
-  const virtualizer = rowVirtualizer.value
-  const range = virtualizer.calculateRange()
-  const first = options.firstIdx ?? range?.startIndex ?? 0
+  if (alsoRerender) {
+    rowList.reset()
+  }
+
+  const visible = rowList.getVisibleItems()
+  const first = options.firstIdx ?? visible?.first.index ?? 0
   const visibleEnd = options.rowHeight
     ? first + Math.ceil(viewport.height.value / options.rowHeight)
-    : range?.endIndex ?? first
+    : visible?.last.index ?? first
   const last = options.lastIdx ?? visibleEnd
 
   // A cleared scroller renders nothing; the returned rows must be rendered
   cleared.value = false
   rangeOverride.value = { first, last }
 
-  if (alsoRerender) {
-    virtualizer.measure()
-    virtualizer.calculateRange()
-  }
-
-  // calculateRange refreshes the public cache, including offscreen estimates.
-  const rendered = virtualizer.measurementsCache.slice(first, last + 1).map(item => ({
-    ref: rows.value[item.index],
-    id: item.key,
-    idx: item.index,
-    style: { '--translateY': item.start },
-  }))
+  // (the kept range has its measured place, offscreen rows their estimate)
+  const rendered = rowList.virtualizer.items()
+    .filter(item => item.index >= first && item.index <= last)
+    .map(item => ({
+      ref: rows.value[item.index],
+      id: item.key,
+      idx: item.index,
+      style: { '--translateY': item.start },
+    }))
 
   return { rows: rendered, firstRow: rendered[0] ?? null, lastRow: rendered.at(-1) ?? null }
 }
@@ -344,7 +354,7 @@ function renderOnlyVisible(alsoRerender?: boolean, options: VisibleRangeOptions 
 function clear(payload?: { rowHeight?: number }) {
   estimateOverride.value = payload?.rowHeight
   cleared.value = true
-  rowVirtualizer.value.measure()
+  rowList.reset()
 }
 
 function scrollToCell(position: { rowIndex: number, columnIndex: number }) {
@@ -354,7 +364,7 @@ function scrollToCell(position: { rowIndex: number, columnIndex: number }) {
 
 function updateRowHeight(el: HTMLDivElement) {
   if (el?.parentElement === contentEl.value) {
-    measureRow(el)
+    rowList.measure(el, Number(el.dataset.index), true)
   }
 }
 
@@ -423,12 +433,12 @@ function getRowStyle(item: VirtualItem) {
     >
       <div
         v-for="item in virtualRows"
-        :key="String(item.key)"
-        :ref="measureRow"
+        :key="item.key"
+        :ref="el => measureRow(el, item.index)"
         data-slot="row"
         :data-index="item.index"
         :data-idx="item.index"
-        :data-key="String(item.key)"
+        :data-key="item.key"
         :data-sticky="item.isSticky || undefined"
         :data-sticky-active="item.isActiveSticky || undefined"
         :data-stuck="item.isStuck || undefined"

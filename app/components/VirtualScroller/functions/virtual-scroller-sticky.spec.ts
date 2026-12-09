@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  addActiveStickyIndex,
   getActiveStickyIndex,
   normalizeStickyIndices,
 } from './virtual-scroller-sticky'
@@ -39,29 +38,5 @@ describe('getActiveStickyIndex', () => {
     expect(getActiveStickyIndex(long, 29_999)).toBe(29_997)
     expect(getActiveStickyIndex(long, 50_000)).toBe(29_997)
     expect(getActiveStickyIndex(long, 14_999)).toBe(14_997)
-  })
-})
-
-describe('addActiveStickyIndex', () => {
-  it('renders the active sticky row before the range when it scrolled out of it', () => {
-    expect(addActiveStickyIndex([20, 21, 22], { activeIndex: 5, count: 30 })).toEqual([5, 20, 21, 22])
-  })
-
-  it('does not duplicate an active row that is already rendered', () => {
-    expect(addActiveStickyIndex([4, 5, 6], { activeIndex: 5, count: 30 })).toEqual([4, 5, 6])
-  })
-
-  it('keeps the range when there is no active row', () => {
-    const indexes = [4, 5, 6]
-
-    expect(addActiveStickyIndex(indexes, { activeIndex: undefined, count: 30 })).toBe(indexes)
-  })
-
-  it('ignores an active row outside the current rows (stale sticky indices)', () => {
-    expect(addActiveStickyIndex([0, 1], { activeIndex: 2, count: 2 })).toEqual([0, 1])
-  })
-
-  it('does not render anything for an empty range (cleared scroller)', () => {
-    expect(addActiveStickyIndex([], { activeIndex: 0, count: 30 })).toEqual([])
   })
 })
