@@ -127,8 +127,7 @@ const navigationStyle = computed(() => {
 <template>
   <header
     ref="headerEl"
-    z="$zNavigation"
-    class="navigation-wrapper group/navigation"
+    class="navigation-wrapper group/navigation z-(--zNavigation)"
     :class="[classes, headerClass]"
     :style="{ ...headerStyle, minHeight: `${minHeight}px` }"
   >

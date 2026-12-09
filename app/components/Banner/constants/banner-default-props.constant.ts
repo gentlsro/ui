@@ -1,5 +1,3 @@
-// @unocss-include
-
 type IBannerVariant = 'none' | 'info' | 'warning' | 'error' | 'success'
 
 export const BANNER_DEFAULT_PROPS = {
@@ -17,10 +15,10 @@ export const BANNER_DEFAULT_PROPS = {
       // Variants
       let variant = ''
 
-      const none = 'bg-true-gray-500'
+      const none = 'bg-neutral-500'
       const info = 'bg-info'
       const warning = 'bg-warning'
-      const error = 'bg-negative'
+      const error = 'bg-danger'
       const success = 'bg-positive'
 
       const variants = {
@@ -49,16 +47,16 @@ export const BANNER_DEFAULT_PROPS = {
     }) {
       const { variant: variantProp, outlined: outlinedProp } = payload
 
-      const base = 'relative flex gap-x-2.5 items-start rounded-lg p-x-3 p-y-2.5 text-sm'
-      const font = 'color-true-gray-800 dark:color-true-gray-100'
-      const outlined = '[&.is-outlined]:(border-1 border-solid bg-white dark:bg-darker shadow-sm)'
-      const dismissable = '[&.is-dismissable]:(cursor-pointer p-r-9 transition-colors)'
+      const base = 'relative flex gap-x-2.5 items-start rounded-lg px-3 py-2.5 text-sm'
+      const font = 'text-neutral-800 dark:text-neutral-100'
+      const outlined = '[&.is-outlined]:border-1 [&.is-outlined]:border-solid [&.is-outlined]:bg-white [&.is-outlined]:dark:bg-darker [&.is-outlined]:shadow-sm'
+      const dismissable = '[&.is-dismissable]:cursor-pointer [&.is-dismissable]:pr-9 [&.is-dismissable]:transition-colors'
 
       // Variants
       let variant = ''
 
-      const noVariantContainer = 'bg-true-gray-500/8 ring-1 ring-inset ring-true-gray-500/15 dark:bg-true-gray-400/10 dark:ring-true-gray-400/15 [&.is-dismissable]:hover:bg-true-gray-500/12'
-      const noVariantOutlinedContainer = 'border-true-gray-500/25 dark:border-true-gray-400/25'
+      const noVariantContainer = 'bg-neutral-500/8 ring-1 ring-inset ring-neutral-500/15 dark:bg-neutral-400/10 dark:ring-neutral-400/15 [&.is-dismissable]:hover:bg-neutral-500/12'
+      const noVariantOutlinedContainer = 'border-neutral-500/25 dark:border-neutral-400/25'
 
       const infoContainer = 'bg-info/10 ring-1 ring-inset ring-info/25 dark:bg-info/15 dark:ring-info/30 [&.is-dismissable]:hover:bg-info/20'
       const infoContainerOutlined = 'border-info/55 [&.is-dismissable]:hover:bg-info/5'
@@ -66,8 +64,8 @@ export const BANNER_DEFAULT_PROPS = {
       const warningContainer = 'bg-warning/10 ring-1 ring-inset ring-warning/25 dark:bg-warning/15 dark:ring-warning/30 [&.is-dismissable]:hover:bg-warning/20'
       const warningContainerOutlined = 'border-warning/55 [&.is-dismissable]:hover:bg-warning/5'
 
-      const errorContainer = 'bg-negative/10 ring-1 ring-inset ring-negative/25 dark:bg-negative/15 dark:ring-negative/30 [&.is-dismissable]:hover:bg-negative/20'
-      const errorContainerOutlined = 'border-negative/55 [&.is-dismissable]:hover:bg-negative/5'
+      const errorContainer = 'bg-danger/10 ring-1 ring-inset ring-danger/25 dark:bg-danger/15 dark:ring-danger/30 [&.is-dismissable]:hover:bg-danger/20'
+      const errorContainerOutlined = 'border-danger/55 [&.is-dismissable]:hover:bg-danger/5'
 
       const successContainer = 'bg-positive/12 ring-1 ring-inset ring-positive/30 dark:bg-positive/15 [&.is-dismissable]:hover:bg-positive/22'
       const successContainerOutlined = 'border-positive/65 [&.is-dismissable]:hover:bg-positive/5'
@@ -102,16 +100,16 @@ export const BANNER_DEFAULT_PROPS = {
     }) {
       const { variant: variantProp } = payload
 
-      const base = 'h-5 w-5 shrink-0 self-start m-t-0.5'
+      const base = 'h-5 w-5 shrink-0 self-start mt-0.5'
 
       // Icon
       let icon = ''
 
-      const noneIcon = 'i-tabler:info-circle color-true-gray-500 dark:color-true-gray-400'
-      const infoIcon = 'i-tabler:info-circle color-info'
-      const warningIcon = 'i-tabler:alert-triangle color-warning'
-      const errorIcon = 'i-tabler:circle-x color-negative'
-      const successIcon = 'i-tabler:circle-check color-positive'
+      const noneIcon = 'i-tabler:info-circle text-neutral-500 dark:text-neutral-400'
+      const infoIcon = 'i-tabler:info-circle text-info'
+      const warningIcon = 'i-tabler:alert-triangle text-warning'
+      const errorIcon = 'i-tabler:circle-x text-danger'
+      const successIcon = 'i-tabler:circle-check text-positive'
 
       const icons = {
         none: noneIcon,
@@ -123,7 +121,7 @@ export const BANNER_DEFAULT_PROPS = {
 
       icon = icons[variantProp]
 
-      const centered = '[.banner.is-icon-center_&]:(self-center m-t-0)'
+      const centered = '[.banner.is-icon-center_&]:self-center [.banner.is-icon-center_&]:mt-0'
 
       return {
         base,
@@ -134,7 +132,7 @@ export const BANNER_DEFAULT_PROPS = {
     },
 
     labelClass() {
-      const base = 'flex-1 min-w-0 p-y-0.5 leading-5 break-words'
+      const base = 'flex-1 min-w-0 py-0.5 leading-5 break-words'
 
       return {
         base,
@@ -143,9 +141,9 @@ export const BANNER_DEFAULT_PROPS = {
     },
 
     dismissClass() {
-      const base = 'i-lucide:x absolute right-3 top-3.5 h-4 w-4 color-true-gray-400 transition-colors'
-      const hover = 'group-hover/banner:color-true-gray-700 dark:group-hover/banner:color-true-gray-200'
-      const centered = '[.banner.is-icon-center_&]:(top-50% translate-y--50%)'
+      const base = 'i-lucide:x absolute right-3 top-3.5 h-4 w-4 text-neutral-400 transition-colors'
+      const hover = 'group-hover/banner:text-neutral-700 dark:group-hover/banner:text-neutral-200'
+      const centered = '[.banner.is-icon-center_&]:top-1/2 [.banner.is-icon-center_&]:-translate-y-1/2'
 
       return {
         base,

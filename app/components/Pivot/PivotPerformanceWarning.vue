@@ -52,7 +52,7 @@ const warningDetails = computed(() => {
         <div class="flex justify-end gap-2">
           <Btn
             size="sm"
-            color="ca"
+            class="text-ca"
             no-uppercase
             :label="$t('pivot.returnToConfiguration')"
             @click.stop="returnToConfiguration"
@@ -60,7 +60,7 @@ const warningDetails = computed(() => {
 
           <Btn
             size="sm"
-            color="primary"
+            class="text-primary"
             no-uppercase
             :label="$t('pivot.runAnyway')"
             @click.stop="continueTransform"

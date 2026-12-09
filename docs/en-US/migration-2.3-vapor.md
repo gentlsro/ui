@@ -21,16 +21,18 @@ layer's `docs/date-migration.md`; the link works in a checkout that holds both l
 Do these in order. Each step links to its section.
 
 1. Move the app to the [runtime](#runtime) the layers need: Nuxt 4.7 and Vue 3.6 (Vapor).
-2. Run the two codemods, then fix by hand what they report:
+2. Replace [UnoCSS with Tailwind 4](#unocss-is-replaced-by-tailwind-4): remove UnoCSS, move attributify into
+   `class` and the theme into `app/css/tailwind.css`.
+3. Run the two codemods, then fix by hand what they report:
    - `bun packages/UI/scripts/codemods/popup-trigger.ts --write --report popup-trigger-report.txt app`
      ([popup triggers](#popups-open-from-their-trigger-slot))
    - `node packages/Utilities/scripts/dayjs-to-temporal.mjs --write app` ([dates](#dates-native-temporal))
-3. Replace the [lodash names](#lodash) that are no longer auto-imported.
-4. Rewrite [`ui` callbacks as class maps](#ui-is-a-map-of-class-strings), and update CSS and test selectors that use
+4. Replace the [lodash names](#lodash) that are no longer auto-imported.
+5. Rewrite [`ui` callbacks as class maps](#ui-is-a-map-of-class-strings), and update CSS and test selectors that use
    [hook classes](#state-classes-became-data-attributes).
-5. Give every persisted Table a [`storage-key`](#table), and move `loadMetaData` into `loadData`.
-6. Check every place where a [date leaves the app](#serialized-dates) (APIs, JSON, saved data).
-7. Run the type checker. The new types catch most of what is left.
+6. Give every persisted Table a [`storage-key`](#table), and move `loadMetaData` into `loadData`.
+7. Check every place where a [date leaves the app](#serialized-dates) (APIs, JSON, saved data).
+8. Run the type checker. The new types catch most of what is left.
 
 ## Runtime
 
@@ -52,22 +54,65 @@ Do these in order. Each step links to its section.
 
 ## Styling
 
-### Tailwind 4 spelling and role tokens
+### UnoCSS is replaced by Tailwind 4
 
-The UI layer is moving from UnoCSS (Wind 3 with attributify) to Tailwind 4, family by family. The
-[themed components](#ui-is-a-map-of-class-strings) already use Tailwind 4 class names and the colour role tokens of
-`theme.css` (`bg-surface`, `text-ink`, `border-line`, `text-primary-ink`, `bg-danger`, …), with no attributify. The
-other components follow.
+The UI layer runs on Tailwind 4 (`@tailwindcss/vite`), not UnoCSS. The layer's `tailwind` module sets it up for the
+app: it adds the Vite plugin, builds one stylesheet from Tailwind's theme, the UI theme and each layer's
+`app/css/tailwind.css`, and finds classes in every source file of every layer. Tailwind and its Vite plugin come with
+`@gentl/ui`; the app installs nothing for it.
 
-- Write classes in Tailwind 4 spelling: `px-2` not `p-x-2`, `text-red-500` not `color-red-500`, `opacity-50` not
-  `op-50`, and no variant groups (`hover:(a b)`). A class passed in `ui` or `class` is merged with tailwind-merge,
-  which only knows Tailwind 4 names.
-- Use the role tokens rather than the old gentl names: `positive` / `positive-ink` for `positive`, `danger` /
-  `danger-ink` for `negative`, and `ink`, `muted`, `subtle`, `faint` and `line` for the greys (`true-gray`,
-  `bg-ca`, `color-ca`).
-- An app that moves to Tailwind 4 before its own templates are done can import `@gentl/ui/legacy.css` after the
-  theme. It keeps the old names (`bg-ca`, `true-gray`, `negative`, `flex-center`, …) until the templates are done.
-- Tailwind 4's palette differs from v3 (for example, `blue-600` is `#155dfc`, not `#2563eb`).
+Remove UnoCSS from the app:
+
+- Uninstall `unocss`, `@unocss/nuxt` and `@unocss/eslint-plugin` (and any `@unocss/*` patch), delete `uno.config.ts`,
+  and remove the `unocss` block, the `@unocss/nuxt` module and any `unocss:config` hook from `nuxt.config.ts`.
+- Remove `unocss: true` from `@antfu/eslint-config` and the `unocss/*` rules.
+- Delete the `// @unocss-include` comments. Tailwind reads every `.vue`, `.ts`, `.js`, `.html` and `.md` file of each
+  layer (not `node_modules`), so a class only needs to be written whole somewhere: `h-4`, never `` `h-${size}` ``.
+
+Move the theme:
+
+- The app's theme additions go in `app/css/tailwind.css` of the app (or of any layer). The module imports it after the
+  UI theme, so its tokens win: `@theme { --font-sans: Poppins; --color-brand: #0a7; }`, custom `@utility` and
+  `@custom-variant` rules, and `@source inline('…')` for classes no source names (the old `safelist`).
+- The brand and status colours (`primary`, `secondary`, `tertiary`, `darker`, `positive`, `negative`, `warning`,
+  `info`), which an app used to override in a UnoCSS preset, are an option of the module:
+  `uiTheme: { colors: { primary: '#0b5cad' } }` in `nuxt.config.ts`. A theme scope can still re-colour them through
+  `--color-<name>-rgb`, and `useColors()` still reads them in hex.
+- Breakpoints are gentl's (`xs` 360px, `xm` 480px, `sm` … `4xl`, `page`), in px.
+
+Rewrite what Tailwind 4 does not have:
+
+- **Attributify is gone.** Move every attributify attribute into `class`: `<div flex="~ col" p="x-2" truncate>` →
+  `<div class="flex flex-col px-2 truncate">`. A leftover attribute is ignored silently, so search the templates.
+- **Tailwind 4 spelling only.** `px-2` not `p-x-2`, `text-red-500` not `color-red-500`, `opacity-50` not `op-50`,
+  `w-[8px]` not `w-8px`, `bg-(--x)` not `bg-$x`, `-translate-x-full` not `translate-x--100%`, `max-md:` not `lt-md:`,
+  `rounded-sm` not `rounded-1`. A class passed in `ui` or `class` is merged with tailwind-merge, which only knows
+  Tailwind 4 names.
+- **No variant groups** (`hover:(bg-white text-black)`): write `hover:bg-white hover:text-black`.
+- **No `--apply` or `theme()`.** Write plain CSS with the theme's variables (`color: var(--color-ink)`,
+  `padding: calc(var(--spacing) * 2)`); Tailwind keeps a theme variable that a source names. `@apply` in a component's
+  `<style>` needs `@reference` to a stylesheet with the theme, so plain CSS is simpler.
+- **No `prose`** (UnoCSS's typography preset) **and no `font-rem-*`**: use `text-[0.75rem]`.
+- `color-ca` is now `text-ca`. `bg-ca`, `border-ca`, `outline-ca`, `shadow-ca`, `bg-surface`, `bg-surface-muted`,
+  `rounded-custom`, `shadow-consistent-*`, `focus-ring`, `hide-scrollbar` and the `dark:` / `light:` variants stay.
+  The global `[disabled]` and `.disabled` colours stay too.
+- Prefer the role tokens to the old names: `positive` / `positive-ink` for `positive`, `danger` / `danger-ink` for
+  `negative`, and `ink`, `muted`, `subtle`, `faint` and `line` for the greys (`true-gray`, `text-ca`).
+- An app whose templates still use the old shortcuts and palettes (`flex-center`, `fit`, `text-caption`, `color-ca`,
+  `true-gray-*`, `dark-800`, `light-300`, `font-rem-*`, `bg-ui-surface`) sets `uiTheme: { legacy: true }` until they
+  are rewritten.
+- Tailwind 4's palette differs from v3 (for example, `blue-600` is `#155dfc`, not `#2563eb`); the bare palette names
+  (`bg-red`) are gone, use a shade.
+
+Icons stay classes, `i-<collection>:<name>` (any Iconify collection) or `i-custom:<name>` (an SVG in the app's
+`client/assets/icons`). The module builds them from the names it finds in the client sources of the app and its
+layers (not in `server/`, `tests/`, `scripts/`, `tooling/`, `docs/` or `*.spec.*` and `*.test.*` files, as UnoCSS only
+saw the client's modules):
+
+- Write the whole class: `i-lucide:check`. A name built at runtime renders only if the same class is written
+  somewhere in the sources; `Btn`'s and the other components' `icon` props render any Iconify name at runtime.
+- An icon class takes no variant (`hover:i-lucide:x` does nothing): switch the class instead.
+- The icon's CSS variable is `--icon`, not `--un-icon`.
 
 ### `ui` is a map of class strings
 

@@ -27,7 +27,7 @@ const props = withDefaults(defineProps<IProps>(), {
 
 const fillColor = computed(() => {
   if (!props.editable) {
-    return 'fill-true-gray'
+    return 'fill-neutral-400'
   }
 
   return 'fill-current'
@@ -36,8 +36,7 @@ const fillColor = computed(() => {
 
 <template>
   <svg
-    class="radio-btn"
-    select="none"
+    class="radio-btn select-none"
     viewBox="0 0 24 24"
   >
     <path
@@ -60,19 +59,25 @@ const fillColor = computed(() => {
 .radio-btn:hover,
 .radio-btn.hovered {
   .inner.unchecked {
-    @apply scale-100 opacity-60;
+    scale: 1;
+    opacity: 0.6;
   }
 }
 
 .inner {
-  @apply origin-center transition-all duration-350;
+  transform-origin: center;
+  transition-property: all;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 350ms;
 
   &.is-checked {
-    @apply scale-100 opacity-100;
+    scale: 1;
+    opacity: 1;
   }
 
   &.unchecked {
-    @apply scale-0 opacity-0;
+    scale: 0;
+    opacity: 0;
   }
 }
 </style>

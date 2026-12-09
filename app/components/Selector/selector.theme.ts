@@ -1,4 +1,3 @@
-// @unocss-include
 import { tv } from '../../theme/tv'
 
 /**
@@ -22,8 +21,9 @@ export const selectorTheme = tv({
       lg: {},
     },
     open: { true: { border: 'border-primary-ink/50' } },
-    // (a chip never gets wider than the field: its label truncates instead)
-    wrap: { true: { inner: 'flex flex-wrap items-center gap-1 *:max-w-full *:min-w-0' } },
+    // (a chip never gets wider than the field: its label truncates instead, down to the chip's own `min-w-*` from
+    // `chipProps.ui`)
+    wrap: { true: { inner: 'flex flex-wrap items-center gap-1 *:max-w-full [&>:not([data-slot=chip])]:min-w-0' } },
     // (a menu as wide as the field joins it: the field's edge on the menu's side is square from `sm` up)
     joined: { top: { border: 'sm:rounded-t-none' }, bottom: { border: 'sm:rounded-b-none' } },
   },

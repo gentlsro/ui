@@ -23,9 +23,7 @@ const label = computed(() => getFileLabel(props.chip, formatBytes))
 <template>
   <Chip
     :label="label"
-    min-w="20"
-    h="6.5"
-    p="!y-0"
+    class="min-w-20 h-6.5 !py-0"
     :has-remove="!(readonly || disabled)"
     @click.stop.prevent
     @remove="$emit('remove')"
@@ -34,18 +32,14 @@ const label = computed(() => getFileLabel(props.chip, formatBytes))
     <Btn
       v-if="!noDownloadButton && 'path' in chip"
       size="auto"
-      w="5"
-      h="5"
-      bg="primary"
-      color="on-primary"
-      self-center
+      class="w-5 h-5 bg-primary text-on-primary self-center"
       icon="i-material-symbols:download"
       :aria-label="$t('file.download')"
       @click.stop.prevent="handleDownloadFile(chip, { url: downloadUrl })"
       @mousedown.stop.prevent
     />
 
-    <span truncate>
+    <span class="truncate">
       {{ label }}
     </span>
   </Chip>

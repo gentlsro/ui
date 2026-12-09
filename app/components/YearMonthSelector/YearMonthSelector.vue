@@ -209,9 +209,8 @@ watch(
         <Btn
           v-if="clearable && model && !readonly && !disabled"
           icon="i-eva:close-fill size-6"
-          color="ca"
           size="auto"
-          class="size-7"
+          class="size-7 text-ca"
           :aria-label="$t('general.clear')"
           @click.stop.prevent="handleClear"
         />

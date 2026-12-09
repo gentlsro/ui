@@ -61,15 +61,11 @@ const imageUrl = computed(() => {
   <div class="file-preview">
     <!-- Header -->
     <div class="file-preview--header">
-      <span
-        self-center
-        text="caption"
-        line-clamp="2"
-      >
+      <span class="self-center text-sm tracking-wide text-ca line-clamp-2">
         {{ file.name }}
       </span>
 
-      <div flex="~">
+      <div class="flex">
         <!-- Remove -->
         <MenuConfirmation
           v-if="editable && actions.remove"
@@ -81,7 +77,7 @@ const imageUrl = computed(() => {
               size="xs"
               preset="TRASH"
               :aria-label="$t('file.remove')"
-              self-start
+              class="self-start"
               v-bind="triggerProps"
             />
           </template>
@@ -100,9 +96,8 @@ const imageUrl = computed(() => {
 
       <div
         v-else
+        class="h-10 w-10"
         :class="icon"
-        h="10"
-        w="10"
       />
     </div>
 
@@ -110,10 +105,9 @@ const imageUrl = computed(() => {
     <Btn
       v-if="actions.download"
       size="sm"
-      w-full
+      class="w-full self-start"
       :rounded="false"
       icon="i-material-symbols:download"
-      self-start
       :label="$t('file.download')"
       @click.stop.prevent="handleDownloadFile(file, { url: downloadUrl ?? fileUrl })"
     />
@@ -122,20 +116,42 @@ const imageUrl = computed(() => {
 
 <style lang="scss" scoped>
 .file-preview {
-  @apply flex flex-col gap-4 fit items-center w-full border-1 border-dotted
-    rounded-3 border-ca color-ca
-    dark:bg-darker bg-white;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  border: 1px dotted light-dark(rgb(var(--color-border-rgb, 212 212 212)), rgb(var(--color-border-rgb, 82 82 82)));
+  border-radius: 0.75rem;
+  color: light-dark(rgb(var(--color-text-muted-rgb, 82 82 82)), rgb(var(--color-text-muted-rgb, 163 163 163)));
+  background-color: white;
 
   &--header {
-    @apply flex flex-row gap-x-2 p-x-2 w-full justify-between p-t-1 p-b-2;
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    column-gap: 0.5rem;
+    width: 100%;
+    padding: 0.25rem 0.5rem 0.5rem;
   }
 
   &--image {
-    @apply flex flex-center p-b-4 p-x-3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 0.75rem 1rem;
 
     img {
-      @apply rounded-3 object-cover object-center h-20;
+      height: 5rem;
+      border-radius: 0.75rem;
+      object-fit: cover;
+      object-position: center;
     }
   }
+}
+
+.dark .file-preview {
+  background-color: var(--color-darker);
 }
 </style>

@@ -481,9 +481,8 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
               :model-value="getCellEdit(rowData.row, column.column.field)?.value"
               v-bind="getEditComponentProps(rowData.row, column)"
               size="sm"
-              class="active-edit-cell"
+              class="active-edit-cell grow"
               :no-border="false"
-              grow
               @update:model-value="updateCellEditValue(rowData.row, column.column.field, $event)"
               @click.stop
             />
@@ -665,9 +664,8 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
           :model-value="getCellEdit(rowDataArray[0].row, column.column.field)?.value"
           v-bind="getEditComponentProps(rowDataArray[0].row, column)"
           size="sm"
-          class="active-edit-cell"
+          class="active-edit-cell grow"
           no-border
-          grow
           @update:model-value="updateCellEditValue(rowDataArray[0].row, column.column.field, $event)"
           @click.stop
         />

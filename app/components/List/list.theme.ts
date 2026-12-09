@@ -1,4 +1,3 @@
-// @unocss-include
 import { tv } from '../../theme/tv'
 
 /**
@@ -16,7 +15,7 @@ export const listTheme = tv({
     search: 'flex flex-col gap-1 p-2',
     // (the listbox: the scroller around the rows)
     content: 'relative grow px-2 outline-none [scrollbar-color:color-mix(in_srgb,currentColor_35%,transparent)_transparent] [scrollbar-width:thin] focus-visible:focus-ring-inset group-data-[dragging]/list:[scrollbar-width:none]',
-    row: 'group/row mb-px flex w-full cursor-default items-center gap-1 truncate rounded-custom pr-2 pl-[calc(var(--level,1)*8px)] text-sm data-[highlighted]:bg-hover data-[selectable]:cursor-pointer data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50 data-[selected=true]:not-[[data-checkbox]]:bg-selected data-[selected=true]:not-[[data-checkbox]]:text-primary-ink data-[highlighted]:data-[selected=true]:not-[[data-checkbox]]:outline-1 data-[highlighted]:data-[selected=true]:not-[[data-checkbox]]:-outline-offset-1 data-[highlighted]:data-[selected=true]:not-[[data-checkbox]]:outline-dashed data-[highlighted]:data-[selected=true]:not-[[data-checkbox]]:outline-primary-ink data-[dragging]:bg-primary-ink/15 data-[dragging]:outline-2 data-[dragging]:-outline-offset-2 data-[dragging]:outline-dashed data-[dragging]:outline-primary-ink',
+    row: 'group/row mb-px flex w-full cursor-default items-center gap-1 truncate rounded-custom pr-2 pl-[calc(var(--level,1)*8px)] text-sm data-[highlighted]:bg-hover data-[selectable]:not-[[data-disabled]]:cursor-pointer data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50 data-[selected=true]:not-[[data-checkbox]]:bg-selected data-[selected=true]:not-[[data-checkbox]]:text-primary-ink data-[highlighted]:data-[selected=true]:not-[[data-checkbox]]:outline-1 data-[highlighted]:data-[selected=true]:not-[[data-checkbox]]:-outline-offset-1 data-[highlighted]:data-[selected=true]:not-[[data-checkbox]]:outline-dashed data-[highlighted]:data-[selected=true]:not-[[data-checkbox]]:outline-primary-ink data-[dragging]:bg-primary-ink/15 data-[dragging]:outline-2 data-[dragging]:-outline-offset-2 data-[dragging]:outline-dashed data-[dragging]:outline-primary-ink',
     // (the default content: the label and, for a new or added item, its caption)
     rowContent: 'flex grow flex-col gap-1 overflow-auto py-1.5 leading-5',
     label: 'text-wrap [overflow-wrap:anywhere]',

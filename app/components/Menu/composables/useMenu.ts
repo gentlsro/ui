@@ -1,5 +1,3 @@
-// @unocss-include
-
 import type { PositionOptions } from '@ui-sdk/core'
 import type { CSSProperties } from 'vue'
 

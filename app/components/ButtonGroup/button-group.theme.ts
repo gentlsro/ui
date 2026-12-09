@@ -1,4 +1,3 @@
-// @unocss-include
 import { tv } from '../../theme/tv'
 
 /**
@@ -21,7 +20,7 @@ export const buttonGroupTheme = tv({
       },
       segmented: {
         base: 'inline-flex min-h-7 shrink-0 items-stretch gap-0.5 rounded-custom border border-line bg-hover p-0.5',
-        button: 'rounded px-2 text-[0.75rem] leading-none font-medium tracking-normal text-muted transition-colors hover:text-ink',
+        button: 'rounded! px-2 text-[0.75rem] leading-none font-medium tracking-normal text-muted transition-colors hover:text-ink',
         // (raised above the track in both schemes: white on light, the raised grey on dark)
         active: 'bg-raised text-ink! shadow-sm ring-1 ring-raised-ring',
       },

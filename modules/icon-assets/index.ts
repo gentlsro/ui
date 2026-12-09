@@ -8,13 +8,14 @@ import { ICON_ASSETS_BASE_URL, ICON_ASSETS_DIRECTORY_ENV } from './processor.ts'
 const ONE_YEAR = 60 * 60 * 24 * 365
 
 /**
- * Publishes the SVG files written by the UnoCSS icon processor under
+ * Publishes the SVG files written by the icon processor (the `tailwind`
+ * module's icon stylesheet) under
  * `/_icons` for every app that extends this layer.
  */
 export default defineNuxtModule({
   meta: { name: 'gentl-icon-assets' },
   setup(_, nuxt) {
-    // Uno's client and SSR workers share this build's directory. A concurrent
+    // The client and SSR builds share this build's directory. A concurrent
     // prepare, dev server or build gets its own manifest and asset set.
     const parent = resolve(nuxt.options.buildDir, 'icon-assets')
     mkdirSync(parent, { recursive: true })

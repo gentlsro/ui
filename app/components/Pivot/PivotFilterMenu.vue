@@ -196,7 +196,7 @@ defineExpose({
 
       <Btn
         :label="$t('general.clearFilter')"
-        color="negative"
+        class="text-danger"
         size="xs"
         @click="handleClearFilter"
       />

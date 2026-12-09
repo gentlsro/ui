@@ -10,10 +10,7 @@ withDefaults(defineProps<IProps>(), {
 </script>
 
 <template>
-  <div
-    w="20"
-    h="20"
-  >
+  <div class="size-20">
     <svg
       class="animated-check"
       viewBox="0 0 24 24"
@@ -30,11 +27,13 @@ withDefaults(defineProps<IProps>(), {
 
 <style lang="scss" scoped>
 .animated-check {
-  @apply fit;
+  width: 100%;
+  height: 100%;
 }
 
 .animated-check path {
-  @apply fill-none stroke-3;
+  fill: none;
+  stroke-width: 3;
 
   stroke-dasharray: 23;
   stroke-dashoffset: 23;

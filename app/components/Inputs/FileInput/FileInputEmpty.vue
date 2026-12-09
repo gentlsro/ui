@@ -10,11 +10,7 @@ defineProps<IProps>()
 <template>
   <div class="file-input__empty">
     <div class="i-material-symbols:upload w-16 h-16" />
-    <div
-      flex="~ col"
-      text="center"
-      p="x-3"
-    >
+    <div class="flex flex-col px-3 text-center">
       {{ $t('file.upload', multi ? 2 : 1) }}
     </div>
   </div>
@@ -22,13 +18,20 @@ defineProps<IProps>()
 
 <style lang="scss" scoped>
 .file-input__empty {
-  @apply absolute grid place-content-center place-items-center inset-0
-    color-true-gray-500 pointer-events-none;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  place-items: center;
+  color: oklch(55.6% 0 0);
+  pointer-events: none;
 }
 
-.file-input:hover {
-  .file-input__empty {
-    @apply color-darker dark:color-light-800;
-  }
+.file-input:hover .file-input__empty {
+  color: var(--color-darker);
+}
+
+.dark .file-input:hover .file-input__empty {
+  color: #dee2e6;
 }
 </style>

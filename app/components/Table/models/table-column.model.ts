@@ -723,7 +723,7 @@ export class TableColumn<T = IItem> {
     this.headerStyle = col.headerStyle || this.headerStyle
     this.headerClass = col.headerClass
     this.totalsCellStyle = col.totalsCellStyle || this.totalsCellStyle
-    this.totalsCellClass = col.totalsCellClass || 'flex-center'
+    this.totalsCellClass = col.totalsCellClass || 'items-center justify-center'
 
     this.misc = col.misc
   }

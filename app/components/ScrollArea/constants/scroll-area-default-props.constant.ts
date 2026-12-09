@@ -1,5 +1,3 @@
-// @unocss-include
-
 export const SCROLL_AREA_DEFAULT_PROPS = {
   ui: {
     containerClass() {

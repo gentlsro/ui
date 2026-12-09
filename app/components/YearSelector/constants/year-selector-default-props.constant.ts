@@ -1,5 +1,3 @@
-// @unocss-include
-
 export const YEAR_SELECTOR_DEFAULT_PROPS = {
   ui: {
     containerClass() {
@@ -12,7 +10,7 @@ export const YEAR_SELECTOR_DEFAULT_PROPS = {
     },
 
     previousBtnClass() {
-      const base = 'w-8 h-8 p-3 lt-xm:hidden'
+      const base = 'w-8 h-8 p-3 max-xm:hidden'
 
       return {
         base,
@@ -21,7 +19,7 @@ export const YEAR_SELECTOR_DEFAULT_PROPS = {
     },
 
     nextBtnClass() {
-      const base = 'w-8 h-8 p-3 lt-xm:hidden'
+      const base = 'w-8 h-8 p-3 max-xm:hidden'
 
       return {
         base,
@@ -40,7 +38,7 @@ export const YEAR_SELECTOR_DEFAULT_PROPS = {
 
     yearBtnClass() {
       // States (via CSS selectors)
-      const selected = '[&.is-selected]:(bg-primary color-on-primary)'
+      const selected = '[&.is-selected]:bg-primary [&.is-selected]:text-on-primary'
 
       return {
         selected,

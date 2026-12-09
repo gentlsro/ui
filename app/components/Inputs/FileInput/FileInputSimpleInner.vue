@@ -69,6 +69,9 @@ function handleClick() {
 
 <style lang="scss" scoped>
 .file-input-simple__inner {
-  @apply flex items-center gap-1 flex-wrap;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
 }
 </style>

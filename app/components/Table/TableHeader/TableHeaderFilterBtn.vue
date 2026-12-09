@@ -41,8 +41,9 @@ const isTooltipAccessible = computed(() => {
 })
 
 // Sorted or filtered columns are tinted; primary on a primary tint is too dark to read in dark mode, hence the ink
+// (no padding: an icon-only Btn has `px-0`, and a second padding class would win by stylesheet order alone)
 const btnClass = [
-  'rounded-md px-1 text-subtle hover:bg-hover hover:text-ink data-[open]:bg-hover data-[open]:text-ink',
+  'rounded-md text-subtle hover:bg-hover hover:text-ink data-[open]:bg-hover data-[open]:text-ink',
   'data-[filtered]:bg-primary/10 data-[filtered]:text-primary-ink data-[sorted]:bg-primary/10 data-[sorted]:text-primary-ink',
   'dark:data-[filtered]:bg-primary/30 dark:data-[sorted]:bg-primary/30',
 ]

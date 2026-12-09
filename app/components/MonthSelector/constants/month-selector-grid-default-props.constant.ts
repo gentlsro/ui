@@ -1,5 +1,3 @@
-// @unocss-include
-
 export const MONTH_SELECTOR_GRID_DEFAULT_PROPS = {
   ui: {
     containerClass() {
@@ -15,8 +13,8 @@ export const MONTH_SELECTOR_GRID_DEFAULT_PROPS = {
       const base = 'capitalize'
 
       // States (via CSS selectors)
-      const selected = '[&.is-selected]:(bg-primary color-on-primary)'
-      const current = '[&.is-current]:(shadow-coolGray shadow-[0px_0px_0px_2px_var(--un-shadow-color)])'
+      const selected = '[&.is-selected]:bg-primary [&.is-selected]:text-on-primary'
+      const current = '[&.is-current]:shadow-[0px_0px_0px_2px_oklch(70.7%_0.022_261.325)]'
 
       return {
         base,

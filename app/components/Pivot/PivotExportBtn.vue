@@ -75,7 +75,7 @@ async function handleExport(format: PivotExportFormat) {
     <template #trigger="{ props }">
       <Btn
         icon="i-material-symbols:download"
-        color="ca"
+        class="text-ca"
         no-uppercase
         size="sm"
         :label="$t('table.export', 1)"

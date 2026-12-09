@@ -1,5 +1,3 @@
-// @unocss-include
-
 export const SCROLLER_DEFAULT_PROPS = {
   ui: {
     // Horizontal scroller container
@@ -41,7 +39,7 @@ export const SCROLLER_DEFAULT_PROPS = {
     },
 
     arrowClass() {
-      const base = 'color-ca dark:hover:color-white hover:color-black'
+      const base = 'text-ca dark:hover:text-white hover:text-black'
 
       return {
         base,

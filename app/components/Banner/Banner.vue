@@ -193,11 +193,14 @@ const dismissStyle = computed(() => {
 }
 
 .v-enter-from {
-  @apply opacity-0 translate-y--1 scale-98;
+  opacity: 0;
+  translate: 0 -0.25rem;
+  scale: 0.98;
 }
 
 .v-leave-to {
-  @apply opacity-0 scale-98;
+  opacity: 0;
+  scale: 0.98;
 }
 
 // Bounce

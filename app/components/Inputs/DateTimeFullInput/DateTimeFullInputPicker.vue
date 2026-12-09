@@ -158,7 +158,7 @@ defineExpose({
         icon="mdi:eraser"
         :label="$t('general.remove')"
         size="sm"
-        color="negative"
+        class="text-danger"
         no-uppercase
         @click="emits('clear')"
       />
@@ -199,7 +199,7 @@ defineExpose({
               icon="mdi:eraser"
               :label="$t('general.remove')"
               size="sm"
-              color="negative"
+              class="text-danger"
               no-uppercase
               @click="emits('clear')"
             />

@@ -72,17 +72,24 @@ const contentStyle = computed(() => {
 <style lang="scss" scoped>
 .marquee {
   &.is-vertical {
-    @apply flex-col;
+    flex-direction: column;
   }
 }
 
+// (longhands, not the `animation` shorthand, which would reset the hover pause's `animation-play-state`)
 .animate-marquee {
-  animation: marquee var(--duration) linear infinite;
+  animation-name: marquee;
+  animation-duration: var(--duration);
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
   animation-direction: reverse;
 }
 
 .animate-marquee-vertical {
-  animation: marquee-vertical var(--duration) linear infinite;
+  animation-name: marquee-vertical;
+  animation-duration: var(--duration);
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
 }
 
 @keyframes marquee {

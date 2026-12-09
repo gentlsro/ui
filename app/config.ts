@@ -1,5 +1,3 @@
-// @unocss-include
-
 import type { IUIConfig } from './types/ui-config.type'
 import { extendUIConfig } from './utils/extend-ui-config'
 

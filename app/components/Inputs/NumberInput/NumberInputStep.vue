@@ -57,9 +57,8 @@ const ui = computed(() => numberInputStepTheme({ size: props.size }))
     <Btn
       tabindex="-1"
       size="auto"
-      color="ca"
       no-hover-effect
-      class="number-input__step-btn"
+      class="number-input__step-btn text-ca"
       :class="ui.button()"
       data-slot="increment"
       data-testid="number-input-increment"
@@ -82,9 +81,8 @@ const ui = computed(() => numberInputStepTheme({ size: props.size }))
     <Btn
       tabindex="-1"
       size="auto"
-      color="ca"
       no-hover-effect
-      class="number-input__step-btn"
+      class="number-input__step-btn text-ca"
       :class="ui.button()"
       data-slot="decrement"
       data-testid="number-input-decrement"

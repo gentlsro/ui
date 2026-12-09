@@ -23,6 +23,7 @@
   },
   "dependencies": {
     "@pinia/nuxt": "1.0.3",
+    "@tailwindcss/vite": "4.3.5",
     "@ui-sdk/core": "0.1.0-beta.24",
     "@ui-sdk/vue": "0.1.0-beta.24",
     "arktype": "2.2.10",
@@ -41,6 +42,8 @@
     "pinia": "4.1.0",
     "tailwind-merge": "3.7.1",
     "tailwind-variants": "4.0.2",
+    "tailwindcss": "4.3.5",
+    "tinyglobby": "0.2.17",
     "vue-component-type-helpers": "3.3.14",
     "write-excel-file": "4.1.1",
     "zod": "4.6.7"
@@ -59,8 +62,6 @@
     "@nuxtjs/device": "4.0.0",
     "@nuxtjs/i18n": "10.7.0",
     "@types/jsonwebtoken": "9.0.10",
-    "@unocss/eslint-plugin": "66.13.0",
-    "@unocss/nuxt": "66.13.0",
     "@vue/test-utils": "2.6.0",
     "@vueuse/core": "15.1.0",
     "@vueuse/integrations": "15.1.0",
@@ -71,7 +72,6 @@
     "happy-dom": "21.0.4",
     "sass-embedded": "1.108.2",
     "typescript": "npm:typescript-native-bridge@6.0.3-bridge.19.tsgo.7.0.2",
-    "unocss": "66.13.0",
     "utility-types": "3.11.0",
     "vitest": "5.1.2",
     "vue": "3.6.0-rc.17",

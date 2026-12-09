@@ -74,6 +74,6 @@ const fieldProps = getFieldProps(props)
 
 <style lang="scss" scoped>
 .file-input {
-  @apply min-w-50;
+  min-width: 12.5rem;
 }
 </style>

@@ -1,5 +1,3 @@
-// @unocss-include
-
 // Types
 import type { IListItem } from '../types/list-item.type'
 import type { IListDragMeta } from '../types/list-drag-meta.type'

@@ -173,15 +173,15 @@ function setColor(color: { tw: string, hex: string, rgba: string }) {
 </script>
 
 <template>
-  <div flex="~ col gap-y-3">
+  <div class="flex flex-col gap-y-3">
     <!-- Theme colors -->
-    <div flex="~ col gap-y-px wrap">
-      <div text="caption">
+    <div class="flex flex-col flex-wrap gap-y-px">
+      <div class="text-sm tracking-wide text-ca">
         {{ $t('color.theme') }}
       </div>
 
-      <div flex="~ justify-between">
-        <div grid="~ flow-col gap-x-px">
+      <div class="flex justify-between">
+        <div class="grid grid-flow-col gap-x-px">
           <button
             type="button"
             class="color-block color-block--auto"
@@ -204,7 +204,7 @@ function setColor(color: { tw: string, hex: string, rgba: string }) {
           />
         </div>
 
-        <div grid="~ flow-col gap-x-px">
+        <div class="grid grid-flow-col gap-x-px">
           <button
             v-if="isMounted && isSupported"
             type="button"
@@ -219,19 +219,16 @@ function setColor(color: { tw: string, hex: string, rgba: string }) {
     </div>
 
     <!-- Standard colors -->
-    <div flex="~ col">
-      <div
-        w="full"
-        text="caption"
-      >
+    <div class="flex flex-col">
+      <div class="w-full text-sm tracking-wide text-ca">
         {{ $t('color.standard') }}
       </div>
 
-      <div grid="~ gap-x-px flow-col">
+      <div class="grid grid-flow-col gap-x-px">
         <div
           v-for="(columnColors, colorKey) in standardColorsByColumn"
           :key="colorKey"
-          grid="~ gap-y-px"
+          class="grid gap-y-px"
         >
           <button
             v-for="columnColor in columnColors"
@@ -251,15 +248,14 @@ function setColor(color: { tw: string, hex: string, rgba: string }) {
       <!-- Opacity -->
       <div
         v-if="typeof opacity === 'number' && rgba"
-        flex="~ gap-2 items-center"
+        class="flex items-center gap-2"
       >
-        <div class="i-ic:sharp-opacity self-center color-ca m-l-1" />
+        <div class="i-ic:sharp-opacity self-center text-ca ml-1" />
 
         <RangeInput
           v-model.number="opacity"
           :step="5"
-          h="10"
-          grow
+          class="h-10 grow"
         />
 
         <NumberInput
@@ -268,7 +264,7 @@ function setColor(color: { tw: string, hex: string, rgba: string }) {
           :min="0"
           :max="100"
           :step="5"
-          w="!20"
+          class="!w-20"
         />
       </div>
     </div>
@@ -277,18 +273,36 @@ function setColor(color: { tw: string, hex: string, rgba: string }) {
 
 <style lang="scss" scoped>
 .color-block {
-  @apply h-6 w-6 hover:shadow-consistent shadow-ca hover:z-1 cursor-pointer;
+  width: 1.5rem;
+  height: 1.5rem;
+  cursor: pointer;
+
+  &:hover {
+    z-index: 1;
+    box-shadow: 0 0 12px 8px light-dark(rgb(212 212 212 / 0.5), rgb(64 64 64 / 0.3));
+  }
 
   &.is-selected {
-    @apply outline outline-1 outlined-solid outline-offset-1 z-1;
+    z-index: 1;
+    outline: 1px solid;
+    outline-offset: 1px;
   }
 }
 
 .color-block--auto {
-  @apply p-x-2 !w-fit border-1 border-ca text-center leading-none flex flex-center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content !important;
+  padding-inline: 0.5rem;
+  border: 1px solid light-dark(rgb(var(--color-border-rgb, 212 212 212)), rgb(var(--color-border-rgb, 82 82 82)));
+  text-align: center;
+  line-height: 1;
 }
 
 .color-block--eyedropper {
-  @apply flex flex-center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 </style>

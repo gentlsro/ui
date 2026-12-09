@@ -1,5 +1,3 @@
-// @unocss-include
-
 export const BURGER_DEFAULT_PROPS = {
   ui: {
     containerClass(payload: {
@@ -7,7 +5,7 @@ export const BURGER_DEFAULT_PROPS = {
     }) {
       const { size: sizeProp } = payload
 
-      const base = 'p-0 self-center rounded-2 flex flex-center'
+      const base = 'p-0 self-center rounded-lg flex items-center justify-center'
 
       // Size variants
       const sizes = {

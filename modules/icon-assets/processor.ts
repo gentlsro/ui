@@ -2,7 +2,6 @@ import { createHash, randomUUID } from 'node:crypto'
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import process from 'node:process'
-import type { CSSObject } from 'unocss'
 import type { IconAsset } from '../../app/types/runtime-icon.type.ts'
 
 export const ICON_ASSETS_DIRECTORY_ENV = 'GENTL_ICON_ASSETS_DIR'
@@ -14,7 +13,10 @@ type IIconMeta = {
   svg: string
 }
 
-type IIconAssetProcessor = (cssObject: CSSObject, meta: IIconMeta) => void
+/** An icon rule's declarations (`generator.ts`): `--icon` (mask mode) or `background` carries the SVG */
+export type IIconCssObject = Record<string, string>
+
+export type IIconAssetProcessor = (cssObject: IIconCssObject, meta: IIconMeta) => void
 
 const DATA_URL = /url\("data:image\/svg\+xml[^"]*"\)/
 
@@ -112,7 +114,7 @@ export function createIconAssetProcessor(options: {
         update: manifest => {
           manifest[`${meta.collection}:${meta.name}`] = {
             url: `${options.baseURL ?? ICON_ASSETS_BASE_URL}/${file}`,
-            mode: typeof cssObject['--un-icon'] === 'string' ? 'mask' : 'background',
+            mode: typeof cssObject['--icon'] === 'string' ? 'mask' : 'background',
           }
 
           return manifest
@@ -122,8 +124,8 @@ export function createIconAssetProcessor(options: {
 
     const url = `url(${options.baseURL ?? ICON_ASSETS_BASE_URL}/${file})`
 
-    if (typeof cssObject['--un-icon'] === 'string') {
-      cssObject['--un-icon'] = url
+    if (typeof cssObject['--icon'] === 'string') {
+      cssObject['--icon'] = url
     } else if (typeof cssObject.background === 'string') {
       cssObject.background = cssObject.background.replace(DATA_URL, url)
     }
@@ -134,8 +136,8 @@ let processor: IIconAssetProcessor | undefined
 let processorDirectory: string | undefined
 
 /**
- * Used by the shared UnoCSS config. Without the directory (ESLint plugin,
- * tooling outside a Nuxt app) the rules keep their inline SVG.
+ * The processor of the app's icon stylesheet. Without the directory (tooling
+ * outside a Nuxt app) the rules keep their inline SVG.
  */
 export const iconAssetProcessor: IIconAssetProcessor = (cssObject, meta) => {
   const directory = process.env[ICON_ASSETS_DIRECTORY_ENV]

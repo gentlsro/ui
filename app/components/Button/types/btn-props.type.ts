@@ -67,7 +67,7 @@ export type IBtnProps<T extends CustomPresets = Record<string, never>> = IBtnNav
 
   /**
    * The container size from which the label is shown; below it the button is
-   * icon-only. Follows the nearest `@container` like the UnoCSS `@…:` classes;
+   * icon-only. Follows the nearest `@container` like Tailwind's `@…:` classes;
    * without one the label always shows.
    *
    * Example: '2xl' -> the label shows in containers 42rem wide or wider

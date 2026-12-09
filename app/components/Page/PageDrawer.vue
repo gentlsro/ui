@@ -55,7 +55,7 @@ const isResizable = computed(() => !!props.resizableConfig?.enabled)
 const classes = computed(() => {
   return [
     `page-drawer--${props.side}`,
-    isMini.value ? 'w-$drawerMiniWidth' : 'w-$drawerWidth',
+    isMini.value ? 'w-(--drawerMiniWidth)' : 'w-(--drawerWidth)',
     {
       'is-mini': isMini.value,
       'is-open': model.value,
@@ -208,9 +208,8 @@ useHead(() => {
           :aria-label="isMini ? $t('general.expand') : $t('general.collapse')"
           :aria-expanded="String(!isMini)"
           :ripple="false"
-          w="!full"
           size="sm"
-          class="!color-black !dark:color-white"
+          class="!w-full !text-black dark:!text-white"
           :class="{ 'rotate-180': isMini === (props.side === 'right') }"
           @click="isMini = !isMini"
         />
@@ -230,7 +229,13 @@ useHead(() => {
 <style lang="scss" scoped>
 header.is-hidden ~ .page-drawer {
   .page-drawer-filler {
-    @apply bg-light dark:bg-dark;
+    background-color: #f6f6f6;
+  }
+}
+
+.dark header.is-hidden ~ .page-drawer {
+  .page-drawer-filler {
+    background-color: #222222;
   }
 }
 
@@ -256,18 +261,21 @@ header.is-hidden ~ .page-drawer {
   }
 
   &--left {
-    @apply left-0 translate-x--100%;
+    left: 0;
+    translate: -100% 0;
 
     &.is-open {
-      @apply translate-x-0;
+      translate: 0 0;
     }
   }
 
   &--right {
-    @apply right-0 order-2 translate-x-100%;
+    right: 0;
+    order: 2;
+    translate: 100% 0;
 
     &.is-open {
-      @apply translate-x-0;
+      translate: 0 0;
     }
   }
 }

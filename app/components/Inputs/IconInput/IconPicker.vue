@@ -121,7 +121,7 @@ watchThrottled(search, fetchAndSetIcons, {
       <!-- Search not long -->
       <div
         v-else-if="!search || search.length < minSearchLength"
-        class="p-x-3 p-y-2 color-ca font-rem-14"
+        class="px-3 py-2 text-ca text-[0.875rem]"
       >
         {{ $t('general.atLeastCharactersToSearch', { count: minSearchLength }) }}
       </div>
@@ -129,7 +129,7 @@ watchThrottled(search, fetchAndSetIcons, {
       <!-- No data -->
       <div
         v-else
-        class="p-x-3 p-y-2 color-ca font-rem-14"
+        class="px-3 py-2 text-ca text-[0.875rem]"
       >
         {{ $t('general.noResults') }}
       </div>
@@ -139,36 +139,56 @@ watchThrottled(search, fetchAndSetIcons, {
 
 <style lang="scss" scoped>
 .icon-picker {
-  @apply flex flex-col bg-white dark:bg-dark-950 rounded-custom overflow-auto;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-custom);
+  background-color: white;
+  overflow: auto;
+}
+
+.dark .icon-picker {
+  background-color: #080808;
 }
 
 .icon-picker__search {
-  @apply p-t-1 p-x-1;
+  padding: 0.25rem 0.25rem 0;
 }
 
 .icon-picker__content {
-  @apply grid gap-1 rounded-custom p-1 grow overflow-auto max-h-70;
+  display: grid;
+  flex-grow: 1;
+  gap: 0.25rem;
+  max-height: 17.5rem;
+  padding: 0.25rem;
+  border-radius: var(--radius-custom);
+  overflow: auto;
 
   grid-template-columns: repeat(auto-fill, minmax(28px, 1fr));
 }
 
 .icon-picker__content-item {
-  @apply flex flex-center cursor-pointer h-8 rounded-custom;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 2rem;
+  border-radius: var(--radius-custom);
+  cursor: pointer;
 
   &.is-readonly {
-    @apply cursor-default;
+    cursor: default;
   }
 
   > svg {
-    @apply p-1;
+    padding: 0.25rem;
   }
 
   &:hover > svg {
-    @apply outline outline-ca outline-1 outline-dashed;
+    outline: 1px dashed light-dark(rgb(var(--color-border-rgb, 212 212 212)), rgb(var(--color-border-rgb, 82 82 82)));
   }
 
   &.is-selected > svg {
-    @apply outline outline-primary! outline-1 outline-solid;
+    outline: 1px solid;
+    outline-color: var(--color-primary) !important;
   }
 }
 </style>

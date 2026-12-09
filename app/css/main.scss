@@ -15,7 +15,8 @@ html {
 
 html,
 body {
-  @apply m-0 p-0;
+  margin: 0;
+  padding: 0;
 
   text-rendering: optimizeLegibility;
   font-synthesis: none;
@@ -29,7 +30,8 @@ html.light {
 }
 
 html.dark {
-  @apply bg-darker color-white;
+  background-color: var(--color-darker);
+  color: white;
 
   color-scheme: dark;
 }
@@ -63,15 +65,16 @@ html.is-dialog-open .dialog .scroll-picker__scroller {
 }
 
 .link {
-  @apply underline cursor-pointer;
+  text-decoration-line: underline;
+  cursor: pointer;
 
   &:hover {
-    @apply color-secondary;
+    color: var(--color-secondary);
   }
 }
 
 .router-link-active {
-  @apply color-primary;
+  color: var(--color-primary);
 }
 
 .dark .router-link-active {

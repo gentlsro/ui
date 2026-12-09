@@ -17,7 +17,7 @@ export type ICircleProgressProps = {
   /**
    * Stroke color
    *
-   * NOTE: use `stroke-red` and similar for UnoCSS to apply the color
+   * NOTE: pass a stroke class (`stroke-red-400`); Tailwind only builds classes it finds in the sources
    */
   color?: string
 

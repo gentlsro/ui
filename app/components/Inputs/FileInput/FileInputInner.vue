@@ -56,23 +56,43 @@ function handleClick() {
 
 <style lang="scss" scoped>
 .file-input__inner {
-  @apply grid min-h-50 p-2 rounded-3 relative overflow-auto gap-2 cursor-default
-    dark:border-true-gray-600/50 border-true-gray-300/80
-    dark:bg-dark-950 bg-white;
-
+  position: relative;
+  display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 0.5rem;
+  min-height: 12.5rem;
+  padding: 0.5rem;
+  border-color: rgb(212 212 212 / 0.8);
+  border-radius: 0.75rem;
+  background-color: white;
+  overflow: auto;
+  cursor: default;
 
   &.is-dragger-over,
   &:hover {
-    @apply dark:border-true-gray-600 border-true-gray-300;
+    border-color: #d4d4d4;
 
     .file-input-wrapper-hint {
-      @apply color-darker dark:color-light-800;
+      color: var(--color-darker);
     }
   }
 
   &.is-editable:not(.is-multi) {
-    @apply cursor-pointer;
+    cursor: pointer;
+  }
+}
+
+.dark .file-input__inner {
+  border-color: rgb(82 82 82 / 0.5);
+  background-color: #080808;
+
+  &.is-dragger-over,
+  &:hover {
+    border-color: #525252;
+
+    .file-input-wrapper-hint {
+      color: #dee2e6;
+    }
   }
 }
 </style>

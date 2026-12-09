@@ -76,7 +76,7 @@ async function handleCopy() {
     no-hover-effect
     data-slot="copy-btn"
     :data-state="copied ? 'copied' : 'idle'"
-    class="copy-btn bg-surface outline-1"
+    class="copy-btn outline-1 [&:not(:disabled)]:bg-surface"
     :class="copied ? 'outline-solid! outline-positive-ink!' : 'outline-dotted! outline-line!'"
     @click.stop.prevent="handleCopy"
   >

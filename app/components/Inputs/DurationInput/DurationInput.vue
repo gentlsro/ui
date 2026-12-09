@@ -160,12 +160,11 @@ defineExpose({
         <template #trigger="{ props: triggerProps }">
           <Btn
             data-slot="unit"
-            class="shrink"
+            class="shrink text-ca"
             :label="$t(`general.${durationUnit}`, Math.round(model)).toLowerCase()"
             size="xs"
             no-uppercase
             no-bold
-            color="ca"
             tabindex="-1"
             v-bind="triggerProps"
             @mousedown.stop.prevent

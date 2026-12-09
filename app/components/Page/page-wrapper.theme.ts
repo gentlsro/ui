@@ -1,4 +1,3 @@
-// @unocss-include
 import { tv } from '../../theme/tv'
 
 /** The PageWrapper look; the `ui` prop merges over these slots */
@@ -14,7 +13,7 @@ export const pageWrapperTheme = tv({
     padded: { true: { base: 'mt-(--navHeight)' } },
     // (no transition before mount, so the first paint does not slide in)
     mounted: {
-      true: { base: '[transition-property:margin,transform] duration-150 ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none' },
+      true: { base: '[transition-property:margin,transform] duration-150 ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none motion-reduce:duration-0' },
     },
   },
   defaultVariants: { scrollable: false, padded: false, mounted: false },

@@ -11,18 +11,25 @@ defineProps<IProps>()
 <template>
   <Btn
     v-bind="$attrs"
-    class="file-add"
+    class="file-add text-primary"
     icon="i-eva:plus-fill h-8 w-8"
     size="auto"
     stacked
-    color="primary"
     :label="$t('file.add', multi ? 2 : 1)"
   />
 </template>
 
 <style lang="scss" scoped>
 .file-add {
-  @apply fit gap-4 border-2 border-dotted border-primary
-    min-h-146px bg-white dark:bg-black; // This is the height of the file preview
+  width: 100%;
+  height: 100%;
+  min-height: 146px; // This is the height of the file preview
+  gap: 1rem;
+  border: 2px dotted var(--color-primary);
+  background-color: white;
+}
+
+.dark .file-add {
+  background-color: black;
 }
 </style>

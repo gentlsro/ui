@@ -598,8 +598,8 @@ onBeforeUnmount(() => {
                     size="sm"
                     no-uppercase
                     class="pivot-configuration__no-drag w-full"
+                    :class="getSummaryType(entry) === summaryType ? 'text-primary' : 'text-ca'"
                     :label="$t(`summary.${summaryType}`)"
-                    :color="getSummaryType(entry) === summaryType ? 'primary' : 'ca'"
                     @click="handleSummaryTypeChange(entry, summaryType)"
                   />
                 </div>

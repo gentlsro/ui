@@ -1,92 +1,71 @@
 /**
- * Lists the classes in the UI layer that UnoCSS understands and Tailwind 4 does not: UnoCSS-only spellings (`p-x-2`,
- * `color-red-500`, `op-50`, `h6`, `w-8px`), the legacy palette (`true-gray`), the `gentlUIPreset` shortcuts (`bg-ca`,
- * `flex-center`, `fit`), variant groups (`hover:(…)`), `--apply` and `theme()`. Tailwind decides: each class UnoCSS
- * generates is built with Tailwind 4 over the end-state theme (`app/css/theme.css` as `@theme`, the brand colours,
- * the breakpoints); one it can't build is listed, and so is any use of `app/css/legacy.css`. Attributify is the
- * other guard's (`attributify.ts`).
+ * Lists UnoCSS spellings left in the UI layer, which Tailwind 4 builds nothing for: UnoCSS-only utilities (`p-x-2`,
+ * `color-red-500`, `op-50`, `w-8px`, `font-rem-12`), the legacy palette (`true-gray`, `dark-800`), the old shortcuts
+ * (`flex-center`, `fit`, `text-caption`, `color-ca`), the `lt-*` breakpoint variants, variant groups (`hover:(…)`),
+ * `--apply` and `theme()`. A token is listed when it looks like one of those and Tailwind 4, over the layer's theme
+ * (`app/css/tailwind.css`), builds nothing for it. `app/css/legacy.css` keeps the old names for apps still migrating;
+ * the layer never loads it.
  *
- * Report-only until the component families are done; `--strict` fails on any finding.
  *   bun packages/UI/scripts/guards/tailwind-spelling.ts [--strict] [path-glob]
  */
-import { readFileSync } from 'node:fs'
 import process from 'node:process'
-import { createRequire } from 'node:module'
-import { dirname, join } from 'node:path'
-import { compile } from 'tailwindcss'
-import { BREAKPOINTS } from '../../app/constants/breakpoints'
-import { classSource, createUIGenerator, extractTokens, generatesCss, listSourceFiles, readSource, report, UI_ROOT } from './tokens'
+import { classSource, createTailwind, extractTokens, listSourceFiles, readSource, report } from './tokens'
 
-const require = createRequire(import.meta.url)
-const tailwindDir = dirname(require.resolve('tailwindcss/package.json'))
+/** The utility part of a token (after the last variant), without `!` */
+function utilityOf(token: string) {
+  let depth = 0
+  let start = 0
 
-// (the theme UI ends with: the role tokens, the brand and status base colours, gentl's breakpoints, `focus-ring`)
-const roleTokens = readFileSync(join(UI_ROOT, 'app/css/theme.css'), 'utf8')
-  .replace(/^:root \{/m, '@theme {')
+  for (let at = 0; at < token.length; at++) {
+    const char = token[at]
 
-const breakpoints = Object.entries(BREAKPOINTS)
-  .map(([name, px]) => `--breakpoint-${name}: ${px / 16}rem;`)
-  .join('\n')
-
-const entry = `
-@import 'tailwindcss';
-${roleTokens}
-@theme {
-  --color-primary: #075985;
-  --color-secondary: #b6006b;
-  --color-tertiary: #6bb600;
-  --color-darker: #121212;
-  --color-positive: #15803d;
-  --color-warning: #b45309;
-  --color-info: #0369a1;
-  ${breakpoints}
-}
-@utility focus-ring { outline: 2px solid var(--color-focus); outline-offset: 2px; }
-@utility focus-ring-inset { outline: 2px solid var(--color-focus); outline-offset: -2px; }
-`
-
-const tailwind = await compile(entry, {
-  base: UI_ROOT,
-  loadStylesheet: async (id: string, base: string) => {
-    const path = id === 'tailwindcss' ? join(tailwindDir, 'index.css') : join(base, id)
-
-    return { path, base: dirname(path), content: readFileSync(path, 'utf8') }
-  },
-})
-
-// (each class built alone, once: the output grows only when Tailwind knows it)
-const verdicts = new Map<string, boolean>()
-let size = tailwind.build([]).length
-
-function tailwindBuilds(token: string) {
-  if (!verdicts.has(token)) {
-    const next = tailwind.build([token]).length
-
-    verdicts.set(token, next > size)
-    size = next
+    if (char === '[' || char === '(') {
+      depth++
+    } else if (char === ']' || char === ')') {
+      depth--
+    } else if (char === ':' && depth === 0) {
+      start = at + 1
+    }
   }
 
-  return verdicts.get(token)
+  return token.slice(start).replace(/^!|!$/g, '')
 }
 
-const ATTRIBUTIFY = /^\[[\w:-]+~?="[^"]*"\]$/
+const UNO_ONLY = [
+  /^-?[pm][xytrblse]?-[xytrblse]-/, // p-x-2, m-l-4
+  /^(?:color-(?!mix\(|scheme$)|op-|b-|bg-op-|text-op-)/, // color-red-500, op-50
+  /^[a-z-]+-\d+(?:\.\d+)?(?:px|rem|em|vh|vw|ms|s|deg)$/, // w-8px, duration-300ms
+  /^font-rem-\d+$/,
+  /(?:^|-)(?:true-?gray|cool-?gray|coolGray)(?:-|$)/,
+  /-(?:dark|light)(?:-\d{2,3})?(?:\/\d+)?$/, // bg-dark-800
+  /^(?:flex-center|text-caption|text-subtitle|border-custom|color-ca)$/,
+  /^(?:bg|border|outline|text|fill|stroke|ring|shadow|from|via|to|divide|placeholder|caret|accent|decoration)-negative(?:\/\d+)?$/,
+]
+// (icons are `i-<collection>:<name>`; a class the file's own styles define is the component's)
+const ICON = /^(?:[\w-]+:)*i-[\w-]+:/
+/** Whether the token is the whole value of an attribute other than `class` (`data-cy="color-picker"`) */
+function isOtherAttribute(code: string, token: string) {
+  const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
-// (icons are the icon migration's, not a spelling)
-const ICON = /^(?:[\w:-]*:)?i-/
+  return new RegExp(`\\s(?!:?class=)[\\w:@.-]+="${escaped}"`).test(code)
+}
 
-// (fragments of strings that UnoCSS reads as classes: `${width}px`, `${duration}ms`, `'b'`, `'tab'`)
-const FRAGMENTS = new Set(['px', 'ms', 'b', 'tab'])
+const LT_VARIANT = /(?:^|:)lt-[\w-]+:/
 const RAW = [
   { pattern: /--apply\s*:/g, name: '--apply' },
   { pattern: /\btheme\(['"]/g, name: 'theme()' },
-  { pattern: /[\w\]/-]:\(/g, name: 'variant group' },
+  { pattern: /[\w\]/-]:\((?![?^[])/g, name: 'variant group' },
 ]
 
-const uno = await createUIGenerator()
+const tailwind = await createTailwind()
 const findings = new Map<string, string[]>()
-const glob = process.argv.slice(2).find(arg => !arg.startsWith('--'))
+const pattern = process.argv.slice(2).find(arg => !arg.startsWith('--'))
 
-for (const file of await listSourceFiles(glob)) {
+for (const file of await listSourceFiles(pattern)) {
+  if (file === 'app/css/legacy.css') {
+    continue
+  }
+
   const code = readSource(file)
   const found = new Set<string>()
 
@@ -96,8 +75,17 @@ for (const file of await listSourceFiles(glob)) {
     }
   }
 
-  for (const token of await extractTokens(uno, file, classSource(file, code))) {
-    if (!ATTRIBUTIFY.test(token) && !ICON.test(token) && !FRAGMENTS.has(token) && await generatesCss(uno, token) && !tailwindBuilds(token)) {
+  // (a stylesheet holds selectors and declarations, not classes: only `--apply` and `theme()` count there)
+  const tokens = /\.s?css$/.test(file) ? [] : extractTokens(classSource(file, code))
+
+  for (const token of tokens) {
+    const utility = utilityOf(token)
+
+    if (ICON.test(token) || code.includes(`.${token}`) || isOtherAttribute(code, token)) {
+      continue
+    }
+
+    if ((LT_VARIANT.test(token) || UNO_ONLY.some(rule => rule.test(utility))) && !tailwind.builds(token)) {
       found.add(token)
     }
   }
@@ -107,15 +95,8 @@ for (const file of await listSourceFiles(glob)) {
   }
 }
 
-// (`app/css/legacy.css` is for apps still migrating: the layer itself never loads it)
-for (const file of ['nuxt.config.ts', ...await listSourceFiles()]) {
-  if (file !== 'app/css/legacy.css' && /legacy\.css/.test(readSource(file))) {
-    findings.set(file, [...findings.get(file) ?? [], 'legacy.css'])
-  }
-}
-
 report({
-  title: 'UnoCSS-only spellings',
+  title: 'UnoCSS spellings',
   findings,
   hint: 'Rewrite in Tailwind 4 spelling with the role tokens (packages/UI/docs/ui-colour-roles.md).',
 })

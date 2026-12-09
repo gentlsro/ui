@@ -1,4 +1,3 @@
-// @unocss-include
 import { computed } from 'vue'
 import { tv } from '../../theme/tv'
 
@@ -59,7 +58,7 @@ export function useLoaderTheme(
     }
   })
 
-  // UnoCSS cannot extract a runtime `h-${size}` class, so a numeric size goes inline
+  // Tailwind cannot see a runtime `h-${size}` class, so a numeric size goes inline
   const style = computed(() => {
     if (!isNumeric.value) {
       return undefined

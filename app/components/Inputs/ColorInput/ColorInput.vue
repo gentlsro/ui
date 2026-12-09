@@ -179,7 +179,7 @@ defineExpose({
     <template #prepend>
       <div
         class="rounded-custom border-1 border-ca"
-        :class="size === 'xs' ? 'w-5 h-5 m-l-1.5' : 'w-6 h-6 m-l-2'"
+        :class="size === 'xs' ? 'w-5 h-5 ml-1.5' : 'w-6 h-6 ml-2'"
         :style="{ backgroundColor: colorSelected }"
         data-cy="color-picker-preview"
       />
@@ -201,7 +201,7 @@ defineExpose({
         :id="inputId"
         ref="el"
         :value="masked"
-        flex="1"
+        class="flex-1"
         :placeholder
         :readonly
         :disabled
@@ -246,7 +246,7 @@ defineExpose({
     >
       <span
         v-if="colorSelectedTw"
-        class="font-rem-11 text-caption"
+        class="text-[0.6875rem] text-sm tracking-wide text-ca"
       >
         {{ colorSelectedTw }}
       </span>

@@ -138,19 +138,22 @@ onMounted(() => {
   -webkit-tap-highlight-color: transparent;
   -webkit-touch-callout: none;
 
-  @apply relative flex overflow-y-auto overflow-x-hidden;
+  position: relative;
+  display: flex;
+  overflow-x: hidden;
+  overflow-y: auto;
   touch-action: auto;
 
   &.is-vertical {
-    @apply flex-col;
+    flex-direction: column;
   }
 
   &.is-horizontal {
-    @apply flex-row;
+    flex-direction: row;
   }
 
   &.no-drop {
-    @apply opacity-25;
+    opacity: 0.25;
   }
 }
 </style>

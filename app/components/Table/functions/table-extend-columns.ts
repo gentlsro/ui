@@ -1,5 +1,3 @@
-// @unocss-include
-
 // Types
 import type { ITableProps } from '../types/table-props.type'
 
@@ -61,8 +59,8 @@ export function extendColumns(columns: TableColumn<any>[], payload?: IPayload) {
         width: TABLE_DETAIL_WIDTH,
         hideLabel: true,
         isHelperCol: true,
-        cellClass: 'flex flex-center !p-x-0',
-        headerClass: 'flex flex-center !p-x-0 !gap-0',
+        cellClass: 'flex items-center justify-center !px-0',
+        headerClass: 'flex items-center justify-center !px-0 !gap-0',
       }),
     )
   }
@@ -75,8 +73,8 @@ export function extendColumns(columns: TableColumn<any>[], payload?: IPayload) {
         width: '36px',
         hideLabel: true,
         isHelperCol: true,
-        cellClass: 'flex flex-center !p-x-0',
-        headerClass: 'flex flex-center !p-x-0 !gap-0',
+        cellClass: 'flex items-center justify-center !px-0',
+        headerClass: 'flex items-center justify-center !px-0 !gap-0',
       }),
     )
   }

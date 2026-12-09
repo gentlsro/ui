@@ -1,0 +1,342 @@
+/*
+ * Gentl UI's Tailwind 4 theme. The layer's `tailwind` module (`modules/tailwind`) builds one stylesheet for the app:
+ * Tailwind's theme and utilities, this file, then each extending layer's own `app/css/tailwind.css` (an app overrides
+ * a token by declaring it again in its file). The brand colours come from the module's options (`uiTheme.colors`).
+ *
+ * The utilities are not in a cascade layer: a component's own `<style>` still wins over a utility of the same
+ * specificity by coming later, and plain rules here come before the utilities.
+ */
+
+@custom-variant dark (&:where(.dark, .dark *));
+@custom-variant light (&:where(.light, .light *));
+
+@theme {
+  /* gentl's breakpoints (`app/constants/breakpoints.ts`), in px as `useBreakpoints` reads them */
+  --breakpoint-*: initial;
+  --breakpoint-xs: 360px;
+  --breakpoint-xm: 480px;
+  --breakpoint-sm: 640px;
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 1024px;
+  --breakpoint-xl: 1280px;
+  --breakpoint-2xl: 1536px;
+  --breakpoint-3xl: 1920px;
+  --breakpoint-4xl: 2560px;
+  --breakpoint-page: 1280px;
+  --breakpoint-inf: 9999px;
+
+  /* Line heights in rem, not as a ratio of the font size: `text-sm` keeps its 1.25rem when another class changes the
+     font size */
+  --text-xs--line-height: 1rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl--line-height: 2rem;
+  --text-3xl--line-height: 2.25rem;
+  --text-4xl--line-height: 2.5rem;
+
+  --radius-custom: 0.5rem;
+  --shadow-consistent: 0px 0px 12px 8px rgba(0, 0, 0, 0.05);
+}
+
+/*
+ * Colours a scope may set through `--color-<name>-rgb` (a DynamicGrid's UI theme): the value is written into each
+ * utility, so a scope that sets only the channels still repaints `bg-surface`, `bg-surface-muted/50`, …
+ */
+@theme static inline {
+  --color-surface: light-dark(rgb(var(--color-surface-rgb, 255 255 255)), rgb(var(--color-surface-rgb, 0 0 0)));
+  --color-surface-muted: light-dark(
+    rgb(var(--color-surface-muted-rgb, 245 245 245)),
+    rgb(var(--color-surface-muted-rgb, 38 38 38))
+  );
+  --color-on-primary: rgb(var(--color-on-primary-rgb, 255 255 255));
+  --color-on-secondary: rgb(var(--color-on-secondary-rgb, 255 255 255));
+}
+
+/*
+ * Colour role tokens, copied from gentl-solid (packages/ui/src/theme.css; roles in docs/ui-colour-roles.md). Use the
+ * token for the role, never a raw palette class:
+ * - `primary` is a fill under `on-primary` text. Anything drawn on the surface (accent text, links, strokes, checked
+ *   controls, progress, selected outlines) uses `primary-ink`, whose dark value reads on black; a mark on a
+ *   `primary-ink` fill uses `on-primary-ink`.
+ * - Focus is `--color-focus`, drawn with the `focus-ring` / `focus-ring-inset` utilities (2px solid outline).
+ * - Greys are neutral: ink, muted, subtle, faint, line; `selected` keeps a hint of the accent.
+ * - Status: `positive`, `warning`, `info`, `danger` fill under white text, their `-ink` draws on the surface.
+ *
+ * Values are `light-dark()` pairs resolved by `color-scheme`, which the `.dark` class on <html> sets (`theme.css`), so
+ * the tokens follow the same class as the `dark:` variant and nothing differs before hydration. Every token is
+ * emitted (`static`), as scopes and component styles read them as variables. The scope overrides are in `theme.css`.
+ */
+@theme static {
+  /* Surfaces and text that switch with the color scheme. */
+  --color-surface-alt: light-dark(#fafafa, #0a0a0a);
+  --color-hover: light-dark(#f5f5f5, rgb(255 255 255 / 0.08));
+  --color-selected: light-dark(#e2e8f0, #1e293b);
+  /* A surface raised above a recessed track (the picked segment of a segmented ButtonGroup): lighter than the page in
+     both schemes, so it stands out of a dark track too. */
+  --color-raised: light-dark(#ffffff, #404040);
+  /* Its ring: at least 3:1 against the track in both schemes, so the pick shows without relying on the fill. */
+  --color-raised-ring: light-dark(#8a8a8a, #737373);
+  --color-ink: light-dark(#171717, #f5f5f5);
+  --color-muted: light-dark(#525252, #d4d4d4);
+  --color-subtle: light-dark(#737373, #a3a3a3);
+  --color-faint: light-dark(#a3a3a3, #787878);
+  --color-fainter: light-dark(#d4d4d4, #525252);
+  --color-line: light-dark(#d4d4d4, #525252);
+  --color-line-soft: light-dark(#f1f5f9, #1b1b1b);
+  --color-info-soft: light-dark(#eff6ff, #172554);
+  /* Primary as text (labels, picked options, outline buttons); lighter on dark backgrounds. */
+  --color-primary-ink: light-dark(#075985, #60a5fa);
+  /* A mark on a primary-ink fill (the checked Checkbox's tick): dark on the light dark-mode ink (7:1). */
+  --color-on-primary-ink: light-dark(white, #171717);
+  /* The focus indicator of every control: the accent as drawn on the surface (7.6:1 on white, 8.3:1 on black). */
+  --color-focus: var(--color-primary-ink);
+  --color-secondary-hover: #8f0054;
+  /* Secondary as text or a mark on the surface: #b6006b is 3:1 on black. */
+  --color-secondary-ink: light-dark(#b6006b, #f472b6);
+  /* Neutral: a grey fill under white text (Button, ChipArchived, the Banner counter), and its ink on the surface
+     (a neutral Checkbox). Badge `neutral` is the lighter `selected` tint with ink text. `bg-neutral-<shade>` is still
+     Tailwind's grey scale. */
+  --color-neutral: #404040;
+  --color-neutral-hover: #262626;
+  --color-neutral-ink: light-dark(#404040, #d4d4d4);
+  /* The input boundary (Field box, OTP slot): 4.7:1 on white and 4.4:1 on black, above WCAG 1.4.11's 3:1. */
+  --color-field-border: #737373;
+  /* The page dimmed behind a modal (Dialog, a Menu with an overlay, the cropper's mask). */
+  --color-scrim: rgb(10 10 10 / 0.5);
+  --color-primary-hover: #0c4a6e;
+  /* The outline of an open Select and the menu attached to it: the accent ink over the line colour, so the pair reads
+     as one focused box in both schemes (bare primary mixed in was 2.7:1 on black). */
+  --color-primary-line: color-mix(in oklab, var(--color-primary-ink) 55%, var(--color-line));
+  --color-danger: #fc4f4f;
+  /* Danger as small text: #fc4f4f on white is 3.3:1, below WCAG AA's 4.5:1. */
+  --color-danger-ink: light-dark(#c81e1e, #fc4f4f);
+  /* Danger as a fill under white text (solid buttons): white on #fc4f4f is 3.3:1. */
+  --color-danger-strong: #c81e1e;
+  /* Checkbox and Radio colours (`color="positive"`, …): redefine one to restyle that preset everywhere. They follow
+     the semantic tokens, so a white tick passes 4.5:1 (gentl's lime, sky and amber did not). */
+  --color-control-secondary: var(--color-secondary);
+  --color-control-positive: var(--color-positive);
+  --color-control-warning: var(--color-warning);
+  --color-control-info: var(--color-info);
+  --color-control-light: #e5e5e5;
+  --color-control-dark: #404040;
+  --color-control-darker: #171717;
+  /* Semantic status colours (WCAG AA ink/fill pairs for Banner, Badge, ProgressBar). */
+  --color-info-hover: #075985;
+  --color-info-ink: light-dark(#0369a1, #38bdf8);
+  --color-positive-hover: #166534;
+  --color-positive-ink: light-dark(#15803d, #4ade80);
+  --color-warning-hover: #92400e;
+  --color-warning-ink: light-dark(#b45309, #fbbf24);
+  /* The inline QueryBuilder's bracket colours by level, cycled (gentl's QUERY_BUILDER_LEVEL_COLORS without red, which
+     says "not"): its rails, And / Or and +. Text at least 4.5:1 on the surface in both schemes. */
+  /* Darker than the warning / positive inks on light: they stay at 4.5:1 on a hot group's wash too. */
+  --color-qb-level-0: var(--color-primary-ink);
+  --color-qb-level-1: light-dark(#92400e, #fbbf24);
+  --color-qb-level-2: light-dark(#166534, #4ade80);
+  --color-qb-level-3: light-dark(#6d28d9, #a78bfa);
+  --color-qb-level-4: light-dark(#9d174d, #f472b6);
+  /* A soft ring around a control's knob on hover (the Toggle bullet). */
+  --color-halo: light-dark(rgb(0 0 0 / 0.08), rgb(255 255 255 / 0.16));
+}
+
+/* The focus indicator (docs/ui-colour-roles.md): a 2px outline in `--color-focus`, outside the control, or inside it
+   where an outside outline would be cut off (a grid, list or clipped row) */
+@utility focus-ring {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+@utility focus-ring-inset {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+/*
+ * "Colour adjusted": muted text, a muted fill, the border, each with its own value per theme unless a scope sets
+ * `--color-text-muted-rgb`, `--color-surface-muted-rgb` or `--color-border-rgb`
+ */
+@utility text-ca {
+  color: light-dark(rgb(var(--color-text-muted-rgb, 82 82 82)), rgb(var(--color-text-muted-rgb, 163 163 163)));
+}
+@utility bg-ca {
+  background-color: var(--color-surface-muted);
+}
+@utility border-ca {
+  border-color: light-dark(rgb(var(--color-border-rgb, 212 212 212)), rgb(var(--color-border-rgb, 82 82 82)));
+}
+@utility outline-ca {
+  outline-color: light-dark(rgb(var(--color-border-rgb, 212 212 212)), rgb(var(--color-border-rgb, 82 82 82)));
+}
+@utility shadow-ca {
+  --tw-shadow-color: oklch(87% 0 0 / 0.5);
+
+  &:where(.dark, .dark *) {
+    --tw-shadow-color: oklch(37.1% 0 0 / 0.3);
+  }
+}
+
+/* `shadow-consistent[-xxs|-xs|-sm|-md|-lg][-fill][-inset]`: an even glow (or a solid ring with `-fill`) in the shadow
+   colour (`shadow-ca`, `shadow-black/5`, …) */
+@utility shadow-consistent {
+  box-shadow: 0px 0px 12px 8px var(--tw-shadow-color);
+}
+@utility shadow-consistent-xxs {
+  box-shadow: 0px 0px 2px 1px var(--tw-shadow-color);
+}
+@utility shadow-consistent-xxs-inset {
+  box-shadow: inset 0px 0px 2px 1px var(--tw-shadow-color);
+}
+@utility shadow-consistent-xxs-fill {
+  box-shadow: 0px 0px 0px 2px var(--tw-shadow-color);
+}
+@utility shadow-consistent-xxs-fill-inset {
+  box-shadow: inset 0px 0px 0px 2px var(--tw-shadow-color);
+}
+@utility shadow-consistent-xs {
+  box-shadow: 0px 0px 4px 2px var(--tw-shadow-color);
+}
+@utility shadow-consistent-xs-inset {
+  box-shadow: inset 0px 0px 4px 2px var(--tw-shadow-color);
+}
+@utility shadow-consistent-xs-fill {
+  box-shadow: 0px 0px 0px 4px var(--tw-shadow-color);
+}
+@utility shadow-consistent-xs-fill-inset {
+  box-shadow: inset 0px 0px 0px 4px var(--tw-shadow-color);
+}
+@utility shadow-consistent-sm {
+  box-shadow: 0px 0px 8px 6px var(--tw-shadow-color);
+}
+@utility shadow-consistent-sm-inset {
+  box-shadow: inset 0px 0px 8px 6px var(--tw-shadow-color);
+}
+@utility shadow-consistent-sm-fill {
+  box-shadow: 0px 0px 0px 8px var(--tw-shadow-color);
+}
+@utility shadow-consistent-sm-fill-inset {
+  box-shadow: inset 0px 0px 0px 8px var(--tw-shadow-color);
+}
+@utility shadow-consistent-md {
+  box-shadow: 0px 0px 12px 8px var(--tw-shadow-color);
+}
+@utility shadow-consistent-md-inset {
+  box-shadow: inset 0px 0px 12px 8px var(--tw-shadow-color);
+}
+@utility shadow-consistent-md-fill {
+  box-shadow: 0px 0px 0px 12px var(--tw-shadow-color);
+}
+@utility shadow-consistent-md-fill-inset {
+  box-shadow: inset 0px 0px 0px 12px var(--tw-shadow-color);
+}
+@utility shadow-consistent-lg {
+  box-shadow: 0px 0px 16px 12px var(--tw-shadow-color);
+}
+@utility shadow-consistent-lg-inset {
+  box-shadow: inset 0px 0px 16px 12px var(--tw-shadow-color);
+}
+@utility shadow-consistent-lg-fill {
+  box-shadow: 0px 0px 0px 16px var(--tw-shadow-color);
+}
+@utility shadow-consistent-lg-fill-inset {
+  box-shadow: inset 0px 0px 0px 16px var(--tw-shadow-color);
+}
+@utility shadow-consistent-xl {
+  box-shadow: 0px 0px 12px 8px var(--tw-shadow-color);
+}
+@utility shadow-consistent-xl-inset {
+  box-shadow: inset 0px 0px 12px 8px var(--tw-shadow-color);
+}
+@utility shadow-consistent-xl-fill {
+  box-shadow: 0px 0px 0px 12px var(--tw-shadow-color);
+}
+@utility shadow-consistent-xl-fill-inset {
+  box-shadow: inset 0px 0px 0px 12px var(--tw-shadow-color);
+}
+@utility shadow-consistent-fill {
+  box-shadow: 0px 0px 0px 12px var(--tw-shadow-color);
+}
+
+@utility hide-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@utility flex-grow-max {
+  flex: 10000 1 0%;
+}
+
+@utility text-last-center {
+  text-align-last: center;
+}
+
+/* An input the browser autofilled keeps the field's own text and box */
+@utility reset-autofill {
+  & input:-webkit-autofill,
+  & input:-webkit-autofill:hover,
+  & input:-webkit-autofill:focus,
+  & input:-webkit-autofill:active,
+  &[data-slot='control']:-webkit-autofill,
+  &[data-slot='control']:-webkit-autofill:hover,
+  &[data-slot='control']:-webkit-autofill:focus,
+  &[data-slot='control']:-webkit-autofill:active {
+    -webkit-text-fill-color: #111827 !important;
+    color: #111827 !important;
+    caret-color: #111827 !important;
+    font-family: inherit !important;
+    font-size: var(--fontSize) !important;
+    line-height: var(--lineHeight) !important;
+    padding: var(--padding) !important;
+    margin: var(--margin) !important;
+    -webkit-box-shadow: 0 0 0 1000px transparent inset !important;
+    box-shadow: 0 0 0 1000px transparent inset !important;
+    transition:
+      background-color 9999s ease-out 0s,
+      color 9999s ease-out 0s;
+    opacity: 1 !important;
+  }
+
+  .dark & input:-webkit-autofill,
+  .dark & input:-webkit-autofill:hover,
+  .dark & input:-webkit-autofill:focus,
+  .dark & input:-webkit-autofill:active,
+  .dark &[data-slot='control']:-webkit-autofill,
+  .dark &[data-slot='control']:-webkit-autofill:hover,
+  .dark &[data-slot='control']:-webkit-autofill:focus,
+  .dark &[data-slot='control']:-webkit-autofill:active {
+    -webkit-text-fill-color: #f5f5f5 !important;
+    color: #f5f5f5 !important;
+    caret-color: #f5f5f5 !important;
+  }
+}
+
+/*
+ * The `hidden` attribute hides an element that a class gives a display (`<div class="flex" hidden>`), as UnoCSS's
+ * attributify did. Doubled to outweigh a single utility that comes later; `hidden="until-found"` is left to the browser
+ */
+[hidden=''][hidden=''] {
+  display: none;
+}
+
+/*
+ * A disabled native control (`disabled=""`, as Vue renders `:disabled="true"`) and the `disabled` class: a grey fill
+ * under grey text. Plain rules ahead of the utilities, so a component's own classes still win
+ */
+.disabled,
+[disabled=''],
+[disabled~='disabled']:disabled {
+  color: oklch(87% 0 0);
+  background-color: oklch(98.16% 0.0017 247.84);
+}
+
+.dark .disabled,
+.dark [disabled=''],
+.dark [disabled~='disabled']:disabled {
+  color: oklch(43.9% 0 0);
+  background-color: oklch(20.9% 0 0);
+}

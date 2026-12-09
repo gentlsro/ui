@@ -1,10 +1,8 @@
-// @unocss-include
-
 export const MARQUEE_DEFAULT_PROPS = {
   ui: {
     containerClass() {
-      const base = 'group flex gap-$gap overflow-hidden p-2'
-      const vertical = '[&.is-vertical]:(flex-col)'
+      const base = 'group flex gap-(--gap) overflow-hidden p-2'
+      const vertical = '[&.is-vertical]:flex-col'
 
       return {
         base,
@@ -19,7 +17,7 @@ export const MARQUEE_DEFAULT_PROPS = {
     }) {
       const { pauseOnHover, vertical } = payload
 
-      const base = 'flex shrink-0 gap-$gap'
+      const base = 'flex shrink-0 gap-(--gap)'
       const verticalLayout = vertical ? 'flex-col' : ''
       const paused = pauseOnHover ? 'group-hover:[animation-play-state:paused]' : ''
 

@@ -1,5 +1,3 @@
-// @unocss-include
-
 // Types
 import type { IValueFormatterProps } from '../types/value-formatter-props.type'
 

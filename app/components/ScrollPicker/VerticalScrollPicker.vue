@@ -180,18 +180,32 @@ defineExpose({
 
 <style lang="scss" scoped>
 .scroll-picker {
-  @apply flex flex-col min-w-0;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 
   &__title {
-    @apply flex items-center justify-center h-8 p-r-2 truncate;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 2rem;
+    padding-right: 0.5rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   &__frame {
-    @apply relative overflow-hidden rounded-custom border border-ca;
+    position: relative;
+    overflow: hidden;
+    border: 1px solid light-dark(rgb(var(--color-border-rgb, 212 212 212)), rgb(var(--color-border-rgb, 82 82 82)));
+    border-radius: var(--radius-custom);
   }
 
   &__scroller {
-    @apply h-full overflow-y-auto select-none;
+    height: 100%;
+    overflow-y: auto;
+    user-select: none;
 
     cursor: grab;
     scroll-snap-type: y mandatory;
@@ -205,18 +219,26 @@ defineExpose({
   }
 
   &__scroller:focus-visible + &__indicator {
-    @apply border-primary;
+    border-color: var(--color-primary);
   }
 
   &__item {
-    @apply flex items-center justify-center font-mono;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
 
     height: var(--item-height);
     scroll-snap-align: center;
   }
 
   &__indicator {
-    @apply absolute left-0 w-full pointer-events-none border-y-2 border-ca;
+    position: absolute;
+    left: 0;
+    width: 100%;
+    border-block: 2px solid
+      light-dark(rgb(var(--color-border-rgb, 212 212 212)), rgb(var(--color-border-rgb, 82 82 82)));
+    pointer-events: none;
 
     top: 50%;
     height: var(--item-height);
@@ -224,17 +246,28 @@ defineExpose({
   }
 
   &__shade {
-    @apply absolute left-0 w-full pointer-events-none bg-white/80 dark:bg-darker/90;
-
+    position: absolute;
+    left: 0;
+    width: 100%;
     height: calc(50% - var(--item-height) / 2);
+    background-color: rgb(255 255 255 / 0.8);
+    pointer-events: none;
 
     &--top {
-      @apply top-0 rounded-t-2;
+      top: 0;
+      border-top-left-radius: 0.5rem;
+      border-top-right-radius: 0.5rem;
     }
 
     &--bottom {
-      @apply bottom-0 rounded-b-2;
+      bottom: 0;
+      border-bottom-left-radius: 0.5rem;
+      border-bottom-right-radius: 0.5rem;
     }
   }
+}
+
+.dark .scroll-picker__shade {
+  background-color: color-mix(in srgb, var(--color-darker) 90%, transparent);
 }
 </style>

@@ -1,9 +1,7 @@
-// @unocss-include
-
 export const CIRCLE_PROGRESS_DEFAULT_PROPS = {
   ui: {
     containerClass() {
-      const base = 'relative flex flex-center'
+      const base = 'relative flex items-center justify-center'
 
       return {
         base,
@@ -21,7 +19,7 @@ export const CIRCLE_PROGRESS_DEFAULT_PROPS = {
     },
 
     circleBgClass() {
-      const base = 'stroke-#eee [stroke-linecap:round]'
+      const base = 'stroke-[#eee] [stroke-linecap:round]'
 
       return {
         base,

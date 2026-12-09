@@ -202,8 +202,7 @@ const yearBtnStyle = computed(() => {
       no-grouping
       :step="null"
       size="sm"
-      w="16"
-      grow
+      class="w-16 grow"
       no-border
       :ui="{
         control: 'px-0 text-center text-[0.8125rem] focus:bg-surface',
@@ -227,7 +226,7 @@ const yearBtnStyle = computed(() => {
       v-model="isYearSelectorVisible"
       :target="inputElement"
       :fit="false"
-      w="60"
+      class="w-60"
       placement="bottom"
       :reference-target="$bp.isGreaterOrEqual('xm') ? referenceTarget : undefined"
       no-uplift
@@ -242,7 +241,7 @@ const yearBtnStyle = computed(() => {
           tabindex="-1"
           size="xs"
           icon="i-bi:caret-up-fill"
-          color="ca"
+          class="text-ca"
           name="decrement"
           :aria-label="$t('dateSelectors.earlierYears')"
           :ripple="false"
@@ -271,7 +270,7 @@ const yearBtnStyle = computed(() => {
           tabindex="-1"
           size="xs"
           icon="i-bi:caret-up-fill rotate-180"
-          color="ca"
+          class="text-ca"
           name="increment"
           :aria-label="$t('dateSelectors.laterYears')"
           :ripple="false"

@@ -1,7 +1,6 @@
-// @unocss-include
 /**
  * The colour presets of the choice controls (Checkbox, later Radio and Toggle): each sets `--control`, the box and
- * fill colour, and `--control-on`, the mark on that fill, from the role tokens (`app/css/theme.css`). Mirrors
+ * fill colour, and `--control-on`, the mark on that fill, from the role tokens (`app/css/tailwind.css`). Mirrors
  * gentl-solid's `control.ts`
  */
 export const controlColors = {

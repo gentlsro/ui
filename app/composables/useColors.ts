@@ -47,7 +47,7 @@ function toHexPalette(obj: Record<string, unknown>): IPalette {
   ])) as IPalette
 }
 
-/** The theme palette (`colors.json`, written from the UnoCSS presets) with every colour in hex */
+/** The theme palette (`colors.json`, written by the `tailwind` module) with every colour in hex */
 export const colors = toHexPalette(rawColors as Record<string, unknown>)
 
 function addColorsToMap(obj: Record<string, unknown>, path: string[], map: Map<string, string>) {

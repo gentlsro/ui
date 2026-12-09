@@ -101,7 +101,7 @@ function handleRemoveSort(field: string) {
         <HorizontalScroller
           v-if="featuresEnabledByName.sorting && tableSorting.length"
           :ui="{ contentClass: ({ defaults }) => `${defaults.all} items-center gap-1 py-1.5 pr-2` }"
-          grow
+          class="grow"
         >
           <span
             data-slot="sorting-label"

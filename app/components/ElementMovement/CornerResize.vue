@@ -109,40 +109,55 @@ function hasCorner(corner: Corner): boolean {
 
 <style scoped lang="scss">
 .resize-handles {
-  @apply absolute pointer-events-none bg-transparent inset-0 z-2;
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background-color: transparent;
+  pointer-events: none;
 
   &__top,
   &__bottom,
   &__middle {
-    @apply absolute pointer-events-none bg-transparent
-      flex justify-between left-0 right-0;
+    position: absolute;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: space-between;
+    background-color: transparent;
+    pointer-events: none;
   }
 
   &__top {
-    @apply top-0 items-center;
+    top: 0;
+    align-items: center;
   }
 
   &__bottom {
-    @apply bottom-0 items-center;
+    bottom: 0;
+    align-items: center;
   }
 
   &__middle {
-    @apply top-3 bottom-3;
+    top: 0.75rem;
+    bottom: 0.75rem;
   }
 
   /* A lone right-hand handle would otherwise start the justify-between row */
   &__top-right,
   &__middle-right,
   &__bottom-right {
-    @apply ml-auto;
+    margin-left: auto;
   }
 }
 
 .handle {
-  @apply w-3 h-3 pointer-events-auto touch-none;
+  width: 0.75rem;
+  height: 0.75rem;
+  pointer-events: auto;
+  touch-action: none;
 
   &:hover {
-    @apply bg-primary/50;
+    background-color: color-mix(in oklab, var(--color-primary) 50%, transparent);
   }
 }
 </style>

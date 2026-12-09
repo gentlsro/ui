@@ -1,5 +1,3 @@
-// @unocss-include
-
 import utilsConfig from '$utilsConfig'
 import type { ExtendedDataType } from '$dataType'
 

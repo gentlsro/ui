@@ -1,5 +1,3 @@
-// @unocss-include
-
 export const MONTH_SELECTOR_DEFAULT_PROPS = {
   ui: {
     containerClass() {
@@ -12,7 +10,7 @@ export const MONTH_SELECTOR_DEFAULT_PROPS = {
     },
 
     previousBtnClass() {
-      const base = 'w-8 h-8 p-3 lt-xs:hidden'
+      const base = 'w-8 h-8 p-3 max-xs:hidden'
 
       return {
         base,
@@ -30,7 +28,7 @@ export const MONTH_SELECTOR_DEFAULT_PROPS = {
     },
 
     nextBtnClass() {
-      const base = 'w-8 h-8 p-3 lt-xs:hidden'
+      const base = 'w-8 h-8 p-3 max-xs:hidden'
 
       return {
         base,
@@ -51,8 +49,8 @@ export const MONTH_SELECTOR_DEFAULT_PROPS = {
       const base = 'capitalize'
 
       // States (via CSS selectors)
-      const selected = '[&.is-selected]:(bg-primary color-on-primary)'
-      const current = '[&.is-current]:(border-2 border-ca)'
+      const selected = '[&.is-selected]:bg-primary [&.is-selected]:text-on-primary'
+      const current = '[&.is-current]:border-2 [&.is-current]:border-ca'
 
       return {
         base,

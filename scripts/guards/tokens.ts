@@ -1,19 +1,51 @@
 import { readFileSync } from 'node:fs'
 import process from 'node:process'
 import { glob } from 'node:fs/promises'
-import { dirname, join, relative } from 'node:path'
+import { createRequire } from 'node:module'
+import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { createGenerator, expandVariantGroup } from '@unocss/core'
-import type { UnoGenerator } from '@unocss/core'
+import { compile } from 'tailwindcss'
+import { BRAND_COLORS, brandTheme } from '../../modules/tailwind/theme.ts'
 
 /** The UI layer's root (`packages/UI`) */
 export const UI_ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..')
 
-/** The UnoCSS generator of the UI layer's own config */
-export async function createUIGenerator() {
-  const { default: config } = await import(join(UI_ROOT, 'uno.config.ts'))
+/**
+ * Tailwind over the UI layer's own theme (Tailwind's theme, the brand colours, `app/css/tailwind.css`): `builds(token)`
+ * tells whether a class produces CSS, each class built alone, once
+ */
+export async function createTailwind() {
+  const require = createRequire(import.meta.url)
+  const tailwindDir = dirname(require.resolve('tailwindcss/package.json'))
+  const entry = [
+    '@import \'tailwindcss/theme.css\' layer(theme);',
+    brandTheme(BRAND_COLORS),
+    '@import \'./app/css/tailwind.css\';',
+    '@import \'tailwindcss/utilities.css\';',
+  ].join('\n')
+  const tailwind = await compile(entry, {
+    base: UI_ROOT,
+    loadStylesheet: async (id: string, base: string) => {
+      const path = id.startsWith('tailwindcss/') ? join(tailwindDir, id.slice('tailwindcss/'.length)) : resolve(base, id)
 
-  return createGenerator(config)
+      return { path, base: dirname(path), content: readFileSync(path, 'utf8') }
+    },
+  })
+  const verdicts = new Map<string, boolean>()
+  let size = tailwind.build([]).length
+
+  return {
+    builds(token: string) {
+      if (!verdicts.has(token)) {
+        const next = tailwind.build([token]).length
+
+        verdicts.set(token, next > size)
+        size = next
+      }
+
+      return verdicts.get(token)!
+    },
+  }
 }
 
 /** The UI layer's source files (components, composables, styles), relative to `UI_ROOT` */
@@ -52,20 +84,9 @@ export function classSource(file: string, code = readSource(file)) {
   return `${markup}\n${script.match(STRING_LITERAL)?.join('\n') ?? ''}`
 }
 
-/** The tokens UnoCSS reads in a file, with variant groups expanded as `transformerVariantGroup` does */
-export async function extractTokens(uno: UnoGenerator, file: string, code = readSource(file)) {
-  const tokens = new Set<string>()
-
-  await uno.applyExtractors(expandVariantGroup(code, [':']), join(UI_ROOT, file), tokens)
-
-  return tokens
-}
-
-/** Whether UnoCSS generates CSS for the token (so it is a class, not a word that happens to be in the file) */
-export async function generatesCss(uno: UnoGenerator, token: string) {
-  const parsed = await uno.parseToken(token)
-
-  return !!parsed?.length
+/** The class-like tokens of a source (`classSource`): runs of characters that can be in a class */
+export function extractTokens(code: string) {
+  return new Set(code.match(/[^\s'"`{}<>;,=]+/g) ?? [])
 }
 
 /** Prints findings grouped by file and exits non-zero in `--strict` mode when there are any */

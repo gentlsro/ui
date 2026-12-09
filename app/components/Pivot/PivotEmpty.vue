@@ -15,7 +15,7 @@ const { classes } = usePivotStore()
       class="mx-2"
       no-transition
     >
-      <span class="text-caption">
+      <span class="text-sm tracking-wide text-ca">
         {{ $t('general.noData') }}
       </span>
     </Banner>

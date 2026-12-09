@@ -105,6 +105,6 @@ const appendClass = computed(() => inputAddonClass(mergedProps.value.ui))
 
 <style lang="scss" scoped>
 .file-input-simple {
-  @apply min-w-50;
+  min-width: 12.5rem;
 }
 </style>

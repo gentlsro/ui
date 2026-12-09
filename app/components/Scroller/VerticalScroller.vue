@@ -122,7 +122,7 @@ defineExpose({
         name="scroll-top"
         :aria-label="$t('general.previous')"
         size="xs"
-        self-center
+        class="self-center"
         no-dim
         no-hover-effect
         icon="i-majesticons:chevron-up"
@@ -133,8 +133,7 @@ defineExpose({
 
     <div
       ref="scrollEl"
-      hide-scrollbar
-      class="content"
+      class="content hide-scrollbar"
       :class="contentClass"
       :style="contentStyle"
     >
@@ -152,7 +151,7 @@ defineExpose({
         name="scroll-bottom"
         :aria-label="$t('general.next')"
         size="xs"
-        self-center
+        class="self-center"
         no-dim
         no-hover-effect
         icon="i-majesticons:chevron-down"
@@ -165,57 +164,90 @@ defineExpose({
 
 <style lang="scss" scoped>
 .scroller-vertical {
-  @apply flex flex-col relative items-center overflow-hidden;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow: hidden;
 }
 
 .content {
-  @apply flex flex-col flex-1 overflow-auto w-full;
+  display: flex;
+  flex: 1 1 0%;
+  flex-direction: column;
+  width: 100%;
+  overflow: auto;
 }
 
 .arrow {
-  @apply color-ca dark:hover:color-white hover:color-black;
+  color: light-dark(rgb(var(--color-text-muted-rgb, 82 82 82)), rgb(var(--color-text-muted-rgb, 163 163 163)));
+
+  &:hover {
+    color: black;
+  }
+}
+
+.dark .arrow:hover {
+  color: white;
 }
 
 .arrows--inside {
   .arrow {
-    @apply absolute w-full flex z-5 pointer-events-none;
+    position: absolute;
+    z-index: 5;
+    display: flex;
+    width: 100%;
+    pointer-events: none;
 
     .btn {
-      @apply opacity-20 pointer-events-auto;
+      opacity: 0.2;
+      pointer-events: auto;
     }
 
     &:not(.is-active) {
       .btn {
-        @apply opacity-0 pointer-events-none;
+        opacity: 0;
+        pointer-events: none;
       }
     }
 
     &.is-active {
       > .btn {
-        @apply opacity-85 hover:bg-white dark:hover:bg-black/50;
+        opacity: 0.85;
+
+        &:hover {
+          background-color: white;
+        }
       }
     }
 
     &--bottom {
-      @apply bottom-0 justify-center;
+      bottom: 0;
+      justify-content: center;
     }
 
     &--top {
-      @apply top-0 justify-center;
+      top: 0;
+      justify-content: center;
     }
   }
 }
 
+.dark .arrows--inside .arrow.is-active > .btn:hover {
+  background-color: rgb(0 0 0 / 0.5);
+}
+
 .arrows--outside {
-  @apply gap-x-1;
+  column-gap: 0.25rem;
 
   .arrow {
-    @apply relative;
+    position: relative;
   }
 
   .arrow:not(.is-active) {
     > .btn {
-      @apply opacity-15 pointer-events-none;
+      opacity: 0.15;
+      pointer-events: none;
     }
   }
 }

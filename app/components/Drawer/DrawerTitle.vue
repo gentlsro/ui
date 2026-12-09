@@ -33,7 +33,7 @@ const isOpen = defineModel<boolean>()
     <slot name="left" />
 
     <Heading
-      grow
+      class="grow"
       :highlighted="false"
     >
       {{ title }}
@@ -44,7 +44,7 @@ const isOpen = defineModel<boolean>()
     <Btn
       preset="CLOSE"
       :aria-label="$t('general.close')"
-      self="start"
+      class="self-start"
       @click="isOpen = false"
     />
 

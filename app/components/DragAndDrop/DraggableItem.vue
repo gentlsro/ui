@@ -41,11 +41,14 @@ watch(itemEl, el => {
 
 <style lang="scss" scoped>
 .is-dragged[data-draggable-item] {
-  @apply relative;
+  position: relative;
 
   &::after {
-    @apply content-empty absolute inset-0 rounded-custom
-      bg-primary;
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-custom);
+    background-color: var(--color-primary);
   }
 }
 </style>

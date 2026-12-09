@@ -1,6 +1,6 @@
 # UI colour roles
 
-_Copied from gentl-solid (`docs/ui-colour-roles.md`). In this layer the tokens are in `app/css/theme.css`; while UI is on UnoCSS, `gentlUIPreset` registers them as theme colours and the brand and status base colours keep gentl's values (see the file's header)._
+_Copied from gentl-solid (`docs/ui-colour-roles.md`). In this layer the tokens are in `app/css/tailwind.css` (`@theme static`, the scope overrides in `app/css/theme.css`); the brand and status base colours keep gentl's values (the `uiTheme.colors` option of the `tailwind` module)._
 
 `@gentl/ui` paints each UI role with one token. The tokens live in `packages/ui/src/theme.css` (`@theme`, light and
 dark values through `light-dark()`); use the token for the role and never a raw palette class (`bg-zinc-700`,

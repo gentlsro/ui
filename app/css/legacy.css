@@ -1,20 +1,14 @@
 /*
- * gentl UI's old UnoCSS names, for an app that has moved to Tailwind 4 but still has templates to migrate. Opt in
- * after the UI theme (`@import '@gentl/ui/theme.css'; @import '@gentl/ui/legacy.css';`) and delete the import once the
- * app's spelling guard is clean. UI itself never imports this file (the guard checks it).
+ * gentl UI's old UnoCSS names, for an app whose templates still use them. Opt in with `uiTheme: { legacy: true }` in
+ * the app's `nuxt.config` (the `tailwind` module imports this file after the UI theme) and drop the option once the
+ * templates are migrated. UI itself never uses these names.
  *
- * Tailwind 4 syntax: it is inert under UnoCSS, where `gentlUIPreset` still provides these names.
+ * The scope-aware names the UI theme keeps (`text-ca`, `bg-ca`, `border-ca`, `outline-ca`, `shadow-ca`, `bg-surface`,
+ * `bg-surface-muted`, `rounded-custom`, `shadow-consistent-*`, the brand colours) are not repeated here.
  */
 
 @theme {
-  /* gentl's status swatches, which the role tokens replaced (`positive` → `positive` / `positive-ink`, `negative` →
-     `danger` / `danger-ink`) */
-  --color-positive: #95cd41;
-  --color-negative: #fc4f4f;
-  --color-warning: #fb923c;
-  --color-info: #60a5fa;
-
-  /* UnoCSS's palette aliases: `true-gray` is Tailwind's `neutral`, `cool-gray` its `gray` */
+  /* UnoCSS's palette aliases: `true-gray` is Tailwind's `neutral`, `cool-gray` its `gray`; a bare name is shade 400 */
   --color-true-gray-50: var(--color-neutral-50);
   --color-true-gray-100: var(--color-neutral-100);
   --color-true-gray-200: var(--color-neutral-200);
@@ -29,28 +23,48 @@
   --color-true-gray: var(--color-neutral-400);
   --color-cool-gray: var(--color-gray-400);
 
-  /* The surface / border / muted-text tokens scopes set, under their old names */
-  --color-ui-surface: var(--color-surface);
-  --color-ui-surface-muted: var(--color-hover);
-  --color-ui-border: var(--color-line);
-  --color-ui-text-muted: var(--color-muted);
+  /* UnoCSS's `light` and `dark` palettes (`bg-dark-800`, `bg-light-300`, …) */
+  --color-light-50: oklch(99.4% 0 0);
+  --color-light-100: oklch(99.11% 0 0);
+  --color-light-200: oklch(98.51% 0 0);
+  --color-light-300: oklch(98.16% 0.0017 247.84);
+  --color-light-400: oklch(97.31% 0 0);
+  --color-light-500: oklch(96.12% 0 0);
+  --color-light-600: oklch(96.32% 0.0034 247.86);
+  --color-light-700: oklch(94.17% 0.0052 247.88);
+  --color-light-800: oklch(91.09% 0.007 247.9);
+  --color-light-900: oklch(90.72% 0.0051 228.82);
+  --color-light-950: oklch(89.23% 0.006 239.83);
+  --color-light: oklch(97.31% 0 0);
+  --color-dark-50: oklch(40.91% 0 0);
+  --color-dark-100: oklch(35.62% 0 0);
+  --color-dark-200: oklch(31.71% 0 0);
+  --color-dark-300: oklch(29.72% 0 0);
+  --color-dark-400: oklch(25.2% 0 0);
+  --color-dark-500: oklch(23.93% 0 0);
+  --color-dark-600: oklch(22.73% 0.0038 286.09);
+  --color-dark-700: oklch(22.21% 0 0);
+  --color-dark-800: oklch(20.9% 0 0);
+  --color-dark-900: oklch(16.84% 0 0);
+  --color-dark-950: oklch(13.44% 0 0);
+  --color-dark: oklch(25.2% 0 0);
 }
 
-/* Color adjusted */
-@utility bg-ca {
-  background-color: var(--color-hover);
+/* The scope tokens under their UnoCSS names (`bg-ui-surface`, `text-ui-text-muted`, …) */
+@theme static inline {
+  --color-ui-surface: rgb(var(--color-surface-rgb, 255 255 255));
+  --color-ui-surface-dark: rgb(var(--color-surface-rgb, 0 0 0));
+  --color-ui-surface-muted: rgb(var(--color-surface-muted-rgb, 245 245 245));
+  --color-ui-surface-muted-dark: rgb(var(--color-surface-muted-rgb, 38 38 38));
+  --color-ui-border: rgb(var(--color-border-rgb, 212 212 212));
+  --color-ui-border-dark: rgb(var(--color-border-rgb, 82 82 82));
+  --color-ui-text-muted: rgb(var(--color-text-muted-rgb, 82 82 82));
+  --color-ui-text-muted-dark: rgb(var(--color-text-muted-rgb, 163 163 163));
 }
+
+/* `color-ca`: `text-ca` */
 @utility color-ca {
-  color: var(--color-muted);
-}
-@utility border-ca {
-  border-color: var(--color-line);
-}
-@utility outline-ca {
-  outline-color: var(--color-line);
-}
-@utility shadow-ca {
-  --tw-shadow-color: light-dark(rgb(212 212 212 / 0.5), rgb(64 64 64 / 0.3));
+  color: light-dark(rgb(var(--color-text-muted-rgb, 82 82 82)), rgb(var(--color-text-muted-rgb, 163 163 163)));
 }
 
 /* Layout and text shortcuts */
@@ -63,41 +77,20 @@
   height: 100%;
 }
 @utility text-caption {
-  color: var(--color-muted);
+  color: light-dark(rgb(var(--color-text-muted-rgb, 82 82 82)), rgb(var(--color-text-muted-rgb, 163 163 163)));
   letter-spacing: 0.025em;
   font-size: 0.875rem;
   line-height: 1.25rem;
 }
 @utility text-subtitle {
-  color: var(--color-muted);
+  color: light-dark(rgb(var(--color-text-muted-rgb, 82 82 82)), rgb(var(--color-text-muted-rgb, 163 163 163)));
   font-size: 0.75rem;
   font-style: italic;
   line-height: 1.25;
 }
-@utility disabled {
-  background-color: light-dark(var(--color-neutral-100), var(--color-neutral-900));
-  color: light-dark(var(--color-neutral-300), var(--color-neutral-600));
-}
 @utility border-custom {
   border-width: 1px;
 }
-@utility rounded-custom {
-  border-radius: var(--radius-custom, 0.5rem);
-}
 @utility font-rem-* {
   font-size: calc(--value(integer) / 16 * 1rem);
-}
-@utility hide-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-
-  &::-webkit-scrollbar {
-    display: none;
-  }
-}
-@utility flex-grow-max {
-  flex: 10000 1 0%;
-}
-@utility text-last-center {
-  text-align-last: center;
 }

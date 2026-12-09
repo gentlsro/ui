@@ -6,6 +6,7 @@ import type { IInputWrapperProps } from './types/input-wrapper-props.type'
 import { useInputValidationUtils } from '../Inputs/functions/useInputValidationUtils'
 
 // Theme
+import { cn } from '../../theme/tv'
 import { inputWrapperTheme } from './input-wrapper.theme'
 
 const props = withDefaults(defineProps<IInputWrapperProps>(), {
@@ -84,6 +85,8 @@ const ui = computed(() => {
     body: theme.value.body({ class: own?.body }),
     box: theme.value.box({ class: own?.box }),
     border: theme.value.border({ class: own?.border }),
+    // (the border with the box's background, merged so a cell's `bg-transparent` replaces the box's `bg-surface`)
+    frame: cn(theme.value.box({ class: own?.box }), theme.value.border({ class: own?.border })),
     prepend: theme.value.prepend({ class: own?.prepend }),
     field: theme.value.field({ class: own?.field }),
     control: theme.value.control({ class: own?.control }),
@@ -229,7 +232,7 @@ defineExpose({ element: wrapperEl })
       <div
         data-slot="border"
         class="input-wrapper__border input-wrapper-border"
-        :class="[ui.border, !isLabelInside && ui.box]"
+        :class="isLabelInside ? ui.border : ui.frame"
       />
 
       <!-- Prepend -->

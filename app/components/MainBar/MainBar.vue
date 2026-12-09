@@ -207,11 +207,13 @@ const actionsStyle = computed(() => {
   transition: padding 250ms cubic-bezier(0, 0, 0.2, 1);
 }
 
-aside.drawer--left.is-open + header .main-bar {
-  @apply lg:p-l-$drawerLeftWidth;
-}
+@media (min-width: 1024px) {
+  aside.drawer--left.is-open + header .main-bar {
+    padding-left: var(--drawerLeftWidth);
+  }
 
-aside.drawer--right.is-open + header .main-bar {
-  @apply lg:p-r-$drawerRightWidth;
+  aside.drawer--right.is-open + header .main-bar {
+    padding-right: var(--drawerRightWidth);
+  }
 }
 </style>

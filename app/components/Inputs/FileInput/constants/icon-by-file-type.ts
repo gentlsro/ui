@@ -1,5 +1,3 @@
-// @unocss-include
-
 export const ICON_BY_FILE_TYPE = {
   'application/pdf': 'i-vscode-icons:file-type-pdf2', // PDF
   'text/csv': 'i-hugeicons:csv-02', // CSV

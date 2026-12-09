@@ -105,12 +105,9 @@ const downloadUrl = computed(() => {
   <div class="file-preview">
     <div class="file-preview__header">
       <!-- Icon -->
-      <div class="i-material-symbols:attachment color-ca shrink-0" />
+      <div class="i-material-symbols:attachment text-ca shrink-0" />
 
-      <div
-        flex="~ col grow"
-        overflow-auto
-      >
+      <div class="flex grow flex-col overflow-auto">
         <!-- Filename -->
         <span class="file-preview__filename">
           {{ file?.name }}
@@ -144,7 +141,7 @@ const downloadUrl = computed(() => {
         size="xs"
         preset="CLOSE"
         :aria-label="$t('file.remove')"
-        self-start
+        class="self-start"
         @click.stop.prevent="$emit('remove')"
       />
     </div>
@@ -174,9 +171,8 @@ const downloadUrl = computed(() => {
       <!-- Icon -->
       <div
         v-else
+        class="h-10 w-10"
         :class="icon"
-        h="10"
-        w="10"
       />
 
       <!-- Upload state -->
@@ -186,15 +182,15 @@ const downloadUrl = computed(() => {
       >
         <!-- Upload failed -->
         <template v-if="file.hasError">
-          <div class="i-ion:close color-negative h-12 w-12" />
+          <div class="i-ion:close text-danger h-12 w-12" />
 
-          <span text="caption center">
+          <span class="text-sm tracking-wide text-ca text-center">
             {{ $t('file.uploadFailed') }}
           </span>
 
           <Btn
             size="xs"
-            color="negative"
+            class="text-danger"
             :label="$t('file.remove')"
             @click.stop.prevent="$emit('remove')"
           />
@@ -202,26 +198,19 @@ const downloadUrl = computed(() => {
 
         <!-- To be uploaded -->
         <template v-else-if="!file.isUploading && !file.isUploaded">
-          <div class="i-ion:cloud-upload color-ca h-12 w-12" />
+          <div class="i-ion:cloud-upload text-ca h-12 w-12" />
 
-          <p
-            text="caption"
-            font="rem-13"
-          >
+          <p class="tracking-wide text-ca text-[0.8125rem]/5">
             {{ $t('file.added') }}
           </p>
 
-          <span
-            text="xs caption"
-            font="rem-11"
-            m="t--4"
-          >
+          <span class="-mt-4 tracking-wide text-ca text-[0.6875rem]/4">
             {{ formatBytes(file.file.size) }}
           </span>
 
           <Btn
             size="xs"
-            color="negative"
+            class="text-danger"
             :label="$t('file.remove')"
             @click.stop.prevent="$emit('remove')"
           />
@@ -240,7 +229,7 @@ const downloadUrl = computed(() => {
         v-if="imageUrl"
         class="file-preview__overlay"
       >
-        <div class="i-ph:eye-bold font-rem-24" />
+        <div class="i-ph:eye-bold text-[1.5rem]" />
       </div>
     </div>
 
@@ -254,8 +243,7 @@ const downloadUrl = computed(() => {
         v-if="imageUrl"
         :src="imageUrl"
         :alt="file.name"
-        w="auto"
-        h="auto"
+        class="w-auto h-auto"
       >
     </Dialog>
   </div>
@@ -263,54 +251,130 @@ const downloadUrl = computed(() => {
 
 <style lang="scss" scoped>
 .file-preview {
-  @apply grid gap-2 fit items-center border-1 border-dotted rounded-3
-    border-ca color-ca max-w-80;
-
+  display: grid;
   grid-template-rows: auto 1fr;
+  gap: 0.5rem;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  max-width: 20rem;
+  border: 1px dotted light-dark(rgb(var(--color-border-rgb, 212 212 212)), rgb(var(--color-border-rgb, 82 82 82)));
+  border-radius: 0.75rem;
+  color: light-dark(rgb(var(--color-text-muted-rgb, 82 82 82)), rgb(var(--color-text-muted-rgb, 163 163 163)));
 
   &__filename {
-    @apply text-caption color-black dark:color-white font-rem-12 line-clamp-2 break-words leading-tight;
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: 0.75rem;
+    line-height: 1.25;
+    letter-spacing: 0.025em;
+    color: black;
+    overflow-wrap: break-word;
   }
 
   &__meta {
-    @apply flex gap-1 items-center text-caption font-rem-10 line-clamp-2 break-words leading-tight;
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    gap: 0.25rem;
+    align-items: center;
+    font-size: 0.625rem;
+    line-height: 1.25;
+    letter-spacing: 0.025em;
+    color: light-dark(rgb(var(--color-text-muted-rgb, 82 82 82)), rgb(var(--color-text-muted-rgb, 163 163 163)));
+    overflow-wrap: break-word;
   }
 
   &__header {
-    @apply flex flex-row gap-x-2 p-x-2 w-full justify-between p-y-1
-      overflow-auto;
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    column-gap: 0.5rem;
+    width: 100%;
+    padding: 0.25rem 0.5rem;
+    overflow: auto;
   }
 
   &__image {
-    @apply relative flex flex-center p-1 fit overflow-auto min-h-20;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    min-height: 5rem;
+    padding: 0.25rem;
+    overflow: auto;
 
     img {
-      @apply rounded-3 object-cover object-center;
+      border-radius: 0.75rem;
+      object-fit: cover;
+      object-position: center;
     }
   }
 
   &__thumbnail {
-    @apply max-w-60 aspect-ratio-16/9 cursor-pointer object-contain;
+    max-width: 15rem;
+    aspect-ratio: 16 / 9;
+    cursor: pointer;
+    object-fit: contain;
   }
 
   &__video {
-    @apply rounded-custom w-100;
+    width: 25rem;
+    border-radius: var(--radius-custom);
   }
 
   &__state {
-    @apply absolute inset-0 flex flex-center flex-col gap-2 p-2 rounded-3 bg-white dark:bg-darker;
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.5rem;
+    border-radius: 0.75rem;
+    background-color: white;
   }
 
   &__overlay {
-    @apply absolute flex flex-center gap-2 inset-0 rounded-custom invisible pointer-events-none;
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: var(--radius-custom);
+    visibility: hidden;
+    pointer-events: none;
   }
 
   &:hover {
-    @apply shadow-consistent-xs shadow-ca color-dark dark:color-light;
+    box-shadow: 0 0 4px 2px light-dark(rgb(212 212 212 / 0.5), rgb(64 64 64 / 0.3));
+    color: #222222;
 
     .file-preview__overlay {
-      @apply visible bg-darker/15;
+      visibility: visible;
+      background-color: color-mix(in srgb, var(--color-darker) 15%, transparent);
     }
+  }
+}
+
+.dark .file-preview {
+  &__filename {
+    color: white;
+  }
+
+  &__state {
+    background-color: var(--color-darker);
+  }
+
+  &:hover {
+    color: #f6f6f6;
   }
 }
 </style>

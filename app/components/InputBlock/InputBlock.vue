@@ -59,7 +59,7 @@ const path = computed(() => {
       class="icon"
       :class="miniCardProps.icon"
     />
-    <div flex-grow-1>
+    <div class="grow">
       <slot />
     </div>
   </div>
@@ -67,7 +67,10 @@ const path = computed(() => {
 
 <style scoped>
 .icon {
-  @apply h-6 w-6 translate-y-2 m-r-3
-    color-$Collapse-dropdown-icon-color;
+  width: 1.5rem;
+  height: 1.5rem;
+  translate: 0 0.5rem;
+  margin-right: 0.75rem;
+  color: var(--Collapse-dropdown-icon-color);
 }
 </style>

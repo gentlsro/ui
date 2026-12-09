@@ -1,5 +1,3 @@
-// @unocss-include
-
 /**
  * The picker icon in the append row of the date and time inputs: muted, smaller in the small sizes. Merge it with
  * `cn` when an input needs more

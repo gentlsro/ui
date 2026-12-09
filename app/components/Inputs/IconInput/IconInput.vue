@@ -129,7 +129,7 @@ defineExpose({
     @click="handleClickWrapper"
   >
     <template #prepend>
-      <div class="flex flex-center w-6 h-6 m-l-2">
+      <div class="flex items-center justify-center w-6 h-6 ml-2">
         <IconPickerIcon
           v-if="model"
           :name="model"
@@ -148,7 +148,7 @@ defineExpose({
         :id="inputId"
         ref="el"
         :value="masked"
-        flex="1"
+        class="flex-1"
         :placeholder
         :readonly
         :disabled
@@ -182,7 +182,7 @@ defineExpose({
           v-model:search="model"
           no-search
           :min-search-length
-          w="auto"
+          class="w-auto"
           :ui="mergedProps.ui"
           @update:model-value="handlePickIcon"
         />

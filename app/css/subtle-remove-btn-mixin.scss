@@ -1,8 +1,10 @@
 // Quiet remove (x) button: muted until hovered, then negative
 @mixin subtle-remove-btn {
-  @apply rounded-md color-true-gray-400;
+  border-radius: 0.375rem;
+  color: #a3a3a3;
 
   &:hover {
-    @apply color-negative bg-negative/10;
+    color: var(--color-danger);
+    background-color: color-mix(in oklab, var(--color-danger) 10%, transparent);
   }
 }

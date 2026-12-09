@@ -70,7 +70,7 @@ const imageUrl = computed(() => {
         size="xs"
         preset="CLOSE"
         :aria-label="$t('file.remove')"
-        self-start
+        class="self-start"
         @click.stop.prevent="$emit('remove')"
       />
     </div>
@@ -85,22 +85,20 @@ const imageUrl = computed(() => {
 
       <div
         v-else
+        class="h-10 w-10"
         :class="icon"
-        h="10"
-        w="10"
       />
     </div>
 
     <div
       v-if="file instanceof FileModel || !noDownloadButton"
-      class="file-preview__download rounded-b-2 overflow-hidden"
+      class="file-preview__download rounded-b-lg overflow-hidden"
     >
       <!-- Download button - simple File instance -->
       <Btn
         v-if="!(file instanceof FileModel)"
-        w-full
         size="sm"
-        class="!rounded-t-0"
+        class="!rounded-t-none w-full"
         :label="fileDownloadTitle ?? $t('file.download')"
         @click.stop.prevent="handleDownloadFile(file, { url: downloadUrl })"
       />
@@ -108,9 +106,8 @@ const imageUrl = computed(() => {
       <!-- Download file -->
       <Btn
         v-else-if="!noDownloadButton && file.isUploaded"
-        w-full
         size="sm"
-        class="!rounded-t-0"
+        class="!rounded-t-none w-full"
         :label="fileDownloadTitle ?? $t('file.download')"
         @click.stop.prevent="handleDownloadFile(file, { url: downloadUrl })"
       />
@@ -119,17 +116,15 @@ const imageUrl = computed(() => {
       <Btn
         v-else-if="file.hasError"
         :label="$t('file.uploadFailed')"
-        color="negative"
-        bg="negative/15"
         size="sm"
-        class="!rounded-t-0 w-full"
+        class="!rounded-t-none w-full text-danger bg-danger/15"
       />
 
       <!-- To be uploaded -->
       <div
         v-else-if="!file.isUploading && !file.isUploaded"
         :label="$t('file.added')"
-        class="flex flex-center rounded-t-0 w-full h-8 bg-blue-50 dark:bg-dark text-caption text-xs rounded-custom"
+        class="flex items-center justify-center rounded-custom rounded-t-none w-full h-8 bg-blue-50 dark:bg-[#222222] tracking-wide text-ca text-xs"
       >
         {{ formatBytes(file.file.size) }}
       </div>
@@ -138,9 +133,8 @@ const imageUrl = computed(() => {
       <Btn
         v-else-if="!file.isUploading"
         :label="$t('file.uploaded')"
-        color="positive"
         size="sm"
-        class="!rounded-t-0 w-full"
+        class="!rounded-t-none w-full text-positive"
       />
 
       <!-- Uploading - Progress bar -->
@@ -148,7 +142,7 @@ const imageUrl = computed(() => {
         v-else
         :label="progress => `${$t('file.uploading')}... (${formatNumber(progress)}%)`"
         :progress="file.uploadProgress"
-        rounded="b-2"
+        class="rounded-b-lg"
       />
     </div>
   </div>
@@ -156,31 +150,69 @@ const imageUrl = computed(() => {
 
 <style lang="scss" scoped>
 .file-preview {
-  @apply grid gap-2 fit items-center rounded-3
-    color-ca h-auto bg-white dark:bg-black
-    light:(border-1 border-solid border-truegray-200);
-
+  display: grid;
   grid-template-rows: auto 1fr auto;
+  gap: 0.5rem;
+  align-items: center;
+  width: 100%;
+  height: auto;
+  border-radius: 0.75rem;
+  color: light-dark(rgb(var(--color-text-muted-rgb, 82 82 82)), rgb(var(--color-text-muted-rgb, 163 163 163)));
+  background-color: white;
 
   &__filename {
-    @apply self-center text-caption line-clamp-2 m-y-1 break-words;
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    align-self: center;
+    margin-block: 0.25rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    letter-spacing: 0.025em;
+    color: light-dark(rgb(var(--color-text-muted-rgb, 82 82 82)), rgb(var(--color-text-muted-rgb, 163 163 163)));
+    overflow-wrap: break-word;
   }
 
   &__header {
-    @apply flex flex-row gap-x-2 p-x-2 w-full justify-between p-t-1 p-b-2
-      overflow-auto;
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    column-gap: 0.5rem;
+    width: 100%;
+    padding: 0.25rem 0.5rem 0.5rem;
+    overflow: auto;
   }
 
   &__image {
-    @apply flex flex-center p-b-4 p-x-3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 0.75rem 1rem;
 
     img {
-      @apply rounded-3 object-contain object-center h-20;
+      height: 5rem;
+      border-radius: 0.75rem;
+      object-fit: contain;
+      object-position: center;
     }
   }
 
   &:hover {
-    @apply shadow-consistent-xs shadow-ca color-dark dark:color-light;
+    box-shadow: 0 0 4px 2px light-dark(rgb(212 212 212 / 0.5), rgb(64 64 64 / 0.3));
+    color: #222222;
+  }
+}
+
+.light .file-preview {
+  border: 1px solid #e5e5e5;
+}
+
+.dark .file-preview {
+  background-color: black;
+
+  &:hover {
+    color: #f6f6f6;
   }
 }
 </style>

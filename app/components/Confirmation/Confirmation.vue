@@ -64,8 +64,8 @@ const actionsStyle = computed(() => {
 })
 
 const transitionProps = computed(() => ({
-  enterActiveClass: 'animate-fade-in-up animate-duration-350',
-  leaveActiveClass: 'animate-fade-out animate-duration-350',
+  enterActiveClass: 'confirmation--enter',
+  leaveActiveClass: 'confirmation--leave',
 }))
 
 function handleClose() {
@@ -91,8 +91,7 @@ function handleClose() {
         <slot name="checkmark">
           <Checkmark
             :delay="delay"
-            w="35"
-            h="35"
+            class="!size-35"
           />
         </slot>
 
@@ -122,10 +121,42 @@ function handleClose() {
           no-uppercase
           no-dim
           icon="i-solar:close-square-broken"
-          color="red-700 dark:red-400"
+          class="text-red-700 dark:text-red-400"
           @click="handleClose"
         />
       </div>
     </div>
   </Transition>
 </template>
+
+<style scoped>
+.confirmation--enter {
+  animation: confirmation-fade-in-up 350ms linear 1;
+}
+
+.confirmation--leave {
+  animation: confirmation-fade-out 350ms linear 1;
+}
+
+@keyframes confirmation-fade-in-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 100%, 0);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes confirmation-fade-out {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+</style>

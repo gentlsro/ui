@@ -32,66 +32,102 @@ const props = withDefaults(defineProps<IProps>(), {
 
 <style lang="scss" scoped>
 .drawer-resizer {
-  @apply absolute inset-y-0 z-20 w-3 flex items-center justify-center cursor-col-resize
-    touch-none select-none pointer-events-auto text-primary;
+  position: absolute;
+  inset-block: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 0.75rem;
+  color: var(--color-primary);
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+  pointer-events: auto;
 
   // The resizer straddles the inner edge of the drawer (the opposite one)
   &--left {
-    @apply right--6px;
+    right: -6px;
   }
 
   &--right {
-    @apply left--6px;
+    left: -6px;
   }
 
   // A finger needs a wider strip to hit than a mouse
   @media (pointer: coarse) {
-    @apply w-6;
+    width: 1.5rem;
 
     &--left {
-      @apply right--12px;
+      right: -12px;
     }
 
     &--right {
-      @apply left--12px;
+      left: -12px;
     }
   }
 
   &::before,
   &::after {
-    @apply content-empty pointer-events-none;
+    content: '';
+    pointer-events: none;
   }
 
   &::before {
-    @apply absolute inset-y-10 left-1/2 w-2px -translate-x-1/2 rounded-full opacity-0
-      transition-opacity duration-200;
+    position: absolute;
+    inset-block: 2.5rem;
+    left: 50%;
+    width: 2px;
+    translate: -50% 0;
+    border-radius: calc(infinity * 1px);
+    opacity: 0;
+    transition-property: opacity;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    transition-duration: 200ms;
     background: linear-gradient(to bottom, transparent, currentColor 18%, currentColor 82%, transparent);
   }
 
   &::after {
-    @apply relative h-8 w-1 rounded-full bg-slate-400/45 dark:bg-white/25
-      transition-all duration-150 ease-out;
+    position: relative;
+    width: 0.25rem;
+    height: 2rem;
+    border-radius: calc(infinity * 1px);
+    background-color: color-mix(in oklab, oklch(70.4% 0.04 256.788) 45%, transparent);
+    transition-property: all;
+    transition-timing-function: cubic-bezier(0, 0, 0.2, 1);
+    transition-duration: 150ms;
   }
 
   &:hover::before,
   &:active::before {
-    @apply opacity-40;
+    opacity: 0.4;
   }
 
   &:hover::after {
-    @apply h-10 bg-primary;
+    height: 2.5rem;
+    background-color: var(--color-primary);
   }
 
   &:active::after {
-    @apply h-11 bg-primary;
+    height: 2.75rem;
+    background-color: var(--color-primary);
   }
 
   &.is-resizing::before {
-    @apply opacity-50;
+    opacity: 0.5;
   }
 
   &.is-resizing::after {
-    @apply h-11 bg-primary;
+    height: 2.75rem;
+    background-color: var(--color-primary);
   }
+}
+
+.dark .drawer-resizer::after {
+  background-color: rgb(255 255 255 / 0.25);
+}
+
+.dark .drawer-resizer:is(:hover, :active, .is-resizing)::after {
+  background-color: var(--color-primary);
 }
 </style>

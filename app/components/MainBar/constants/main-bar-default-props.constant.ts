@@ -1,9 +1,7 @@
-// @unocss-include
-
 export const MAIN_BAR_DEFAULT_PROPS = {
   ui: {
     containerClass() {
-      const base = 'flex relative flex-col gap-x-2 p-t-2 z-$zMainBar w-full shrink-0 bg-white dark:bg-darker p-b-2'
+      const base = 'flex relative flex-col gap-x-2 pt-2 z-(--zMainBar) w-full shrink-0 bg-white dark:bg-darker pb-2'
 
       return {
         base,
@@ -39,7 +37,7 @@ export const MAIN_BAR_DEFAULT_PROPS = {
     },
 
     subtitleClass() {
-      const base = 'text-caption p-x-4 p-b-2 m-t--1'
+      const base = 'text-sm tracking-wide text-ca px-4 pb-2 -mt-1'
 
       return {
         base,
@@ -48,7 +46,7 @@ export const MAIN_BAR_DEFAULT_PROPS = {
     },
 
     actionsClass() {
-      const base = 'flex flex-col self-start m-t-1 m-x-2'
+      const base = 'flex flex-col self-start mt-1 mx-2'
 
       return {
         base,

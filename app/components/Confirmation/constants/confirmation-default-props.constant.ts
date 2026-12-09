@@ -1,9 +1,7 @@
-// @unocss-include
-
 export const CONFIRMATION_DEFAULT_PROPS = {
   ui: {
     containerClass() {
-      const base = 'flex flex-col inset-0 absolute bg-white dark:bg-dark-950 rounded-custom z-$zMax'
+      const base = 'flex flex-col inset-0 absolute bg-white dark:bg-[#080808] rounded-custom z-(--zMax)'
 
       return {
         base,
@@ -12,7 +10,7 @@ export const CONFIRMATION_DEFAULT_PROPS = {
     },
 
     checkmarkClass() {
-      const base = 'flex flex-col flex-center grow'
+      const base = 'flex flex-col items-center justify-center grow'
 
       return {
         base,
@@ -21,7 +19,7 @@ export const CONFIRMATION_DEFAULT_PROPS = {
     },
 
     textClass() {
-      const base = 'font-rem-14 text-center p-x-4'
+      const base = 'text-[0.875rem] text-center px-4'
 
       return {
         base,
@@ -30,7 +28,7 @@ export const CONFIRMATION_DEFAULT_PROPS = {
     },
 
     actionsClass() {
-      const base = 'flex items-center p-x-3 p-y-1 shrink-0 justify-end gap-x-3'
+      const base = 'flex items-center px-3 py-1 shrink-0 justify-end gap-x-3'
 
       return {
         base,

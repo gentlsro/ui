@@ -32,9 +32,9 @@ describe('resolveIconValue', () => {
 
   it('supports Vue class arrays and conditional class maps', () => {
     expect(
-      resolveIconValue(['i-lucide:home', { 'color-positive': true, 'opacity-0': false }]),
+      resolveIconValue(['i-lucide:home', { 'text-positive': true, 'opacity-0': false }]),
     ).toEqual({
-      classes: 'i-lucide:home color-positive',
+      classes: 'i-lucide:home text-positive',
       name: 'i-lucide:home',
     })
   })

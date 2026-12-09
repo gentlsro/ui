@@ -1,5 +1,3 @@
-// @unocss-include
-
 export const BUTTON_PRESET = {
   ADD: {
     icon: 'i-eva:plus-fill',

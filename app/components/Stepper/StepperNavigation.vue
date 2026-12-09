@@ -47,7 +47,7 @@ function getIndicatorIcon(step: IStepperStep) {
   return step.props.icon
 }
 
-// Iconify names (`lucide:user`) and UnoCSS icon classes (`i-lucide:user`) render natively ~ like `Btn`
+// Iconify names (`lucide:user`) and icon classes (`i-lucide:user`) render natively ~ like `Btn`
 function getResolvedIndicatorIcon(step: IStepperStep) {
   return resolveIconValue(getIndicatorIcon(step))
 }

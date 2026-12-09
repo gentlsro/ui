@@ -3,7 +3,7 @@ import { useRuntimeIcon } from './composables/useRuntimeIcon'
 
 const props = defineProps<{ name: string }>()
 const { canonical, icon } = useRuntimeIcon(() => props.name)
-// Preserve UnoCSS/custom class behavior, including build-time hashed assets.
+// Preserve icon class / custom class behavior, including build-time hashed assets.
 const iconClass = computed(() => {
   return canonical.value ? `i-${canonical.value}` : props.name
 })

@@ -1,5 +1,3 @@
-// @unocss-include
-
 // Types
 import type { ITableExport } from '../types/table-export.type'
 

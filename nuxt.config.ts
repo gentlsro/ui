@@ -1,7 +1,5 @@
-// @unocss-include
 import { existsSync } from 'node:fs'
 import { createResolver } from 'nuxt/kit'
-import { writeFile } from 'node:fs/promises'
 
 const { resolve } = createResolver(import.meta.url)
 const utilitiesRevision = '6a1c8fb1d096b3dedda77fde2cc968330d437586'
@@ -18,7 +16,6 @@ export default defineNuxtConfig({
 
   modules: [
     '@nuxtjs/i18n',
-    '@unocss/nuxt',
     '@pinia/nuxt',
     '@nuxtjs/device',
     '@nuxt/icon',
@@ -124,33 +121,6 @@ export default defineNuxtConfig({
         }
       }
     },
-
-    'unocss:config': async config => {
-      console.log('✔ Creating colors.json file...')
-      const colors: Record<string, string> = {}
-      const presets = config?.presets ?? []
-
-      for await (const preset of presets) {
-        const presetAwaited = typeof preset === 'function'
-          ? await preset()
-          : preset
-
-        if (Array.isArray(presetAwaited)) {
-          for await (const preset of presetAwaited) {
-            const presetAwaited = typeof preset === 'function'
-              ? await preset()
-              : preset
-
-            // @ts-expect-error - presetAwaited is of type Preset
-            Object.assign(colors, presetAwaited?.theme?.colors)
-          }
-        } else {
-          // @ts-expect-error - presetAwaited is of type Preset
-          Object.assign(colors, presetAwaited?.theme?.colors)
-        }
-      }
-      await writeFile(resolve('./app/constants/colors.json'), JSON.stringify(colors, null, 2), 'utf8')
-    },
   },
 
   i18n: {
@@ -190,9 +160,5 @@ export default defineNuxtConfig({
 
   pinia: {
     storesDirs: [],
-  },
-
-  unocss: {
-    nuxtLayers: true,
   },
 })
