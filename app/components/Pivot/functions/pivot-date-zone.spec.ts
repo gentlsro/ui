@@ -14,6 +14,7 @@ import { toZonedDateTime } from '#layers/utilities/shared/utils/date'
  *  Z4 app-extended date types reached the worker through the Utilities config, which the worker bundle cannot load;
  *  Z5 a `Date` or `Temporal` object built at local midnight moved into the grouping zone and landed on the previous day;
  *  Z6 the worker read date filter days in the zone it runs in while date groups used the grouping zone.
+ * Z1 and Z6 compare the worker with the main thread, so pivot-filter-parity.spec.ts checks them (P2).
  */
 
 // The machine zone the scenarios need; Node applies a changed `TZ` to later Date calls
@@ -51,15 +52,6 @@ describe('pivot date filters in the worker', () => {
     expect(new Date(LATE_EVENING_UTC).getDate()).toBe(2)
   })
 
-  it('filters in the local zone without useUtc, like the main thread (Z1)', () => {
-    const kept = serializedFilters.applyPivotSerializedFilters(rows, [...filters], {
-      useUtc: false,
-      dateTypes: ['date', 'dateSimple'],
-    })
-
-    expect(kept.map(row => row.id)).toEqual([1])
-  })
-
   it('filters in UTC with useUtc', () => {
     const kept = serializedFilters.applyPivotSerializedFilters(rows, [...filters], {
       useUtc: true,
@@ -67,21 +59,6 @@ describe('pivot date filters in the worker', () => {
     })
 
     expect(kept).toEqual([])
-  })
-
-  it('reads the day of an instant in the grouping zone, and keeps the day of other values (Z6)', () => {
-    const zoneRows = [
-      ...rows,
-      { id: 2, day: new Date(2026, 0, 2) },
-      { id: 3, day: '2026-01-02T00:30:00' },
-    ]
-    const kept = serializedFilters.applyPivotSerializedFilters(zoneRows, [...filters], {
-      useUtc: false,
-      dateTypes: ['date', 'dateSimple'],
-      timeZone: 'UTC',
-    })
-
-    expect(kept.map(row => row.id)).toEqual([2, 3])
   })
 })
 

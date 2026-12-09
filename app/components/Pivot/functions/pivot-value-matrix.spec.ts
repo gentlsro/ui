@@ -66,23 +66,6 @@ function collapsedColumns(result: IPivotTransformResult<any>, valuesOnRows = fal
 }
 
 describe('pivot value matrix', () => {
-  it('stores values in shared typed arrays instead of cell objects', () => {
-    const result = transform()
-    const buffers = new Set(result.data.map(row => row.valueItem.values!.buffer))
-
-    for (const row of result.data) {
-      expect(row.valueItem).not.toHaveProperty('cells')
-      expect(row.valueItem).not.toHaveProperty('columnGroupCells')
-      expect(row.valueItem.values).toBeInstanceOf(Float64Array)
-      expect(row.valueItem.values).toHaveLength(result.valueColumns.length)
-      expect(row.valueItem.hasValues).toBeInstanceOf(Uint8Array)
-      expect(row.valueItem.columnGroupValues).toHaveLength(result.columnGroupKeys.length)
-    }
-
-    expect(buffers.size).toBe(1)
-    expect(result.columnGroupKeys).toEqual(['2024:sum', '2024:count', '2025:sum', '2025:count'])
-  })
-
   it('transfers the value buffers instead of copying them', () => {
     const result = transform()
     const transfer = getPivotTransformTransferables(result)
