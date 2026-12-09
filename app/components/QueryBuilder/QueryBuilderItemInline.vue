@@ -49,9 +49,6 @@ const isNonValueComparator = computed(() => {
   return NON_VALUE_COMPARATORS.includes(itemLocal.value.comparator)
 })
 
-// Root conditions are not wrapped in brackets, the table top already groups them
-const isRootLevel = computed(() => props.level <= 1)
-
 const levelColor = computed(() => getQueryBuilderLevelColor(props.level))
 
 function handleRemoveCondition() {
@@ -128,7 +125,7 @@ const { validation } = useArk({ name: 'QueryBuilderItemInline', scope: '_qb' })
     class="qb-row qb-item"
     :class="[
       classes.inlineItem,
-      !isRootLevel && isFirstChild && classes.inlineItemFirst,
+      isFirstChild && classes.inlineItemFirst,
     ]"
     :style="{
       '--bracketColor': levelColor,
@@ -136,7 +133,6 @@ const { validation } = useArk({ name: 'QueryBuilderItemInline', scope: '_qb' })
     }"
     v-bind="$attrs"
     :data-path="item.path"
-    :data-root="isRootLevel || undefined"
     :data-first="isFirstChild || undefined"
     :data-last="isLastChild || undefined"
   >
@@ -247,9 +243,8 @@ const { validation } = useArk({ name: 'QueryBuilderItemInline', scope: '_qb' })
     :aria-label="$t('queryBuilder.addCondition')"
     data-slot="close-bracket"
     class="close-bracket"
-    :class="isRootLevel ? classes.inlineCloseBracketRoot : classes.inlineCloseBracket"
-    :style="{ '--bracketColor': levelColor, 'color': isRootLevel ? undefined : levelColor }"
-    :data-root="isRootLevel || undefined"
+    :class="classes.inlineCloseBracket"
+    :style="{ '--bracketColor': levelColor, 'color': levelColor }"
     @click="$emit('add:row')"
   />
 
@@ -258,9 +253,8 @@ const { validation } = useArk({ name: 'QueryBuilderItemInline', scope: '_qb' })
     v-else-if="isLastChild"
     data-slot="close-bracket"
     class="close-bracket"
-    :class="isRootLevel ? classes.inlineCloseBracketRoot : classes.inlineCloseBracket"
+    :class="classes.inlineCloseBracket"
     :style="{ '--bracketColor': levelColor }"
-    :data-root="isRootLevel || undefined"
     aria-hidden="true"
   >
     &ZeroWidthSpace;

@@ -77,7 +77,6 @@ export const queryBuilderTheme = tv({
     inlineConditionOption: 'aria-pressed:text-primary-ink data-[negated]:aria-pressed:text-danger-ink',
     inlineOpenBracket: OPEN_BRACKET,
     inlineCloseBracket: `${CLOSE_BRACKET} mr-2 self-center`,
-    inlineCloseBracketRoot: 'self-center rounded-lg text-subtle',
 
     inlineItem: 'relative flex min-h-7 cursor-pointer items-center gap-1 rounded-lg border border-line bg-surface pr-0.5 pl-2 transition-colors hover:border-faint hover:bg-hover',
     inlineItemFirst: `${OPEN_BRACKET} ml-3`,
