@@ -81,7 +81,10 @@
     "useLayout": "Use layout",
     "filteredManually": "Filtered manually",
     "autoFitColumnsWithHeader": "Auto-fit columns with consideration for the header width",
-    "autoFitColumnsWithHeaderExplain": "Similar to the \"Auto-fit\" option, but the header's width is also considered"
+    "autoFitColumnsWithHeaderExplain": "Similar to the \"Auto-fit\" option, but the header's width is also considered",
+    "rowActions": "Actions",
+    "selectAllRows": "Select all rows",
+    "selectRow": "Select row"
   },
   "queryBuilder": {
     "condition": "Condition",

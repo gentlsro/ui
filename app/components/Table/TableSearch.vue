@@ -37,43 +37,46 @@ const searchableColumnLabels = computed(() => {
     :error-visible="false"
   >
     <template #append>
-      <Btn
-        icon="i-lucide:info"
-        :aria-label="$t('table.searchHelp')"
-        size="xs"
-        class="table-search__help mr-1 rounded-md text-faint hover:text-ink"
-        @click.stop.prevent
-        @mousedown.stop.prevent
+      <!-- Opens right below the whole input, not the small help button -->
+      <Menu
+        :reference-target="getSearchInputEl"
+        placement="bottom-start"
+        :offset="4"
+        match-width
       >
-        <!-- Opens right below the whole input, not the small help button -->
-        <Menu
-          :reference-target="getSearchInputEl"
-          placement="bottom-start"
-          :offset="4"
-          match-width
-        >
-          <div class="table-search-help flex flex-col gap-2 p-1">
-            <span class="text-xs font-medium text-subtle">
-              {{ $t('table.searchPossibleInColumns') }}
+        <template #trigger="{ props: triggerProps }">
+          <Btn
+            icon="i-lucide:info"
+            :aria-label="$t('table.searchHelp')"
+            size="xs"
+            class="table-search__help mr-1 rounded-md text-faint hover:text-ink"
+            v-bind="triggerProps"
+            @click.stop.prevent
+            @mousedown.stop.prevent
+          />
+        </template>
+
+        <div class="table-search-help flex flex-col gap-2 p-1">
+          <span class="text-xs font-medium text-subtle">
+            {{ $t('table.searchPossibleInColumns') }}
+          </span>
+
+          <div class="flex flex-wrap gap-1">
+            <span
+              v-for="label in searchableColumnLabels"
+              :key="label"
+              class="table-search-help__column inline-flex h-6 items-center rounded-md bg-hover px-2 text-xs font-medium text-ink"
+            >
+              {{ label }}
             </span>
-
-            <div class="flex flex-wrap gap-1">
-              <span
-                v-for="label in searchableColumnLabels"
-                :key="label"
-                class="table-search-help__column inline-flex h-6 items-center rounded-md bg-hover px-2 text-xs font-medium text-ink"
-              >
-                {{ label }}
-              </span>
-            </div>
-
-            <p class="flex gap-1.5 border-t border-line/60 pt-2 text-xs leading-snug text-subtle">
-              <span class="i-lucide:info mt-[2px] size-3.5 shrink-0" />
-              {{ $t('table.nonSearchableColumnsInfo') }}
-            </p>
           </div>
-        </Menu>
-      </Btn>
+
+          <p class="flex gap-1.5 border-t border-line/60 pt-2 text-xs leading-snug text-subtle">
+            <span class="i-lucide:info mt-[2px] size-3.5 shrink-0" />
+            {{ $t('table.nonSearchableColumnsInfo') }}
+          </p>
+        </div>
+      </Menu>
     </template>
   </SearchInput>
 </template>

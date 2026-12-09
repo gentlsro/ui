@@ -12,6 +12,9 @@ type IProps = {
   featuresEnabledByName: Record<TableFeature, boolean>
 }
 
+// The class and data attributes belong to the trigger (a Menu would put them on its panel)
+defineOptions({ inheritAttrs: false })
+
 defineProps<IProps>()
 
 // Store
@@ -73,7 +76,7 @@ onKeyStroke(['d', 'D'], (ev: KeyboardEvent) => {
         no-dim
         class="remove-filters shrink-0 rounded-lg px-2! font-medium text-subtle hover:bg-danger/8 hover:text-danger-ink aria-expanded:bg-danger/8 aria-expanded:text-danger-ink"
         data-cy="remove-filters"
-        v-bind="props"
+        v-bind="{ ...$attrs, ...props }"
       />
     </template>
 

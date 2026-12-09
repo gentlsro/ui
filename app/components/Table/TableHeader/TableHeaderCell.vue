@@ -30,7 +30,18 @@ const {
   frozenOffsets,
   getFrozenStyle,
   classes,
+  hasTableRoles,
+  columnIndexByField,
 } = useTableStore()
+
+// Grid semantics
+const ariaSort = computed(() => {
+  if (!hasTableRoles.value || !props.column.sortable) {
+    return
+  }
+
+  return props.column.sort === 'asc' ? 'ascending' : props.column.sort === 'desc' ? 'descending' : 'none'
+})
 
 // Layout
 const hasFilterBtn = computed(() => {
@@ -123,6 +134,9 @@ function handleSelect() {
     :data-frozen="column.field in frozenOffsets || undefined"
     :data-frozen-edge="(!isCardView && column.frozen) || undefined"
     :title="column._label"
+    :role="hasTableRoles ? 'columnheader' : undefined"
+    :aria-colindex="hasTableRoles ? columnIndexByField.get(column.field) : undefined"
+    :aria-sort="ariaSort"
   >
     <slot
       :column="column"
@@ -131,6 +145,7 @@ function handleSelect() {
       <template v-if="column.field === '_selectable'">
         <Checkbox
           v-if="selectionConfig?.multi"
+          :aria-label="$t('table.selectAllRows')"
           :model-value="selectionState"
           @update:model-value="handleSelect"
         />

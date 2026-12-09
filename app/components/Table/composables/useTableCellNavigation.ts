@@ -115,7 +115,7 @@ export function useTableCellNavigation(
     childList: true,
     subtree: true,
     attributes: true,
-    attributeFilter: ['class', 'data-key', 'data-field'],
+    attributeFilter: ['class', 'data-key', 'data-field', 'data-editable'],
   })
 
   watch([tableEl, selectedCell, isCardView], updateTabStop, { flush: 'post' })

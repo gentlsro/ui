@@ -23,6 +23,8 @@ const {
   totalsX,
   visibleColumns,
   classes,
+  hasTableRoles,
+  gridRowCount,
 } = tableStore
 
 // Layout
@@ -84,26 +86,33 @@ async function getTotals() {
     class="table-totals"
     :class="classes.totals"
   >
-    <TableTotalsCell
-      v-for="col in visibleColumns"
-      :key="col.field"
-      :column="col"
-      :total="totalsByField?.[col.field]"
-      :label="col.field === labelField"
-    >
-      <span
-        v-if="col.field === labelField"
-        data-slot="totals-label"
-        :class="classes.totalsLabel"
-      >
-        {{ $t('table.totalsLabel') }}
-      </span>
-    </TableTotalsCell>
-
     <div
-      v-if="hasRowActions"
-      aria-hidden="true"
-      style="flex: 0 0 var(--table-row-actions-width, 5.25rem)"
-    />
+      data-slot="totals-row"
+      :class="classes.totalsRow"
+      :role="hasTableRoles ? 'row' : undefined"
+      :aria-rowindex="hasTableRoles ? gridRowCount : undefined"
+    >
+      <TableTotalsCell
+        v-for="col in visibleColumns"
+        :key="col.field"
+        :column="col"
+        :total="totalsByField?.[col.field]"
+        :label="col.field === labelField"
+      >
+        <span
+          v-if="col.field === labelField"
+          data-slot="totals-label"
+          :class="classes.totalsLabel"
+        >
+          {{ $t('table.totalsLabel') }}
+        </span>
+      </TableTotalsCell>
+
+      <div
+        v-if="hasRowActions"
+        aria-hidden="true"
+        style="flex: 0 0 var(--table-row-actions-width, 5.25rem)"
+      />
+    </div>
   </HorizontalScroller>
 </template>

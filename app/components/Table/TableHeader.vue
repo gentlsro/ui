@@ -18,6 +18,7 @@ const {
   isContentVerticallyScrollable,
   visibleColumns,
   isCardView,
+  hasTableRoles,
   frozenOffsets,
   classes,
 } = useTableStore()
@@ -26,9 +27,7 @@ const {
 const { scrollbarWidth } = useOverflow()
 const { activeSplitter, columnSplitters, handleSplitterPointerDown } = useTableColumnResizing()
 
-const contentClass = computed(() => {
-  return isCardView.value ? 'relative gap-1 m-l-1' : 'relative'
-})
+const contentClass = 'relative'
 
 function getSplitterLeft(splitter: ITableSplitter) {
   const { column } = splitter
@@ -50,40 +49,48 @@ function getSplitterLeft(splitter: ITableSplitter) {
     :class="classes.header"
     :ui="{ contentClass: ({ defaults }) => `${defaults.all} ${contentClass}` }"
   >
-    <!-- Vapor needs a nonempty forwarded slot to hydrate the scroller with zero columns. -->
-    <span
-      v-if="!visibleColumns.length"
-      hidden
-    />
-    <!-- Column cells -->
-    <slot
-      v-for="(col, idx) in visibleColumns"
-      :key="col.field"
-      :column="col"
+    <div
+      data-slot="header-row"
+      :class="[classes.headerRow, isCardView && 'ml-1 gap-1']"
+      :role="hasTableRoles ? 'row' : undefined"
+      :aria-rowindex="hasTableRoles ? 1 : undefined"
     >
-      <TableHeaderCell
+      <!-- Column cells -->
+      <slot
+        v-for="(col, idx) in visibleColumns"
+        :key="col.field"
         :column="col"
-        :last="idx === visibleColumns.length - 1 && (isCardView || !hasRowActions)"
-        :class="{ 'rounded-custom border': isCardView }"
-      />
-    </slot>
+      >
+        <TableHeaderCell
+          :column="col"
+          :last="idx === visibleColumns.length - 1 && (isCardView || !hasRowActions)"
+          :class="{ 'rounded-custom border': isCardView }"
+        />
+      </slot>
+
+      <template v-if="!isCardView">
+        <!-- Match the body's action area so both scrollers have the same range. -->
+        <div
+          v-if="hasRowActions"
+          data-slot="row-actions-header"
+          class="row-actions-header"
+          :class="classes.rowActionsHeader"
+          :data-frozen="freeze?.rowActions || undefined"
+          :role="hasTableRoles ? 'columnheader' : undefined"
+          :aria-colindex="hasTableRoles ? visibleColumns.length + 1 : undefined"
+        >
+          <span class="sr-only">{{ $t('table.rowActions') }}</span>
+        </div>
+        <!-- Filler -->
+        <div
+          v-if="isContentVerticallyScrollable"
+          aria-hidden="true"
+          :style="{ minWidth: `${scrollbarWidth}px` }"
+        />
+      </template>
+    </div>
 
     <template v-if="!isCardView">
-      <!-- Match the body's action area so both scrollers have the same range. -->
-      <div
-        v-if="hasRowActions"
-        aria-hidden="true"
-        data-slot="row-actions-header"
-        class="row-actions-header"
-        :class="classes.rowActionsHeader"
-        :data-frozen="freeze?.rowActions || undefined"
-      />
-      <!-- Filler -->
-      <div
-        v-if="isContentVerticallyScrollable"
-        :style="{ minWidth: `${scrollbarWidth}px` }"
-      />
-
       <!-- Splitters -->
       <!-- Active splitter -->
       <!-- Teleported, as the table's container query makes it the fixed guide's containing block, which clips it to the header -->
@@ -108,6 +115,7 @@ function getSplitterLeft(splitter: ITableSplitter) {
         <div
           v-for="splitter in columnSplitters"
           :key="splitter.field"
+          aria-hidden="true"
           data-slot="splitter"
           class="splitter"
           :class="classes.splitter"

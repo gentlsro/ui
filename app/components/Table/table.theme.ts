@@ -39,8 +39,13 @@ export const tableTheme = tv({
     sortingChip: 'group/chip relative flex h-5 cursor-pointer items-center gap-1 rounded-md bg-primary/10 px-2 text-xs font-medium text-primary-ink dark:bg-primary/40 dark:text-white [@media(hover:hover)]:hover:z-1 [@media(hover:hover)]:hover:outline-1 [@media(hover:hover)]:hover:outline-offset-1 [@media(hover:hover)]:hover:outline-danger [@media(hover:hover)]:hover:outline-solid',
     sortingRemove: 'absolute -top-1.25 -right-2 hidden size-4 items-center justify-center rounded-md bg-danger text-white [@media(hover:hover)]:group-hover/chip:flex',
 
+    // The header, rows and totals (`role="grid"` in the row view)
+    grid: 'relative flex min-h-0 grow flex-col',
+
     // Header
     header: 'relative shrink-0',
+    // (the header's row inside its scroller)
+    headerRow: 'flex shrink-0 grow',
     headerCell: 'group/th flex min-h-9 w-(--colWidth) shrink-0 items-center gap-1 border-line/60 bg-surface pr-1 pl-2 text-subtle transition-colors not-data-[helper]:hover:bg-hover not-data-[helper]:has-[.filter-btn[data-open]]:bg-hover data-[numeric]:flex-row-reverse data-[numeric]:pr-2 data-[numeric]:pl-1 dark:bg-darker dark:text-muted',
     headerCellInner: 'line-clamp-2 grow text-xs leading-tight font-medium in-data-[numeric]:text-right',
     headerActions: 'relative flex items-center',
@@ -76,6 +81,8 @@ export const tableTheme = tv({
 
     // Totals
     totals: 'shrink-0',
+    // (the totals' row inside its scroller)
+    totalsRow: 'flex shrink-0 grow',
     totalsCell: 'flex w-(--colWidth) shrink-0 border-t border-line/60 bg-surface p-2 text-[0.8125rem] font-semibold data-[numeric]:justify-end data-[numeric]:tabular-nums data-[label]:justify-start dark:bg-darker',
     totalsInner: 'flex items-center gap-2',
     totalsLabel: 'font-medium text-subtle',

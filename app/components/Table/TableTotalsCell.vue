@@ -22,7 +22,7 @@ const props = defineProps<IProps>()
 
 // Utils
 const { currentLocale } = useLocale()
-const { getColumnWidth, getFrozenStyle, displayTimeZone, classes } = useTableStore()
+const { getColumnWidth, getFrozenStyle, displayTimeZone, classes, hasTableRoles, cellRole, columnIndexByField } = useTableStore()
 
 const totalsCellStyle = computed(() => {
   return {
@@ -65,6 +65,8 @@ const totalLabel = computed(() => {
     :style="totalsCellStyle"
     :data-numeric="tableIsNumericColumn(column) || undefined"
     :data-label="label || undefined"
+    :role="hasTableRoles ? cellRole : undefined"
+    :aria-colindex="hasTableRoles ? columnIndexByField.get(column.field) : undefined"
   >
     <slot>
       <span

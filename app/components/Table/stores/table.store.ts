@@ -55,6 +55,20 @@ const [
 
   function getStore() {
     return {
+      // Grid semantics
+      hasCustomRows,
+      hasHeaderRow,
+      hasRowActionsColumn,
+      isEditable,
+      hasTableRoles,
+      isGrid,
+      cellRole,
+      columnIndexByField,
+      gridColCount,
+      hasTotalsRow,
+      gridFirstRowIndex,
+      gridRowCount,
+
       // Utils
       storageKey: _storageKey,
       stateRestored,
@@ -1124,7 +1138,61 @@ const [
   }
   // !SECTION
 
+  // SECTION Grid semantics (WAI-ARIA grid)
+  // The Table sets these: a replaced `row` or `header` slot has no roles, so it opts out
+  const hasCustomRows = ref(false)
+  const hasHeaderRow = ref(true)
+  const hasRowActionsColumn = ref(false)
+  const isEditable = ref(false)
+
+  // The row view is a `table`, or a `grid` when its cells can be edited or its rows selected
+  // (as gentl-solid). The card view and replaced row markup have no table roles.
+  const hasTableRoles = computed(() => !isCardView.value && !hasCustomRows.value)
+  const isGrid = computed(() => hasTableRoles.value && (isEditable.value || !!selectionConfig.value?.enabled))
+  const cellRole = computed(() => isGrid.value ? 'gridcell' : 'cell')
+
+  // `aria-colindex` by field; the body renders only the columns in view
+  const columnIndexByField = computed(() => {
+    return new Map(visibleColumns.value.map((column, idx) => [column.field, idx + 1]))
+  })
+
+  const gridColCount = computed(() => {
+    return visibleColumns.value.length + (hasRowActionsColumn.value ? 1 : 0)
+  })
+
+  const hasTotalsRow = computed(() => {
+    return !!totals.value?.some(total => columnIndexByField.value.has(total.field))
+  })
+
+  // The `aria-rowindex` of the first loaded row; a page starts after the rows of earlier pages
+  const gridFirstRowIndex = computed(() => {
+    const offset = paginationConfig.value?.enabled ? skip.value : 0
+
+    return (hasHeaderRow.value ? 1 : 0) + offset + 1
+  })
+
+  const gridRowCount = computed(() => {
+    const bodyRows = Math.max(totalRows.value, gridFirstRowIndex.value - 1 + rows.value.length - (hasHeaderRow.value ? 1 : 0))
+
+    return (hasHeaderRow.value ? 1 : 0) + bodyRows + (hasTotalsRow.value ? 1 : 0)
+  })
+  // !SECTION
+
   return {
+    // Grid semantics
+    hasCustomRows,
+    hasHeaderRow,
+    hasRowActionsColumn,
+    isEditable,
+    hasTableRoles,
+    isGrid,
+    cellRole,
+    columnIndexByField,
+    gridColCount,
+    hasTotalsRow,
+    gridFirstRowIndex,
+    gridRowCount,
+
     // Utils
     storageKey: _storageKey,
     stateRestored,

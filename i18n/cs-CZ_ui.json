@@ -81,7 +81,10 @@
     "autoFitColumnsExplain": "Když otevřete tabulku, šířky sloupců se přizpůsobí podle obsahu.",
     "filteredManually": "Vyfiltrováno manuálně",
     "autoFitColumnsWithHeader": "ŠÍřka sloupců podle jejich obsahu, s přihlédnutím k velikosti nadpisu",
-    "autoFitColumnsWithHeaderExplain": "Podobné jako \"Šířka sloupců podle jejich obsahu\" s tím rozdílem, že bude do výpočtu zahrnuta velikost také nadpisu sloupce"
+    "autoFitColumnsWithHeaderExplain": "Podobné jako \"Šířka sloupců podle jejich obsahu\" s tím rozdílem, že bude do výpočtu zahrnuta velikost také nadpisu sloupce",
+    "rowActions": "Akce",
+    "selectAllRows": "Vybrat všechny řádky",
+    "selectRow": "Vybrat řádek"
   },
   "queryBuilder": {
     "condition": "Podmínka",

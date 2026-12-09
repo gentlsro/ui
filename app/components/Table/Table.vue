@@ -166,6 +166,14 @@ syncRefs(toRef(props, 'separator'), separatorStore)
 syncRefs(toRef(props, 'rowClass'), rowClassFnc)
 syncRefs(toRef(props, 'rowStyle'), rowStyleFnc)
 
+// Grid semantics: a replaced `row` or `header` slot renders its own markup, without roles
+watchEffect(() => {
+  store.hasCustomRows.value = !!(slots.row || slots.header)
+  store.hasHeaderRow.value = !props.noHeader
+  store.hasRowActionsColumn.value = hasRowActions()
+  store.isEditable.value = !!props.editable
+})
+
 // When columns or their resolved widths change, make sure to get their real widths
 watch([visibleColumns, () => visibleColumns.value.map(store.getColumnWidth)], ([cols]) => {
   nextTick(() => {
@@ -296,103 +304,118 @@ onMounted(() => {
       </TableToolbar>
     </slot>
 
-    <!-- Header -->
-    <slot
-      name="header"
-      :ui="mergedProps.ui"
-      :custom-data
-    >
-      <TableHeader
-        v-if="!noHeader"
-        :freeze
-        :has-row-actions="hasRowActions()"
-      />
-    </slot>
-
-    <!-- Content -->
-    <TableContent
-      v-if="rows?.length && !isMetaLoading"
-      :editable
-      :freeze
-      :to
-      :to-link-props="mergedProps.toLinkProps"
-      :show-copy-btn
-      :scroller-config="mergedProps.scrollerConfig"
-    >
-      <template
-        v-if="$slots['row-actions']"
-        #row-actions="actions"
-      >
-        <slot
-          name="row-actions"
-          v-bind="actions"
-        />
-      </template>
-
-      <!-- Cell slots -->
-      <template
-        v-for="col in visibleColumns.filter(column => $slots[column.field])"
-        :key="col.field"
-        #[col.field]="cellProps"
-      >
-        <slot
-          :name="col.field"
-          v-bind="cellProps"
-        />
-      </template>
-
-      <!-- Row slot -->
-      <template
-        v-if="$slots.row"
-        #row="{ row, index }"
-      >
-        <slot
-          name="row"
-          :row
-          :index
-          :custom-data
-        />
-      </template>
-
-      <!-- Row inside slot -->
-      <template
-        v-if="$slots['row-inside']"
-        #row-inside="rowInsideProps"
-      >
-        <slot
-          name="row-inside"
-          v-bind="rowInsideProps"
-          :custom-data
-        />
-      </template>
-    </TableContent>
-
-    <!-- Initial load: skeleton rows under the header once the columns are known, else the overlay below -->
-    <TableSkeleton v-else-if="isInitialLoad && hasSkeleton" />
-
+    <!-- Header, rows and totals: a `table` in the row view, a `grid` when editable or selectable -->
     <div
-      v-else-if="isInitialLoad"
-      class="grow"
-    />
-
-    <!-- Empty -->
-    <slot
-      v-else
-      name="empty"
+      data-slot="grid"
+      class="table-grid"
+      :class="classes.grid"
+      :role="store.hasTableRoles.value ? (store.isGrid.value ? 'grid' : 'table') : undefined"
+      :aria-rowcount="store.hasTableRoles.value ? store.gridRowCount.value : undefined"
+      :aria-colcount="store.hasTableRoles.value ? store.gridColCount.value : undefined"
+      :aria-multiselectable="store.isGrid.value && selectionConfig?.enabled && selectionConfig?.multi || undefined"
+      :aria-busy="store.hasTableRoles.value && isDataLoading || undefined"
     >
-      <TableEmpty />
-    </slot>
+      <!-- Header -->
+      <slot
+        name="header"
+        :ui="mergedProps.ui"
+        :custom-data
+      >
+        <TableHeader
+          v-if="!noHeader"
+          :freeze
+          :has-row-actions="hasRowActions()"
+        />
+      </slot>
 
-    <!-- Totals -->
-    <slot
-      name="totals"
-      :ui="mergedProps.ui"
-    >
-      <TableTotals
-        :totals
-        :has-row-actions="hasRowActions()"
+      <!-- Content -->
+      <TableContent
+        v-if="rows?.length && !isMetaLoading"
+        :editable
+        :freeze
+        :to
+        :to-link-props="mergedProps.toLinkProps"
+        :show-copy-btn
+        :scroller-config="mergedProps.scrollerConfig"
+      >
+        <template
+          v-if="$slots['row-actions']"
+          #row-actions="actions"
+        >
+          <slot
+            name="row-actions"
+            v-bind="actions"
+          />
+        </template>
+
+        <!-- Cell slots -->
+        <template
+          v-for="col in visibleColumns.filter(column => $slots[column.field])"
+          :key="col.field"
+          #[col.field]="cellProps"
+        >
+          <slot
+            :name="col.field"
+            v-bind="cellProps"
+          />
+        </template>
+
+        <!-- Row slot -->
+        <template
+          v-if="$slots.row"
+          #row="{ row, index }"
+        >
+          <slot
+            name="row"
+            :row
+            :index
+            :custom-data
+          />
+        </template>
+
+        <!-- Row inside slot -->
+        <template
+          v-if="$slots['row-inside']"
+          #row-inside="rowInsideProps"
+        >
+          <slot
+            name="row-inside"
+            v-bind="rowInsideProps"
+            :custom-data
+          />
+        </template>
+      </TableContent>
+
+      <!-- Initial load: skeleton rows under the header once the columns are known, else the overlay below -->
+      <TableSkeleton
+        v-else-if="isInitialLoad && hasSkeleton"
+        aria-hidden="true"
       />
-    </slot>
+
+      <div
+        v-else-if="isInitialLoad"
+        class="grow"
+      />
+
+      <!-- Empty -->
+      <slot
+        v-else
+        name="empty"
+      >
+        <TableEmpty />
+      </slot>
+
+      <!-- Totals -->
+      <slot
+        name="totals"
+        :ui="mergedProps.ui"
+      >
+        <TableTotals
+          :totals
+          :has-row-actions="hasRowActions()"
+        />
+      </slot>
+    </div>
 
     <!-- Bottom -->
     <slot name="bottom">
@@ -444,19 +467,19 @@ onMounted(() => {
 
 <style scoped>
 /* Bordered tables frame the header, rows and totals as one rounded block */
-[data-bordered] > :deep(:is(.table-header, .table-content, .table-empty, .table-totals)) {
+[data-bordered] > .table-grid > :deep(:is(.table-header, .table-content, .table-empty, .table-totals)) {
   margin-inline: 0.75rem;
   border-inline: 1px solid color-mix(in srgb, var(--color-line) 60%, transparent);
 }
 
-[data-bordered] > :deep(.table-header) {
+[data-bordered] > .table-grid > :deep(.table-header) {
   border-top: 1px solid color-mix(in srgb, var(--color-line) 60%, transparent);
   border-top-left-radius: 0.5rem;
   border-top-right-radius: 0.5rem;
 }
 
 /* Whichever block comes last closes the frame */
-[data-bordered] > :deep(:is(.table-content, .table-empty, .table-totals):not(:has(+ .table-totals))) {
+[data-bordered] > .table-grid > :deep(:is(.table-content, .table-empty, .table-totals):not(:has(+ .table-totals))) {
   margin-bottom: 0.5rem;
   border-bottom: 1px solid color-mix(in srgb, var(--color-line) 60%, transparent);
   border-bottom-left-radius: 0.5rem;

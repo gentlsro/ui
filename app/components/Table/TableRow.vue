@@ -79,7 +79,16 @@ const {
   classes,
   rowClassFnc,
   rowStyleFnc,
+  isGrid,
+  hasTableRoles,
+  cellRole,
+  columnIndexByField,
+  gridFirstRowIndex,
+  visibleColumns: tableColumns,
 } = tableStore
+
+// The whole-row link sits under the cells; the first cell owns it, so it is announced inside a cell
+const rowLinkId = useId()
 
 const {
   isEditableRow,
@@ -462,6 +471,7 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
             />
             <Checkbox
               v-else-if="column.id === '_selectable'"
+              :aria-label="$t('table.selectRow')"
               :model-value="isSelected(rowData.row)"
               size="sm"
               :readonly="!rowData.isSelectable"
@@ -522,6 +532,9 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
     :data-editable="isEditableRow || undefined"
     :data-even="!!(index % 2) || undefined"
     :data-row-link="!!rowTargets[0] || undefined"
+    :role="hasTableRoles ? 'row' : undefined"
+    :aria-rowindex="hasTableRoles ? gridFirstRowIndex + index : undefined"
+    :aria-selected="isGrid && selectionConfig?.enabled ? (isSelected(rowDataArray[0].row) ? 'true' : 'false') : undefined"
     @click="handleRowClick({ row: rowDataArray[0].row, ev: $event })"
     @keydown="handleRowEditKeydown(rowDataArray[0].row, $event)"
   >
@@ -529,6 +542,7 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
     <UILink
       v-if="rowTargets[0]"
       v-bind="toLinkProps"
+      :id="rowLinkId"
       :to="rowTargets[0]"
       :aria-label="getRowLinkLabel(rowDataArray[0])"
       data-slot="row-link"
@@ -537,7 +551,7 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
       @click.stop="handleRowClick({ row: rowDataArray[0].row, ev: $event })"
     />
     <div
-      v-for="column in rowDataArray[0].columns"
+      v-for="(column, colIdx) in rowDataArray[0].columns"
       :key="column.id"
       data-slot="cell"
       class="td group/cell"
@@ -552,6 +566,9 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
       :tabindex="column.isEditable ? -1 : undefined"
       :data-field="column.column.field"
       :data-key="rowDataArray[0].rowKey"
+      :role="hasTableRoles ? cellRole : undefined"
+      :aria-colindex="hasTableRoles ? columnIndexByField.get(column.column.field) : undefined"
+      :aria-owns="hasTableRoles && rowTargets[0] && colIdx === 0 ? rowLinkId : undefined"
       @click="handleSelectCell(rowDataArray[0], column, $event)"
       @dblclick="handleEditCell(rowDataArray[0], column, $event)"
     >
@@ -582,6 +599,7 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
         />
         <Checkbox
           v-else-if="column.id === '_selectable'"
+          :aria-label="$t('table.selectRow')"
           :model-value="isSelected(rowDataArray[0].row)"
           size="sm"
           :readonly="!rowDataArray[0].isSelectable"
@@ -656,6 +674,8 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
         class="row-actions desktop-row-actions"
         :class="classes.rowActions"
         :data-frozen="freeze?.rowActions || undefined"
+        :role="hasTableRoles ? cellRole : undefined"
+        :aria-colindex="hasTableRoles ? tableColumns.length + 1 : undefined"
         @click.capture="handleRowActionsClick"
         @click.stop
         @dblclick.stop
