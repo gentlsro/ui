@@ -486,7 +486,9 @@ defineExpose({ element: wrapperEl })
   grid-column: input-start / -1;
 }
 
-[data-layout='regular'] > .input-wrapper__body[data-resting-label]:not([data-prepend-measured]) > .input-wrapper__label:has(> [data-floating]) {
+[data-layout='regular']
+  > .input-wrapper__body[data-resting-label]:not([data-prepend-measured])
+  > .input-wrapper__label:has(> [data-floating]) {
   grid-column: 1 / -1;
 }
 
