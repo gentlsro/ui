@@ -106,13 +106,20 @@ Rewrite what Tailwind 4 does not have:
 
 Icons stay classes, `i-<collection>:<name>` (any Iconify collection) or `i-custom:<name>` (an SVG in the app's
 `client/assets/icons`). The module builds them from the names it finds in the client sources of the app and its
-layers (not in `server/`, `tests/`, `scripts/`, `tooling/`, `docs/` or `*.spec.*` and `*.test.*` files, as UnoCSS only
-saw the client's modules):
+layers: not in the `server/`, `tests/`, `scripts/`, `tooling/` and `docs/` folders at a layer's root, nor in `*.spec.*`
+and `*.test.*` files, as UnoCSS only saw the client's modules:
 
 - Write the whole class: `i-lucide:check`. A name built at runtime renders only if the same class is written
   somewhere in the sources; `Btn`'s and the other components' `icon` props render any Iconify name at runtime.
 - An icon class takes no variant (`hover:i-lucide:x` does nothing): switch the class instead.
 - The icon's CSS variable is `--icon`, not `--un-icon`.
+
+Some classes in the components did nothing under UnoCSS and now apply as written, so these look different:
+
+- An input's text takes its size's font size: `sm` inputs (the table search, filters, QueryBuilder fields) are 14px,
+  not 16px.
+- A disabled Stepper step is faded (`opacity: 0.5`).
+- A left PageDrawer has its shadow in light mode too.
 
 ### `ui` is a map of class strings
 
@@ -137,42 +144,46 @@ component. A callback that returned its own string without `defaults` replaced e
 it meant instead.
 
 Components with a class map: Badge, Breadcrumbs, ButtonGroup, Checkbox, Chip, Collapse, CrudBtns, CrudEditBtn,
-DatePicker, Dialog, Field, Form, Heading, InputLabel, InputWrapper, KeyboardShortcut, List, Loader, Menu,
-MenuConfirmation, MenuProxy, MiniCard, Notifications, NotificationRow, NumberInputStep, PageTitle, PageWrapper,
-Pivot, ProgressBar, QueryBuilder, Radio, Section, Selector, Separator, Skeleton, Stepper, Table, Tabs, Toggle,
-Tooltip, Tree, TreeDms, VirtualScroller and YearMonthSelector.
+DatePicker, Dialog, DraggableContainer, Field, Form, Heading, InputLabel, InputWrapper, KeyboardShortcut, List,
+Loader, Menu, MenuConfirmation, MenuProxy, MiniCard, Notifications, NotificationRow, NumberInputStep, PageTitle,
+PageWrapper, Pivot, ProgressBar, QueryBuilder, Radio, ScrollArea, Section, Selector, Separator, Skeleton, Stepper,
+Table, Tabs, Toggle, Tooltip, Tree, TreeDms, VirtualScroller and YearMonthSelector. ValueFormatter has no `ui` any
+more: its parts have no default classes, so `class` and `style` on it do the job. Icon and Link have no `ui` either:
+they draw nothing of their own beyond the classes you give them.
 
 The renames that are more than a dropped suffix:
 
-| Component         | Before                                                                                         | After                                                                                                                                         |
-| ----------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Menu              | `menuClass`, `overlayClass`                                                                    | `base`, `overlay` (new `arrow`, `close`)                                                                                                      |
-| Dialog            | `backdropClass`, `wrapperClass`, `dialogClass`                                                 | `overlay`, `wrapper`, `base` (new `close`)                                                                                                    |
-| MenuProxy         | Menu keys and Dialog keys                                                                      | one map with the Menu and Dialog slots (their names match)                                                                                    |
-| MenuConfirmation  | `confirmBtnClass`, `confirmationTextClass`                                                     | `confirmBtn`, `confirmationText`, plus the Menu / Dialog slots                                                                                |
-| Tooltip           | `containerClass`, `arrowClass`                                                                 | `base`, `arrow`                                                                                                                               |
-| NotificationRow   | `containerClass`                                                                               | `base` (new `close`)                                                                                                                          |
-| Table             | `ui.rowClass({ row })`, `ui.rowStyle({ row })`                                                 | top-level `rowClass(row)` / `rowStyle(row)` props                                                                                             |
-| Table             | per-cell `ui.cellClass`, `ui.cellInnerClass`, `ui.headerCellClass`, `ui.*Style`                | `ui.cell`, `ui.cellInner`, `ui.headerCell` (strings), the column's `cellClass` / `cellStyle` / `headerClass` / `totalsCellClass`, or `style`  |
-| Table             | header cell slot's `ui` `{ headerInnerCellClass, headerCellInnerStyle }`                       | `{ headerCellInner }`                                                                                                                         |
-| Tree              | `ui.nodeClass({ node, index, defaults })`, `ui.nodeStyle`, `ui.nodePadding`                    | top-level `nodeClass({ node, index })`, `nodeStyle`, `nodePadding` props                                                                      |
-| TreeDms           | `labelClass`, `labelStyle`                                                                     | `label`; the Tree's parts go through `treeProps.ui`                                                                                           |
-| VirtualScroller   | `containerStyle`, `contentStyle`, `rowStyle`                                                   | the `style` attribute; `ui.content`, `ui.row`                                                                                                 |
-| Pivot             | `containerStyle`                                                                               | the `style` attribute                                                                                                                         |
-| Form              | `submitWrapperClass` `defaults.fullWidth`, `submitClass` `defaults.fullWidth`, `defaults.base` | `{ submitWrapper: 'ml-0 grow' }`, `{ submit: 'w-auto grow' }`, `{ submit: 'w-auto' }`                                                         |
-| Form              | `errorsSectionProps.ui` callbacks                                                              | Section's map (default `{ base: 'order-first gap-y-2' }`)                                                                                     |
-| Section           | `titleStyle`, `subtitleStyle`                                                                  | gone; the `#title` / `#subtitle` slots get `titleClass` / `subtitleClass` strings                                                             |
-| CrudEditBtn       | `wrapperClass`, `btnClass`                                                                     | `base`, `btn` (new `icon`)                                                                                                                    |
-| ButtonGroup       | button callbacks, `activeStyle`                                                                | `ui.button`, `ui.active`                                                                                                                      |
-| Tabs              | `btnClass` in the label slot                                                                   | `ui.trigger`                                                                                                                                  |
-| Badge             | `defaults.inline`, `defaults.topRight`                                                         | the `inline` and `color` props                                                                                                                |
-| InputWrapper      | `ui.borderRadius`, `ui.borderColor`, `inputStyle` slot prop                                    | the CSS variables `--input-border`, `--input-border-hover`, `--input-border-focus`, `--input-radius` (set by a class in `ui.base` or a style) |
-| InputWrapper      | `ui.focusInputOnLabelClick`, `ui.labelInlineWidth`                                             | the props `focusInputOnLabelClick`, `labelInlineWidth`                                                                                        |
-| Field             | `ui.appendClass`, `ui.appendStyle`                                                             | gone                                                                                                                                          |
-| Collapse          | `contentStyle`, `contentInnerStyle`, the prepend slot's `labelStyle`                           | the class map                                                                                                                                 |
-| YearMonthSelector | `pickerIconClass`, `pickerIconStyle`                                                           | `ui.pickerIcon`                                                                                                                               |
-| KeyboardShortcut  | `containerClass`, `wrapperClass`, `iconClass`                                                  | `base`, `key`, `separator`, `icon`                                                                                                            |
-| QueryBuilder      | `QUERY_BUILDER_LEVEL_COLORS`                                                                   | the `--color-qb-level-0` … `--color-qb-level-4` tokens (5 colours, cycled)                                                                    |
+| Component          | Before                                                                                         | After                                                                                                                                         |
+| ------------------ | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Menu               | `menuClass`, `overlayClass`                                                                    | `base`, `overlay` (new `arrow`, `close`)                                                                                                      |
+| Dialog             | `backdropClass`, `wrapperClass`, `dialogClass`                                                 | `overlay`, `wrapper`, `base` (new `close`)                                                                                                    |
+| MenuProxy          | Menu keys and Dialog keys                                                                      | one map with the Menu and Dialog slots (their names match)                                                                                    |
+| MenuConfirmation   | `confirmBtnClass`, `confirmationTextClass`                                                     | `confirmBtn`, `confirmationText`, plus the Menu / Dialog slots                                                                                |
+| Tooltip            | `containerClass`, `arrowClass`                                                                 | `base`, `arrow`                                                                                                                               |
+| NotificationRow    | `containerClass`                                                                               | `base` (new `close`)                                                                                                                          |
+| Table              | `ui.rowClass({ row })`, `ui.rowStyle({ row })`                                                 | top-level `rowClass(row)` / `rowStyle(row)` props                                                                                             |
+| Table              | per-cell `ui.cellClass`, `ui.cellInnerClass`, `ui.headerCellClass`, `ui.*Style`                | `ui.cell`, `ui.cellInner`, `ui.headerCell` (strings), the column's `cellClass` / `cellStyle` / `headerClass` / `totalsCellClass`, or `style`  |
+| Table              | header cell slot's `ui` `{ headerInnerCellClass, headerCellInnerStyle }`                       | `{ headerCellInner }`                                                                                                                         |
+| Tree               | `ui.nodeClass({ node, index, defaults })`, `ui.nodeStyle`, `ui.nodePadding`                    | top-level `nodeClass({ node, index })`, `nodeStyle`, `nodePadding` props                                                                      |
+| TreeDms            | `labelClass`, `labelStyle`                                                                     | `label`; the Tree's parts go through `treeProps.ui`                                                                                           |
+| VirtualScroller    | `containerStyle`, `contentStyle`, `rowStyle`                                                   | the `style` attribute; `ui.content`, `ui.row`                                                                                                 |
+| Pivot              | `containerStyle`                                                                               | the `style` attribute                                                                                                                         |
+| Form               | `submitWrapperClass` `defaults.fullWidth`, `submitClass` `defaults.fullWidth`, `defaults.base` | `{ submitWrapper: 'ml-0 grow' }`, `{ submit: 'w-auto grow' }`, `{ submit: 'w-auto' }`                                                         |
+| Form               | `errorsSectionProps.ui` callbacks                                                              | Section's map (default `{ base: 'order-first gap-y-2' }`)                                                                                     |
+| Section            | `titleStyle`, `subtitleStyle`                                                                  | gone; the `#title` / `#subtitle` slots get `titleClass` / `subtitleClass` strings                                                             |
+| CrudEditBtn        | `wrapperClass`, `btnClass`                                                                     | `base`, `btn` (new `icon`)                                                                                                                    |
+| ButtonGroup        | button callbacks, `activeStyle`                                                                | `ui.button`, `ui.active`                                                                                                                      |
+| Tabs               | `btnClass` in the label slot                                                                   | `ui.trigger`                                                                                                                                  |
+| Badge              | `defaults.inline`, `defaults.topRight`                                                         | the `inline` and `color` props                                                                                                                |
+| InputWrapper       | `ui.borderRadius`, `ui.borderColor`, `inputStyle` slot prop                                    | the CSS variables `--input-border`, `--input-border-hover`, `--input-border-focus`, `--input-radius` (set by a class in `ui.base` or a style) |
+| InputWrapper       | `ui.focusInputOnLabelClick`, `ui.labelInlineWidth`                                             | the props `focusInputOnLabelClick`, `labelInlineWidth`                                                                                        |
+| Field              | `ui.appendClass`, `ui.appendStyle`                                                             | gone                                                                                                                                          |
+| Collapse           | `contentStyle`, `contentInnerStyle`, the prepend slot's `labelStyle`                           | the class map                                                                                                                                 |
+| YearMonthSelector  | `pickerIconClass`, `pickerIconStyle`                                                           | `ui.pickerIcon`                                                                                                                               |
+| KeyboardShortcut   | `containerClass`, `wrapperClass`, `iconClass`                                                  | `base`, `key`, `separator`, `icon`                                                                                                            |
+| QueryBuilder       | `QUERY_BUILDER_LEVEL_COLORS`                                                                   | the `--color-qb-level-0` … `--color-qb-level-4` tokens (5 colours, cycled)                                                                    |
+| ValueFormatter     | `ui.containerClass`, `ui.containerStyle`                                                       | `class` and `style` on the component                                                                                                          |
+| DraggableContainer | (none)                                                                                         | new `ui` with `base` (the container) and `item` (each item)                                                                                   |
 
 ### State classes became data attributes
 
@@ -217,6 +228,8 @@ Boolean attributes may render as `"true"`: select their presence (`[data-selecte
 | PageWrapper             | `is-*`, `move-content`                                                                                                                                                                               | `data-scrollable`, `data-padded`, `data-mounted`, `data-mobile`, `data-move-content`                                                                                                                             |
 | Chip, MiniCard          | `.chip`, `.value-container-card`, `is-*`                                                                                                                                                             | `data-slot`, `data-state`                                                                                                                                                                                        |
 | Breadcrumbs             | `is-last`                                                                                                                                                                                            | `aria-current="page"` on the current crumb                                                                                                                                                                       |
+| ScrollArea              | `.scroll-area`                                                                                                                                                                                       | `[data-slot="scroll-area"]`                                                                                                                                                                                      |
+| DraggableContainer      | `.draggable-container` with `.is-vertical` / `.is-horizontal`, `.no-drop`; item `.is-dragged`                                                                                                        | `[data-slot="draggable-container"]` with `data-orientation`, `[data-no-drop]`; item `[data-slot="draggable-item"]` with `[data-dragged]`                                                                         |
 
 The functional hook classes that stay: `.menu`, `.dialog`, `.dialog__wrapper`, `.dialog-layer`, `.floating-element`,
 `.floating-overlay`; the Table's `.tr`, `.td`, `.th`, `.table-header`, `.table-content`, `.row-actions`, `.row-link`,
