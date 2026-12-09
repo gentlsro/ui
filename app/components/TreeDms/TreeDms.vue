@@ -94,6 +94,14 @@ function handleContextMenuClick(ev: MouseEvent) {
   isContextMenuOpen.value = true
 }
 
+// A long press on the tree's empty area opens its context menu on touch, as a right click does (iOS fires no
+// `contextmenu`); the nodes bind their own
+watch(() => treeEl.value?.store()?.treeEl.value, (el, _previous, onCleanup) => {
+  if (el) {
+    onCleanup(bindTouchContextMenu(el))
+  }
+}, { flush: 'post' })
+
 // Move event handling
 const handleItemMove: NonUndefined<ITreeProps<T>['dndConfig']>['onBeforeMove'] = payload => {
   const { node, targetParent } = payload

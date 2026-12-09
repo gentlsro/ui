@@ -74,7 +74,7 @@ export function useVirtualList(options: {
   })
 
   // Measured rows, forgotten once another element shows their index or they are neither rendered nor in the document
-  const measured = new Map<HTMLElement, { index: number, release: () => void }>()
+  const measured = new Map<HTMLElement, { index: number, key: string, release: () => void }>()
   const elementOf = new Map<number, HTMLElement>()
 
   function forget(el: HTMLElement) {
@@ -155,7 +155,7 @@ export function useVirtualList(options: {
       forget(previous)
     }
 
-    measured.set(target, { index, release: virtualizer.measure(index, target) })
+    measured.set(target, { index, key: options.key(index), release: virtualizer.measure(index, target) })
     elementOf.set(index, target)
   }
 
@@ -170,12 +170,18 @@ export function useVirtualList(options: {
     version.value++
   }
 
+  // A row keeps its element when rows are inserted above it, so its index moves: measure it under the new one, or its
+  // next resize lands on the row now at the old index
   watch(items, rendered => {
-    const indexes = new Set(rendered.map(item => item.index))
+    const indexOf = new Map(rendered.map(item => [item.key, item.index]))
 
-    for (const [el, { index }] of measured) {
-      if (!el.isConnected && !indexes.has(index)) {
+    for (const [el, { index, key }] of [...measured]) {
+      const current = indexOf.get(key)
+
+      if (!el.isConnected && current === undefined) {
         forget(el)
+      } else if (current !== undefined && current !== index) {
+        register(el, current)
       }
     }
   }, { flush: 'post' })
