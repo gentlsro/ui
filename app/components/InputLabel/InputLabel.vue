@@ -147,9 +147,11 @@ onMounted(() => {
 
 <style scoped>
 /* Animated once mounted, so the first render doesn't slide into place. The left offset (a prepend's width) takes
-   the duration the field gives it: none while it measures the prepend */
+   the duration the field gives it: none while it measures the prepend. (The translate utilities set `translate`, not
+   `transform`: without it the label jumps up, then slides sideways) */
 .label[data-mounted] {
   transition:
+    translate 0.15s cubic-bezier(0.4, 0, 0.2, 1),
     transform 0.15s cubic-bezier(0.4, 0, 0.2, 1),
     padding 0.15s cubic-bezier(0.4, 0, 0.2, 1),
     font-size 0.15s cubic-bezier(0.4, 0, 0.2, 1),
