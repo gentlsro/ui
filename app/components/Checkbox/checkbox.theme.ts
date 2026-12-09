@@ -15,14 +15,16 @@ export const checkboxTheme = tv({
     // (drawn once when checked: the stroke's dash runs from its full length to 0)
     check: 'size-full p-px fill-none stroke-current stroke-3 [stroke-dasharray:23] [stroke-dashoffset:23] [stroke-linecap:round] [stroke-linejoin:round] animate-[g-draw_350ms_linear_forwards]',
     dash: 'h-0.5 w-2/3 rounded bg-current',
-    label: 'leading-tight',
+    // The first line's centre sits on the box's centre (padding + half the line = the box's margin + half its size), so a
+    // label that wraps keeps the box level with its first line. A fixed line height per size keeps that true for any font
+    label: 'py-1.5 leading-5',
   },
   variants: {
     size: {
-      xs: { base: 'min-h-7 px-1', box: 'my-1.5 size-4 rounded', label: 'py-[5.5px] text-[0.8125rem]' },
-      sm: { base: 'min-h-8 px-1.5', box: 'my-[7px] size-[18px] rounded', label: 'py-1.5 text-sm' },
-      md: { base: 'min-h-9 px-[7px]', box: 'my-2 size-5 rounded-md', label: 'py-[7px]' },
-      lg: { base: 'min-h-10 px-2', box: 'my-2 size-6 rounded-md', label: 'py-2 text-lg' },
+      xs: { base: 'min-h-7 px-1', box: 'my-1.5 size-4 rounded', label: 'py-[5px] text-[0.8125rem] leading-[18px]' },
+      sm: { base: 'min-h-8 px-1.5', box: 'my-[7px] size-[18px] rounded', label: 'text-sm' },
+      md: { base: 'min-h-9 px-[7px]', box: 'my-2 size-5 rounded-md', label: 'leading-6' },
+      lg: { base: 'min-h-10 px-2', box: 'my-2 size-6 rounded-md', label: 'text-lg leading-7' },
     },
     color: controlColors,
     filled: { true: { box: 'bg-(--control)' } },
