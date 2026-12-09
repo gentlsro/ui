@@ -74,7 +74,15 @@ export function useMenu(payload: {
       const target = triggerEl.value
       const event = menuProps.trigger ?? 'click'
       target.addEventListener(event, toggle)
-      removeTriggerListener = () => target.removeEventListener(event, toggle)
+      // (a context menu opens on a long press too, where iOS fires no `contextmenu`)
+      const unbindTouch = event === 'contextmenu' && target instanceof HTMLElement
+        ? bindTouchContextMenu(target)
+        : undefined
+
+      removeTriggerListener = () => {
+        target.removeEventListener(event, toggle)
+        unbindTouch?.()
+      }
     }
   }
 

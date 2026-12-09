@@ -1,4 +1,6 @@
 <script setup lang="ts" vapor>
+import { bindAvoidKeyboard } from '@ui-sdk/core'
+
 // Types
 import type { IFormProps } from './types/form-props.type'
 
@@ -120,6 +122,15 @@ onMounted(() => {
 // We provide the form submit key
 provide(formSubmitKey, handleSubmit)
 
+// Controls at the bottom stay above the on-screen keyboard (iOS keeps a sticky bar under it)
+const controlsEl = useTemplateRef<HTMLElement>('controlsEl')
+
+watch([controlsEl, () => props.controlsOnTop], ([el, isOnTop], _prev, onCleanup) => {
+  if (el && !isOnTop) {
+    onCleanup(bindAvoidKeyboard(el))
+  }
+}, { flush: 'post' })
+
 // Styles
 const hasErrors = computed(() => !!errors.value?.length)
 
@@ -180,6 +191,7 @@ const ui = computed(() => {
       :edit-btn-props="mergedProps.editBtnProps"
     >
       <div
+        ref="controlsEl"
         data-slot="controls"
         :data-position="controlsOnTop ? 'top' : 'bottom'"
         :class="ui.controls"

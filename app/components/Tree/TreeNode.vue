@@ -104,6 +104,17 @@ function destroyDraggable(preserveActive = false) {
 }
 
 onMounted(mountDraggable)
+
+// A long press opens the node's context menu on touch, as a right click does (iOS fires no `contextmenu`)
+let unbindTouchContextMenu: (() => void) | undefined
+
+onMounted(() => {
+  const element = getElement({ elRef: treeNodeEl.value })
+
+  if (element instanceof HTMLElement) {
+    unbindTouchContextMenu = bindTouchContextMenu(element)
+  }
+})
 watch(isDraggable, value => {
   if (value) {
     void mountDraggable()
@@ -114,6 +125,7 @@ watch(isDraggable, value => {
 
 onBeforeUnmount(() => {
   unmounting = true
+  unbindTouchContextMenu?.()
   destroyDraggable(!!scrollerEl.value?.element?.hasAttribute('data-virtual'))
 })
 </script>
