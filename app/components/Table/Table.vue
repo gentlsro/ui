@@ -117,6 +117,8 @@ const {
   classes,
   rowEditConfig,
   displayTimeZone,
+  isServerGrouped,
+  bodyItems,
 } = store
 
 // Set emits
@@ -341,7 +343,7 @@ onMounted(() => {
 
       <!-- Content -->
       <TableContent
-        v-if="rows?.length && !isMetaLoading"
+        v-if="(rows?.length || (isServerGrouped && bodyItems.length)) && !isMetaLoading"
         :editable
         :freeze
         :to

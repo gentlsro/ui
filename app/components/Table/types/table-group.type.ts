@@ -174,4 +174,29 @@ export type ITableGroupConfig = {
    * levels do not stack). Default true; `false` lets the group rows scroll away with their rows
    */
   sticky?: boolean
+  /**
+   * Where the groups come from. `'local'` (default): from the loaded rows. `'server'` (with `loadData.fnc` and
+   * `loadGroups`): level 1 from `loadGroups(payload, { path: [] })`; opening a group loads its child groups the same
+   * way or, at the last level, its rows through `loadData.fnc` with the group's filters added to
+   * `tableData.columnFilters` (also `tableData.groupFilters` and `group: { path, filters }`) and
+   * `pagination: { skip, take: groupPageSize }` ("Load more" asks for the next slice). Pagination and infinite scroll
+   * are off while grouped this way, and new groups start collapsed unless `defaultExpanded` is set
+   */
+  mode?: 'local' | 'server'
+  /**
+   * Server mode: one level of groups under `ctx.path`, in display order (the Table does not sort them). Below level 1,
+   * the payload's filters are narrowed to that path, as for the rows' loads. Each result's `path` holds the keys from
+   * level 1 down to its own (a result with only its own key is placed under `ctx.path`)
+   */
+  loadGroups?: (payload: any, ctx: ITableLoadGroupsContext) => Promise<ITableGroupResult[]>
+  /** Server mode: rows per load of a group at the last level. Default 100 */
+  groupPageSize?: number
+}
+
+/** `groupConfig.loadGroups`' context */
+export type ITableLoadGroupsContext = {
+  /** The parent group, outermost level first; `[]` asks for level 1 */
+  path: ITableGroupPathItem[]
+  /** Aborted when the query changes before the answer lands; the answer is then dropped */
+  signal: AbortSignal
 }

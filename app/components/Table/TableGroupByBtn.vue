@@ -108,10 +108,11 @@ const pageGroupings = computed<ITableGrouping<any>[]>(() => {
   return [...groupings, ...widths.map(width => tableGroupings.bands(width))]
 })
 
+// Server mode loads a slice of the rows: counting groups over it would mislead
 function groupCount(grouping: ITableGrouping<any>) {
   const column = pageColumn.value
 
-  if (!column || !rows.value.length) {
+  if (!column || !rows.value.length || groupConfig.value?.mode === 'server') {
     return undefined
   }
 

@@ -13,6 +13,7 @@ import VirtualScroller from '../VirtualScroller/VirtualScroller.vue'
 import VirtualScrollerVertical from '../VirtualScroller/VirtualScrollerVertical.vue'
 import TableRowDetail from './TableRowDetail.vue'
 import TableGroupRow from './TableGroupRow.vue'
+import TableGroupMoreRow from './TableGroupMoreRow.vue'
 
 type IProps = Pick<ITableProps, 'editable' | 'freeze' | 'to' | 'scrollerConfig' | 'showCopyBtn' | 'toLinkProps'>
 
@@ -41,6 +42,9 @@ const {
   isCardView,
   isGrouped,
   groupConfig,
+  isServerGrouped,
+  getItemMore,
+  hasTableRoles,
   cellEdit,
   hasMore,
   isFetchMore,
@@ -129,6 +133,11 @@ const groupStickyIndices = computed(() => {
 const { width: viewportWidth } = useElementSize(() => virtualScrollEl.value?.element as HTMLElement | undefined)
 
 async function handleVirtualScroll(ev: IVirtualScrollEvent) {
+  // Grouped on the server, the groups load their own rows (no infinite scroll)
+  if (isServerGrouped.value) {
+    return
+  }
+
   const { visibleEndItem } = ev
   const isFetchMore = bodyItems.value.length - visibleEndItem.index - 1 < FETCH_MORE_THRESHOLD
   let shouldFetchMore = true
@@ -186,11 +195,12 @@ useTableCellNavigation(tableStore, toRef(props, 'editable'))
     ref="virtualScrollEl"
     v-bind="scrollerProps"
     :ui="scrollerUi"
-    :style="hasRowDetail ? { '--table-viewport-width': `${viewportWidth}px` } : undefined"
+    :style="hasRowDetail || isServerGrouped ? { '--table-viewport-width': `${viewportWidth}px` } : undefined"
     :rows="bodyItems"
     :sticky-indices="groupStickyIndices"
     :columns="isCardView ? undefined : visibleColumns"
     data-slot="content"
+    :role="hasTableRoles ? 'rowgroup' : undefined"
     class="table-content"
     :class="classes.content"
     :row-key
@@ -202,6 +212,14 @@ useTableCellNavigation(tableStore, toRef(props, 'editable'))
       <TableGroupRow
         v-if="getItemGroup(slotProps.row)"
         :group="getItemGroup(slotProps.row)!"
+        :index="slotProps.index"
+        :style="slotProps.style"
+      />
+
+      <!-- Server grouping: loading, Retry or Load more under an open group -->
+      <TableGroupMoreRow
+        v-else-if="getItemMore(slotProps.row)"
+        :line="getItemMore(slotProps.row)!"
         :index="slotProps.index"
         :style="slotProps.style"
       />

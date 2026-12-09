@@ -189,7 +189,7 @@ export function tableServerGroupLines<T = IItem>(
     for (const item of items) {
       const { group } = item
       lines.push({ kind: 'group', group })
-      if (collapsed.has(group.id)) {
+      if (collapsed.has(group.id) || options.defaultCollapsed?.(group)) {
         continue
       }
       if (group.level < levels.length) {

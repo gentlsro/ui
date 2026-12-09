@@ -109,6 +109,7 @@ export const tableTheme = tv({
     groupCell: 'flex w-(--colWidth) shrink-0 items-center overflow-hidden border-b border-line/60 px-2 data-[frozen]:bg-inherit data-[numeric]:justify-end',
     groupAggregate: 'justify-end font-semibold text-muted tabular-nums group-data-[collapsed]/group:text-ink',
     groupAggregateCaption: 'mr-1.5 text-xs font-normal text-muted',
+    groupMore: 'sticky left-0 flex w-(--table-viewport-width,100%) min-h-9 items-center gap-2 border-b border-line/60 py-1 pr-2 pl-[calc(8px+var(--level,0)*var(--table-group-indent,16px)+28px)] text-[0.8125rem] text-muted',
     // (card view: a heading line above the group's cards)
     cardGroup: 'mx-1.5 w-[calc(100%-0.75rem)] mt-1.5 flex min-h-9 items-center gap-1.5 border-b border-line/60 pr-2 pl-[calc(var(--level,0)*16px)] text-[0.8125rem] data-[level="1"]:mt-2.5',
 

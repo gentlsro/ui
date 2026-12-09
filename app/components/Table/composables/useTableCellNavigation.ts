@@ -31,6 +31,7 @@ export function useTableCellNavigation(
     bodyItems,
     groupLines,
     getItemGroup,
+    getItemMore,
     getRowLineIndex,
     isGroupExpanded,
     toggleGroup,
@@ -293,9 +294,20 @@ export function useTableCellNavigation(
     return !!column
   }
 
+  /** The body item `step` lines from `line`, past server grouping's `more` lines (not arrow-key stops) */
+  function itemNextTo(line: number, step: -1 | 1) {
+    let index = line + step
+
+    while (bodyItems.value[index] && getItemMore(bodyItems.value[index])) {
+      index += step
+    }
+
+    return bodyItems.value[index]
+  }
+
   /** ↑ / ↓ from the line `line`: onto the group row or the row next to it */
   function moveFromLine(line: number, step: -1 | 1) {
-    const item = bodyItems.value[line + step]
+    const item = itemNextTo(line, step)
 
     if (!item) {
       return false
@@ -510,7 +522,7 @@ export function useTableCellNavigation(
       if (!editing && isGrouped.value && !ev.shiftKey) {
         const line = getRowLineIndex(row)
         const neighbour = ev.key === 'ArrowDown' || ev.key === 'ArrowUp'
-          ? bodyItems.value[line + (ev.key === 'ArrowDown' ? 1 : -1)]
+          ? itemNextTo(line, ev.key === 'ArrowDown' ? 1 : -1)
           : undefined
         const neighbourGroup = neighbour && getItemGroup(neighbour)
         const isFirstCell = ev.key === 'ArrowLeft'

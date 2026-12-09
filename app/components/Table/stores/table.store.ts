@@ -40,12 +40,17 @@ import { queryBuilderInitializeItems } from '../../QueryBuilder/functions/query-
 // Theme
 import { getTableClasses } from '../table.theme'
 import { tableSelectRow } from '../functions/table-select-row'
-import { TABLE_GROUP_ITEM, TABLE_GROUP_KEY_PREFIX } from '../functions/table-group-line'
+import { TABLE_GROUP_ITEM, TABLE_GROUP_KEY_PREFIX, TABLE_GROUP_MORE_ITEM, TABLE_GROUP_MORE_KEY_PREFIX } from '../functions/table-group-line'
 import { tableGroupLines } from '../functions/table-group-model'
-import { tableDefaultCollapsedGroups, tableGroupSortPlan, tableMergeGroupSort, tableNormalizeGroupLevels, tableResolveGroupLevels } from '../functions/table-group-levels'
+import type { ITableGroupLine, ITableGroupLines } from '../functions/table-group-model'
+import { tableServerGroupLines } from '../functions/table-group-server-model'
+import { tableDefaultCollapsedGroups, tableGroupFilter, tableGroupSortPlan, tableMergeGroupSort, tableNormalizeGroupLevels, tableResolveGroupLevels } from '../functions/table-group-levels'
+import { tableGroupId } from '../functions/table-group-key'
+import { TABLE_GROUP_PAGE_SIZE, useTableServerGroups } from '../composables/useTableServerGroups'
+import type { ITableServerGroups } from '../composables/useTableServerGroups'
 import { tableParseGroupBy, tableSerializeGroupBy } from '../functions/table-group-codec'
 import { tableGroupingLabel, tableResolveGrouping } from '../functions/table-groupings'
-import type { ITableGroup, ITableGroupConfig, ITableGroupLevel } from '../types/table-group.type'
+import type { ITableGroup, ITableGroupConfig, ITableGroupLevel, ITableGroupPathItem } from '../types/table-group.type'
 
 // Composables
 import { useTableCellEditing } from '../composables/useTableCellEditing'
@@ -110,6 +115,10 @@ const [
       groupLines,
       bodyItems,
       getItemGroup,
+      getItemMore,
+      isServerGrouped,
+      loadMoreGroup,
+      retryGroup,
       getRowPosition,
       navigableRows,
       getRowLineIndex,
@@ -636,6 +645,69 @@ const [
 
   const isGrouped = computed(() => groupLevels.value.length > 0)
 
+  // Server mode (`groupConfig.mode: 'server'`): the groups come from `loadGroups`, a group's rows from `loadData`
+  const isServerGroupMode = computed(() => {
+    const config = groupConfig.value
+
+    if (config?.mode !== 'server') {
+      return false
+    }
+
+    if (!config.loadGroups || !loadData.value?.fnc) {
+      if (import.meta.dev) {
+        console.warn('[Table] groupConfig.mode \'server\' needs groupConfig.loadGroups and loadData.fnc: grouping locally')
+      }
+
+      return false
+    }
+
+    return true
+  })
+
+  const isServerGrouped = computed(() => isServerGroupMode.value && isGrouped.value)
+
+  /** The fetch payload narrowed to a group (`path`): its filters join the column filters */
+  function getGroupFetchPayload(path: ITableGroupPathItem[], pagination?: { skip: number, take: number }): IItem {
+    const filters = tableGroupFilter({ path }, internalColumns.value, { timeZone: groupTimeZone.value }) ?? []
+
+    if (path.length && !filters.length) {
+      throw new Error(`[Table] The group ${tableGroupId(path)} has no toFilter: its rows cannot be loaded`)
+    }
+
+    const payload = getFetchPayload({ pagination: pagination ?? { skip: 0, take: groupPageSize() } }) as IItem
+
+    if (payload.tableData) {
+      payload.tableData = {
+        ...payload.tableData,
+        columnFilters: [...(payload.tableData.columnFilters ?? []), ...filters],
+        groupFilters: filters,
+      }
+    }
+
+    return { ...payload, group: { path, filters } }
+  }
+
+  const groupPageSize = () => groupConfig.value?.groupPageSize ?? TABLE_GROUP_PAGE_SIZE
+
+  const serverGroups: ITableServerGroups<IItem> = useTableServerGroups<IItem>({
+    loadGroups: (path, signal) => groupConfig.value!.loadGroups!(getGroupFetchPayload(path), { path, signal }),
+    loadRows: async (path, { skip, take, signal }): Promise<{ rows: IItem[], count?: number }> => {
+      const config = loadData.value!
+      const res: any = await config.fnc!(getGroupFetchPayload(path, { skip, take }) as any, { signal, initial: false })
+      const resModified: any = config.onFetch?.({ res, getStore: getStore as any }) ?? res
+      const { payloadKey, countKey = 'count' } = config
+      const count = get(resModified, countKey)
+
+      return {
+        rows: (payloadKey ? get(resModified, payloadKey) : resModified) ?? [],
+        count: typeof count === 'number' ? count : undefined,
+      }
+    },
+    pageSize: groupPageSize,
+    keyOf: row => row[rowKey.value],
+    onError: error => loadData.value?.onError?.(error, undefined, getStore as any),
+  })
+
   const internalColumnsByField = computed(() => {
     return internalColumns.value.reduce((agg, col) => {
       agg[col.field] = col
@@ -1130,6 +1202,26 @@ const [
   let isApplyingMetaData = false
   let latestDataRequestId = 0
 
+  /** Server mode: level 1 for the query asked now; a newer data request supersedes it */
+  async function fetchServerGroups() {
+    const requestId = ++latestDataRequestId
+    const levels = tableResolveGroupLevels(groupLevels.value, internalColumns.value, {
+      maxLevels: groupConfig.value?.maxLevels,
+    }).levels.map(level => level.def)
+
+    dataAbortController.value?.abort()
+    isDataLoading.value = true
+
+    try {
+      await serverGroups.loadRoots(queryParams.value.toString(), levels)
+    } finally {
+      if (requestId === latestDataRequestId) {
+        isDataLoading.value = false
+        isInitialLoad.value = false
+      }
+    }
+  }
+
   async function fetchAndSetData(payload?: {
     isFetchMore?: boolean
     force?: boolean
@@ -1147,6 +1239,16 @@ const [
     }
 
     hasFirstFetchStarted = true
+
+    // Grouped on the server (after the first answer brought the metadata): level 1 instead of a page of rows
+    if (isServerGrouped.value && !isMetaLoading.value) {
+      if (!payload?.isFetchMore) {
+        await fetchServerGroups()
+      }
+
+      return
+    }
+
     isFetchMore.value = hasMore.value && !!payload?.isFetchMore
 
     if (isOverLimit && isFetchMore.value) {
@@ -1219,7 +1321,8 @@ const [
 
       const hasRows = payloadKey ? !isNil(get(resModified, payloadKey)) : Array.isArray(resModified)
 
-      if (queryParams.value.toString() !== queryAsked || !hasRows) {
+      // (grouped on the server, the second call asks level 1)
+      if (queryParams.value.toString() !== queryAsked || !hasRows || isServerGrouped.value) {
         return fetchAndSetData({ force: true })
       }
     }
@@ -1452,8 +1555,11 @@ const [
   // The groups shown so far (not reactive: only the watcher below adds to it)
   const seenGroupIds = new Set<string>()
 
+  // In server mode an open group loads, so new groups start collapsed unless `defaultExpanded` says otherwise
+  const groupDefaultExpanded = computed(() => groupConfig.value?.defaultExpanded ?? !isServerGroupMode.value)
+
   function isDefaultCollapsed(group: Pick<ITableGroup, 'id' | 'level'>) {
-    const defaultExpanded = groupConfig.value?.defaultExpanded ?? true
+    const defaultExpanded = groupDefaultExpanded.value
 
     if (defaultExpanded === true || seenGroupIds.has(group.id)) {
       return false
@@ -1462,9 +1568,30 @@ const [
     return group.level > (defaultExpanded === false ? 0 : defaultExpanded)
   }
 
-  const groupLines = computed(() => {
+  const groupLines = computed<ITableGroupLines<IItem> | undefined>(() => {
     if (!isGrouped.value) {
       return undefined
+    }
+
+    if (isServerGrouped.value) {
+      const loaded = serverGroups.tree.value
+
+      // Level 1 still loading: no lines yet
+      if (!loaded) {
+        return { lines: [], lineOfRow: new Int32Array(), rowPosition: new Int32Array(), siblings: new Map(), groups: [], levels: [] }
+      }
+
+      return tableServerGroupLines(loaded.loaded, loaded.tree, {
+        columns: internalColumns.value,
+        timeZone: groupTimeZone.value,
+        locale: groupLocale.value,
+        emptyLabel: $t('table.groupEmpty'),
+        collapsed: collapsedGroups.value,
+        defaultCollapsed: group => isDefaultCollapsed(group),
+        perLine: rowsColumnCount.value,
+        maxLevels: groupConfig.value?.maxLevels,
+        levels: loaded.levels,
+      })
     }
 
     const isPaginated = !!paginationConfig.value?.enabled
@@ -1502,8 +1629,62 @@ const [
         return line.rows
       }
 
+      if (line.kind === 'more') {
+        return { [rowKey.value]: `${TABLE_GROUP_MORE_KEY_PREFIX}${line.group.id}`, [TABLE_GROUP_MORE_ITEM]: line }
+      }
+
       return { [rowKey.value]: `${TABLE_GROUP_KEY_PREFIX}${line.group.id}`, [TABLE_GROUP_ITEM]: line.group }
     })
+  })
+
+  /** Server mode: the `more` line a body item stands for (loading, Retry, Load more) */
+  const getItemMore = (item: unknown) => {
+    return item && !Array.isArray(item)
+      ? (item as Record<string, Extract<ITableGroupLine, { kind: 'more' }>>)[TABLE_GROUP_MORE_ITEM]
+      : undefined
+  }
+
+  /** Server mode: the next slice of a group's rows ("Load more") */
+  function loadMoreGroup(group: ITableGroup) {
+    serverGroups.loadMore(group)
+  }
+
+  /** Server mode: loads again what failed for a group */
+  function retryGroup(group: ITableGroup) {
+    serverGroups.retry(group)
+  }
+
+  // Server mode: the loaded rows are the rows (selection, stripes, navigation read them); the count is level 1's
+  watch(() => serverGroups.tree.value, loaded => {
+    if (!loaded || !isServerGrouped.value) {
+      return
+    }
+
+    rows.value = loaded.loaded.rows
+    totalRows.value = loaded.tree.roots.reduce((sum, result) => sum + (Number(result.count) || 0), 0)
+    hasMore.value = false
+  })
+
+  // Leaving server mode (ungrouped, or local) drops what it loaded
+  watch(isServerGrouped, isServer => {
+    if (!isServer) {
+      serverGroups.reset()
+    }
+  })
+
+  // Server mode: the open groups load their child groups or rows (in the browser)
+  watch(groupLines, result => {
+    if (!import.meta.client || !isServerGrouped.value || !result) {
+      return
+    }
+
+    const collapsed = new Set(collapsedGroups.value)
+
+    serverGroups.ensure(result.lines.flatMap(line => line.kind === 'group'
+      && !collapsed.has(line.group.id)
+      && !isDefaultCollapsed(line.group)
+      ? [line.group]
+      : []))
   })
 
   /** The group a body item stands for, when it is a group row */
@@ -1682,7 +1863,7 @@ const [
 
     const collapsed = tableDefaultCollapsedGroups(groups, {
       seen: seenGroupIds,
-      defaultExpanded: groupConfig.value?.defaultExpanded,
+      defaultExpanded: groupDefaultExpanded.value,
     })
 
     groups.forEach(group => seenGroupIds.add(group.id))
@@ -1790,6 +1971,10 @@ const [
     groupLines,
     bodyItems,
     getItemGroup,
+    getItemMore,
+    isServerGrouped,
+    loadMoreGroup,
+    retryGroup,
     getRowPosition,
     navigableRows,
     getRowLineIndex,
