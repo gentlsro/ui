@@ -956,9 +956,7 @@ export const defaultComponentsConfig = {
   scrollArea: {
     props: {
       options: undefined,
-      ui: {
-        containerClass: ({ defaults }) => defaults.all,
-      },
+      ui: {},
     },
     merge: ['ui'],
   },
@@ -1421,11 +1419,7 @@ export const defaultComponentsConfig = {
   valueFormatter: {
     props: {
       emptyValueString: '-',
-      ui: {
-        containerClass: ({ defaults }) => defaults.all,
-      },
     },
-    merge: ['ui'],
   },
 
   // VirtualScroller

@@ -4,8 +4,8 @@ import PerfectScrollbar from 'perfect-scrollbar'
 // Types
 import type { IScrollAreaProps } from './types/scroll-area-props.type'
 
-// Constants
-import { SCROLL_AREA_DEFAULT_PROPS } from './constants/scroll-area-default-props.constant'
+// Theme
+import { scrollAreaTheme } from './scroll-area.theme'
 
 const props = withDefaults(defineProps<IScrollAreaProps>(), {
   ...getComponentProps('scrollArea'),
@@ -104,16 +104,12 @@ useMutationObserver(scrollArea, () => {
   contentEls.trigger()
 }, { childList: true })
 
-// Styles - container
-const containerClass = computed(() => {
-  return mergedProps.value?.ui?.containerClass?.({
-    defaults: SCROLL_AREA_DEFAULT_PROPS.ui.containerClass(),
-  })
-})
+// Styles
+const theme = scrollAreaTheme()
 
-const containerStyle = computed(() => {
-  return mergedProps.value?.ui?.containerStyle?.()
-})
+const ui = computed(() => ({
+  base: theme.base({ class: mergedProps.value?.ui?.base }),
+}))
 
 // Public API
 defineExpose({
@@ -135,9 +131,8 @@ defineExpose({
 <template>
   <div
     ref="scrollArea"
-    class="scroll-area"
-    :class="containerClass"
-    :style="containerStyle"
+    data-slot="scroll-area"
+    :class="ui.base"
   >
     <slot />
   </div>

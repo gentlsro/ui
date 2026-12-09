@@ -1,6 +1,5 @@
 import type PerfectScrollbar from 'perfect-scrollbar'
-import type { CSSProperties } from 'vue'
-import type { SCROLL_AREA_DEFAULT_PROPS } from '../constants/scroll-area-default-props.constant'
+import type { IScrollAreaUi } from '../scroll-area.theme'
 
 export type IScrollAreaProps = {
   /**
@@ -14,11 +13,8 @@ export type IScrollAreaProps = {
    */
   immediate?: boolean
 
-  ui?: {
-    containerClass?: (payload: {
-      defaults: ReturnType<typeof SCROLL_AREA_DEFAULT_PROPS['ui']['containerClass']>
-    }) => ClassType
-
-    containerStyle?: () => CSSProperties
-  }
+  /**
+   * Classes for the parts, merged over `scrollAreaTheme`: `base` (the scrolling element)
+   */
+  ui?: IScrollAreaUi
 }
