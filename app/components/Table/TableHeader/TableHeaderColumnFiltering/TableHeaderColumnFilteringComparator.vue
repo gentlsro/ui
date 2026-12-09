@@ -18,7 +18,8 @@ type IProps = {
   column: TableColumn
   editable?: boolean
   extraComparators?: ComparatorEnum[]
-  item: ITableFilterItem
+  // (a column filter or a query builder condition: its id keeps its own comparator in the list)
+  item: ITableFilterItem & { id?: string | number }
 }
 
 const props = defineProps<IProps>()
@@ -67,7 +68,10 @@ const usedComparators = computed(() => {
     return []
   }
 
-  return column.value.filters.map(filter => filter.comparator)
+  // The filter being edited keeps its own comparator in the list
+  return column.value.filters
+    .filter(filter => filter.id !== item.value.id)
+    .map(filter => filter.comparator)
 })
 
 function handleComparatorChange(comparator: ComparatorEnum) {
@@ -140,6 +144,7 @@ function handleComparatorChange(comparator: ComparatorEnum) {
     size="sm"
     :readonly="!editable"
     :list-props="{ hiddenItems: usedComparators }"
+    no-sort
     data-cy="comparator"
     @update:model-value="handleComparatorChange"
   >
