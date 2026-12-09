@@ -5,17 +5,14 @@ export function tableInitialize() {
   const { fitColumns } = useTableAutoFit()
   const tableStore = useTableStore()
   const {
-    onDataFetchQueue,
     isInitialLoad,
     rows,
     loadData,
-    loadMetaData,
     autofitConfig,
     visibleColumns,
   } = tableStore
 
   const isImmediate = loadData.value?.immediate || !rows.value.length
-  const isMetaFetched = !!loadMetaData.value?.fnc
   const isDataFetched = !!loadData.value?.fnc && isImmediate
 
   function autoFit() {
@@ -36,9 +33,9 @@ export function tableInitialize() {
 
   // Nothing to load: the table is ready during setup, so the server renders its
   // rows instead of the loading overlay, and the client hydrates the same state
-  if (!isMetaFetched && !isDataFetched) {
-    // Without `loadMetaData.fnc`, this sets the empty API columns synchronously
-    tableStore.fetchAndSetMetaData()
+  if (!isDataFetched) {
+    // No first call brings metadata: the table's own columns
+    tableStore.applyMetaData()
     isInitialLoad.value = false
     autoFit()
 
@@ -52,39 +49,16 @@ export function tableInitialize() {
   }
 
   // A saved state set aside while hydrating is restored once mounted: the first
-  // requests wait for it instead of loading the default state
+  // request waits for it instead of loading the default state. Its answer may bring
+  // the columns and layouts, and the store asks again when they change the query
+  // NOTE: Never during setup ~ a request that starts before the hydration would show its
+  // loading state in the markup the client hydrates
   const { stateRestored } = tableStore
-  const metaRequest = stateRestored
-    ? stateRestored.then(() => tableStore.fetchAndSetMetaData())
-    : tableStore.fetchAndSetMetaData()
+  const dataRequest = (stateRestored ?? Promise.resolve())
+    .then(() => tableStore.fetchAndSetData({ force: true }))
 
-  metaRequest
-    .then(res => {
-      // We may have returned a special property `_preventFetchData`, in which case
-      // we do not fetch the data (for example in case we already got the data in the meta fetch)
-      if (typeof res === 'object' && res?._preventFetchData) {
-        // Fit columns even when the table is empty.
-        autoFit()
-
-        isInitialLoad.value = false
-
-        onDataFetchQueue.value.push(tableStore.navigate)
-        tableStore.runOnDataFetchQueue()
-
-        return
-      }
-
-      if (loadData.value?.fnc && isImmediate) {
-        tableStore.fetchAndSetData({ force: true })
-          .then(() => {
-            // Fit columns even when the table is empty.
-            // NOTE: `isInitialLoad` is cleared by the store once the request
-            // whose result is shown settles
-            autoFit()
-          })
-      } else {
-        autoFit()
-        isInitialLoad.value = false
-      }
-    })
+  // Fit columns even when the table is empty.
+  // NOTE: `isInitialLoad` is cleared by the store once the request
+  // whose result is shown settles
+  dataRequest.then(() => autoFit())
 }

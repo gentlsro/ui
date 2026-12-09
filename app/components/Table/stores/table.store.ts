@@ -97,7 +97,6 @@ const [
 
       // Configs
       modifiers,
-      loadMetaData,
       loadData,
       queryBuilderProps,
       columnSelectionDialogProps,
@@ -144,6 +143,8 @@ const [
 
       // Pagination
       totalRows,
+      filtersSerialized,
+      queryBuilderSerialized,
       currentPage,
       totalPages,
       skip,
@@ -196,7 +197,7 @@ const [
       getFilterComponent,
 
       // Data fetching
-      fetchAndSetMetaData,
+      applyMetaData,
       fetchAndSetData,
       runOnDataFetchQueue,
     }
@@ -210,7 +211,8 @@ const [
   const { uiState } = storeToRefs(useUIStore())
 
   // Utils
-  const isMetaLoading = ref(!!tableProps?.loadMetaData?.fnc)
+  // While the first `loadData` call is in flight: its answer may bring the columns and layouts
+  const isMetaLoading = ref(!!tableProps?.loadData?.fnc)
   const isDataLoading = ref(false)
 
   // One zone for every cell: the server's while hydrating its text, then the browser's
@@ -280,7 +282,6 @@ const [
     columns: [] as ITableStateColumn[],
     layouts: [] as ITableLayout[],
     layoutDefault: undefined as ITableLayout | undefined,
-    metaRaw: null as any,
     queryBuilder: [] as IQueryBuilderRow[],
     search: '',
     queryParams: '',
@@ -381,7 +382,6 @@ const [
   // Every part's classes, resolved once per table (not per row or cell)
   const classes = computed(() => getTableClasses(uiConfig.value, separator.value))
   const splitRowsConfig = ref<ITableProps['splitRows']>(tableProps?.splitRows ?? [])
-  const loadMetaData = ref<ITableProps['loadMetaData']>(tableProps?.loadMetaData)
   const loadData = ref<ITableProps['loadData']>(tableProps?.loadData)
   const queryBuilderProps = ref(tableProps?.queryBuilderProps) as Ref<ITableProps['queryBuilderProps']>
   const columnSelectionDialogProps = ref(tableProps?.columnSelectionDialogProps) as Ref<ITableProps['columnSelectionDialogProps']>
@@ -980,7 +980,7 @@ const [
       syncStateColumns()
 
       // Load data with new query params (the restored saved state shows the rows the table has)
-      if (!isSilentChange.value && !isRestoringState) {
+      if (!isSilentChange.value && !isRestoringState && !isApplyingMetaData) {
         fetchAndSetData()
       }
     }
@@ -994,44 +994,27 @@ const [
   // !SECTION
 
   // SECTION Data fetching
-  async function fetchAndSetMetaData() {
-    // When there is no `loadMetaData.fnc`, we just set empty columns
-    if (!loadMetaData.value?.fnc) {
-      apiColumns.value = []
-
-      return
-    }
-
-    const fetchPayload = getFetchPayload()
-    isMetaLoading.value = true
-    const res = await fn(
-      () => loadMetaData.value?.fnc?.({ tablePayload: fetchPayload, getStore }),
-      {
-        onComplete: () => isMetaLoading.value = false,
-        onError: ({ error, response }) => {
-          isMetaLoading.value = false
-          loadMetaData.value?.onError?.(error, response, getStore)
-        },
-      },
-    )
-
-    state.value.metaRaw = res
-    const resModified = loadMetaData.value?.onFetch?.({ res, getStore }) ?? res
-
+  /**
+   * Takes the columns, layouts and default layout the first `loadData` answer brings (the keys come from
+   * `loadData`). An answer without them leaves the table's own columns
+   */
+  function applyMetaData(res?: IItem) {
     const {
       columnsKey = 'columns',
       layoutsKey = 'layouts',
       defaultLayoutKey = 'defaultLayout',
-    } = loadMetaData.value ?? {}
+    } = loadData.value ?? {}
 
-    apiColumns.value = get(resModified, columnsKey) ?? apiColumns.value ?? []
-    state.value.layouts = get(resModified, layoutsKey) ?? state.value.layouts
-    state.value.layoutDefault = get(resModified, defaultLayoutKey) ?? state.value.layoutDefault
-
-    return resModified
+    state.value.layouts = get(res, layoutsKey) ?? state.value.layouts
+    state.value.layoutDefault = get(res, defaultLayoutKey) ?? state.value.layoutDefault
+    isMetaLoading.value = false
+    // (set last: the columns merge with the default layout)
+    apiColumns.value = get(res, columnsKey) ?? apiColumns.value ?? []
   }
 
   // Only the latest data request may write its result
+  // (set while the first answer's metadata applies: its query change asks again from there, not from the watcher)
+  let isApplyingMetaData = false
   let latestDataRequestId = 0
 
   async function fetchAndSetData(payload?: {
@@ -1057,6 +1040,10 @@ const [
       return
     }
 
+    // The first call (until an answer brought the metadata): its answer may bring the columns and layouts
+    const initial = isMetaLoading.value && !isFetchMore.value
+    // (the query it asked for: until the columns are merged, the query may read differently in between)
+    const queryAsked = queryParams.value.toString()
     const fetchPayload = getFetchPayload()
     const requestId = ++latestDataRequestId
     const isLatestRequest = () => requestId === latestDataRequestId
@@ -1068,7 +1055,7 @@ const [
 
     try {
       res = await dataFn(
-        createAbortController => loadData.value?.fnc?.(fetchPayload, { signal: createAbortController().signal }),
+        createAbortController => loadData.value?.fnc?.(fetchPayload, { signal: createAbortController().signal, initial }),
         {
           onComplete: () => {
             if (isLatestRequest()) {
@@ -1089,9 +1076,39 @@ const [
         return
       }
 
+      // A failed first call brings no metadata: the table goes on with its own columns
+      if (initial) {
+        applyMetaData()
+      }
+
       isInitialLoad.value = false
 
       throw error
+    }
+
+    const resModified = loadData.value?.onFetch?.({ res, getStore }) ?? res
+    const { payloadKey, countKey = 'count' } = loadData.value ?? {}
+
+    // The first answer brings the metadata (also a superseded one: the request that superseded it was made before
+    // the metadata). When applying it changes the query, or the answer has no rows, `loadData` is called once more
+    if (initial && isMetaLoading.value) {
+      // The query watcher leaves this call to us, so the first load can wait for it
+      isApplyingMetaData = true
+      applyMetaData(resModified)
+
+      // The merged columns and the default layout apply in the next flush
+      await nextTick()
+      isApplyingMetaData = false
+
+      if (!isLatestRequest()) {
+        return
+      }
+
+      const hasRows = payloadKey ? !isNil(get(resModified, payloadKey)) : Array.isArray(resModified)
+
+      if (queryParams.value.toString() !== queryAsked || !hasRows) {
+        return fetchAndSetData({ force: true })
+      }
     }
 
     // A newer request has started meanwhile, its result is the one to show
@@ -1102,9 +1119,6 @@ const [
     // Only the request whose result is shown ends the initial load ~ a superseded
     // one would reveal "No data" while the newer request is still running
     isInitialLoad.value = false
-
-    const resModified = loadData.value?.onFetch?.({ res, getStore }) ?? res
-    const { payloadKey, countKey = 'count' } = loadData.value ?? {}
 
     const rowsFetched = payloadKey ? (get(resModified, payloadKey) ?? []) : resModified
     const countFetched = get(resModified, countKey)
@@ -1221,7 +1235,6 @@ const [
 
     // Configs
     modifiers,
-    loadMetaData,
     loadData,
     queryBuilderProps,
     columnSelectionDialogProps,
@@ -1268,6 +1281,8 @@ const [
 
     // Pagination
     totalRows,
+    filtersSerialized,
+    queryBuilderSerialized,
     currentPage,
     totalPages,
     skip,
@@ -1320,7 +1335,7 @@ const [
     getFilterComponent,
 
     // Data fetching
-    fetchAndSetMetaData,
+    applyMetaData,
     fetchAndSetData,
     runOnDataFetchQueue,
   }

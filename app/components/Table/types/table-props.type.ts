@@ -204,8 +204,13 @@ export type ITableProps<
      *
      * A query change while a request is in flight supersedes it: the `signal` is aborted
      * and the result of the superseded request is dropped
+     *
+     * The table's first call has `initial: true`. Its answer may also bring the columns, the layouts and the
+     * default layout (`columnsKey`, `layoutsKey`, `defaultLayoutKey`). When applying them changes the query
+     * (visible columns, sorting, filters), or the answer has no rows, the table calls `fnc` once more with
+     * `initial: false`; otherwise it keeps the first rows. This replaces `loadMetaData`
      */
-    fnc?: (payload: ITableFetchPayload<K>, context: { signal: AbortSignal }) => any | Promise<any>
+    fnc?: (payload: ITableFetchPayload<K>, context: { signal: AbortSignal, initial: boolean }) => any | Promise<any>
 
     /**
      * The key to use for the items from the server response
@@ -216,6 +221,21 @@ export type ITableProps<
      * The key to use for the total count of items from the server response
      */
     countKey?: string
+
+    /**
+     * The key in the first answer that contains the columns
+     */
+    columnsKey?: string
+
+    /**
+     * The key in the first answer that contains the layouts
+     */
+    layoutsKey?: string
+
+    /**
+     * The key in the first answer that contains the default layout
+     */
+    defaultLayoutKey?: string
 
     /**
      * When true, the `loadData` fnc will be called immediately on initialization
@@ -251,62 +271,6 @@ export type ITableProps<
    * Whether the table is loading
    */
   loading?: boolean
-
-  /**
-   * Configuration for loading the metadata
-   */
-  loadMetaData?: {
-    /**
-     * The function to get the metadata
-     */
-    fnc?: (payload: {
-      tablePayload: ITableFetchPayload<K>
-      getStore: () => ReturnType<typeof useTableStore>
-    }) => any | Promise<any>
-
-    /**
-     * The key in the response that contains the columns
-     */
-    columnsKey?: string
-
-    /**
-     * The key in the response that contains the default layout
-     */
-    defaultLayoutKey?: string
-
-    /**
-     * The key in the response that contains the layouts
-     */
-    layoutsKey?: string
-
-    // /**
-    //  * When true, if metadata returns columns, they all will be used, no matter
-    //  * if we defined just some of them explcitly in the `columns` prop
-    //  */
-    // useAllColumns?: boolean
-
-    /**
-     * The function that handles the response in case of an error
-     */
-    onError?: (error: any, res: any, getStore: () => ReturnType<typeof useTableStore>) => void
-
-    /**
-     * A function that gets called when the metadata is fetched
-     * You can use this to modify to response to map the data or whatever
-     *
-     * NOTE: This gets called before the extraction of data (like `columnsKey`, `layoutsKey`, etc.)
-     * NOTE 2: You can return a special property `_preventFetchData`. If you set this to `true`,
-     * the data `loadData.fnc` will not be called after the metadata is fetched.
-     *
-     * Use-case: if your `loadMetaData.fnc` also returns the actual data, you can manually
-     * set the `rows` and whatever data in the store you want, and prevent the data from being fetched again
-     */
-    onFetch?: (payload: {
-      res: any
-      getStore: () => ReturnType<typeof useTableStore>
-    },
-    ) => IItem & { _preventFetchData?: boolean }
-  }
 
   /**
    * The minimum width of the columns in px (does not apply to `helper` columns)

@@ -1174,14 +1174,12 @@ export const defaultComponentsConfig = {
         pageSize: 25,
         options: [10, 25, 50, 100],
       },
-      loadMetaData: {
-        columnsKey: 'columns',
-        layoutsKey: 'layouts',
-        defaultLayoutKey: 'defaultLayout',
-      },
       loadData: {
         payloadKey: 'data',
         countKey: 'count',
+        columnsKey: 'columns',
+        layoutsKey: 'layouts',
+        defaultLayoutKey: 'defaultLayout',
       },
       queryBuilderProps: {
         allowComparatorsOfSameType: false,
@@ -1201,7 +1199,6 @@ export const defaultComponentsConfig = {
     merge: [
       'autoFit',
       'columnSelectionDialogProps',
-      'loadMetaData',
       'modifiers',
       'selectionConfig',
       'queryBuilderProps',

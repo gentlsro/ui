@@ -14,6 +14,7 @@
     "uploadFailed": "File upload failed"
   },
   "table": {
+    "rowsFound": "Rows: {count}",
     "noSavedLayouts": "No saved layouts yet",
     "totalsLabel": "Total",
     "export": "Export | Exporty",

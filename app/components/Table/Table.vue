@@ -10,6 +10,7 @@ import { tableMeasurementsKey, tableSlotsKey } from './provide/table.provide'
 
 // Functions
 import { tableInitialize } from './functions/table-initialize'
+import { useTableAnnounce } from './composables/useTableAnnounce'
 import { tableGetStorageOwner } from './functions/table-get-storage-owner'
 import { tableGetExposed } from './functions/table-get-exposed'
 
@@ -85,7 +86,6 @@ const {
   selectionConfig,
   rowKey,
   propsColumns,
-  loadMetaData,
   modifiers,
   queryBuilderProps,
   columnSelectionDialogProps,
@@ -122,7 +122,6 @@ storeEmits.value = {
 
 // Sync refs with store
 const loadDataRef = computed(() => mergedProps.value.loadData)
-const loadMetaDataRef = computed(() => mergedProps.value.loadMetaData)
 const modifiersRef = computed(() => mergedProps.value.modifiers)
 const queryBuilderPropsRef = computed(() => mergedProps.value.queryBuilderProps)
 const columnSelectionDialogPropsRef = computed(() => mergedProps.value.columnSelectionDialogProps)
@@ -132,7 +131,6 @@ const autofitConfigRef = computed(() => mergedProps.value.autoFit)
 syncRefs(toRef(props, 'rowKey'), rowKey)
 syncRefs(toRef(props, 'columns', []), propsColumns)
 syncRefs(toRef(props, 'emptyValue'), emptyValue)
-syncRefs(loadMetaDataRef, loadMetaData)
 syncRefs(loadDataRef, loadData)
 syncRefs(modifiersRef, modifiers, { immediate: false })
 syncRefs(toRef(props, 'exportData', TABLE_EXPORTS_DEFAULT), exportData)
@@ -229,6 +227,7 @@ const { requests: measurementRequests } = measurements
 provideLocal(tableMeasurementsKey, measurements)
 
 tableInitialize()
+useTableAnnounce()
 defineExpose(tableGetExposed())
 
 // On mount, we get the column' real widths
