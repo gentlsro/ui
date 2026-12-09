@@ -5,6 +5,8 @@ import { useTableAutoFit } from './composables/useTableAutoFit'
 // Store
 import { useTableStore } from './stores/table.store'
 
+// The class and data attributes belong to the trigger (the popup would put them on its panel)
+defineOptions({ inheritAttrs: false })
 // Utils
 const { fitColumns } = useTableAutoFit()
 const { classes } = useTableStore()
@@ -23,7 +25,7 @@ const { classes } = useTableStore()
         :aria-label="$t('table.fitColumns')"
         class="table-toolbar-btn px-2!"
         :class="[classes.toolbarBtn]"
-        v-bind="props"
+        v-bind="{ ...$attrs, ...props }"
         @click="fitColumns"
       >
         <!-- Label -->

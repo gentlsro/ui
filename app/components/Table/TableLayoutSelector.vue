@@ -11,6 +11,8 @@ import { tableGetLayoutMeta } from './functions/table-get-layout-meta'
 // Store
 import { useTableStore } from './stores/table.store'
 
+// The class and data attributes belong to the trigger (the popup would put them on its panel)
+defineOptions({ inheritAttrs: false })
 // Utils
 const { isLoading, fn } = useFn({
   source: { type: 'component', name: 'TableLayoutSelector' },
@@ -81,7 +83,7 @@ const actionClass = 'rounded-md font-medium text-muted hover:bg-hover hover:text
         class="table-toolbar-btn px-2!"
         :class="[classes.toolbarBtn]"
         no-uppercase
-        v-bind="props2"
+        v-bind="{ ...$attrs, ...props2 }"
       >
         <!-- Label -->
         <div class="hidden items-center gap-1 @2xl:flex">

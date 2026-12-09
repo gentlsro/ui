@@ -108,7 +108,7 @@ const isLimitReached = computed(() => {
           layout="inline"
           :clearable="false"
           :list-props="{ ui: { rowContent: 'items-center justify-center' } }"
-          :ui="{ base: '[--input-border:color-mix(in_oklab,var(--color-line)_60%,transparent)] [--input-border-hover:var(--color-line)] [--input-radius:0.5rem]' }"
+          :ui="{ base: 'min-w-16 shrink-0 [--input-border:color-mix(in_oklab,var(--color-line)_60%,transparent)] [--input-border-hover:var(--color-line)] [--input-radius:0.5rem]' }"
           :no-menu-match-width="true"
         />
       </template>
