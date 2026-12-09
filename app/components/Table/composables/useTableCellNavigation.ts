@@ -80,6 +80,23 @@ export function useTableCellNavigation(
 
     el.focus({ preventScroll: true })
     el.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    revealBelowPinned(el)
+  }
+
+  /** `scrollIntoView` ignores the pinned group row: scroll on until `el` is below it */
+  function revealBelowPinned(el: HTMLElement) {
+    const scroller = el.closest<HTMLElement>('[data-slot="virtual-scroller"]')
+    const pinned = scroller?.querySelector<HTMLElement>(':scope > [data-slot="content"] > [data-sticky-active]')
+
+    if (!scroller || !pinned || pinned.contains(el)) {
+      return
+    }
+
+    const overlap = pinned.getBoundingClientRect().bottom - el.getBoundingClientRect().top
+
+    if (overlap > 0) {
+      scroller.scrollTop -= overlap
+    }
   }
 
   async function revealSelection() {
@@ -258,8 +275,11 @@ export function useTableCellNavigation(
     }
 
     const el = findGroupLabel(id)
-    el?.focus({ preventScroll: true })
-    el?.scrollIntoView({ block: 'nearest' })
+    if (el) {
+      el.focus({ preventScroll: true })
+      el.scrollIntoView({ block: 'nearest' })
+      revealBelowPinned(el)
+    }
   }
 
   /** The row's first cell that can be edited, selected (and focused) as the arrow keys would */

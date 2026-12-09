@@ -58,6 +58,10 @@ function outline(result: ITableGroupLines<Person>) {
       return `#${line.row.id}`
     }
 
+    if (line.kind === 'more') {
+      return `…${line.group.id}`
+    }
+
     return `#${line.rows.map(row => row.id).join('+')}`
   })
 }

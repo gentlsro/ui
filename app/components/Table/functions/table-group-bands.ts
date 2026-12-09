@@ -1,9 +1,12 @@
+import { ComparatorEnum } from '$comparatorEnum'
+
 // Types
 import type { ITableGrouping } from '../types/table-group.type'
 
 // Functions
 import { tableCompareNumberKeys, tableFormatGroupNumber } from './table-group-key'
 import { tableToNumber } from './table-group-value'
+import { tableGroupEmptyFilter, tableGroupFilterCond, tableGroupRangeFilter } from './table-group-filter-item'
 
 /** The decimals of `width` as written (`0.25` has 2, `1e-7` has 7) */
 function decimalsOf(width: number) {
@@ -75,6 +78,17 @@ export function tableWidthBands(width: number, start = 0): ITableGrouping & { sp
     },
     compare: tableCompareNumberKeys,
     monotonic: true,
+    toFilter: (key, column) => {
+      if (key == null) {
+        return tableGroupEmptyFilter(column)
+      }
+
+      if (typeof key !== 'number') {
+        throw new RangeError(`"${String(key)}" is not a band key`)
+      }
+
+      return tableGroupRangeFilter(column, key, end(key))
+    },
     span: key => ({ start: key, end: end(key) }),
   }
 }
@@ -118,5 +132,19 @@ export function tableEdgeBands(options: ITableBandEdges): ITableGrouping {
     },
     compare: tableCompareNumberKeys,
     monotonic: true,
+    toFilter: (key, column) => {
+      if (key == null) {
+        return tableGroupEmptyFilter(column)
+      }
+
+      if (typeof key !== 'number' || !Number.isInteger(key) || key < 0 || key > edges.length) {
+        throw new RangeError(`"${String(key)}" is not a band of ${edges.join(', ')}`)
+      }
+
+      return [
+        ...(key > 0 ? [tableGroupFilterCond(column, ComparatorEnum.GREATER_THAN_OR_EQUAL, edges[key - 1])] : []),
+        ...(key < edges.length ? [tableGroupFilterCond(column, ComparatorEnum.LESS_THAN, edges[key])] : []),
+      ]
+    },
   }
 }

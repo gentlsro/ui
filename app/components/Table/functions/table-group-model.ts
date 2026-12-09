@@ -25,6 +25,8 @@ export type ITableGroupLine<T = IItem>
   /** `indexes`: each card's row index (a group's rows need not be adjacent) */
     | { kind: 'cards', rows: T[], first: number, indexes: number[] }
     | { kind: 'group', group: ITableGroup<T> }
+  /** Server mode: under a group whose child groups or rows are loading, failed (Retry) or not all loaded (Load more) */
+    | { kind: 'more', group: ITableGroup<T>, status: 'loading' | 'error' | 'more', left?: number }
 
 export type ITableGroupLines<T = IItem> = {
   lines: ITableGroupLine<T>[]

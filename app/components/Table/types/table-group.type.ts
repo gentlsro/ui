@@ -1,5 +1,6 @@
 // Types
 import type { ExtendedDataType } from '$dataType'
+import type { ITableFilterItem } from './table-filter-item.type'
 
 // Grouping, ported from gentl-solid (`docs/table-detail-grouping.md` §3): levels are plain data (the URL, layouts,
 // the stored state and the fetch payload carry them), the functions live on the column's groupings.
@@ -100,6 +101,21 @@ export type ITableGrouping<T = IItem> = {
   compare?: (a: ITableGroupKey, b: ITableGroupKey) => number
   /** Sorting by the raw field orders the keys (value, date truncations, bands): the level goes first in the sort */
   monotonic?: boolean
+  /**
+   * One group as filters, ANDed with the request's column filters: server mode loads its child groups and rows with
+   * them (`tableData.groupFilters`). The built-ins throw a `RangeError` for a key they cannot have made
+   */
+  toFilter?: (
+    key: ITableGroupKey,
+    column: Pick<ITableGroupColumn<T>, 'field' | 'filterField' | 'dataType'>,
+    ctx: ITableGroupFilterContext,
+  ) => ITableFilterItem[]
+}
+
+/** What a grouping's `toFilter` gets */
+export type ITableGroupFilterContext = {
+  /** The Table's time zone: a date span's wall-clock bounds are placed in it */
+  timeZone: string
 }
 
 export type ITableGroupPathItem = { field: string, by: ITableGroupBy, key: ITableGroupKey }
@@ -153,4 +169,9 @@ export type ITableGroupConfig = {
   showCount?: boolean
   /** The aggregate's caption ("avg") before its value in group rows. Default false */
   showAggregateLabel?: boolean
+  /**
+   * The group row of the lines at the top stays pinned while they scroll by (row view; one row at a time, nested
+   * levels do not stack). Default true; `false` lets the group rows scroll away with their rows
+   */
+  sticky?: boolean
 }

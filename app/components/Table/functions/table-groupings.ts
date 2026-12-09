@@ -1,3 +1,5 @@
+import { ComparatorEnum } from '$comparatorEnum'
+
 // Types
 import type { ITableGroupBy, ITableGroupColumn, ITableGrouping, ITableGroupKey } from '../types/table-group.type'
 import type { ITableGroupValueKind } from './table-group-value'
@@ -9,6 +11,7 @@ import { tableEdgeBands, tableWidthBands } from './table-group-bands'
 import { TABLE_DATE_GROUP_BYS, tableDateGroupings } from './table-group-date'
 import { tableFormatGroupNumber } from './table-group-key'
 import { tableGroupValueKind, tableToText } from './table-group-value'
+import { tableGroupEmptyFilter, tableGroupFilterCond } from './table-group-filter-item'
 
 /**
  * A date-time as its wall clock in the Table's zone, with the offset only where the zone repeats that wall clock
@@ -75,6 +78,13 @@ const valueGrouping: ITableGrouping = {
     return typeof key === 'number' ? tableFormatGroupNumber(key, ctx.locale) : String(key)
   },
   monotonic: true,
+  toFilter: (key, column) => {
+    if (key == null) {
+      return tableGroupEmptyFilter(column)
+    }
+
+    return [tableGroupFilterCond(column, typeof key === 'boolean' ? ComparatorEnum.IS : ComparatorEnum.EQUAL, key)]
+  },
 }
 
 const FIRST_GRAPHEME = /^\P{M}\p{M}*/u
@@ -94,6 +104,9 @@ const firstLetterGrouping: ITableGrouping = {
     return (FIRST_GRAPHEME.exec(text)?.[0] ?? text).toUpperCase()
   },
   monotonic: true,
+  toFilter: (key, column) => key == null
+    ? tableGroupEmptyFilter(column)
+    : [tableGroupFilterCond(column, ComparatorEnum.STARTS_WITH, String(key))],
 }
 
 /** The built-in groupings; a column's default `groupings` come from its `dataType` (`tableDefaultGroupings`) */

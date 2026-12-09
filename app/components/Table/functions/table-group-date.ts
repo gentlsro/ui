@@ -3,6 +3,7 @@ import type { ITableGroupBy, ITableGrouping, ITableGroupKey, ITableGroupLabelCon
 
 // Functions
 import { tableCompareIsoKeys, tableCompareNumberKeys } from './table-group-key'
+import { tableGroupDateBound, tableGroupEmptyFilter, tableGroupRangeFilter } from './table-group-filter-item'
 
 // The date groupings (as gentl-solid's `table-group-date.ts`): truncations with ISO keys (`2024`, `2024-Q3`,
 // `2024-11`, `2024-W46`, `2024-11-04`, `2024-11-04T09`) and cyclic parts (`monthOfYear`, `dayOfWeek`), labelled with
@@ -257,6 +258,23 @@ function truncationGrouping(by: Truncation): ITableGrouping {
     },
     compare: tableCompareIsoKeys,
     monotonic: true,
+    toFilter: (key, column, ctx) => {
+      if (key == null) {
+        return tableGroupEmptyFilter(column)
+      }
+
+      const span = tableDateGroupSpan(by, key)
+
+      if (!span) {
+        throw new RangeError(`"${String(key)}" is not a ${by} key`)
+      }
+
+      return tableGroupRangeFilter(
+        column,
+        tableGroupDateBound(span.start, column, ctx),
+        tableGroupDateBound(span.end, column, ctx),
+      )
+    },
   }
 }
 

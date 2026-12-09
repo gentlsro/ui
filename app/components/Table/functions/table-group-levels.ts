@@ -11,6 +11,7 @@ import type { ITableSortItem } from '../types/table-sort-item.type'
 
 // Functions
 import { tableResolveGrouping } from './table-groupings'
+import type { ITableFilterItem } from '../types/table-filter-item.type'
 
 /** Default `groupConfig.maxLevels` */
 export const TABLE_GROUP_MAX_LEVELS = 3
@@ -165,6 +166,31 @@ export function tableMergeGroupSort(
   sort: readonly ITableSortItem[],
 ): ITableSortItem[] {
   return [...groupItems, ...sort.filter(item => !groupItems.some(groupItem => groupItem.field === item.field))]
+}
+
+/**
+ * A group as filters (server mode, `tableData.groupFilters`): each level's `toFilter(key)` along its path, ANDed.
+ * `undefined` when a level's column or grouping is gone or has no `toFilter` (a custom grouping without one)
+ */
+export function tableGroupFilter<T = IItem>(
+  group: Pick<ITableGroup<T>, 'path'>,
+  columns: readonly ITableGroupColumn<T>[],
+  ctx: { timeZone: string },
+): ITableFilterItem[] | undefined {
+  const filters: ITableFilterItem[] = []
+
+  for (const item of group.path) {
+    const column = columns.find(candidate => candidate.field === item.field && !candidate.isHelperCol)
+    const grouping = column && tableResolveGrouping(column, item.by)
+
+    if (!column || !grouping?.toFilter) {
+      return undefined
+    }
+
+    filters.push(...grouping.toFilter(item.key, column, ctx))
+  }
+
+  return filters.length ? filters : undefined
 }
 
 export function tableGroupLabel<T>(payload: {

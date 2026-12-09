@@ -40,6 +40,7 @@ const {
   visibleColumns,
   isCardView,
   isGrouped,
+  groupConfig,
   cellEdit,
   hasMore,
   isFetchMore,
@@ -118,7 +119,7 @@ const scrollerUi = computed(() => {
 
 // While grouped (row view), the group row of the lines at the top stays pinned above them
 const groupStickyIndices = computed(() => {
-  if (!isGrouped.value || isCardView.value) {
+  if (!isGrouped.value || isCardView.value || groupConfig.value?.sticky === false) {
     return undefined
   }
 
