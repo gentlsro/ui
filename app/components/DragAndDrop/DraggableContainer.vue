@@ -5,6 +5,9 @@ import type { IDragAndDropProps } from './types/drag-and-drop-props.type'
 // Functions
 import { useDragAndDrop } from './functions/useDragAndDrop'
 
+// Theme
+import { dragAndDropTheme } from './drag-and-drop.theme'
+
 const props = withDefaults(defineProps<IDragAndDropProps<T>>(), {
   direction: 'vertical',
   itemKey: 'id' as ObjectKey<T>,
@@ -20,11 +23,13 @@ const emits = defineEmits<{
 const isNoDrop = defineModel<boolean>('noDrop', { default: false })
 const model = defineModel<T[]>('items')
 
-const classes = computed(() => {
+// Styles
+const ui = computed(() => {
+  const theme = dragAndDropTheme({ direction: props.direction })
+
   return {
-    'is-horizontal': props.direction === 'horizontal',
-    'is-vertical': props.direction === 'vertical',
-    'no-drop': isNoDrop.value,
+    base: theme.base({ class: props.ui?.base }),
+    item: theme.item({ class: props.ui?.item }),
   }
 })
 
@@ -112,9 +117,11 @@ onMounted(() => {
 <template>
   <div
     ref="scrollEl"
-    class="draggable-container"
+    data-slot="draggable-container"
     data-draggable-container="true"
-    :class="classes"
+    :data-orientation="direction"
+    :data-no-drop="isNoDrop || undefined"
+    :class="ui.base"
     @dragstart.prevent
     @wheel="handleWheel"
   >
@@ -122,6 +129,7 @@ onMounted(() => {
       v-for="(item, idx) in model"
       :key="getItemKey(item)"
       :item
+      :class="ui.item"
     >
       <template #default>
         <slot
@@ -132,28 +140,3 @@ onMounted(() => {
     </DraggableItem>
   </div>
 </template>
-
-<style lang="scss" scoped>
-.draggable-container {
-  -webkit-tap-highlight-color: transparent;
-  -webkit-touch-callout: none;
-
-  position: relative;
-  display: flex;
-  overflow-x: hidden;
-  overflow-y: auto;
-  touch-action: auto;
-
-  &.is-vertical {
-    flex-direction: column;
-  }
-
-  &.is-horizontal {
-    flex-direction: row;
-  }
-
-  &.no-drop {
-    opacity: 0.25;
-  }
-}
-</style>

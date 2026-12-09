@@ -33,22 +33,9 @@ watch(itemEl, el => {
   <Component
     :is="componentTag"
     ref="itemEl"
+    data-slot="draggable-item"
     data-draggable-item
   >
     <slot />
   </Component>
 </template>
-
-<style lang="scss" scoped>
-.is-dragged[data-draggable-item] {
-  position: relative;
-
-  &::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: var(--radius-custom);
-    background-color: var(--color-primary);
-  }
-}
-</style>

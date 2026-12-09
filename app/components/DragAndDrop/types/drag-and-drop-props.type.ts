@@ -1,4 +1,5 @@
 // Types
+import type { IDragAndDropUi } from '../drag-and-drop.theme'
 import type { DragEndFnc } from './drag-end-fnc.type'
 import type { IDraggedItem } from './dragged-item.type'
 
@@ -13,4 +14,9 @@ export type IDragAndDropProps<T = IItem> = {
   onDragStart?: (item: IDraggedItem<T>) => void
   canDrop?: (item: IDraggedItem<T>) => boolean
   onDragEnd?: DragEndFnc<T>
+
+  /**
+   * Classes for the parts, merged over `dragAndDropTheme`: `base` (the container), `item` (each item)
+   */
+  ui?: IDragAndDropUi
 }

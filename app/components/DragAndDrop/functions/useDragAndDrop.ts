@@ -125,7 +125,7 @@ export function useDragAndDrop<T = IItem>(
       onStart: point => handleDragStart(point),
       onMove: point => handleDragMove(point),
       decorate: copy => {
-        copy.classList.remove('is-dragged')
+        copy.removeAttribute('data-dragged')
         copy.style.opacity = '0.8'
         copy.style.rotate = '5deg'
       },
@@ -164,7 +164,7 @@ export function useDragAndDrop<T = IItem>(
     document.documentElement.style.overflowX = 'hidden'
 
     hasMoved = true
-    itemEl.classList.add('is-dragged')
+    itemEl.setAttribute('data-dragged', '')
     draggedItem.value = { ref: item, pos: point }
   }
 
@@ -198,7 +198,7 @@ export function useDragAndDrop<T = IItem>(
 
     isSamePosition = isSamePosition && dndState.draggedElInitialIdx === selfIdx
 
-    const isNoDrop = dndState.targetContainerEl.classList.contains('no-drop')
+    const isNoDrop = dndState.targetContainerEl.hasAttribute('data-no-drop')
 
     if (isNoDrop || isSamePosition) {
       setTimeout(() => cancelDrag())
@@ -252,7 +252,7 @@ export function useDragAndDrop<T = IItem>(
       return
     }
 
-    const isNoDrop = dndState.targetContainerEl?.classList.contains('no-drop')
+    const isNoDrop = dndState.targetContainerEl?.hasAttribute('data-no-drop')
 
     if (isNoDrop) {
       return
@@ -388,7 +388,7 @@ export function useDragAndDrop<T = IItem>(
 
   function reset() {
     draggedItem.value = undefined
-    dndState.draggedEl?.classList.remove('is-dragged')
+    dndState.draggedEl?.removeAttribute('data-dragged')
     // A later drag must not drop into the previous drag's container
     dndState.targetContainerEl = undefined
     originalNextSibling = null
