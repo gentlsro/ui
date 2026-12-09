@@ -4,14 +4,41 @@ All notable changes to `@gentl/ui` are documented here.
 
 ## Unreleased
 
-A visual refresh of the Table and QueryBuilder, plus rendering performance work on large
-tables. Projects that use `<Table>` through its props, `columns` and cell slots (`#status`,
-`#row-actions`, ...) need no code changes: slot names and slot props are unchanged.
+The Vapor release (2.3-vapor): the layers run on Vue 3.6 Vapor and Nuxt 4.7, dates are native `Temporal`, every
+themed component takes a `ui` class map, popups open from a `#trigger` slot, and lodash, dayjs, Floating UI and
+TanStack Virtual are gone. It also carries the 2.3 Table and QueryBuilder refresh.
 
 ### Breaking
 
-Most of these only affect deeper integrations. The `archive` event affects every page that handles
-Archive in `CrudBtns` or `MainBar`: check those before upgrading.
+Every app needs changes. [Upgrading to 2.3-vapor](docs/en-US/migration-2.3-vapor.md) lists them with the migration
+steps and the order to do them in; the table below is the summary.
+
+| Change | Who is affected | Migration |
+| --- | --- | --- |
+| Vue 3.6 (Vapor) and Nuxt 4.7 are required; refs to UI components no longer have `$el` and the other instance properties | Every app; code using `componentRef.$el` | Upgrade the runtime; use the exposed `element` / `focus()`. See [Runtime](docs/en-US/migration-2.3-vapor.md#runtime). |
+| A Dialog is a native modal `<dialog>`: content appended to `document.body` is inert while one is open | Code appending popups or ghosts to the body | Append to `getLayerHostEl()`. |
+| `Notifications` is mounted by the UI layer, like `TooltipHost` | Apps rendering `<Notifications />` themselves | Remove it. |
+| Tailwind 4 spelling and role tokens; the UI layer no longer uses attributify | Classes passed to UI components, CSS using gentl's old colour names | Write Tailwind 4 names and role tokens. See [Tailwind 4](docs/en-US/migration-2.3-vapor.md#tailwind-4-spelling-and-role-tokens). |
+| `ui` is a map of class strings for every themed component; the `*Class` / `*Style` callbacks and the `*_DEFAULT_PROPS` constants are removed | Every `ui` prop and app config `props.ui` | Rewrite the callbacks as class maps. See [`ui` class maps](docs/en-US/migration-2.3-vapor.md#ui-is-a-map-of-class-strings). |
+| State classes (`is-*`, `has-*`, `variant--*`) became `data-slot`, `data-state`, `data-*` and ARIA attributes | CSS and E2E selectors | Use the attributes. See [the selector table](docs/en-US/migration-2.3-vapor.md#state-classes-became-data-attributes). |
+| InputWrapper renders one markup: the `input-wrapper__regular` / `__inside` / `__inline` classes, `.control` and `.input-wrapper__focusable` are gone; border colour and radius are CSS variables | CSS and tests on input internals; `ui.borderRadius` / `borderColor` | Use `data-layout`, the `data-slot` parts, `[data-slot="control"]`, `[data-focusable]` and `--input-border*` / `--input-radius`. See [Inputs](docs/en-US/migration-2.3-vapor.md#inputs). |
+| Menu, MenuProxy, MenuConfirmation and Tooltip no longer use their parent element as trigger | Every popup nested in its trigger | Run the `popup-trigger` codemod and use `#trigger`. See [Popups](docs/en-US/migration-2.3-vapor.md#popups-open-from-their-trigger-slot). |
+| Menu and Dialog elements no longer carry `hide()`; `useDialogLayout` takes a host getter; `useDialog()` needs a `<DialogHost>` | Code calling a `.floating-element`'s `hide()`; direct callers of these helpers | Use `$hide({ target })`, pass the host getter, render `<DialogHost :dialogs />`. See [Overlays](docs/en-US/migration-2.3-vapor.md#overlays-share-one-layer-stack). |
+| Popups are placed by ui-sdk `position()`: the `boundary` prop and the `cover` / `fitWidth` / `matchWidth` / `matchHeightMiddleware` exports of `useFloatingUIUtils` are removed (`fallbackPlacements` stays) | Popups setting `boundary`; code importing those exports | Drop `boundary`; use the `--anchor-width` / `--available-height` variables. |
+| Dates are native `Temporal`: `dayjs`, `$date`, `$duration`, `DateValue` and `DurationValue` are removed; DatePicker / DateInput emit `Temporal.PlainDate`, DateTimeFullInput `Temporal.ZonedDateTime` | Every date in the app, and dates sent to APIs | Run the `dayjs-to-temporal` codemod, then check serialized dates. See [Dates](docs/en-US/migration-2.3-vapor.md#dates-native-temporal). |
+| DatePicker `multi`: every click toggles a day; Ctrl and Shift do nothing special | Multi-date pickers | None, or tell users. |
+| lodash is removed; only `get`, `set`, `has`, `toPath`, `pick`, `omit`, `isNil`, `isEmpty`, `isPlainObject`, `isEqual`, `merge` and `mergeDeepWith` stay auto-imported | Code using any other lodash name | Replace it or import `lodash-es`. See [lodash](docs/en-US/migration-2.3-vapor.md#lodash). |
+| `useOverflow` comes from Utilities only; `useRefReset`'s `emitName` works only in VDOM components; `useScrollerScroll`, `useQueryBuilderColumnFilters` and `useListKeyboard` take explicit callbacks | Direct callers | See [Other Utilities changes](docs/en-US/migration-2.3-vapor.md#other-utilities-changes). |
+| Table: no storage key derived from the parent's name | Persisted tables without `storage-key` | Pass the old key (the parent's `name`) as `storage-key`. |
+| Table: `loadMetaData` is removed | Tables loading columns or layouts with it | Return them from the first `loadData.fnc` call (`initial: true`). See [Table](docs/en-US/migration-2.3-vapor.md#table). |
+| Table: header, rows and totals sit in a `.table-grid` element with table / grid roles | Selectors taking them as direct children of the Table root | Select through `.table-grid`. |
+| SheetJS replaced by write-excel-file: `buildPivotCurrentViewSheet` returns `{ rows, merges }` | Direct callers | Read `rows` and `merges`. |
+| `useDragAndDrop(options, containerEl)` attaches itself and no longer returns `handleMouseDown` / `handleTouchStart`; `onDragStart` runs when the drag starts | Custom draggable containers | See [Other components](docs/en-US/migration-2.3-vapor.md#other-components). |
+| KeyboardShortcut takes a `shortcut` prop and renders `<kbd>` elements; Collapse keeps a closed panel in the DOM (`hidden="until-found"`) and drops the `collapse` class | Custom shortcuts; CSS on these components | See [Other components](docs/en-US/migration-2.3-vapor.md#other-components). |
+| Removed dependencies: `dayjs`, `lodash-es`, `@floating-ui/vue`, `@tanstack/vue-virtual`, `xlsx`, `sortablejs`, `dragdoll`, `eventti`, `tikki`, `mezr`, `uuid`, `invert-color`, `focus-trap` | Apps importing them through the layers | Add them to the app's own `package.json`. |
+
+The rows below already landed on 2.3. Most of them only affect deeper integrations. The `archive` event affects every
+page that handles Archive in `CrudBtns` or `MainBar`: check those before upgrading.
 
 | Change | Who is affected | Migration |
 | --- | --- | --- |
@@ -24,6 +51,7 @@ Archive in `CrudBtns` or `MainBar`: check those before upgrading.
 | Test ids: `data-cy="clear-sorting"` removed (each sort chip is `remove-sorting`); `data-cy="sort-outline"` only exists while the column is sorted; the filter chips' "No filters" text is gone | E2E tests | Update the selectors. |
 | Notification titles render as text, not HTML (`notify({ title })` used `v-html`, an XSS sink for server, user or LLM text) | Callers passing markup in `title` | Pass plain text. For rich content use `componentBelow`. |
 | `CrudBtns` and `MainBar` emit `archive` when an Archive is confirmed (it was emitted as `delete`, so Archive and Delete could not be told apart) | Code handling Archive through `@delete` | Listen to `@archive` for the Archive action and keep `@delete` for Delete. `MainBar` now also forwards `archive` and `restore`. |
+| `tableExportCsv`, `tableExportXlsx` and `buildPivotCurrentViewSheet` return promises (SheetJS loads on export) | Direct callers | Await them to see completion and handle export failures. |
 
 ### Added
 

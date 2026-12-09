@@ -1,0 +1,356 @@
+---
+title: Upgrading to 2.3-vapor
+description: Every breaking change of the 2.3-vapor release of @gentl/ui and @gentl/utilities, and how to migrate.
+navigation: true
+category: libraries
+order: 3
+---
+
+# Upgrading to 2.3-vapor
+
+This page lists every breaking change between `2.3` and `2.3-vapor` of `@gentl/ui` and `@gentl/utilities`, with
+the steps to migrate. Changes that already landed on `2.3` are in the [CHANGELOG](../../CHANGELOG.md); check those
+too if you come from an older 2.x.
+
+Two pages go deeper: [Popups and overlays](./popups.md) describes each overlay component, and the
+[Temporal reference](../../../Utilities/docs/date-migration.md) maps every dayjs call to Temporal.
+
+## Upgrade checklist
+
+Do these in order. Each step links to its section.
+
+1. Move the app to the [runtime](#runtime) the layers need: Nuxt 4.7 and Vue 3.6 (Vapor).
+2. Run the two codemods, then fix by hand what they report:
+   - `bun packages/UI/scripts/codemods/popup-trigger.ts --write --report popup-trigger-report.txt app`
+     ([popup triggers](#popups-open-from-their-trigger-slot))
+   - `node packages/Utilities/scripts/dayjs-to-temporal.mjs --write app` ([dates](#dates-native-temporal))
+3. Replace the [lodash names](#lodash) that are no longer auto-imported.
+4. Rewrite [`ui` callbacks as class maps](#ui-is-a-map-of-class-strings), and update CSS and test selectors that use
+   [hook classes](#state-classes-became-data-attributes).
+5. Give every persisted Table a [`storage-key`](#table), and move `loadMetaData` into `loadData`.
+6. Check every place where a [date leaves the app](#serialized-dates) (APIs, JSON, saved data).
+7. Run the type checker. The new types catch most of what is left.
+
+## Runtime
+
+- **Nuxt 4.7 and Vue 3.6.** The layers need `vue` `^3.6.0-rc.17` (runtime, compiler and every override on the same
+  version) and Nuxt 4.7. UI components compile in Vapor mode. Your own components can stay VDOM: UI components work
+  inside them through Vue's interop.
+- **Component refs.** A ref to a Vapor component holds only what it exposes, so `$el`, `$props` and the other
+  instance properties are gone. UI components expose what you need instead: `element`, `focus()`, `blur()` and their
+  scroll methods. A custom `scrollerComponent` (Table, Pivot) must expose `element` next to its scroll API.
+- **Template helpers in Vapor components.** Nuxt's template auto-import does not see the prop lookups the Vapor
+  compiler emits, so an auto-imported helper used only in a `<script setup vapor>` template (`isNil`, `get`) can
+  be undefined. Compute the value in `<script>`, or import the helper there.
+- **Modal dialogs make the page inert.** A Dialog is a native modal `<dialog>`, so content appended to
+  `document.body` cannot be clicked or focused while one is open. Append temporary nodes (a drag ghost, a popup of
+  your own) to `getLayerHostEl()` instead. It returns the topmost open dialog, or the body.
+- **Notifications are mounted by the UI layer**, next to the app and the error page, like the shared tooltip
+  bubble. Remove your own `<Notifications />`, or it renders twice. Only a standalone `createVaporApp` consumer
+  renders `<TooltipHost />` and `<Notifications />` itself.
+
+## Styling
+
+### Tailwind 4 spelling and role tokens
+
+The UI layer is moving from UnoCSS (Wind 3 with attributify) to Tailwind 4. Its components already use Tailwind 4
+class names and the colour role tokens of `theme.css` (`bg-surface`, `text-ink`, `border-line`, `text-primary-ink`,
+`bg-danger`, …), with no attributify.
+
+- Write classes in Tailwind 4 spelling: `px-2` not `p-x-2`, `text-red-500` not `color-red-500`, `opacity-50` not
+  `op-50`, and no variant groups (`hover:(a b)`). A class passed in `ui` or `class` is merged with tailwind-merge,
+  which only knows Tailwind 4 names.
+- Use the role tokens rather than the old gentl names: `positive` / `positive-ink` for `positive`, `danger` /
+  `danger-ink` for `negative`, and `ink`, `muted`, `subtle`, `faint` and `line` for the greys (`true-gray`,
+  `bg-ca`, `color-ca`).
+- An app that moves to Tailwind 4 before its own templates are done can import `@gentl/ui/legacy.css` after the
+  theme. It keeps the old names (`bg-ca`, `true-gray`, `negative`, `flex-center`, …) until the templates are done.
+- Tailwind 4's palette differs from v3 (for example, `blue-600` is `#155dfc`, not `#2563eb`).
+
+### `ui` is a map of class strings
+
+Every component with a `tv()` theme takes `ui` as a map of class strings over the theme's slots. The `*Class` and
+`*Style` callbacks are gone, and so are the `*_DEFAULT_PROPS` constants (`TABLE_DEFAULT_PROPS`,
+`INPUT_WRAPPER_DEFAULT_PROPS`, `DATE_PICKER_DEFAULT_PROPS`, …). Set component defaults in the app config's
+`<component>.props.ui`, with the same map.
+
+A class that conflicts with a default replaces it (tailwind-merge), so `defaults.all` is no longer needed:
+
+```vue
+<!-- Before -->
+<Menu :ui="{ contentClass: ({ defaults }) => `${defaults.all} gap-2 !p-0` }" />
+
+<!-- After -->
+<Menu :ui="{ content: 'gap-2 p-0' }" />
+```
+
+Most keys only lose their suffix (`containerClass` becomes `base`, `contentClass` becomes `content`). The `*Style`
+callbacks have no replacement in `ui`: use classes (arbitrary values such as `[--x:1px]` are fine), or `style` on the
+component. A callback that returned its own string without `defaults` replaced every default, so write the overrides
+it meant instead.
+
+Components with a theme: Badge, Breadcrumbs, Btn, ButtonGroup, Checkbox, Chip, Collapse, CrudBtns, CrudEditBtn,
+DatePicker, Dialog, Field, Form, Heading, InputLabel, InputWrapper, KeyboardShortcut, List, Loader, Menu,
+MenuConfirmation, MenuProxy, MiniCard, Notifications, NotificationRow, NumberInputStep, PageTitle, PageWrapper,
+Pivot, ProgressBar, QueryBuilder, Radio, Section, Selector, Separator, Skeleton, Stepper, Table, Tabs, Toggle,
+Tooltip, Tree, TreeDms, VirtualScroller and YearMonthSelector.
+
+The renames that are more than a dropped suffix:
+
+| Component         | Before                                                                                         | After                                                                                                                                         |
+| ----------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Menu              | `menuClass`, `overlayClass`                                                                    | `base`, `overlay` (new `arrow`, `close`)                                                                                                      |
+| Dialog            | `backdropClass`, `wrapperClass`, `dialogClass`                                                 | `overlay`, `wrapper`, `base` (new `close`)                                                                                                    |
+| MenuProxy         | Menu keys and Dialog keys                                                                      | one map with the Menu and Dialog slots (their names match)                                                                                    |
+| MenuConfirmation  | `confirmBtnClass`, `confirmationTextClass`                                                     | `confirmBtn`, `confirmationText`, plus the Menu / Dialog slots                                                                                |
+| Tooltip           | `containerClass`, `arrowClass`                                                                 | `base`, `arrow`                                                                                                                               |
+| NotificationRow   | `containerClass`                                                                               | `base` (new `close`)                                                                                                                          |
+| Table             | `ui.rowClass({ row })`, `ui.rowStyle({ row })`                                                 | top-level `rowClass(row)` / `rowStyle(row)` props                                                                                             |
+| Table             | per-cell `ui.cellClass`, `ui.cellInnerClass`, `ui.headerCellClass`, `ui.*Style`                | `ui.cell`, `ui.cellInner`, `ui.headerCell` (strings), the column's `cellClass` / `cellStyle` / `headerClass` / `totalsCellClass`, or `style`  |
+| Table             | header cell slot's `ui` `{ headerInnerCellClass, headerCellInnerStyle }`                       | `{ headerCellInner }`                                                                                                                         |
+| Tree              | `ui.nodeClass({ node, index, defaults })`, `ui.nodeStyle`, `ui.nodePadding`                    | top-level `nodeClass({ node, index })`, `nodeStyle`, `nodePadding` props                                                                      |
+| TreeDms           | `labelClass`, `labelStyle`                                                                     | `label`; the Tree's parts go through `treeProps.ui`                                                                                           |
+| VirtualScroller   | `containerStyle`, `contentStyle`, `rowStyle`                                                   | the `style` attribute; `ui.content`, `ui.row`                                                                                                 |
+| Pivot             | `containerStyle`                                                                               | the `style` attribute                                                                                                                         |
+| Form              | `submitWrapperClass` `defaults.fullWidth`, `submitClass` `defaults.fullWidth`, `defaults.base` | `{ submitWrapper: 'ml-0 grow' }`, `{ submit: 'w-auto grow' }`, `{ submit: 'w-auto' }`                                                         |
+| Form              | `errorsSectionProps.ui` callbacks                                                              | Section's map (default `{ base: 'order-first gap-y-2' }`)                                                                                     |
+| Section           | `titleStyle`, `subtitleStyle`                                                                  | gone; the `#title` / `#subtitle` slots get `titleClass` / `subtitleClass` strings                                                             |
+| CrudEditBtn       | `wrapperClass`, `btnClass`                                                                     | `base`, `btn` (new `icon`)                                                                                                                    |
+| ButtonGroup       | button callbacks, `activeStyle`                                                                | `ui.button`, `ui.active`                                                                                                                      |
+| Tabs              | `btnClass` in the label slot                                                                   | `ui.trigger`                                                                                                                                  |
+| Badge             | `defaults.inline`, `defaults.topRight`                                                         | the `inline` and `color` props                                                                                                                |
+| InputWrapper      | `ui.borderRadius`, `ui.borderColor`, `inputStyle` slot prop                                    | the CSS variables `--input-border`, `--input-border-hover`, `--input-border-focus`, `--input-radius` (set by a class in `ui.base` or a style) |
+| InputWrapper      | `ui.focusInputOnLabelClick`, `ui.labelInlineWidth`                                             | the props `focusInputOnLabelClick`, `labelInlineWidth`                                                                                        |
+| Field             | `ui.appendClass`, `ui.appendStyle`                                                             | gone                                                                                                                                          |
+| Collapse          | `contentStyle`, `contentInnerStyle`, the prepend slot's `labelStyle`                           | the class map                                                                                                                                 |
+| YearMonthSelector | `pickerIconClass`, `pickerIconStyle`                                                           | `ui.pickerIcon`                                                                                                                               |
+| KeyboardShortcut  | `containerClass`, `wrapperClass`, `iconClass`                                                  | `base`, `key`, `separator`, `icon`                                                                                                            |
+| QueryBuilder      | `QUERY_BUILDER_LEVEL_COLORS`                                                                   | the `--color-qb-level-0` … `--color-qb-level-4` tokens (5 colours, cycled)                                                                    |
+
+### State classes became data attributes
+
+Every component part carries `data-slot`, and its state is a `data-*` or ARIA attribute. The `is-*`, `has-*` and
+`variant--*` state classes are gone. Use the attributes in CSS and tests (`data-[state=open]:…` in a class). A
+handful of functional hook classes stay, listed per family below.
+
+Boolean attributes may render as `"true"`: select their presence (`[data-selected]`), not an empty value.
+
+| Family                  | Before                                                                                                                                                                                               | After                                                                                                                                                                                                            |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Menu, Dialog            | `.menu[data-open="true"]`                                                                                                                                                                            | `.menu[data-state="open"]`                                                                                                                                                                                       |
+| Menu, Dialog            | `.menu-header`, `.dialog__header`, `.dialog__header-title`                                                                                                                                           | `[data-slot="header"]`, `[data-slot="title"]`                                                                                                                                                                    |
+| Menu, Dialog            | `.menu__content`, `.dialog__content`                                                                                                                                                                 | `[data-slot="content"]`                                                                                                                                                                                          |
+| Menu, Dialog            | `.menu-overlay.is-active`, `.backdrop.is-active`                                                                                                                                                     | `.floating-overlay[data-state="open"]`                                                                                                                                                                           |
+| Dialog                  | `.dialog.is-modeless`                                                                                                                                                                                | `.dialog-layer[data-modeless]`                                                                                                                                                                                   |
+| Tooltip                 | `.tooltip__content-title`; `has-tooltip`, `tooltip-hovered` on the trigger                                                                                                                           | `[role="tooltip"] [data-slot="title"]`; `aria-describedby` on the trigger                                                                                                                                        |
+| Notifications           | `.notifications`, `.notification-row`                                                                                                                                                                | `[data-slot="notifications"]`, `[data-slot="notification"]` (with `data-type`)                                                                                                                                   |
+| Table root              | `separator--*`, `.is-bordered`, `.can-scroll-left/right`                                                                                                                                             | `[data-separator]`, `[data-bordered]`, `[data-scroll-left]` / `[data-scroll-right]`                                                                                                                              |
+| Table row               | `.is-row` / `.is-card`, `.is-selected`, `.is-selectable`, `.is-clickable`, `.is-editable`, `.is-even`, `.has-row-link`, `.is-card-editing`                                                           | `[data-view="row"]` / `[data-view="card"]`, `[data-selected]`, `[data-selectable]`, `[data-clickable]`, `[data-editable]`, `[data-even]`, `[data-row-link]`, `[data-card-editing]`                               |
+| Table cell              | `.is-numeric`, `.is-editable`, `.is-editing`, `.is-cell-selected`, `.is-frozen`, `.is-frozen-edge`; header `.is-helper-col`, `.is-last`; totals `.is-label`                                          | `[data-numeric]`, `[data-editable]`, `[data-editing]`, `[data-cell-selected]`, `[data-frozen]`, `[data-frozen-edge]`; `[data-helper]`, `[data-last]`; `[data-label]`                                             |
+| Table toolbar           | filter button `.is-filtered`, `.is-sorted`, `.is-open`; sort option and freeze `.is-active`; current page `.is-active`; QueryBuilder button `.is-active`; `.has-pagination`                          | `[data-filtered]`, `[data-sorted]`, `[data-open]`; `[aria-pressed="true"]`; `[aria-current="page"]`; `[data-active]`; gone                                                                                       |
+| Tree node               | `.is-focused`, `.is-hovered`, `.is-selected`, `.is-open` / `.is-collapsed`, `.is-searched`, `.is-selectable`, `.is-multi` / `.uses-checkbox`; `.is-root`, `.is-padded`, `.is-collapsible`            | `[data-focused]`, `[data-hovered]`, `[aria-selected="true"]`, `[aria-expanded]` and `[data-state]`, `[data-searched]`, `[data-selectable]`, `[data-multi]`; `[data-level="0"]`, `[aria-expanded]`                |
+| Tree node parts         | `.tree-node__content`, `__content-label`, `__content-path`, `__connector`; `hide-scrollbar` while dragging                                                                                           | `[data-slot="node-content"]`, `"label"`, `"path"`, `"connector"`; `[data-dragging]` on the content                                                                                                               |
+| VirtualScroller         | `.is-virtual`, `.is-sticky-active`, `.is-stuck`                                                                                                                                                      | `[data-virtual]`, `[data-sticky-active]`, `[data-stuck]`                                                                                                                                                         |
+| QueryBuilder            | And / Or `.is-active`, `.qb-group-negation.is-negated`                                                                                                                                               | `[aria-pressed="true"]`                                                                                                                                                                                          |
+| QueryBuilder            | inline `.condition-btn.is-root` / `.is-negated` / `.is-first-child`; `.is-hovered`, `.is-dragged`, `.is-last-child`, `.is-base`; `.no-drag` / `.no-dragover`; `.is-collapsed` / `.is-smaller-screen` | `[data-root]` / `[data-negated]` / `[data-first]`; `[data-hovered]`, `[data-dragged]`, `[data-last]`, `[data-root]`; `[data-no-drag]` / `[data-no-dragover]`; `[data-compact]`                                   |
+| QueryBuilder            | drag `.is-ghost`, `.drop-indicator__icon`, `.qb-group-controls`                                                                                                                                      | `[data-drag-preview]`, `[data-slot="drop-indicator-icon"]`, `[data-slot="controls"]`                                                                                                                             |
+| Form                    | `.form`, `.form__content`, `.form__controls`, `.is-controls-on-top`, `.form__controls-submit-wrapper`, `.is-label-forced-visible`                                                                    | `[data-slot="form"]` (with `data-editing`, `data-label-forced-visible`), `[data-slot="content"]`, `[data-slot="controls"]` (`data-position`), `[data-slot="submit-wrapper"]`; errors `[data-slot="form-errors"]` |
+| Crud                    | `.crud-btns` / `.has-labels`, `.crud-edit-btn__wrapper`, `.crud-edit-btn`                                                                                                                            | `[data-slot="crud-btns"]` / `[data-labels]`, `[data-slot="edit-wrapper"]`, gone                                                                                                                                  |
+| Section                 | `.section`, `.is-dense`, `.section__title`, `.section__subtitle`, `.section__content`                                                                                                                | `[data-slot="section"]`, `[data-dense]`, `[data-slot="heading"]` (a `titleElement` gets `"title"`), `[data-slot="subtitle"]`, `[data-slot="content"]`                                                            |
+| Pivot                   | `.is-subtotal`, `.is-grand-total`, `.is-total`, `.is-empty-row`; `.is-odd`, `.is-hovered`, `.is-clickable`, `.is-collapsible`; loading `.is-initial`; filter `.is-filtered`                          | `data-kind` (`item`, `subtotal`, `grandTotal`, `emptyRow`, …); `data-odd`, `data-hovered`, `data-clickable`, `data-collapsible`; `data-initial`; `data-filtered`                                                 |
+| DatePicker              | `.dp-day` `is-*` classes                                                                                                                                                                             | `[data-slot="day"]` with `data-today`, `data-weekend`, `data-holiday`, `data-outside`, `data-selected`, `data-disabled`, `data-focused`, `data-date`                                                             |
+| YearMonthSelector       | `.is-readonly`, `.is-disabled`                                                                                                                                                                       | `data-readonly`, `data-disabled` on the InputWrapper                                                                                                                                                             |
+| Inputs                  | `.control`, `.input-wrapper__focusable`                                                                                                                                                              | `[data-slot="control"]`, `[data-focusable]`                                                                                                                                                                      |
+| Inputs                  | `.is-*` on the wrapper and label                                                                                                                                                                     | `data-invalid`, `data-filled`, `data-readonly`, `data-disabled`, `data-required`, `data-modified`, `data-layout`, `data-size`; label `data-floating`, `data-required`                                            |
+| InputWrapper            | `input-wrapper__regular`, `__inside`, `__inline` and their part classes (`__regular-append`, `__inline-input`, …)                                                                                    | `data-layout` on the root, and the parts `[data-slot="body"]`, `"label-container"`, `"border"`, `"prepend"`, `"field"`, `"loading"`, `"append"`, `"below"`                                                       |
+| Toggle, Radio, Checkbox | `is-*` classes                                                                                                                                                                                       | `data-state` (`checked`, `unchecked`, `indeterminate`), `data-disabled`, `data-readonly`                                                                                                                         |
+| Collapse                | `.collapse`; transition `is-*`                                                                                                                                                                       | gone (Tailwind 4 reads it as `visibility: collapse`); `data-state`, `data-transitioning`, `data-auto-height`                                                                                                     |
+| Tabs                    | tab `.is-active`                                                                                                                                                                                     | `data-state="active"` / `"inactive"`                                                                                                                                                                             |
+| Stepper                 | `is-*` / `stepper--*`                                                                                                                                                                                | `data-state` (`active`, `completed`, `error`, `upcoming`), `data-disabled`, root `data-layout`                                                                                                                   |
+| PageWrapper             | `is-*`, `move-content`                                                                                                                                                                               | `data-scrollable`, `data-padded`, `data-mounted`, `data-mobile`, `data-move-content`                                                                                                                             |
+| Chip, MiniCard          | `.chip`, `.value-container-card`, `is-*`                                                                                                                                                             | `data-slot`, `data-state`                                                                                                                                                                                        |
+| Breadcrumbs             | `is-last`                                                                                                                                                                                            | `aria-current="page"` on the current crumb                                                                                                                                                                       |
+
+The functional hook classes that stay: `.menu`, `.dialog`, `.dialog__wrapper`, `.dialog-layer`, `.floating-element`,
+`.floating-overlay`; the Table's `.tr`, `.td`, `.th`, `.table-header`, `.table-content`, `.row-actions`, `.row-link`,
+`.filter-btn` and the rest of its structural classes, with `data-field`, `data-key` and `data-column`; `.tree`,
+`.tree__content`, `.tree-node`, `.virtual-scroll*`; the QueryBuilder's `.query-builder`, `.qb-*` classes and
+`data-path`; the Pivot's `.pivot*` classes; `.collapse__header`, `.collapse__content`; `.page-wrapper`,
+`.page-wrapper__content`; `.date-picker`, `.date-picker-controls`; and `wrapper__body`, `input-wrapper-border`,
+`input-wrapper__input`, `input-wrapper__prepend`.
+
+## Popups and overlays
+
+### Popups open from their `#trigger` slot
+
+A Menu, MenuProxy, MenuConfirmation or Tooltip no longer uses its parent element as its trigger or reference. It
+gets its trigger from the `#trigger` slot. Bind the slot's `props` on the trigger element: they carry the trigger
+attribute and its ARIA state.
+
+```vue
+<!-- Before -->
+<Btn label="Actions">
+  <MenuProxy>
+    <ActionList />
+  </MenuProxy>
+</Btn>
+
+<!-- After -->
+<MenuProxy>
+  <template #trigger="{ props }">
+    <Btn label="Actions" v-bind="props" />
+  </template>
+
+  <ActionList />
+</MenuProxy>
+```
+
+The codemod does most of the rewrite. Without `--write` it prints a diff:
+
+```bash
+bun packages/UI/scripts/codemods/popup-trigger.ts --write --report popup-trigger-report.txt app
+```
+
+It skips what it cannot rewrite safely and writes each case to the report: an object `v-bind`, a `v-if` / `v-show`
+/ `v-for` on the popup or its parent, a parent that is the template root, a `<template>`, a `<slot>` or a popup, or
+a parent with more than two popups. Fix those with a `#trigger` slot on a smaller element, or with `target` /
+`referenceTarget`. Then run the guard, which fails while a popup is still inside its would-be trigger:
+
+```bash
+bun packages/UI/scripts/guards/popup-trigger.ts app
+```
+
+A popup left inside its old parent has no trigger, and in development it warns (`[Menu] No trigger …`). Dialog is not
+part of this change: it still opens from its `target` or its parent. [Popups and overlays](./popups.md#triggers)
+shows a trigger that opens a menu and a tooltip at once.
+
+### Overlays share one layer stack
+
+- **Menu and Dialog elements no longer carry a `hide()` function.** `$hide()` finds the open overlays in the layer
+  stack. Code that found a `.floating-element` and called its `hide()` uses `$hide({ target: el })` or the
+  component's exposed `hide()`.
+- **`useDialogLayout`** takes the host getter as its third argument: `useDialogLayout(model, props, () => hostEl)`.
+- **`useDialog()`** returns a list of dialogs that you render with `<DialogHost :dialogs />` under the calling
+  component. `elRef` is the dialog's target, not where it renders.
+- **Escape and outside presses** go to the topmost layer first, so a press outside a menu opened over a drawer closes
+  only the menu. Drawers close on `pointerdown` outside, and Escape also closes an absolute Drawer and an overlay
+  PageDrawer.
+
+### Positioning
+
+Menu, Tooltip and Selector are placed by ui-sdk's `position()` instead of `@floating-ui/vue`.
+
+- `placement`, `offset` and `fallbackPlacements` keep their shapes.
+- The `boundary` prop is gone. The popup stays inside the viewport.
+- `useFloatingUIUtils` no longer exports `cover`, `fitWidth`, `matchWidth` or `matchHeightMiddleware`. The panel
+  gets `--anchor-width`, `--available-height` and the other size variables from `position()`.
+
+## Dates: native Temporal
+
+`@gentl/utilities` and `@gentl/ui` use native `Temporal`. `dayjs`, `$date`, `$duration`, `DateValue` and
+`DurationValue` are removed.
+
+- **Component values.** `DatePicker` and `DateInput` without `format` emit `Temporal.PlainDate`, and the
+  `disabledDays` / `allowedDays` callbacks receive one. `DateTimeFullInput` and `parseValue` (date types without
+  `dateFormat`) give `Temporal.ZonedDateTime`. A `Period` is `{ periodStart, periodEnd }` of `PlainDate`, and
+  `day.dateObj` is a `PlainDate`. `MonthSelector` and `YearSelector` still emit epoch milliseconds.
+- **Helpers.** `today()`, `now()`, `toPlainDate()`, `toZonedDateTime()`, `toInstant()`, `startOf()`, `endOf()`,
+  `formatDatePattern()` and the rest are auto-imported. `toPlainDate(undefined)` returns `undefined`, not now.
+- **Arithmetic.** Months are 1-based, `dayOfWeek` runs from 1 (Monday) to 7, and `valueOf()` throws, so `a < b` and
+  `a - b` throw too. Compare with `compare()` / `.equals()`.
+- **Setup.** Call `Temporal` inside functions, not at module top level (the polyfill plugin may not have run), and add
+  `esnext.temporal` to `tsconfig`.
+- **Validators.** An empty date (`''`, `null`, `undefined`, `0`) of a field that is not required is valid.
+- **Codemod.** `node packages/Utilities/scripts/dayjs-to-temporal.mjs <dir>` prints what it would change and what you
+  must review; `--write` applies the safe rewrites.
+
+### Serialized dates
+
+No codemod can fix data. A `PlainDate` model serializes as `"2026-12-09"` (it was a local-midnight instant), and a
+`ZonedDateTime` as `"2026-12-09T14:30:00+01:00[Europe/Prague]"`. `new Date()`, Prisma, Postgres and most backends
+reject the `[Zone]` suffix: send `.toInstant().toString()` or `.epochMilliseconds`. Saved layouts and filters still
+load.
+
+The [Temporal reference](../../../Utilities/docs/date-migration.md) has the full dayjs table, the format tokens and
+the cases where Temporal and dayjs give different results.
+
+## Utilities
+
+### lodash
+
+lodash is gone, and so is the module that auto-imported all of it. These names stay auto-imported, as native
+versions with lodash's behaviour: `get`, `set`, `has`, `toPath`, `pick`, `omit`, `isNil`, `isEmpty`,
+`isPlainObject`, `isEqual`, `merge`, and `mergeDeepWith` (in place of `mergeWith`).
+
+Replace every other name, or add `lodash-es` to the app and import it:
+
+| lodash                           | Replacement                                  |
+| -------------------------------- | -------------------------------------------- |
+| `cloneDeep`                      | `klona` (`klona/full` keeps class instances) |
+| `uniq`                           | `[...new Set(items)]`                        |
+| `padStart`, `trim`, `capitalize` | string methods                               |
+| `clamp`                          | `Math.min(Math.max(value, min), max)`        |
+| `debounce`, `throttle`           | VueUse `useDebounceFn`, `useThrottleFn`      |
+| `noop`                           | `() => {}`                                   |
+
+Code bundled without auto-imports (a worker) imports the helpers from `#layers/utilities/shared/utils/object-path`
+and `#layers/utilities/shared/utils/merge`.
+
+### Other Utilities changes
+
+- **`useRefReset`**: `emitName` is deprecated and works only in a VDOM component. Pass
+  `onSyncToOrigin: value => emit('update:modelValue', value)` instead.
+- **`useOverflow`**, `getScrollbarWidth` and `IOverflowOptions` come from Utilities only (the UI re-export is gone).
+  `onOverflow` takes a DOM element, ref or getter, not a component.
+- **Direct callers of internal helpers** pass explicit callbacks: `useScrollerScroll(onScrolled)`,
+  `useQueryBuilderColumnFilters(props, emit)`, and `useListKeyboard` needs `onSubmit`. Component events are unchanged.
+- **`initRef` with an explicit `instance`** still works through a legacy adapter, which will be removed. Move such
+  models to setup-owned refs.
+- **Removed dependencies.** The layers no longer bring `dayjs`, `lodash-es`, `@floating-ui/vue`,
+  `@tanstack/vue-virtual`, `xlsx`, `sortablejs`, `dragdoll`, `eventti`, `tikki`, `mezr`, `uuid`, `invert-color` or
+  `focus-trap`. Add any your app imports itself to its own `package.json`.
+
+## Components
+
+### Table
+
+- **`storageKey`.** The Table no longer derives a storage key from its parent component's name. Without
+  `storage-key` (or with `null`) its state is local. To keep loading a table's saved settings, pass the old key: the
+  parent component's `name` (or `__name`). Nothing is deleted from `localStorage`.
+- **`loadMetaData` is removed.** The first `loadData.fnc` call gets `{ signal, initial: true }`, and its answer may
+  carry the columns, layouts and default layout under `loadData.columnsKey`, `layoutsKey` and `defaultLayoutKey`
+  (defaults `columns`, `layouts`, `defaultLayout`). When they change the query, or the answer has no rows, the table
+  calls `fnc` once more with `initial: false`. `loadMetaData.onFetch` / `onError` are `loadData.onFetch` / `onError`,
+  `state.metaRaw` and `_preventFetchData` are gone, and the store's `fetchAndSetMetaData()` is `applyMetaData(res?)`.
+- **Table roles.** The header, rows and totals sit in a new `.table-grid` element (`data-slot="grid"`) with
+  `role="table"` or `role="grid"`. CSS and tests that took them as direct children of the Table root select through
+  `.table-grid`. A custom `empty` slot renders inside the table: give it `role="row"` and a cell.
+- **Export.** XLSX goes through `write-excel-file`, loaded on export. `buildPivotCurrentViewSheet` returns
+  `{ rows, merges }` instead of a SheetJS sheet, and CSV dates are ISO strings.
+- **Already on 2.3** (see the [CHANGELOG](../../CHANGELOG.md)): `semiFrozen` and `TableCell.vue` are removed,
+  `freeze(columns)` takes one argument, rows render the cell slots from the Table's own slots, `CrudBtns` and
+  `MainBar` emit `archive`, and the exports return promises.
+
+### Inputs
+
+- **One InputWrapper markup.** The layout classes are gone; see the [selector table](#state-classes-became-data-attributes).
+- **DOM order.** With the label inside, the prepend comes before the input in the DOM and the tab order, as in the
+  other layouts. An inline field without a label no longer keeps an empty label column.
+- **Errors render as text**, not HTML.
+- **DatePicker `multi`.** Every click, Enter or Space toggles a day. A plain click no longer replaces the selection,
+  and Ctrl and Shift do nothing special. `DatePickerDay` and its prop types are gone.
+
+### Other components
+
+- **DraggableContainer.** `useDragAndDrop(options, containerEl)` attaches to the container itself and no longer
+  returns `handleMouseDown` / `handleTouchStart`. `onDragStart` runs when the drag starts (not on every press) and
+  gets the press's `PointerEvent`. On touch, a drag starts after a 250 ms hold, so a swipe still scrolls.
+- **List, Tree and QueryBuilder rows** start dragging after 3 px, and the drag copy is `[data-drag-preview]` in the
+  top layer. Drags listen on the document, not the window.
+- **KeyboardShortcut** takes a `shortcut` prop (`"mod+shift+k"`) and renders `<kbd data-slot="key">` elements.
+- **Collapse.** The closed panel stays in the DOM as `hidden="until-found"` (find in page opens it and emits
+  `reveal`), and `noHeightCalculation` now behaves as `noTransition`.
+- **VerticalScrollPicker** is a listbox with `aria-activedescendant`, keyboard and scroll snap instead of a custom
+  drag.
+- **VirtualScrollerVertical.** `virtualizerOptions` has its own type (`overscan`, `scrollMargin`,
+  `getScrollElement`), not TanStack's.

@@ -1,6 +1,6 @@
 ---
 title: Popups and overlays
-description: Menu, MenuProxy, MenuConfirmation, Dialog, Tooltip and Notifications in the Vapor release, and how to migrate to them.
+description: Menu, MenuProxy, MenuConfirmation, Dialog, Tooltip and Notifications in the Vapor release.
 navigation: true
 category: libraries
 order: 2
@@ -9,30 +9,14 @@ order: 2
 # Popups and overlays
 
 This page covers the overlay family of the UI layer in the Vapor release (2.3-vapor): Menu, MenuProxy,
-MenuConfirmation, Dialog, Tooltip and Notifications. The first part is the migration guide. The second part describes
-each component.
+MenuConfirmation, Dialog, Tooltip and Notifications. To migrate from 2.3 (the `#trigger` slot, the `ui` class maps and
+the new selectors), see [Upgrading to 2.3-vapor](./migration-2.3-vapor.md#popups-and-overlays).
 
-## Migration guide
+## Triggers
 
-The release has two breaking changes for popups:
-
-1. A popup does not use its parent element as its trigger. It gets its trigger from the `#trigger` slot.
-2. The `ui` prop is a map of class strings. The `*Class` / `*Style` callbacks are gone.
-
-### 1. The `#trigger` slot
-
-Before, a Menu, MenuProxy, MenuConfirmation or Tooltip opened from the element that contained it:
-
-```vue
-<Btn label="Actions">
-  <MenuProxy>
-    <ActionList />
-  </MenuProxy>
-</Btn>
-```
-
-Now the popup holds its trigger. The slot gives `props`: bind them on the trigger element. They carry the trigger
-attribute and the ARIA state (`aria-haspopup`, `aria-expanded`, `aria-controls`, or `aria-describedby` for a Tooltip).
+A Menu, MenuProxy, MenuConfirmation or Tooltip gets its trigger from the `#trigger` slot. The slot gives `props`: bind
+them on the trigger element. They carry the trigger attribute and the ARIA state (`aria-haspopup`, `aria-expanded`,
+`aria-controls`, or `aria-describedby` for a Tooltip).
 
 ```vue
 <MenuProxy>
@@ -62,7 +46,7 @@ A trigger can open a menu and show a tooltip. Put the tooltip inside the menu's 
 </MenuProxy>
 ```
 
-When the trigger is not a single element you control, pass it explicitly. This was already possible and does not change:
+When the trigger is not a single element you control, pass it explicitly:
 
 - `target`: the element that opens the popup (a Menu also uses it as its reference).
 - `referenceTarget`: the element the popup is positioned against.
@@ -84,95 +68,13 @@ const rowEl = useTemplateRef('rowEl')
 </template>
 ```
 
-If you leave a popup inside its old parent, it has no trigger. In development, the component writes a warning to the
-console (`[Menu] No trigger …` or `[Tooltip] No trigger …`).
-
-Dialog is not part of this change: it still opens from its `target` or its parent element.
-
-#### The codemod
-
-The codemod does most of the rewrite. It moves the parent element into the `#trigger` slot and binds the props on it.
-It joins a menu and a tooltip on the same parent into one trigger. It skips popups that already have a `target`,
-`referenceTarget` or a `#trigger` slot.
-
-Run it from the app root. Without `--write` it only prints a diff for each file:
-
-```bash
-bun packages/UI/scripts/codemods/popup-trigger.ts app
-```
-
-```bash
-bun packages/UI/scripts/codemods/popup-trigger.ts --write --report popup-trigger-report.txt app
-```
-
-The codemod does not change a case that it cannot rewrite safely. It writes these cases to the report, each with its
-reason:
-
-- the popup has an object `v-bind`, or a `v-if` / `v-else` / `v-show` / `v-for`;
-- the parent is the template root, a `<template>` or a `<slot>`, or a popup itself;
-- the parent has a `v-for`, a `v-slot` or an object `v-bind`;
-- the parent holds more than two popups, or two of one kind.
-
-Fix these cases by hand, usually with a `#trigger` slot on a smaller element or with `target` / `referenceTarget`.
-
-The guard fails when a popup is still inside its would-be trigger:
-
-```bash
-bun packages/UI/scripts/guards/popup-trigger.ts app
-```
-
-### 2. The `ui` class map
+A popup without a trigger, `target`, `referenceTarget` or `virtualConfig` warns in development (`[Menu] No trigger …`
+or `[Tooltip] No trigger …`). Dialog opens from its `target` or its parent element.
 
 Each component has a `tv()` theme (`menu.theme.ts`, `dialog.theme.ts`, …). The `ui` prop and the app config's
-`<component>.props.ui` give extra classes for the theme's slots. A class that conflicts with a default replaces it
-(tailwind-merge), so `defaults.all` is not necessary.
-
-```vue
-<!-- Before -->
-<Menu :ui="{ contentClass: ({ defaults }) => `${defaults.all} gap-2 !p-0` }" />
-
-<!-- After -->
-<Menu :ui="{ content: 'gap-2 p-0' }" />
-```
-
-The `*Style` callbacks have no replacement in `ui`. Use classes (arbitrary values are fine), or `style` on the component.
-
-```vue
-<!-- Before -->
-<Dialog :ui="{ dialogStyle: () => ({ width: '240px', height: '120px' }) }" />
-
-<!-- After -->
-<Dialog :ui="{ base: 'h-30 w-60' }" />
-```
-
-| Component | Before | After |
-| --- | --- | --- |
-| Menu | `menuClass`, `contentClass`, `headerClass`, `titleClass`, `overlayClass` | `base`, `content`, `header`, `title`, `overlay` (also `arrow`, `close`) |
-| Dialog | `backdropClass`, `wrapperClass`, `dialogClass`, `headerClass`, `titleClass`, `contentClass` | `overlay`, `wrapper`, `base`, `header`, `title`, `content` (also `close`) |
-| MenuProxy | Menu and Dialog keys | the Menu and Dialog slots, one map for both |
-| MenuConfirmation | `confirmBtnClass`, `confirmationTextClass` (+ Menu keys) | `confirmBtn`, `confirmationText` (+ the Menu / Dialog slots) |
-| Tooltip | `containerClass`, `contentClass`, `titleClass`, `descriptionClass`, `arrowClass` | `base`, `content`, `title`, `description`, `arrow` |
-| NotificationRow | `containerClass`, `titleRowClass`, `iconClass`, `titleClass`, `titleTextClass`, `subtitleClass`, `subtitleItemClass`, `counterClass` | `base`, `titleRow`, `icon`, `title`, `titleText`, `subtitle`, `subtitleItem`, `counter` (also `close`) |
-| Notifications | `containerClass` | `base` |
-
-### 3. Selectors and state
-
-The parts carry `data-slot` and the state carries `data-state`. Use them in CSS and tests, not the old classes:
-
-| Before | After |
-| --- | --- |
-| `.menu[data-open="true"]` | `.menu[data-state="open"]` |
-| `.menu-header`, `.dialog__header` | `[data-slot="header"]` |
-| `.dialog__header-title` | `[data-slot="title"]` |
-| `.menu__content`, `.dialog__content` | `[data-slot="content"]` |
-| `.menu-overlay.is-active`, `.backdrop.is-active` | `.floating-overlay[data-state="open"]` |
-| `.tooltip__content-title` | `[role="tooltip"] [data-slot="title"]` |
-| `.notifications`, `.notification-row` | `[data-slot="notifications"]`, `[data-slot="notification"]` |
-| `.dialog.is-modeless` | `.dialog-layer[data-modeless]` |
-| `has-tooltip`, `tooltip-hovered` on the trigger | removed: use `aria-describedby` |
-
-The functional marker classes stay: `.menu`, `.dialog`, `.dialog__wrapper`, `.dialog-layer`, `.floating-element` and
-`.floating-overlay`.
+`<component>.props.ui` give extra classes for the theme's slots; a class that conflicts with a default replaces it
+(tailwind-merge). The parts carry `data-slot` and the state `data-state`. The functional marker classes `.menu`,
+`.dialog`, `.dialog__wrapper`, `.dialog-layer`, `.floating-element` and `.floating-overlay` stay.
 
 ## Components
 
