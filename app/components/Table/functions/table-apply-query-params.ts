@@ -47,6 +47,7 @@ export function tableApplyQueryParams(payload: ITableApplyQueryParamsPayload & {
     queryBuilder,
     pagination,
     search,
+    groupBy,
   } = tableTransformColumns({
     internalColumns: store.internalColumns.value,
     modifiers: store.modifiers.value,
@@ -71,6 +72,8 @@ export function tableApplyQueryParams(payload: ITableApplyQueryParamsPayload & {
       ? queryBuilder
       : queryBuilderInitializeItems()
     store.search.value = search ?? ''
+    // A query without `group=` ungroups (an extended one keeps the levels it does not name)
+    store.groupBy.value = groupBy ?? (extend ? store.groupBy.value : [])
 
     const take = pagination?.take
     const skip = pagination?.skip

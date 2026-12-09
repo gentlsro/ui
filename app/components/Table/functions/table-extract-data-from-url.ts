@@ -9,6 +9,7 @@ import { tableExtractFiltersFromUrl } from './table-extract-filters-from-url'
 import { tableExtractSortingFromUrl } from './table-extract-sorting-from-url'
 import { tableExtractSelectedColumnsFromUrl } from './table-extract-selected-columns-from-url'
 import { tableExtractPaginationFromUrl } from './table-extract-pagination-from-url'
+import { tableParseGroupBy } from './table-group-codec'
 
 /**
  * Extracts the relevant data from URL
@@ -53,8 +54,12 @@ export function tableExtractDataFromUrl(payload: {
   // Search
   const search = params.get('search')
 
+  // Grouping: `null` without `group=` (the levels stay as they are), `[]` for an empty one (no grouping)
+  const groupBy = params.has('group') ? tableParseGroupBy(params.get('group')) : null
+
   return {
     sort,
+    groupBy,
     queryBuilder,
     filters,
     visibleColumns,

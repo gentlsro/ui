@@ -228,6 +228,7 @@ const hasToolbar = computed(() => {
     'autofit',
     'columnSelection',
     'layouts',
+    'grouping',
   ] as TableFeature[]
 
   return TOOLBAR_FEATURES.some(feature => props.features?.includes(feature))

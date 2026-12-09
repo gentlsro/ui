@@ -143,7 +143,28 @@
         "MAX": "max"
       }
     },
-    "selectGroup": "Select the rows of {group}"
+    "selectGroup": "Select the rows of {group}",
+    "saveGrouping": "Save grouping",
+    "emptyGrouping": "Grouping is not set",
+    "grouping": "Grouping",
+    "removeGroup": "Remove grouping level {n}: {column}",
+    "groupBy": "Group by",
+    "addGroupLevel": "Add level",
+    "clearGrouping": "Clear",
+    "groupLevel": "level {n}",
+    "groupLevelsFull": "Up to {n} levels: remove one to group by another column",
+    "expandAllGroups": "Expand all",
+    "collapseAllGroups": "Collapse all",
+    "searchColumns": "Search columns",
+    "groupGranularity": "Group by",
+    "groupCount": "{n} groups",
+    "groupCustomWidth": "Custom width",
+    "groupOrderBy": "Order",
+    "groupOrderByKey": "Value",
+    "groupOrderByCount": "Group size",
+    "groupDirection": "Direction",
+    "groupAscending": "Ascending",
+    "groupDescending": "Descending"
   },
   "queryBuilder": {
     "condition": "Condition",

@@ -3,6 +3,8 @@
  */
 export function tableBuildQueryParams(payload: {
   sorting?: string
+  /** The grouping levels as `(field[:by].dir[@orderBy],…)` (`tableSerializeGroupBy`) */
+  groupBy?: string
   select?: string
   filters?: string
   queryBuilder?: string
@@ -25,6 +27,11 @@ export function tableBuildQueryParams(payload: {
   // Sorting
   if (payload.sorting) {
     urlParams.set('order', `(${payload.sorting})`)
+  }
+
+  // Grouping
+  if (payload.groupBy) {
+    urlParams.set('group', payload.groupBy)
   }
 
   // Select

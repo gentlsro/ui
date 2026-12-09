@@ -9,6 +9,7 @@ import { tableSaveLayout } from './functions/table-save-layout'
 import { tableDeleteLayout } from './functions/table-delete-layout'
 import { tableSerializeFilters } from './functions/table-serialize-filters'
 import { tableSerializeSorting } from './functions/table-serialize-sorting'
+import { tableSerializeGroupBy } from './functions/table-group-codec'
 import { tableSerializeSelect } from './functions/table-serialize-select'
 import { tableExtractDataFromUrl } from './functions/table-extract-data-from-url'
 import { type } from 'arktype'
@@ -40,7 +41,7 @@ const {
 
 // Helpers
 function getUnifiedSchema(schema: string | URLSearchParams) {
-  const { filters, queryBuilder, sort, visibleColumns } = tableExtractDataFromUrl({
+  const { filters, queryBuilder, sort, visibleColumns, groupBy } = tableExtractDataFromUrl({
     columns: internalColumns.value,
     modifiers: modifiers.value,
     searchParams: schema,
@@ -57,6 +58,7 @@ function getUnifiedSchema(schema: string | URLSearchParams) {
     queryBuilder: queryBuilderSerialized,
     sorting: sortingSerialized,
     select: selectSerialized,
+    grouping: tableSerializeGroupBy(groupBy ?? []),
   }
 }
 
@@ -80,6 +82,7 @@ const toSave = ref({
   columns: false,
   filters: false,
   sorting: false,
+  grouping: false,
   isPublic: false,
   isDefault: false,
 })
@@ -96,6 +99,7 @@ const canBeSaved = computed(() => {
   return (toSave.value.columns)
     || (toSave.value.filters && !!(urlSchema.value.filters || urlSchema.value.queryBuilder))
     || (toSave.value.sorting && !!urlSchema.value.sorting)
+    || (toSave.value.grouping && !!urlSchema.value.grouping)
 })
 
 function loadLayout() {
@@ -106,12 +110,14 @@ function loadLayout() {
     queryBuilder,
     sorting,
     select,
+    grouping,
   } = getUnifiedSchema(props.layout?.schema ?? urlSearchParams.value)
 
   toSave.value = {
     columns: !!select,
     filters: !!filters || !!queryBuilder,
     sorting: !!sorting,
+    grouping: !!grouping,
     isPublic: props.layout?.isPublic ?? false,
     isDefault: props.layout?.isDefault ?? false,
   }
@@ -131,7 +137,7 @@ async function handleSave() {
 
   const _toSave = Object.entries(toSave.value)
     .filter(([_, isSaved]) => isSaved)
-    .map(([key]) => key as 'columns' | 'filters' | 'sorting')
+    .map(([key]) => key as 'columns' | 'filters' | 'sorting' | 'grouping')
 
   await saveLayout({
     tablePayload: tableStore.getFetchPayload(),
@@ -266,6 +272,31 @@ const headerClass = 'pb-1 text-xs font-medium text-subtle'
 
               <span class="text-warning-ink">
                 {{ $t('table.emptySorting') }}
+              </span>
+            </Tooltip>
+          </template>
+        </Toggle>
+
+        <!-- Grouping -->
+        <Toggle
+          v-model="toSave.grouping"
+          class="bg-surface px-2"
+          :label="$t('table.saveGrouping')"
+        >
+          <template #prepend>
+            <div class="i-lucide:list-tree size-4.5 text-subtle" />
+          </template>
+
+          <template #append>
+            <Tooltip v-if="!urlSchema.grouping && toSave.grouping">
+              <template #trigger="{ props: triggerProps }">
+                <div v-bind="triggerProps">
+                  <div class="i-lucide:triangle-alert size-4.5 text-warning-ink" />
+                </div>
+              </template>
+
+              <span class="text-warning-ink">
+                {{ $t('table.emptyGrouping') }}
               </span>
             </Tooltip>
           </template>

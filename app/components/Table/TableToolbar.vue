@@ -19,6 +19,7 @@ const {
   selection,
   selectionConfig,
   isCardView,
+  isGrouped,
   classes,
 } = useTableStore()
 
@@ -143,6 +144,18 @@ function handleRemoveSort(field: string) {
             </button>
           </div>
         </HorizontalScroller>
+      </slot>
+
+      <!-- Grouping -->
+      <slot name="grouping">
+        <div
+          v-if="featuresEnabledByName.grouping"
+          class="flex shrink-0 items-center gap-1 py-1.5"
+        >
+          <TableGroupByBtn />
+
+          <TableGroupingChips v-if="isGrouped" />
+        </div>
       </slot>
     </div>
 

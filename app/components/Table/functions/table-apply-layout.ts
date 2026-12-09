@@ -50,6 +50,7 @@ export function tableApplyLayout(payload: {
   const {
     columns,
     queryBuilder,
+    groupBy,
   } = tableTransformColumns({
     internalColumns: internalColumns.value,
     modifiers: modifiers.value,
@@ -69,4 +70,6 @@ export function tableApplyLayout(payload: {
 
   internalColumns.value = columns
   queryBuilderStore.value = queryBuilder.length ? queryBuilder : queryBuilderInitializeItems()
+  // A layout without `group=` ungroups, as one without `order=` clears the sort
+  store.groupBy.value = groupBy ?? []
 }

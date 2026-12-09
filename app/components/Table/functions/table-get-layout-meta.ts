@@ -12,12 +12,14 @@ export function tableGetLayoutMeta(layout: ITableLayout) {
 
   const hasFilters = params.has('filters') || params.has('qb')
   const hasSorting = params.has('order')
+  const hasGrouping = params.has('group')
   const hasSelect = params.has('select')
   const hasPagination = params.has('take') || params.has('skip')
 
   return {
     hasFilters,
     hasSorting,
+    hasGrouping,
     hasSelect,
     hasPagination,
     isPublic,

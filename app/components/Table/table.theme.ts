@@ -36,6 +36,9 @@ export const tableTheme = tv({
     toolbarBtn: 'shrink-0 rounded-lg font-medium whitespace-nowrap text-muted hover:bg-hover hover:text-ink',
     sortingLabel: 'shrink-0 pr-1 text-xs font-medium text-subtle',
     sorting: 'flex items-center gap-1',
+    // The grouping levels' chips (as the sorting chips), joined by a chevron
+    grouping: 'flex items-center gap-1',
+    groupingSeparator: 'flex shrink-0 items-center text-faint',
     sortingChip: 'group/chip relative flex h-5 cursor-pointer items-center gap-1 rounded-md bg-primary/10 px-2 text-xs font-medium text-primary-ink dark:bg-primary/40 dark:text-white [@media(hover:hover)]:hover:z-1 [@media(hover:hover)]:hover:outline-1 [@media(hover:hover)]:hover:outline-offset-1 [@media(hover:hover)]:hover:outline-danger [@media(hover:hover)]:hover:outline-solid',
     sortingRemove: 'absolute -top-1.25 -right-2 hidden size-4 items-center justify-center rounded-md bg-danger text-white [@media(hover:hover)]:group-hover/chip:flex',
 

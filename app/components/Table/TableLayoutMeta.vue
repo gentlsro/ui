@@ -3,6 +3,7 @@ type IProps = {
   hasSelect?: boolean
   hasFilters?: boolean
   hasSorting?: boolean
+  hasGrouping?: boolean
   isPublic?: boolean
   isDefault?: boolean
 }
@@ -30,8 +31,14 @@ defineProps<IProps>()
       class="i-basil:sort-outline -ml-[2px] size-3"
     />
 
+    <!-- Grouping -->
+    <div
+      v-if="hasGrouping"
+      class="i-lucide:list-tree size-3"
+    />
+
     <Separator
-      v-if="(hasSelect || hasFilters || hasSorting) && (isPublic || isDefault)"
+      v-if="(hasSelect || hasFilters || hasSorting || hasGrouping) && (isPublic || isDefault)"
       vertical
       class="mx-1"
     />

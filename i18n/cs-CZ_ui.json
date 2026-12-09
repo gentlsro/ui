@@ -143,7 +143,28 @@
         "MAX": "max"
       }
     },
-    "selectGroup": "Vybrat řádky skupiny {group}"
+    "selectGroup": "Vybrat řádky skupiny {group}",
+    "saveGrouping": "Uložit seskupení",
+    "emptyGrouping": "Seskupení není nastaveno",
+    "grouping": "Seskupení",
+    "removeGroup": "Odebrat úroveň seskupení {n}: {column}",
+    "groupBy": "Seskupit",
+    "addGroupLevel": "Přidat úroveň",
+    "clearGrouping": "Zrušit",
+    "groupLevel": "úroveň {n}",
+    "groupLevelsFull": "Nejvýše {n} úrovně: pro seskupení podle jiného sloupce jednu odeberte",
+    "expandAllGroups": "Rozbalit vše",
+    "collapseAllGroups": "Sbalit vše",
+    "searchColumns": "Hledat sloupce",
+    "groupGranularity": "Seskupit podle",
+    "groupCount": "Skupin: {n}",
+    "groupCustomWidth": "Vlastní šířka",
+    "groupOrderBy": "Řadit",
+    "groupOrderByKey": "Hodnota",
+    "groupOrderByCount": "Velikost skupiny",
+    "groupDirection": "Směr",
+    "groupAscending": "Vzestupně",
+    "groupDescending": "Sestupně"
   },
   "queryBuilder": {
     "condition": "Podmínka",

@@ -42,8 +42,9 @@ import { getTableClasses } from '../table.theme'
 import { tableSelectRow } from '../functions/table-select-row'
 import { TABLE_GROUP_ITEM, TABLE_GROUP_KEY_PREFIX } from '../functions/table-group-line'
 import { tableGroupLines } from '../functions/table-group-model'
-import { tableDefaultCollapsedGroups, tableNormalizeGroupLevels } from '../functions/table-group-levels'
-import { tableSerializeGroupBy } from '../functions/table-group-codec'
+import { tableDefaultCollapsedGroups, tableGroupSortPlan, tableMergeGroupSort, tableNormalizeGroupLevels, tableResolveGroupLevels } from '../functions/table-group-levels'
+import { tableParseGroupBy, tableSerializeGroupBy } from '../functions/table-group-codec'
+import { tableGroupingLabel, tableResolveGrouping } from '../functions/table-groupings'
 import type { ITableGroup, ITableGroupConfig, ITableGroupLevel } from '../types/table-group.type'
 
 // Composables
@@ -118,6 +119,8 @@ const [
       collapseAllGroups,
       getGroupCountText,
       getGroupSelection,
+      getGroupLevelNames,
+      groupTimeZone,
       selectGroup,
 
       // Grid semantics
@@ -342,6 +345,11 @@ const [
       })
     })
   }
+
+  // Grouping models (declared here: the URL, a schema or the saved state set `groupBy` when the columns are set up)
+  const groupConfig = ref<ITableGroupConfig | undefined>(tableProps?.groupConfig)
+  const groupBy = ref<ITableGroupLevel[]>([])
+  const collapsedGroups = ref<string[]>([])
 
   // SECTION State
   const defaultState = {
@@ -615,6 +623,19 @@ const [
   // Columns
   const internalColumns = ref([]) as Ref<TableColumn<any>[]>
 
+  // The grouping levels that apply (`groupBy` without unknown, repeated or extra levels); here, as the query needs them
+  const groupLevels = computed(() => {
+    if (!groupBy.value?.length) {
+      return []
+    }
+
+    return tableNormalizeGroupLevels(groupBy.value, internalColumns.value, {
+      maxLevels: groupConfig.value?.maxLevels,
+    }).levels
+  })
+
+  const isGrouped = computed(() => groupLevels.value.length > 0)
+
   const internalColumnsByField = computed(() => {
     return internalColumns.value.reduce((agg, col) => {
       agg[col.field] = col
@@ -682,6 +703,7 @@ const [
       queryBuilder: qb,
       pagination,
       search: searchResult,
+      groupBy: groupByResult,
       isSchemaUsed,
       isUrlUsed,
     } = tableTransformColumns({
@@ -714,12 +736,23 @@ const [
       // A source without a search keeps the current one (e.g. the parent's initial `v-model:search`)
       search.value = searchResult ?? search.value
 
+      if (groupByResult) {
+        groupBy.value = groupByResult
+      }
+
       if (!noState.value) {
         state.value.queryBuilder = queryBuilder.value
       }
     } else {
       // The state starts with no items, which would leave the query builder without its root group
       queryBuilder.value = state.value.queryBuilder?.length ? state.value.queryBuilder : queryBuilderInitializeItems()
+
+      // The saved levels (a saved state without `group=` keeps the `v-model:group-by` levels)
+      const stateParams = new URLSearchParams(state.value.queryParams ?? '')
+
+      if (!noState.value && stateParams.has('group')) {
+        groupBy.value = tableParseGroupBy(stateParams.get('group'))
+      }
     }
 
     // Set the pagination
@@ -952,10 +985,14 @@ const [
     })
   })
 
+  // The levels as `group=`; read lazily, as `groupLevels` (in the Grouping section) needs the columns
+  const groupBySerialized = computed(() => tableSerializeGroupBy(groupLevels.value))
+
   const queryParams = computed(() => {
     return tableBuildQueryParams({
       select: selectSerialized.value,
       sorting: sortingSerialized.value,
+      groupBy: groupBySerialized.value,
       filters: filtersSerialized.value,
       queryBuilder: queryBuilderSerialized.value,
       search: search.value,
@@ -983,7 +1020,11 @@ const [
       search: search.value,
       queryParams: queryParams.value,
       didFiltersChange,
-      orderBy: internalColumns.value.flatMap(col => col.sortDbQuery).filter(Boolean) as ITableSortItem[],
+      // The groups' order first (levels whose grouping follows the field's order), then the column sort
+      orderBy: tableMergeGroupSort(
+        tableGroupSortPlan(tableResolveGroupLevels(groupLevels.value, internalColumns.value).levels).items,
+        internalColumns.value.flatMap(col => col.sortDbQuery).filter(Boolean) as ITableSortItem[],
+      ),
       getStore,
       pagination: {
         skip: isFetchMore.value ? rows.value.length : skip.value,
@@ -1404,22 +1445,8 @@ const [
   // SECTION Grouping
   // The body's lines while grouped (`functions/table-group-model.ts`): group rows, then their child groups or rows.
   // Without levels the body is `rowsSplit` as before.
-  const groupConfig = ref<ITableGroupConfig | undefined>(tableProps?.groupConfig)
-  const groupBy = ref<ITableGroupLevel[]>([])
-  const collapsedGroups = ref<string[]>([])
   const { currentLocaleCode: groupLocale } = useLocale()
 
-  const groupLevels = computed(() => {
-    if (!groupBy.value?.length) {
-      return []
-    }
-
-    return tableNormalizeGroupLevels(groupBy.value, internalColumns.value, {
-      maxLevels: groupConfig.value?.maxLevels,
-    }).levels
-  })
-
-  const isGrouped = computed(() => groupLevels.value.length > 0)
   const groupTimeZone = computed(() => displayTimeZone.value ?? new Intl.DateTimeFormat().resolvedOptions().timeZone)
 
   // The groups shown so far (not reactive: only the watcher below adds to it)
@@ -1559,6 +1586,23 @@ const [
 
     collapsedGroups.value = [...new Set([...collapsedGroups.value, ...ids])]
     announce($t('table.allGroupsCollapsed'))
+  }
+
+  /**
+   * A level's names for the chips and the Group by menu: the column's label, the grouping's name (none for `value`)
+   * and both together ("Started · year")
+   */
+  function getGroupLevelNames(level: Pick<ITableGroupLevel, 'field' | 'by'>) {
+    const column = internalColumnsByField.value[level.field]
+    const name = column?._label ?? level.field
+    const by = level.by && level.by !== 'value' && column
+      ? tableResolveGrouping(column, level.by)
+      : undefined
+    const byName = by
+      ? tableGroupingLabel(by, (key, params) => $t(key, params ?? {}), groupLocale.value).toLocaleLowerCase(groupLocale.value)
+      : undefined
+
+    return { name, by: byName, full: byName ? `${name} · ${byName}` : name }
   }
 
   /** A group's selection over its loaded rows that can be selected (`'none'` without selection) */
@@ -1755,6 +1799,8 @@ const [
     collapseAllGroups,
     getGroupCountText,
     getGroupSelection,
+    getGroupLevelNames,
+    groupTimeZone,
     selectGroup,
 
     // Grid semantics

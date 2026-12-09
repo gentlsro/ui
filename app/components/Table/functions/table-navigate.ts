@@ -1,7 +1,7 @@
 import type { LocationQuery, LocationQueryRaw } from '#vue-router'
 import type { TableColumn } from '../models/table-column.model'
 
-const TABLE_QUERY_KEYS = ['filters', 'qb', 'order', 'select', 'search', 'skip', 'take']
+const TABLE_QUERY_KEYS = ['filters', 'qb', 'order', 'group', 'select', 'search', 'skip', 'take']
 
 /**
  * Merges the table's query params into the given (live) route query, keeping

@@ -32,6 +32,7 @@ function getUsedProperties(payload: {
     && (forceUrlUsage
       || urlResult.filters.length
       || urlResult.sort.length
+      || urlResult.groupBy !== null
       || urlResult.queryBuilder.length
       || urlResult.visibleColumns.length
       || urlResult.search !== null
@@ -41,6 +42,7 @@ function getUsedProperties(payload: {
   const isSchemaUsed = shouldSchemaBeUsed
     && (defaultSchemaResult.filters.length
       || defaultSchemaResult.sort.length
+      || defaultSchemaResult.groupBy !== null
       || defaultSchemaResult.queryBuilder.length
       || defaultSchemaResult.visibleColumns.length)
 
@@ -67,6 +69,7 @@ function getUsedProperties(payload: {
   return {
     isUrlUsed: !!isUrlUsed,
     isSchemaUsed: !!isSchemaUsed,
+    isUrlResultUsed: !!isUrlResultUsed,
     result,
   }
 }
@@ -103,7 +106,7 @@ export function tableTransformColumns(payload: {
   if (!shouldUrlBeUsed && !shouldSchemaBeUsed && !initialSchemaConfig?.schema) {
     _columns = _columns.toSorted(tableCompareColumnsBySort)
 
-    return { columns: _columns, queryBuilder: [] }
+    return { columns: _columns, queryBuilder: [], groupBy: null }
   }
 
   // Initial schema
@@ -164,7 +167,7 @@ export function tableTransformColumns(payload: {
     searchParams: initialParams ?? urlSchema,
   })
 
-  const { result, isUrlUsed, isSchemaUsed } = getUsedProperties({
+  const { result, isUrlUsed, isSchemaUsed, isUrlResultUsed } = getUsedProperties({
     shouldUrlBeUsed,
     shouldSchemaBeUsed,
     defaultSchemaResult,
@@ -181,6 +184,7 @@ export function tableTransformColumns(payload: {
       columns: _columns,
       queryBuilder: result.queryBuilder,
       pagination: result.pagination,
+      groupBy: null,
     }
   }
 
@@ -298,6 +302,9 @@ export function tableTransformColumns(payload: {
     queryBuilder,
     columns: _columns,
     search: result.search,
+    // A schema or URL without `group=` ungroups, as one without `order=` clears the sort; `null` when neither applies
+    // (a URL the table does not read keeps the `v-model:group-by` levels)
+    groupBy: isUrlResultUsed || isSchemaUsed ? (result.groupBy ?? []) : null,
     filtersUsed: !!filters.length,
     sortUsed: !!sort.length,
     selectUsed: !!visibleColumns.length,

@@ -26,7 +26,7 @@ export async function tableSaveLayout(payload: {
   /**
    * Which parts of the layout to save
    */
-  toSave?: Array<'columns' | 'filters' | 'sorting' | ''>
+  toSave?: Array<'columns' | 'filters' | 'sorting' | 'grouping' | ''>
 
   /**
    * Modifiers for the table functions
@@ -90,6 +90,7 @@ export async function tableSaveLayout(payload: {
     queryBuilder: toSave?.includes('filters') ? queryBuilderSerialized : undefined,
     select: toSave?.includes('columns') ? selectSerialized : undefined,
     sorting: toSave?.includes('sorting') ? sortingSerialized : undefined,
+    groupBy: toSave?.includes('grouping') ? tablePayload.queryParams?.get('group') ?? undefined : undefined,
   })
 
   layout.schema = decodeURIComponent(schema.toString())
