@@ -1,5 +1,5 @@
 <script setup lang="ts" vapor>
-import type { Placement } from '@floating-ui/dom'
+import type { PopupPlacement } from '../../composables/usePopupPosition'
 
 // Types
 import type { IListProps } from '../List/types/list-props.type'
@@ -21,7 +21,7 @@ type IProps = Pick<
 >
 & {
   referenceEl?: any
-  placement: Placement
+  placement: PopupPlacement
   emits: ISelectorEmits
 
   /**
@@ -46,7 +46,7 @@ const {
 // Layout
 const contentHeight = ref()
 const listEl = useTemplateRef('listEl')
-const placement = defineModel<Placement>('placement')
+const placement = defineModel<PopupPlacement>('placement')
 
 const isPlacedAbove = computed(() => !!placement.value?.startsWith('top'))
 

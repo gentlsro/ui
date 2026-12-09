@@ -1,9 +1,6 @@
 import type { FloatingTarget } from '../../../composables/useFloatingUIUtils'
 
-import type {
-  OffsetOptions,
-  Placement,
-} from '@floating-ui/dom'
+import type { PopupOffset, PopupPlacement } from '../../../composables/usePopupPosition'
 
 // Theme
 import type { ITooltipUi } from '../tooltip.theme'
@@ -58,14 +55,14 @@ export type ITooltipProps = {
   noInheritFontStyle?: boolean
 
   /**
-   * The FloatingUI offset options
+   * The gap from the trigger in pixels, or `{ mainAxis, crossAxis }`
    */
-  offset?: OffsetOptions
+  offset?: PopupOffset
 
   /**
-   * The FloatingUI placement
+   * Where the bubble opens; it flips to the other side when there isn't room
    */
-  placement?: Placement
+  placement?: PopupPlacement
 
   /**
    * What the tooltip opens from and points at, when it has no `#trigger`: a DOM element, selector, getter, or

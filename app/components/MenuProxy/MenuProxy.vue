@@ -1,6 +1,6 @@
 <script setup lang="ts" vapor>
 import { mergeProps } from 'vue'
-import type { Placement } from '@floating-ui/dom'
+import type { PopupPlacement } from '../../composables/usePopupPosition'
 
 // Types
 import type { IMenuProxyExpose, IMenuProxyProps } from './types/menu-proxy-props.type'
@@ -19,7 +19,7 @@ const props = withDefaults(defineProps<IMenuProxyProps>(), {
 })
 
 const emits = defineEmits<{
-  (e: 'update:placement', placement: Placement): void
+  (e: 'update:placement', placement: PopupPlacement): void
   (e: 'update:modelValue', val: boolean): void
   (e: 'hide'): void
   (e: 'show'): void

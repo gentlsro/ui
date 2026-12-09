@@ -1,7 +1,4 @@
 <script setup lang="ts" vapor>
-import { autoUpdate } from '@floating-ui/dom'
-import { arrow, flip, offset, shift, useFloating } from '@floating-ui/vue'
-
 import { useTooltipHost } from './composables/useTooltipHost'
 import { tooltipTheme } from './tooltip.theme'
 
@@ -24,35 +21,19 @@ const zIndex = computed(() => {
   return active.value ? getLastFloatingUIZindex() + 1 : 2999
 })
 
-const middleware = computed(() => [
-  offset(props.value?.offset),
-  flip(),
-  shift(),
-  ...(props.value?.noArrow ? [] : [arrow({ element: arrowEl, padding: 8 })]),
-])
-
-const {
-  floatingStyles,
-  placement,
-  middlewareData,
-} = useFloating(referenceEl, tooltipEl, {
-  placement: () => props.value?.placement,
-  middleware,
-  strategy: 'fixed',
-  whileElementsMounted: autoUpdate,
-})
-
-const arrowPosition = computed(() => {
-  const { x, y } = middlewareData.value.arrow ?? {}
-
-  return {
-    left: isNil(x) ? '' : `${x}px`,
-    top: isNil(y) ? '' : `${y}px`,
-  }
+const { placement } = usePopupPosition({
+  anchor: () => referenceEl.value as HTMLElement | null | undefined,
+  el: () => tooltipEl.value,
+  options: () => ({
+    ...parsePlacement(props.value?.placement, 'top'),
+    ...resolveOffset(props.value?.offset),
+    arrow: () => arrowEl.value,
+    arrowPadding: 8,
+  }),
 })
 
 // The side the bubble landed on turns its arrow towards the trigger
-const side = computed(() => placement.value.split('-')[0] as 'top' | 'bottom' | 'left' | 'right')
+const side = computed(() => parsePlacement(placement.value ?? props.value?.placement, 'top').side)
 
 const ui = computed(() => {
   const own = appearance.value?.ui
@@ -76,10 +57,8 @@ onBeforeUnmount(shared.dispose)
       role="tooltip"
       data-slot="tooltip"
       data-state="open"
-      :data-side="side"
       :class="ui.base"
       :style="{
-        ...floatingStyles,
         ...appearance?.scopeStyle,
         '--zIndex': zIndex,
       }"
@@ -90,7 +69,6 @@ onBeforeUnmount(shared.dispose)
         ref="arrowEl"
         data-slot="arrow"
         :class="ui.arrow"
-        :style="arrowPosition"
       />
 
       <div

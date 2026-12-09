@@ -1,13 +1,13 @@
 // @unocss-include
 
-import { shift, useFloating } from '@floating-ui/vue'
+import type { PositionOptions } from '@ui-sdk/core'
+import type { CSSProperties } from 'vue'
 
 // Types
 import type { IMenuProps } from '../types/menu-props.type'
 
 // Functions
 import { menuResetUplift } from '../functions/menu-uplift'
-import { useMenuMiddleware } from './useMenuMiddleware'
 import { getElementSize } from '#layers/utilities/app/functions/get-element-size'
 
 // Store
@@ -26,7 +26,7 @@ export function useMenu(payload: {
 }) {
   const { menuProps, getHost, onHide, getTriggerSlotEl } = payload
   let removeTriggerListener: (() => void) | undefined
-  const floatingSyncFrames = new Set<number>()
+  const virtualSyncFrames = new Set<number>()
   const isMounted = ref(false)
 
   // Utils
@@ -200,119 +200,172 @@ export function useMenu(payload: {
     calculateVirtualElement()
   })
 
-  function syncFloatingUIWithVirtualDimensions(payload?: {
-    onDone?: () => void
-  }) {
+  /**
+   * A virtual menu with `virtualDimensions` (a movable window) sits at its `x` / `y`, kept inside the
+   * viewport. It's not placed against anything, so it never flips the way an anchored menu does
+   */
+  const isPlacedByDimensions = isVirtual.value && !!virtualDimensions.value
+
+  function clampToViewport(dimensions: { x?: number | null, y?: number | null, w?: number | null, h?: number | null }) {
+    const maxX = window.innerWidth - (dimensions.w ?? 0)
+    const maxY = window.innerHeight - (dimensions.h ?? 0)
+
+    return {
+      x: Math.max(Math.min(dimensions.x ?? 0, maxX), 0),
+      y: Math.max(Math.min(dimensions.y ?? 0, maxY), 0),
+    }
+  }
+
+  /** Stores the size the menu rendered at and its position kept inside the viewport */
+  function syncVirtualDimensions() {
     const frame = requestAnimationFrame(() => {
-      floatingSyncFrames.delete(frame)
+      virtualSyncFrames.delete(frame)
       const element = floatingEl.value
-      if (!element?.isConnected) {
+      if (!element?.isConnected || !virtualDimensions.value) {
         return
       }
-      const isXDiff = virtualDimensions.value?.x !== floatingUI.x.value
-      const isYDiff = virtualDimensions.value?.y !== floatingUI.y.value
+
       const { total } = getElementSize(
         element,
         { includeBorder: true, includePadding: true, includeMargin: true },
       )
+      const current = virtualDimensions.value
+      const w = current.w || total.width
+      const h = current.h || total.height
+      const { x, y } = clampToViewport({ ...current, w, h })
 
-      if (isXDiff || isYDiff || !virtualDimensions.value?.w || !virtualDimensions.value?.h) {
-        virtualDimensions.value = {
-          ...virtualDimensions.value!,
-          x: floatingUI.x.value,
-          y: floatingUI.y.value,
-          w: total.width,
-          h: total.height,
-        }
+      if (current.x !== x || current.y !== y || current.w !== w || current.h !== h) {
+        virtualDimensions.value = { ...current, x, y, w, h }
       }
-
-      payload?.onDone?.()
     })
-    floatingSyncFrames.add(frame)
+    virtualSyncFrames.add(frame)
   }
 
   function calculateVirtualElement() {
-    // Virtual based on virtual position
-    const hasX = !isNil(virtualDimensions.value?.x)
-    const hasY = !isNil(virtualDimensions.value?.y)
+    if (!isVirtual.value) {
+      return
+    }
 
-    if (isVirtual.value && virtualDimensions.value && hasX && hasY) {
-      virtualEl.value = {
-        getBoundingClientRect: () => ({
-          width: 0,
-          height: 0,
-          x: virtualDimensions.value?.x ?? 0,
-          y: virtualDimensions.value?.y ?? 0,
-          left: virtualDimensions.value?.x ?? 0,
-          top: virtualDimensions.value?.y ?? 0,
-        }),
+    if (isPlacedByDimensions) {
+      const hasX = !isNil(virtualDimensions.value?.x)
+      const hasY = !isNil(virtualDimensions.value?.y)
+
+      // Without a position yet, it opens at the last pointer press
+      if ((!hasX || !hasY) && lastPointerDownEvent.value && virtualDimensions.value) {
+        const { clientX, clientY } = lastPointerDownEvent.value
+
+        virtualDimensions.value = {
+          ...virtualDimensions.value,
+          x: hasX ? virtualDimensions.value.x : clientX,
+          y: hasY ? virtualDimensions.value.y : clientY,
+        }
       }
 
-      // Sync the virtual dimensions with the floating UI
-      syncFloatingUIWithVirtualDimensions()
+      syncVirtualDimensions()
 
       return
     }
 
-    // Virtual based on last pointer down event
-    if (!lastPointerDownEvent.value) {
-      return null
-    }
+    // A context menu opens at the last pointer press
+    if (lastPointerDownEvent.value) {
+      const { clientX, clientY } = lastPointerDownEvent.value
 
-    const { clientX, clientY } = lastPointerDownEvent.value
-
-    virtualEl.value = {
-      getBoundingClientRect: () => ({
-        width: 0,
-        height: 0,
-        x: clientX,
-        y: clientY,
-        left: clientX,
-        top: clientY,
-      }),
-    }
-
-    // Sync the virtual dimensions with the floating UI
-    if (virtualDimensions.value && (!hasX || !hasY)) {
-      syncFloatingUIWithVirtualDimensions({
-        onDone: calculateVirtualElement,
-      })
+      virtualEl.value = { x: clientX, y: clientY }
     }
   }
 
-  // Floating UI
-  const { middleware } = useMenuMiddleware(menuProps, { arrowEl })
-  const floatingUI = isVirtual.value && virtualDimensions.value
-    ? useFloating(floatingReferenceEl, floatingEl, {
-        placement: 'bottom-start',
-        strategy: 'fixed',
-        transform: false,
-        middleware: [shift({ padding: 0, crossAxis: true })],
-      })
-    : useFloating(floatingReferenceEl, floatingEl, {
-        middleware,
-        placement: menuProps.placement,
-        strategy: 'fixed',
-        transform: false,
-      })
-
-  // floating-ui starts at `left: 0; top: 0`. Inside `<Transition appear>` the hydrated style is compared after the
-  // browser re-serialized it (`0px`), so a menu open at the first render renders the unit itself
-  const floatingStyles = computed(() => {
-    const styles = floatingUI.floatingStyles.value
-
-    return {
-      ...styles,
-      left: styles.left === '0' ? '0px' : styles.left,
-      top: styles.top === '0' ? '0px' : styles.top,
+  const dimensionsStyles = computed((): CSSProperties => {
+    if (!isPlacedByDimensions || !virtualDimensions.value) {
+      return {}
     }
+
+    const { x, y } = clampToViewport(virtualDimensions.value)
+    const styles: CSSProperties = { position: 'fixed', margin: '0', left: `${x}px`, top: `${y}px` }
+
+    return styles
   })
 
-  const arrowStyles = computed(() => {
-    const { x, y } = floatingUI.middlewareData.value?.arrow ?? {}
+  // Placement against the reference (or the pointer, for a context menu)
+  const COLLISION_PADDING = 8
 
-    return { ...(x && { left: `${x}px` }), ...(y && { top: `${y}px` }) }
+  /**
+   * Where `cover` (centred on the reference) or `matchHeight` (level with it) puts the menu's top edge,
+   * kept inside the viewport so it never flips
+   */
+  function getCoveringTop(anchorRect: DOMRect, menuHeight: number) {
+    if (menuProps.matchHeight) {
+      return anchorRect.y
+    }
+
+    const centred = anchorRect.y + anchorRect.height / 2 - menuHeight / 2
+    const maxTop = window.innerHeight - menuHeight - COLLISION_PADDING
+
+    return Math.max(Math.min(centred, maxTop), COLLISION_PADDING)
+  }
+
+  function getPositionOptions(): PositionOptions {
+    const { side, align } = parsePlacement(menuProps.placement)
+    const options: PositionOptions = {
+      side,
+      align,
+      ...resolveOffset(menuProps.offset),
+      collisionPadding: COLLISION_PADDING,
+      arrow: menuProps.noArrow || isVirtual.value ? undefined : () => arrowEl.value,
+      arrowPadding: 8,
+    }
+
+    const anchorEl = referenceEl.value
+    const element = floatingEl.value
+
+    if (isVirtual.value || !(menuProps.cover || menuProps.matchHeight) || !(anchorEl instanceof Element) || !element) {
+      return options
+    }
+
+    // `cover` and `matchHeight` move the menu over its reference: an offset towards it does that
+    const anchorRect = anchorEl.getBoundingClientRect()
+    const top = getCoveringTop(anchorRect, element.offsetHeight)
+
+    if (side === 'left' || side === 'right') {
+      return { ...options, align: 'start', alignOffset: top - anchorRect.y }
+    }
+
+    return { ...options, side: 'bottom', sideOffset: top - anchorRect.bottom }
+  }
+
+  const { placement: landedPlacement, place } = usePopupPosition({
+    anchor: () => {
+      if (isPlacedByDimensions) {
+        return null
+      }
+
+      const anchor = floatingReferenceEl.value
+
+      return anchor instanceof Element || (anchor && 'x' in anchor) ? anchor as HTMLElement | { x: number, y: number } : null
+    },
+    el: () => floatingEl.value,
+    options: getPositionOptions,
+    once: () => !!menuProps.noMove,
   })
+
+  /**
+   * The placement the menu landed on (it flips when there isn't room), else the asked one. A menu over its
+   * reference (`cover`, `matchHeight`) keeps the asked one: its side is only the way there
+   */
+  const menuPlacement = computed<PopupPlacement>(() => {
+    const isOverReference = !isVirtual.value && (menuProps.cover || menuProps.matchHeight)
+
+    return (isOverReference ? undefined : landedPlacement.value) ?? menuProps.placement ?? 'bottom'
+  })
+
+  function update() {
+    if (isPlacedByDimensions) {
+      syncVirtualDimensions()
+
+      return
+    }
+
+    place()
+  }
 
   // Template
   const transitionClass = computed(() => {
@@ -320,7 +373,7 @@ export function useMenu(payload: {
       return menuProps.transitionClass
     }
 
-    switch (floatingUI.placement.value) {
+    switch (menuPlacement.value) {
       case 'top':
       case 'top-end':
       case 'top-start':
@@ -353,14 +406,61 @@ export function useMenu(payload: {
     }
   })
 
-  const menuStyle = computed(() => {
+  const menuStyle = computed((): CSSProperties => {
     return {
+      ...getSizeStyles(),
+      ...dimensionsStyles.value,
       ...(menuProps.virtualDimensions && {
         width: `${menuProps.virtualDimensions.w}px`,
         height: `${menuProps.virtualDimensions.h}px`,
       }),
     }
   })
+
+  /**
+   * The size limits that follow the reference and the room around it (`position` sets the variables)
+   */
+  function getSizeStyles(): Record<string, string> {
+    if (isPlacedByDimensions) {
+      return {}
+    }
+
+    const styles: Record<string, string> = {}
+
+    if (menuProps.fit) {
+      styles.minWidth = 'var(--anchor-width)'
+    }
+
+    if (menuProps.matchWidth) {
+      styles.width = 'var(--anchor-width)'
+      styles.maxWidth = 'var(--anchor-width)'
+    } else {
+      styles.maxWidth = 'var(--available-width)'
+    }
+
+    if (menuProps.matchHeight) {
+      styles.height = 'var(--anchor-height)'
+      styles.maxHeight = 'var(--anchor-height)'
+
+      return styles
+    }
+
+    // A `maxHeight` prop caps the room below or above the reference; it never gets under 320px
+    const { maxHeight } = menuProps
+    let cap: string | undefined
+
+    if (typeof maxHeight === 'number') {
+      cap = `${maxHeight}px`
+    } else if (typeof maxHeight === 'string' && (maxHeight.endsWith('%') || maxHeight.endsWith('vh'))) {
+      cap = `${Number.parseFloat(maxHeight)}vh`
+    }
+
+    styles.maxHeight = cap
+      ? `max(min(var(--available-height), ${cap}), 320px)`
+      : 'max(var(--available-height), 320px)'
+
+    return styles
+  }
 
   useEventListener(floatingEl, 'animationend', () => {
     floatingEl.value?.removeAttribute('data-bounce')
@@ -392,8 +492,8 @@ export function useMenu(payload: {
   })
 
   onBeforeUnmount(() => {
-    floatingSyncFrames.forEach(frame => cancelAnimationFrame(frame))
-    floatingSyncFrames.clear()
+    virtualSyncFrames.forEach(frame => cancelAnimationFrame(frame))
+    virtualSyncFrames.clear()
     removeTriggerListener?.()
 
     menuResetUplift({ referenceEl: referenceEl.value })
@@ -409,12 +509,9 @@ export function useMenu(payload: {
     hideOnEscape,
     commitHide,
 
-    // Floating UI
-    floatingStyles,
-    middlewareData: floatingUI.middlewareData,
-    menuPlacement: floatingUI.placement,
-    update: floatingUI.update,
-    arrowStyles,
+    // Placement
+    menuPlacement,
+    update,
 
     // Template
     transitionClass,

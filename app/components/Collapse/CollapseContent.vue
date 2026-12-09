@@ -30,7 +30,11 @@ const isExiting = ref(false)
 const isAnimating = ref(false)
 
 watch(() => props.isOpen, isOpen => {
-  emits(isOpen ? 'before-show' : 'before-hide')
+  if (isOpen) {
+    emits('before-show')
+  } else {
+    emits('before-hide')
+  }
 
   // (a panel reopened while it folds away stops folding)
   isExiting.value = !isOpen && isAnimated.value
@@ -57,8 +61,10 @@ function getOpenHeight(panel: HTMLElement) {
     return `${panel.scrollHeight}px`
   }
 
-  const px = (style: CSSStyleDeclaration, ...names: (keyof CSSStyleDeclaration)[]) => {
-    return names.reduce((sum, name) => sum + (Number.parseFloat(style[name] as string) || 0), 0)
+  type IEdge = 'paddingTop' | 'paddingBottom' | 'borderTopWidth' | 'borderBottomWidth' | 'marginTop' | 'marginBottom'
+
+  const px = (style: CSSStyleDeclaration, ...names: IEdge[]): number => {
+    return names.reduce((sum, name) => sum + (Number.parseFloat(style[name]) || 0), 0)
   }
 
   const panelStyle = getComputedStyle(panel)
@@ -108,7 +114,12 @@ onMounted(() => {
     subscribe: listener => watch([() => props.isOpen, isExiting], listener, { flush: 'post' }),
     settled: isOpen => {
       isAnimating.value = false
-      emits(isOpen ? 'show' : 'hide')
+
+      if (isOpen) {
+        emits('show')
+      } else {
+        emits('hide')
+      }
     },
     exited: () => {
       isExiting.value = false
@@ -154,7 +165,7 @@ function onTransitionEnd(event: TransitionEvent) {
   // (the browser may name the logical `block-size` by its physical `height`)
   const isBlockSize = event.propertyName === 'block-size' || event.propertyName === 'height'
 
-  if (event.target === el && isBlockSize && props.isOpen && !isAnimating.value) {
+  if (el && event.target === el && isBlockSize && props.isOpen && !isAnimating.value) {
     el.style.setProperty('--collapse-height', 'auto')
   }
 }

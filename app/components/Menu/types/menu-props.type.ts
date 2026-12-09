@@ -1,6 +1,6 @@
 import type { FloatingTarget } from '../../../composables/useFloatingUIUtils'
 import type { CSSProperties } from 'vue'
-import type { Boundary, OffsetOptions, Placement } from '@floating-ui/dom'
+import type { PopupOffset, PopupPlacement } from '../../../composables/usePopupPosition'
 
 // Types
 import type { IElementMovementProps } from '../../ElementMovement/types/element-movement-props.type'
@@ -16,11 +16,6 @@ export type IMenuProps = {
   beforeHideFnc?: () => boolean | Promise<boolean>
 
   /**
-   * The FloatingUI boundary for `size` middleware
-   */
-  boundary?: Boundary
-
-  /**
    * When true, the `Menu` will not try to choose best placement, it will just
    * position itself on top of the reference element
    */
@@ -30,11 +25,6 @@ export type IMenuProps = {
    * When true, the `Menu` content will not have any padding (unless forced via `ui.contentClass` and using `important`)
    */
   dense?: boolean
-
-  /**
-   * The FloatingUI fallback placements
-   */
-  fallbackPlacements?: Placement[]
 
   /**
    * When true, the `Menu` will try to fit the width of the reference element
@@ -119,9 +109,9 @@ export type IMenuProps = {
   noTransition?: boolean
 
   /**
-   * The FloatingUI offset options
+   * The gap from the reference in pixels, or `{ mainAxis, crossAxis }`
    */
-  offset?: OffsetOptions
+  offset?: PopupOffset
 
   /**
    * When true, the `Menu` will not be closable by clicking outside of it
@@ -130,9 +120,9 @@ export type IMenuProps = {
   persistent?: boolean
 
   /**
-   * The FloatingUI placement
+   * Where the `Menu` opens; it flips to the other side when there isn't room
    */
-  placement?: Placement
+  placement?: PopupPlacement
 
   /**
    * The reference element that the `Menu` is attached to

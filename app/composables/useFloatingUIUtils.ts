@@ -1,4 +1,3 @@
-import type { Middleware } from '@floating-ui/dom'
 /** DOM target contract shared by overlay props and their resolver. */
 export type FloatingTarget
   = | Element
@@ -9,74 +8,6 @@ export type FloatingTarget
     | ((parentEl?: HTMLElement) => FloatingTarget)
     | null
     | undefined
-
-export const cover: Middleware = {
-  name: 'cover',
-  fn: ({ rects, middlewareData }) => {
-    // `matchHeight` already aligns the floating element with the reference,
-    // shifting it again would push it out of the reference bounds
-    if (middlewareData.matchHeight) {
-      return {}
-    }
-
-    // Centre on the reference whatever the (possibly flipped) placement and offset are
-    const { y: referenceY, height: referenceHeight } = rects.reference
-    const { height: menuHeight } = rects.floating
-
-    return {
-      y: Math.max(referenceY + referenceHeight / 2 - menuHeight / 2, 0),
-    }
-  },
-}
-
-export const fitWidth: Middleware = {
-  name: 'fitWidth',
-  fn: ({ elements, rects, x }) => {
-    const minWidth = rects.reference.width
-    const diff = minWidth - rects.floating.width
-    elements.floating.style.minWidth = `${minWidth}px`
-
-    if (diff > 0) {
-      return { x: x + minWidth / 2 - rects.floating.width / 2 }
-    }
-
-    return {}
-  },
-}
-
-export const matchWidth: Middleware = {
-  name: 'matchWidth',
-  fn: ({ elements, rects }) => {
-    const width = rects.reference.width
-    const floatingElStyle = getComputedStyle(elements.floating)
-    const marginLeft = floatingElStyle.marginLeft
-    const marginRight = floatingElStyle.marginRight
-
-    elements.floating.style.width = `calc(${width}px - ${marginLeft} - ${marginRight})`
-    elements.floating.style.maxWidth = `calc(${width}px - ${marginLeft} - ${marginRight})`
-
-    return {
-      x: rects.reference.x,
-    }
-  },
-}
-
-export const matchHeightMiddleware: Middleware = {
-  name: 'matchHeight',
-  fn: ({ elements, rects }) => {
-    const height = rects.reference.height
-    const floatingElStyle = getComputedStyle(elements.floating)
-    const marginTop = floatingElStyle.marginTop
-    const marginBottom = floatingElStyle.marginBottom
-
-    elements.floating.style.height = `calc(${height}px - ${marginTop} - ${marginBottom})`
-    elements.floating.style.maxHeight = `calc(${height}px - ${marginTop} - ${marginBottom})`
-
-    return {
-      y: rects.reference.y,
-    }
-  },
-}
 
 export function useFloatingUIUtils() {
   function getElement(payload?: {

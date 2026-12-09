@@ -5,10 +5,8 @@ export function useMenuUtils() {
   function getMenuProps(props: IMenuProps) {
     return reactivePick(props, [
       'beforeHideFnc',
-      'boundary',
       'cover',
       'dense',
-      'fallbackPlacements',
       'fit',
       'ignoreClickOutside',
       'manual',

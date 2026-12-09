@@ -634,8 +634,6 @@ export const defaultComponentsConfig = {
   // Menu
   menu: {
     props: {
-      boundary: undefined,
-      fallbackPlacements: undefined,
       beforeHideFnc: undefined,
       ignoreClickOutside: undefined,
       manual: undefined,
@@ -675,9 +673,7 @@ export const defaultComponentsConfig = {
 
       // Menu props
       beforeHideFnc: undefined,
-      boundary: undefined,
       cover: undefined,
-      fallbackPlacements: undefined,
       fit: false,
       ignoreClickOutside: undefined,
       manual: undefined,
@@ -719,9 +715,7 @@ export const defaultComponentsConfig = {
 
       // Menu props
       beforeHideFnc: undefined,
-      boundary: undefined,
       cover: undefined,
-      fallbackPlacements: undefined,
       fit: true,
       manual: undefined,
       matchHeight: false,

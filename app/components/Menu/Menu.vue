@@ -85,9 +85,7 @@ const {
   hideOnEscape,
   commitHide,
 
-  // Floating UI
-  arrowStyles,
-  floatingStyles,
+  // Placement
   menuPlacement,
   update,
 
@@ -166,44 +164,9 @@ watch(referenceEl, (_nextEl, prevEl) => {
   applyUplift()
 })
 
-const positionTask = useRafTask<void>(() => update())
-useResizeObserver(contentEl, () => {
-  if (!props.noMove) {
-    positionTask.schedule()
-  }
-})
-
 watch(menuPlacement, placement => {
   emits('update:placement', placement)
 })
-
-// Watch the virtual position to update the floating UI
-watch(virtualDimensions, () => {
-  positionTask.schedule()
-}, { deep: true })
-
-// Only a visible, anchored menu needs scroll/resize tracking. Keep it through the leave transition, then release
-// the observer and window listeners; editors can mount hundreds of closed menus beside their fields.
-const shouldTrackAnchor = computed(() => debouncedModel.value && !props.noMove && !isVirtual.value)
-
-watch(shouldTrackAnchor, (track, _previous, onCleanup) => {
-  if (!track) {
-    return
-  }
-
-  const scope = effectScope()
-  scope.run(() => {
-    // @ts-expect-error Bad element type
-    const { x: pageX, y: pageY } = useElementBounding(referenceEl, { windowResize: true })
-
-    watch([pageX, pageY], () => {
-      if (shouldTrackAnchor.value) {
-        positionTask.schedule()
-      }
-    })
-  })
-  onCleanup(() => scope.stop())
-}, { immediate: true })
 
 // Escape and outside presses, in the layer stack every overlay shares
 const uiStore = useUIStore()
@@ -334,14 +297,13 @@ const ui = computed(() => {
         :data-transition="!noTransition || undefined"
         class="floating-element menu"
         :class="ui.base"
-        :style="{ ...transitionStyle, ...uiThemeScope?.style, ...menuStyle, ...floatingStyles }"
+        :style="{ ...transitionStyle, ...uiThemeScope?.style, ...menuStyle }"
         v-bind="$attrs"
       >
         <!-- Arrow -->
         <MenuArrow
           v-if="!noArrow && !isVirtual"
           :class="ui.arrow"
-          :style="arrowStyles"
         />
 
         <!-- Header -->
@@ -421,6 +383,11 @@ const ui = computed(() => {
   100% {
     transform: scale(1.05);
   }
+}
+
+/* A Selector's virtual list sets the menu's height */
+[data-slot='menu'][style*='--floatingHeight'] {
+  height: var(--floatingHeight);
 }
 
 /* A Selector's menu as wide as its field joins it: the edge that meets the field is square */
