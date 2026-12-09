@@ -24,16 +24,15 @@ const model = defineModel<Datetime>()
 // Today and the model in the zone the grid is shown in, so near midnight the
 // server and the hydrating browser mark the same current and selected month
 const { nowValue, dateObj } = useSelectorDates({ model, utc: () => props.utc })
-const nowMonth = computed(() => `${nowValue.value.year()}-${nowValue.value.month()}`)
+const nowMonth = computed(() => `${nowValue.value.year}-${nowValue.value.month - 1}`)
 
 const months = computed(() => {
-  return Array.from({ length: 12 }, (_, idx) => {
-    const date = $date(
-      `${nowValue.value.year()}-${String(idx + 1).padStart(2, '0')}-01`,
-      { utc: !!props.utc },
-    )
+  const zone = props.utc ? 'UTC' : localTimeZone()
 
-    return { idx, date: date.valueOf() }
+  return Array.from({ length: 12 }, (_, idx) => {
+    const date = Temporal.PlainDate.from({ year: nowValue.value.year, month: idx + 1, day: 1 }).toZonedDateTime(zone)
+
+    return { idx, date: date.epochMilliseconds }
   })
 })
 
@@ -42,16 +41,16 @@ const months = computed(() => {
  * empty model (shown as today) marks it and a model in another year does not
  */
 function getMonthState(idx: number) {
-  const isSelected = !isNil(model.value) && dateObj.value.month() === idx
+  const isSelected = !isNil(model.value) && dateObj.value.month - 1 === idx
 
   return {
     'is-selected': isSelected,
-    'is-current': !isSelected && nowMonth.value === `${dateObj.value.year()}-${idx}`,
+    'is-current': !isSelected && nowMonth.value === `${dateObj.value.year}-${idx}`,
   }
 }
 
 function handleMonthSelect(month: number) {
-  model.value = dateObj.value.month(month).startOf('month').valueOf()
+  model.value = startOf(dateObj.value.with({ month: month + 1 }), 'month').epochMilliseconds
 }
 
 // Styles - container

@@ -6,6 +6,8 @@ type IUseSelectorDatesOptions = {
   utc: MaybeRefOrGetter<boolean | undefined>
 }
 
+const FIFTEEN_MINUTES_MS = 15 * 60 * 1000
+
 /**
  * Today and the model's date as a month or year selector shows them.
  *
@@ -22,34 +24,32 @@ export function useSelectorDates(options: IUseSelectorDatesOptions) {
   // The server's zone while hydrating its HTML, then the browser's
   const timeZone = useDisplayTimeZone()
 
-  const now = useNow({ scheduler: callback => useIntervalFn(callback, $duration(15, 'minute').as('ms')) })
+  const currentNow = useNow({ scheduler: callback => useIntervalFn(callback, FIFTEEN_MINUTES_MS) })
 
   // In `utc` mode today is UTC like the model, so near a month boundary the
   // current month does not depend on the zone of the server or the browser
-  const nowValue = computed(() => {
-    if (toValue(utc)) {
-      return $date(now.value, { utc: true })
-    }
+  const nowValue = computed<Temporal.ZonedDateTime>(() => {
+    const zone = toValue(utc) ? 'UTC' : (timeZone.value ?? localTimeZone())
 
-    const date = $date(now.value)
-
-    return timeZone.value ? date.tz(timeZone.value) : date
+    return Temporal.Instant.fromEpochMilliseconds(currentNow.value.getTime()).toZonedDateTimeISO(zone)
   })
 
-  // A `null` model falls back to today like an `undefined` one, as
-  // `$date(null)` is an invalid date
-  function toDate(value: Datetime) {
+  function toDate(value: Datetime): Temporal.ZonedDateTime {
     if (toValue(utc)) {
-      return $date(value ?? undefined, { utc: true })
+      return toZonedDateTime(value, { utc: true }) ?? nowValue.value
     }
 
     if (isNil(value)) {
       return nowValue.value
     }
 
-    const date = $date(value)
+    const date = toZonedDateTime(value)
 
-    return timeZone.value && isSerializedInstant(value) ? date.tz(timeZone.value) : date
+    if (!date) {
+      return nowValue.value
+    }
+
+    return timeZone.value && isSerializedInstant(value) ? date.withTimeZone(timeZone.value) : date
   }
 
   const dateObj = computed(() => toDate(model.value))

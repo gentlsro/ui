@@ -49,20 +49,20 @@ function isDate(date?: any) {
 }
 
 /**
- * Reads a model value as a date. A string emitted in `props.format` is read
- * through that pattern, because an unpatterned parse swaps or rejects
- * day-first formats such as `DD.MM.YYYY`.
+ * Reads a model value as a calendar `Temporal.PlainDate`. A string emitted in
+ * `props.format` is read through that pattern, because an unpatterned parse
+ * swaps or rejects day-first formats such as `DD.MM.YYYY`.
  */
-function toDateValue(val: Datetime) {
+function toInputPlainDate(val: Datetime, shownTimeZone?: string) {
   if (typeof val === 'string' && props.format && !/^\d{4}-\d{2}-\d{2}/.test(val)) {
-    const date = $date(val, props.format, true)
-
-    return date.isValid()
-      ? $date(date.format('YYYY-MM-DD'), { utc: props.utc })
-      : date
+    return parseDatePattern(val, props.format)?.toPlainDate()
   }
 
-  return $date(val, { utc: props.utc })
+  if (!props.utc && shownTimeZone && isSerializedInstant(val)) {
+    return toPlainDate(val, { timeZone: shownTimeZone })
+  }
+
+  return toPlainDate(val, { utc: props.utc })
 }
 
 // Mask
@@ -120,12 +120,13 @@ const mask = computed<FactoryOpts>(() => {
         return val
       }
 
-      // `toDateValue` drops whether the value was a serialized instant, and only
-      // such a value is shown in the display zone: pass it on as a timestamp
-      const date = toDateValue(val)
-      const text = props.utc
-        ? formatDate(date, 'utcShort')
-        : formatDate(isSerializedInstant(val) ? date.valueOf() : date, 'short', shownTimeZone)
+      const date = toInputPlainDate(val, shownTimeZone)
+
+      if (!date) {
+        return typeof val === 'string' && /[DMY]/.test(val) ? val : PATTERN.value
+      }
+
+      const text = formatDate(date, 'short')
 
       shown = { text, value: val }
 
@@ -142,11 +143,17 @@ const mask = computed<FactoryOpts>(() => {
         return shown.value
       }
 
-      const parsedDate = parseDate(val, { isLocalString: true }).format('YYYY-MM-DD')
+      const parsedDate = parseDate(val, { isLocalString: true })?.toPlainDate()
+
+      // Keep partial drafts (`21.MM.YYYY`, `15.0M.2026`) as-is so IMask / useInputUtils
+      // do not treat an in-progress edit as an empty value and wipe the mask.
+      if (!parsedDate) {
+        return val
+      }
 
       return props.format
-        ? $date(parsedDate, { utc: props.utc }).format(props.format)
-        : $date(parsedDate, { utc: props.utc })
+        ? formatDatePattern(parsedDate, props.format)
+        : parsedDate
     },
   }
 })
@@ -168,10 +175,10 @@ const ignoredEls = computed(() => [
 // draft can still hold the previous value
 let isPickedInPicker = false
 
-function handleDateSelect(val: DateValue) {
+function handleDateSelect(val: Temporal.PlainDate) {
   preventSync.value = true
   isPickedInPicker = true
-  model.value = props.format ? val.format(props.format) : val
+  model.value = props.format ? formatDatePattern(val, props.format) : val
 
   if (props.autoClose) {
     menuProxyEl.value?.hide()
@@ -256,7 +263,15 @@ function handleKeydown(event: KeyboardEvent) {
 }
 
 // The picker reads a `props.format` string through its pattern too
-const pickerModel = computed(() => isDate(model.value) ? toDateValue(model.value) : model.value)
+const pickerModel = computed(() => {
+  if (!isDate(model.value)) {
+    return model.value
+  }
+
+  return typeof model.value === 'string' && props.format && !/^\d{4}-\d{2}-\d{2}/.test(model.value)
+    ? toInputPlainDate(model.value, timeZone.value)
+    : model.value
+})
 
 // Styles - append
 const appendClass = computed(() => inputAddonClass(mergedProps.value.ui))

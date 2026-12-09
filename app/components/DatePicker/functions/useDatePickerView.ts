@@ -1,16 +1,13 @@
 import type { Ref } from 'vue'
 import type { IDatePickerProps } from '../types/datepicker-props.type'
 
-// Functions
-import { getCalendarDateString } from './datepicker-calendar-date'
-
 /**
- * The value a picker without a committed value opens on: today read in
- * `timeZone` (see `useDisplayTimeZone`), as a local calendar date. A `utc`
- * picker opens on today's UTC month, the same one in every zone.
+ * The calendar date a picker without a committed value opens on: today read in
+ * `timeZone` (see `useDisplayTimeZone`). A `utc` picker opens on today's UTC
+ * date, the same one in every zone.
  */
-export function getTodayValue(options: { utc?: boolean, timeZone?: string }) {
-  return options.utc ? $date() : $date(getCalendarDateString(undefined, options.timeZone))
+export function getTodayValue(options: { utc?: boolean, timeZone?: string }): Temporal.PlainDate {
+  return options.utc ? today('UTC') : today(options.timeZone)
 }
 
 /** Browsing state is independent of the committed date selection. */
@@ -23,13 +20,16 @@ export function useDatePickerView(
 ) {
   const { getLastValue, timeZone } = options
 
-  function getOpeningValue() {
-    return getLastValue() ?? getTodayValue({ utc: props.utc, timeZone: timeZone.value })
+  function getOpeningValue(): Temporal.PlainDate {
+    const last = getLastValue()
+
+    return (last !== undefined ? toPlainDate(last, { utc: props.utc }) : undefined)
+      ?? getTodayValue({ utc: props.utc, timeZone: timeZone.value })
   }
 
-  const internalValue = ref<Datetime>(getOpeningValue())
+  const internalValue = ref<Temporal.PlainDate>(getOpeningValue())
   const view = ref<'days' | 'months' | 'years'>('days')
-  const navigationDate = computed(() => $date(internalValue.value, { utc: props.utc }).startOf('month'))
+  const navigationDate = computed(() => startOf(internalValue.value, 'month'))
 
   // A picker hydrating server HTML from another zone opens on the server's
   // month and moves to the browser's one once mounted, before the user can
@@ -37,17 +37,17 @@ export function useDatePickerView(
   watch(timeZone, () => {
     const value = getOpeningValue()
 
-    if (!$date(value, { utc: props.utc }).isSame(navigationDate.value, 'month')) {
+    if (!startOf(value, 'month').equals(navigationDate.value)) {
       internalValue.value = value
     }
   })
 
   const yearsPerPage = 24
-  const yearPageStart = ref(Math.floor(navigationDate.value.year() / yearsPerPage) * yearsPerPage)
+  const yearPageStart = ref(Math.floor(navigationDate.value.year / yearsPerPage) * yearsPerPage)
   const years = computed(() => Array.from({ length: yearsPerPage }, (_, index) => yearPageStart.value + index))
   watch(view, value => {
     if (value === 'years') {
-      yearPageStart.value = Math.floor(navigationDate.value.year() / yearsPerPage) * yearsPerPage
+      yearPageStart.value = Math.floor(navigationDate.value.year / yearsPerPage) * yearsPerPage
     }
   })
 
@@ -55,7 +55,10 @@ export function useDatePickerView(
     if (view.value === 'years' && unit === 'year') {
       yearPageStart.value += direction * yearsPerPage
     } else {
-      internalValue.value = navigationDate.value.add(direction, unit)
+      internalValue.value = unit === 'month'
+        ? navigationDate.value.add({ months: direction })
+        : navigationDate.value.add({ years: direction })
+
       if (unit === 'month') {
         view.value = 'days'
       }
@@ -63,17 +66,17 @@ export function useDatePickerView(
   }
 
   function inputYear(year: number) {
-    internalValue.value = navigationDate.value.year(year)
+    internalValue.value = navigationDate.value.with({ year })
     yearPageStart.value = Math.floor(year / yearsPerPage) * yearsPerPage
   }
 
   function selectMonth(month: number) {
-    internalValue.value = navigationDate.value.month(month)
+    internalValue.value = navigationDate.value.with({ month: month + 1 })
     view.value = 'days'
   }
 
   function selectYear(year: number) {
-    internalValue.value = navigationDate.value.year(year)
+    internalValue.value = navigationDate.value.with({ year })
     view.value = 'months'
   }
 

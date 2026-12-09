@@ -41,9 +41,9 @@ afterAll(() => {
 })
 
 function createDay(date: string, utc = false) {
-  const value = $date(date, { utc })
+  const value = toPlainDate(date, { utc })!
 
-  return new Day(value, { periodStart: value.startOf('month'), periodEnd: value.endOf('month') } as Period, { useUtc: utc })
+  return new Day(value, { periodStart: startOf(value, 'month'), periodEnd: endOf(value, 'month') }, { useUtc: utc })
 }
 
 describe('today in the display zone', () => {
@@ -53,47 +53,47 @@ describe('today in the display zone', () => {
   })
 
   it('opens an empty local picker on the month of today in the display zone', () => {
-    expect(view.getTodayValue({ timeZone: SERVER_ZONE }).format('YYYY-MM-DD')).toBe('2026-12-01')
-    expect(view.getTodayValue({}).format('YYYY-MM-DD')).toBe('2026-11-30')
+    expect(view.getTodayValue({ timeZone: SERVER_ZONE }).toString()).toBe('2026-12-01')
+    expect(view.getTodayValue({}).toString()).toBe('2026-11-30')
   })
 
   it('moves an empty local picker to the browser\'s month once mounted', async () => {
     const timeZone = ref<string | undefined>(SERVER_ZONE)
     const { navigationDate } = view.useDatePickerView({ utc: false }, { getLastValue: () => undefined, timeZone })
 
-    expect(navigationDate.value.format('YYYY-MM')).toBe('2026-12')
+    expect(navigationDate.value.toPlainYearMonth().toString()).toBe('2026-12')
 
     timeZone.value = undefined
     await nextTick()
 
-    expect(navigationDate.value.format('YYYY-MM')).toBe('2026-11')
+    expect(navigationDate.value.toPlainYearMonth().toString()).toBe('2026-11')
   })
 
   it('opens an empty utc picker on the UTC month in every zone', async () => {
     const timeZone = ref<string | undefined>(SERVER_ZONE)
     const { navigationDate } = view.useDatePickerView({ utc: true }, { getLastValue: () => undefined, timeZone })
 
-    expect(navigationDate.value.format('YYYY-MM')).toBe('2026-12')
+    expect(navigationDate.value.toPlainYearMonth().toString()).toBe('2026-12')
 
     timeZone.value = undefined
     await nextTick()
 
-    expect(navigationDate.value.format('YYYY-MM')).toBe('2026-12')
+    expect(navigationDate.value.toPlainYearMonth().toString()).toBe('2026-12')
   })
 
   it('moves a picker with a stored instant to the browser\'s month once mounted', async () => {
     const timeZone = ref<string | undefined>(SERVER_ZONE)
     // 1 June 00:30 in Prague, still 31 May in New York
     const instant = '2026-05-31T22:30:00.000Z'
-    const getLastValue = () => $date(calendarDate.getCalendarDateString(instant, timeZone.value))
+    const getLastValue = () => toPlainDate(calendarDate.getCalendarDateString(instant, timeZone.value))
     const { navigationDate } = view.useDatePickerView({ utc: false }, { getLastValue, timeZone })
 
-    expect(navigationDate.value.format('YYYY-MM')).toBe('2026-06')
+    expect(navigationDate.value.toPlainYearMonth().toString()).toBe('2026-06')
 
     timeZone.value = undefined
     await nextTick()
 
-    expect(navigationDate.value.format('YYYY-MM')).toBe('2026-05')
+    expect(navigationDate.value.toPlainYearMonth().toString()).toBe('2026-05')
   })
 })
 
@@ -118,13 +118,13 @@ describe('a stored instant in the display zone', () => {
 
     expect(isSelected(createDay('2026-06-16'))).toBe(true)
     expect(isSelected(createDay('2026-06-15'))).toBe(false)
-    expect(getLastValue()!.format('YYYY-MM-DD')).toBe('2026-06-16')
+    expect(getLastValue()!.toString()).toBe('2026-06-16')
 
     timeZone.value = undefined
 
     expect(isSelected(createDay('2026-06-15'))).toBe(true)
     expect(isSelected(createDay('2026-06-16'))).toBe(false)
-    expect(getLastValue()!.format('YYYY-MM-DD')).toBe('2026-06-15')
+    expect(getLastValue()!.toString()).toBe('2026-06-15')
   })
 
   it('reads every value of a multi model the same way', async () => {
@@ -137,9 +137,9 @@ describe('a stored instant in the display zone', () => {
 
   it('does not move a value without a zone or a utc value', async () => {
     expect((await setup('2026-06-15')).isSelected(createDay('2026-06-15'))).toBe(true)
-    expect((await setup($date('2026-06-15'))).isSelected(createDay('2026-06-15'))).toBe(true)
+    expect((await setup(Temporal.PlainDate.from('2026-06-15'))).isSelected(createDay('2026-06-15'))).toBe(true)
     expect((await setup(INSTANT, { utc: true })).isSelected(createDay('2026-06-15', true))).toBe(true)
-    expect((await setup(INSTANT, { utc: true })).getLastValue()!.toISOString()).toBe(INSTANT)
+    expect((await setup(INSTANT, { utc: true })).getLastValue()!.toString()).toBe('2026-06-15')
   })
 
   it('opens on nothing without a committed value', async () => {
@@ -191,8 +191,8 @@ describe('day rules given as instants in the display zone', () => {
     expect(isDayDisabled(createDay('2026-06-16'))).toBe(true)
   })
 
-  it('reads `DateValue` rules and a utc picker\'s rules as before', async () => {
-    const { isDayDisabled } = await setup({ disabledDays: [$date(INSTANT)] })
+  it('reads `Temporal` rules and a utc picker\'s rules as before', async () => {
+    const { isDayDisabled } = await setup({ disabledDays: [toZonedDateTime(INSTANT)!] })
 
     // The browser's object is the 15th in New York, in either zone
     expect(isDayDisabled(createDay('2026-06-15'))).toBe(true)
@@ -214,7 +214,7 @@ describe('an event date in the display zone', () => {
 
   it('does not move a value without a zone, an object or a utc value', () => {
     expect(calendarDate.getShownDateString('2026-06-15T23:30', { timeZone: SERVER_ZONE })).toBe('2026-06-15')
-    expect(calendarDate.getShownDateString($date(INSTANT), { timeZone: SERVER_ZONE })).toBe('2026-06-15')
+    expect(calendarDate.getShownDateString(toZonedDateTime(INSTANT)!, { timeZone: SERVER_ZONE })).toBe('2026-06-15')
     expect(calendarDate.getShownDateString(INSTANT, { utc: true, timeZone: SERVER_ZONE })).toBe('2026-06-15')
     // 2026-06-16 02:00 in New York, 2026-06-16 06:00 in UTC
     expect(calendarDate.getShownDateString('2026-06-16T06:00:00.000Z', { utc: true })).toBe('2026-06-16')

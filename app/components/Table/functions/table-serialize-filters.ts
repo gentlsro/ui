@@ -28,8 +28,8 @@ export function tableSerializeFilters(
         let val: string | number = item.value
 
         // Date
-        if (isDateValue(item.value)) {
-          val = item.value.format('YYYY-MM-DD')
+        if (isTemporalDate(item.value)) {
+          val = toPlainDate(item.value)?.toString() ?? String(item.value)
         }
 
         // Array

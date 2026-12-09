@@ -18,8 +18,8 @@ export function useDatePickerSelection(
   const uiStore = useUIStore()
   const { getCalendarDateValue } = useDateUtils()
 
-  // The committed values as stored: `model` turns them into `DateValue` objects,
-  // which no longer tell whether a value was a serialized instant
+  // The committed values as stored: `model` turns them into `Temporal.PlainDate`,
+  // which no longer tells whether a value was a serialized instant
   function getStoredValues(): Datetime[] {
     const value = originalModel.value
 
@@ -41,7 +41,7 @@ export function useDatePickerSelection(
 
     return shownTimeZone
       ? getCalendarDateString(value, shownTimeZone) === day.dateString
-      : $date(value, { utc: props.utc }).isSame(day.dateObj, 'd')
+      : toPlainDate(value, { utc: props.utc })?.equals(day.dateObj) ?? false
   }
 
   function isSelected(day: Day) {
@@ -53,9 +53,6 @@ export function useDatePickerSelection(
       return false
     }
 
-    // The arrays are typed as `DateValue` objects, which stay in the zone the
-    // code runs in; an instant string passed at runtime is read like a
-    // stored instant. Objects and function rules are the app's to align
     const disabled = typeof props.disabledDays === 'function'
       ? props.disabledDays(day.dateObj)
       : props.disabledDays?.some(d => isOnDay(d, day))
@@ -74,21 +71,25 @@ export function useDatePickerSelection(
   }
 
   // Data
-  const model = computed<Datetime | Datetime[]>({
+  const model = computed<Temporal.PlainDate | Temporal.PlainDate[] | null>({
     get() {
       if (props.multi) {
         if (Array.isArray(originalModel.value)) {
-          return originalModel.value.map(m => $date(m, { utc: props.utc }))
+          return originalModel.value
+            .map(m => toPlainDate(m, { utc: props.utc }))
+            .filter((d): d is Temporal.PlainDate => !!d)
         }
 
-        return originalModel.value ? [$date(originalModel.value, { utc: props.utc })] : []
+        const single = toPlainDate(originalModel.value, { utc: props.utc })
+
+        return single ? [single] : []
       }
 
       if (isNil(originalModel.value) || originalModel.value === '') {
         return null
       }
 
-      return $date(originalModel.value, { utc: props.utc })
+      return toPlainDate(originalModel.value, { utc: props.utc }) ?? null
     },
     set(val) {
       originalModel.value = val
@@ -111,14 +112,14 @@ export function useDatePickerSelection(
       // Ctrl click
       if (isCtrl) {
         if (_isSelected && Array.isArray(model.value)) {
-          model.value = model.value.filter(val => !$date(val).isSame(day.dateObj, 'd'))
+          model.value = model.value.filter(val => !val.equals(day.dateObj))
 
           return
         }
 
         model.value = [
           ...(Array.isArray(model.value) ? model.value : model.value ? [model.value] : []),
-          $date(day.dateString, { utc: props.utc }),
+          day.dateObj,
         ]
       }
 
@@ -132,46 +133,45 @@ export function useDatePickerSelection(
         const isOneSelected = Array.isArray(model.value) && model.value.length === 1
 
         if (isOneSelected) {
-          const selectedDate = (model.value as any[])[0] as Datetime
-          const isSame = $date(selectedDate, { utc: props.utc }).isSame(day.dateObj, 'd')
+          const selectedDate = (model.value as Temporal.PlainDate[])[0]!
 
-          if (isSame) {
+          if (selectedDate.equals(day.dateObj)) {
             model.value = []
           } else {
-            const datesSorted = [$date(selectedDate, { utc: props.utc }), day.dateObj].sort((a, b) => a.diff(b, 'd'))
-            let firstDate = datesSorted[0]!
-            const lastDate = datesSorted[1]!
-            const dates = [firstDate] as Datetime[]
+            const [first, last] = Temporal.PlainDate.compare(selectedDate, day.dateObj) <= 0
+              ? [selectedDate, day.dateObj]
+              : [day.dateObj, selectedDate]
+            const dates: Temporal.PlainDate[] = []
+            let current = first
 
-            while (firstDate.isBefore(lastDate, 'd')) {
-              dates.push(firstDate.add(1, 'd'))
-
-              firstDate = firstDate.add(1, 'd')
+            while (Temporal.PlainDate.compare(current, last) <= 0) {
+              dates.push(current)
+              current = current.add({ days: 1 })
             }
 
             model.value = dates
           }
         } else {
-          model.value = [$date(day.dateString, { utc: props.utc })]
+          model.value = [day.dateObj]
         }
       }
 
       // Regular click
       else {
-        model.value = [$date(day.dateString, { utc: props.utc })]
+        model.value = [day.dateObj]
       }
 
       return
     }
 
-    model.value = $date(day.dateString, { utc: props.utc })
+    model.value = day.dateObj
   }
 
   /**
-   * The last committed value, the one the view opens on, or `undefined`
+   * The last committed calendar date, the one the view opens on, or `undefined`
    * without one. A stored instant is read in the zone it is shown in.
    */
-  function getLastValue() {
+  function getLastValue(): Temporal.PlainDate | undefined {
     const value = getStoredValues().at(-1)
 
     if (isNil(value)) {
@@ -181,23 +181,23 @@ export function useDatePickerSelection(
     const shownTimeZone = getValueTimeZone(value)
 
     return shownTimeZone
-      ? $date(getCalendarDateString(value, shownTimeZone))
-      : $date(value, { utc: props.utc })
+      ? toPlainDate(value, { timeZone: shownTimeZone })
+      : toPlainDate(value, { utc: props.utc })
   }
 
   function selectToday() {
-    const today = getCalendarDateValue($date(), { utc: props.utc })
+    const todayDate = getCalendarDateValue(undefined, { utc: props.utc })
 
     if (props.multi) {
       model.value = [
         ...(Array.isArray(model.value) ? model.value : model.value ? [model.value] : []),
-        today,
+        todayDate,
       ]
 
       return
     }
 
-    model.value = today
+    model.value = todayDate
   }
 
   return { getLastValue, isSelected, isDayDisabled, handleDaySelect, selectToday }

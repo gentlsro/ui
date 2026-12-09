@@ -1,7 +1,7 @@
 import { get } from '#layers/utilities/shared/utils/object-path'
 import type { ExtendedDataType } from '$dataType'
-import { $date } from '#layers/utilities/shared/utils/$date'
-import { isSerializedInstant, isWallClockDate } from '#layers/utilities/shared/utils/is-wall-clock-date'
+import { toZonedDateTime } from '#layers/utilities/shared/utils/date'
+import { isSerializedInstant } from '#layers/utilities/shared/utils/is-wall-clock-date'
 
 const PIVOT_DATE_DATA_TYPE_RE = /^(?:date|datetime|timestamp|fullDateTime|yearMonth)(?:Simple)?$/
 const PIVOT_NUMBER_DATA_TYPE_RE = /^number(?:Simple)?$/
@@ -46,29 +46,26 @@ function isPivotNumberDataType(dataType?: ExtendedDataType, options?: IPivotGrou
 /**
  * The start of the value's day: in `timeZone` when given, else in the zone the code runs in.
  * Only a serialized instant (a timestamp, a string with a zone) moves into that zone. A date
- * without a zone (`2026-01-02`) is read as written there, and a `Date` or `DateValue` keeps its own
- * calendar day: it is usually built in the zone the code runs in, such as local midnight, and
- * moving it would put it on the previous or next day while the browser hydrates server HTML.
+ * without a zone (`2026-01-02`) is read as written there, and a `Date` or `Temporal` object keeps
+ * its own calendar day: it is usually built in the zone the code runs in, such as local midnight,
+ * and moving it would put it on the previous or next day while the browser hydrates server HTML.
  */
 function getPivotDayStart(value: Datetime, timeZone?: string) {
   if (!timeZone) {
-    return $date(value).startOf('day').valueOf()
+    return toZonedDateTime(value)?.startOfDay().epochMilliseconds ?? Number.NaN
   }
 
-  const date = $date(value)
+  const date = toZonedDateTime(value)
 
-  // Zone conversion formats the date through Intl, which throws on an invalid one
-  if (!date.isValid()) {
+  if (!date) {
     return Number.NaN
   }
 
   if (isSerializedInstant(value)) {
-    return date.tz(timeZone).startOf('day').valueOf()
+    return date.withTimeZone(timeZone).startOfDay().epochMilliseconds
   }
 
-  const day = isWallClockDate(value) ? value as string : date.format('YYYY-MM-DD')
-
-  return $date.tz(day, timeZone).startOf('day').valueOf()
+  return date.toPlainDate().toZonedDateTime(timeZone).epochMilliseconds
 }
 
 /**

@@ -56,14 +56,14 @@ function handleClick(event: MouseEvent) {
 }
 
 // Layout
-const dateObj = computed(() => $date(props.date, { utc: props.utc }))
-const selected = computed(() => props.view === 'months' ? dateObj.value.month() : dateObj.value.year())
+const dateObj = computed(() => toPlainDate(props.date, { utc: props.utc }) ?? today(props.utc ? 'UTC' : undefined))
+const selected = computed(() => props.view === 'months' ? dateObj.value.month - 1 : dateObj.value.year)
 
 const options = computed(() => {
   return props.view === 'months'
     ? Array.from({ length: 12 }, (_, value) => ({
         value,
-        label: formatDate(dateObj.value.month(value), props.utc ? 'utcMonth' : 'month'),
+        label: formatDate(dateObj.value.with({ month: value + 1 }), props.utc ? 'utcMonth' : 'month'),
       }))
     : props.years.map(value => ({ value, label: String(value) }))
 })

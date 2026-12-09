@@ -55,16 +55,19 @@ function isEmptyValue(val?: any) {
   return val === '' || isNil(val) || isEqual(val, props.emptyValue)
 }
 
-/** Builds a `Datetime` out of an ISO date and a stored 24h `HH:mm` time. */
+/** Builds a `Temporal.ZonedDateTime` out of an ISO date and a stored 24h `HH:mm` time. */
 function buildValue(isoDate: string, time: string) {
   const [hh = '00', mm = '00'] = time.split(':')
-  const base = props.utc ? $date(isoDate, { utc: true }) : $date(isoDate)
+  const date = toPlainDate(isoDate)
 
-  if (!base.isValid()) {
+  if (!date) {
     return undefined
   }
 
-  return base.hour(Number(hh)).minute(Number(mm)).second(0).millisecond(0)
+  return date.toZonedDateTime({
+    timeZone: props.utc ? 'UTC' : localTimeZone(),
+    plainTime: { hour: Number(hh), minute: Number(mm) },
+  })
 }
 
 // The server's zone while hydrating its text, then the browser's
@@ -79,29 +82,29 @@ const mask = computed<FactoryOpts>(() => {
     emptyValue: props.emptyValue,
     is12h: is12h.value,
     fromValue: value => {
-      const date = $date(value, { utc: props.utc })
+      const date = toZonedDateTime(value, { utc: props.utc })
 
-      if (!date.isValid()) {
+      if (!date) {
         return undefined
       }
 
       // Only a serialized instant is shown in the display zone: a datetime
-      // without a zone, a Date or a DateValue is shown as built in this zone
-      const shown = shownTimeZone && isSerializedInstant(value) ? date.tz(shownTimeZone) : date
+      // without a zone, a Date or a Temporal object keeps its own zone
+      const shown = shownTimeZone && isSerializedInstant(value) ? date.withTimeZone(shownTimeZone) : date
 
       return {
-        date: shown.format(datePattern.value),
-        time: shown.format('HH:mm'),
+        date: formatDatePattern(shown, datePattern.value),
+        time: formatDatePattern(shown, 'HH:mm'),
       }
     },
     toValue: ({ date, time }) => {
-      const parsed = $date(date, datePattern.value)
+      const parsed = parseDatePattern(date, datePattern.value)
 
-      if (!parsed.isValid()) {
+      if (!parsed) {
         return undefined
       }
 
-      return buildValue(parsed.format('YYYY-MM-DD'), time)
+      return buildValue(parsed.toPlainDate().toString(), time)
     },
   })
 })
@@ -170,13 +173,15 @@ function getValueDate() {
     return undefined
   }
 
-  const date = $date(model.value, { utc: props.utc })
-
-  return date.isValid() ? date : undefined
+  return toZonedDateTime(model.value, { utc: props.utc })
 }
 
-const dateValue = computed(() => getValueDate()?.format('YYYY-MM-DD'))
-const timeValue = computed(() => getValueDate()?.format('HH:mm'))
+const dateValue = computed(() => getValueDate()?.toPlainDate().toString())
+const timeValue = computed(() => {
+  const date = getValueDate()
+
+  return date ? formatDatePattern(date, 'HH:mm') : undefined
+})
 
 function setDateTime(payload: { value?: Datetime, valueType: 'date' | 'time' }) {
   const { value, valueType } = payload
@@ -188,14 +193,18 @@ function setDateTime(payload: { value?: Datetime, valueType: 'date' | 'time' }) 
   }
 
   if (valueType === 'date') {
-    const isoDate = $date(value, { utc: props.utc }).format('YYYY-MM-DD')
+    const isoDate = toPlainDate(value, { utc: props.utc })?.toString()
+
+    if (!isoDate) {
+      return
+    }
 
     model.value = buildValue(isoDate, timeValue.value ?? DEFAULT_TIME)
 
     return
   }
 
-  const isoDate = dateValue.value ?? $date().format('YYYY-MM-DD')
+  const isoDate = dateValue.value ?? today(props.utc ? 'UTC' : undefined).toString()
 
   model.value = buildValue(isoDate, String(value))
 }
@@ -258,7 +267,7 @@ function handleTimeSelect(val?: string) {
 function handleNow() {
   isPickedInPicker = true
   // The field holds minutes, like a picked value (see `buildValue`)
-  model.value = (props.utc ? $date(undefined, { utc: true }) : $date()).startOf('minute')
+  model.value = startOf(now(props.utc ? 'UTC' : undefined), 'minute')
 
   if (props.autoClose ?? !isCompact.value) {
     menuProxyEl.value?.hide()

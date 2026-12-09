@@ -48,8 +48,14 @@ const pickerModel = computed<Datetime>({
       return
     }
 
+    const parsed = toZonedDateTime(value, { utc: !!props.utc })
+
+    if (!parsed) {
+      return
+    }
+
     model.value = getYearMonthModelValue({
-      date: $date(value, { utc: !!props.utc }),
+      date: parsed,
       valueFormat: props.valueFormat ?? 'timestamp',
     })
   },

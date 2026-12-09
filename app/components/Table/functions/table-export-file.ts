@@ -67,7 +67,7 @@ export function exportText(value: unknown): string {
   }
 
   if (typeof value === 'object') {
-    // Temporal objects, DateValue and anything else with `toJSON`: their JSON (an ISO string for dates)
+    // Temporal objects and anything else with `toJSON`: their JSON (an ISO string for dates)
     const json = 'toJSON' in value && typeof value.toJSON === 'function' ? value.toJSON() : value
 
     return typeof json === 'string' ? json : JSON.stringify(json)

@@ -8,7 +8,7 @@ export function applyPivotSerializedFilters<T extends IItem>(
   filters: IPivotTransformWorkerFilter<T>[],
   options?: {
     transliterate?: boolean
-    /** The app's `useUtc`, passed as `useFiltering` passes it: `$date` reads a present but undefined `utc` as UTC */
+    /** The app's `useUtc`, passed as `useFiltering` passes it (omitted defaults to UTC) */
     useUtc?: boolean
     /** Date data types, app-extended ones included; the worker cannot read them from the Utilities config */
     dateTypes?: ExtendedDataType[]

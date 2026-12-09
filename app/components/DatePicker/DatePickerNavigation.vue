@@ -34,7 +34,7 @@ onMounted(() => isHydrated.value = true)
 const yearInput = useTemplateRef('yearInput')
 onClickOutside(yearInput, () => yearInput.value?.blur())
 
-const year = computed(() => $date(props.modelValue, { utc: props.utc }).year())
+const year = computed(() => (toPlainDate(props.modelValue, { utc: props.utc }) ?? today(props.utc ? 'UTC' : undefined)).year)
 const yearDraft = ref(String(year.value))
 
 watch(year, value => yearDraft.value = String(value))

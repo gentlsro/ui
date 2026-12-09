@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { ComparatorEnum } from '$comparatorEnum'
 import type * as GroupKeyModule from './pivot-group-key'
 import type * as SerializedFiltersModule from './pivot-filter-serialized-data'
-import { $date } from '#layers/utilities/shared/utils/$date'
+import { toZonedDateTime } from '#layers/utilities/shared/utils/date'
 
 /**
  * Dates near midnight in a zone east of UTC (Prague). Failure modes:
@@ -12,7 +12,7 @@ import { $date } from '#layers/utilities/shared/utils/$date'
  *     put the same instant into different day groups while the browser hydrated the server HTML;
  *  Z3 a date without a zone (`2026-01-02`) moved to another day when grouped in another zone;
  *  Z4 app-extended date types reached the worker through the Utilities config, which the worker bundle cannot load;
- *  Z5 a `Date` or `DateValue` built at local midnight moved into the grouping zone and landed on the previous day;
+ *  Z5 a `Date` or `Temporal` object built at local midnight moved into the grouping zone and landed on the previous day;
  *  Z6 the worker read date filter days in the zone it runs in while date groups used the grouping zone.
  */
 
@@ -98,16 +98,16 @@ describe('pivot date group keys in a zone', () => {
     expect(dayKey('2026-01-02', { timeZone: 'America/New_York' })).toBe(String(Date.parse('2026-01-02T05:00:00Z')))
   })
 
-  it('keeps a Date or DateValue on its own calendar day in every grouping zone (Z5)', () => {
+  it('keeps a Date or Temporal object on its own calendar day in every grouping zone (Z5)', () => {
     // Local midnight in Prague, which is still 1 January in UTC
     const localMidnight = new Date(2026, 0, 2)
     const expectedUtc = String(Date.parse('2026-01-02T00:00:00Z'))
     const expectedAuckland = String(Date.parse('2026-01-01T11:00:00Z'))
 
     expect(dayKey(localMidnight, { timeZone: 'UTC' })).toBe(expectedUtc)
-    expect(dayKey($date(localMidnight), { timeZone: 'UTC' })).toBe(expectedUtc)
+    expect(dayKey(toZonedDateTime(localMidnight), { timeZone: 'UTC' })).toBe(expectedUtc)
     expect(dayKey(new Date(2026, 0, 2, 23, 30), { timeZone: 'Pacific/Auckland' })).toBe(expectedAuckland)
-    expect(dayKey($date('2026-01-02T23:30:00'), { timeZone: 'Pacific/Auckland' })).toBe(expectedAuckland)
+    expect(dayKey(toZonedDateTime('2026-01-02T23:30:00'), { timeZone: 'Pacific/Auckland' })).toBe(expectedAuckland)
   })
 
   it('uses the zone the code runs in without a grouping zone', () => {

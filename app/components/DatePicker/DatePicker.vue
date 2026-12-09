@@ -109,19 +109,19 @@ const calendarEl = useTemplateRef('calendarEl')
 function handleFocusMove(date: string) {
   focusedDate.value = date
 
-  const month = $date(date, { utc: props.utc }).startOf('month')
+  const month = startOf(Temporal.PlainDate.from(date), 'month')
 
-  if (!month.isSame(navigationDate.value, 'month')) {
+  if (!month.equals(navigationDate.value)) {
     internalValue.value = month
   }
 }
 
 function handleSelectToday() {
-  const today = getCalendarDateValue($date(), { utc: props.utc })
+  const todayDate = getCalendarDateValue(undefined, { utc: props.utc })
 
   view.value = 'days'
-  internalValue.value = today.startOf('month')
-  focusedDate.value = today.format('YYYY-MM-DD')
+  internalValue.value = startOf(todayDate, 'month')
+  focusedDate.value = todayDate.toString()
   selectToday()
 }
 
@@ -197,7 +197,7 @@ defineExpose({
         <DatePickerCalendar
           ref="calendarEl"
           :ui
-          :month="navigationDate.format('YYYY-MM')"
+          :month="navigationDate.toPlainYearMonth().toString()"
           :days="daysInPeriod"
           :days-count="daysCount"
           :excluded-days

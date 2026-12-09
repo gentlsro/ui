@@ -4,9 +4,11 @@
  * read in another zone does not depend on the zone its cells were built in.
  */
 export function getCalendarDateString(value?: Datetime, timeZone?: string) {
-  const date = $date(value)
+  if (value === undefined) {
+    return today(timeZone).toString()
+  }
 
-  return (timeZone ? date.tz(timeZone) : date).format('YYYY-MM-DD')
+  return toPlainDate(value, { timeZone })?.toString() ?? ''
 }
 
 type ShownZoneOptions = {
@@ -32,5 +34,5 @@ export function getShownDateString(value: Datetime, options: ShownZoneOptions) {
 
   return shownTimeZone
     ? getCalendarDateString(value, shownTimeZone)
-    : $date(value, { utc: !!options.utc }).startOf('d').format('YYYY-MM-DD')
+    : toPlainDate(value, { utc: !!options.utc })?.toString() ?? ''
 }

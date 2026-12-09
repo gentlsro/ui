@@ -5,7 +5,7 @@ export type IDateInputProps = IInputProps & {
   /**
    * An array or method that determines which days are allowed to be selected
    */
-  allowedDays?: Array<NonNullable<Datetime>> | ((date: DateValue) => boolean)
+  allowedDays?: Array<NonNullable<Datetime>> | ((date: Temporal.PlainDate) => boolean)
 
   /**
    * Whether the calendar should automatically close when a date is selected
@@ -17,7 +17,7 @@ export type IDateInputProps = IInputProps & {
   /**
    * An array or method that determines which days are disabled
    */
-  disabledDays?: Array<NonNullable<Datetime>> | ((date: DateValue) => boolean)
+  disabledDays?: Array<NonNullable<Datetime>> | ((date: Temporal.PlainDate) => boolean)
 
   /**
    * Date format that we expect the input to return

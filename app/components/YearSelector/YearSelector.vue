@@ -36,7 +36,7 @@ const { timeZone, dateObj, toDate } = useSelectorDates({ model, utc: () => props
 /**
  * Internal value is used to navigate through years without changing the actual `model`
  */
-const internalValue = ref(dateObj.value.year())
+const internalValue = ref(dateObj.value.year)
 
 const yearOptions = computed(() => {
   const countOfYearsShown = 5
@@ -90,11 +90,11 @@ watch(isYearSelectorVisible, visible => {
 function sync() {
   pause()
 
-  return (internalValue.value = toDate(model.value).year())
+  return (internalValue.value = toDate(model.value).year)
 }
 
 function handleYearSelect(year: number) {
-  model.value = toDate(model.value).year(year).valueOf()
+  model.value = toDate(model.value).with({ year }).epochMilliseconds
   isYearSelectorVisible.value = false
 }
 
@@ -115,7 +115,7 @@ function handleMouseWheel(ev: WheelEvent) {
 // zone is no longer needed after hydration
 watch(
   [model, timeZone],
-  () => (internalValue.value = dateObj.value.year()),
+  () => (internalValue.value = dateObj.value.year),
 )
 
 defineExpose({ sync })
@@ -192,7 +192,7 @@ const yearBtnStyle = computed(() => {
       :aria-label="$t('dateSelectors.previousYear')"
       :class="previousBtnClass"
       :style="previousBtnStyle"
-      @click="handleYearSelect(dateObj.year() - 1)"
+      @click="handleYearSelect(dateObj.year - 1)"
     />
 
     <!-- Year input -->
@@ -219,7 +219,7 @@ const yearBtnStyle = computed(() => {
       :aria-label="$t('dateSelectors.nextYear')"
       :class="nextBtnClass"
       :style="nextBtnStyle"
-      @click="handleYearSelect(dateObj.year() + 1)"
+      @click="handleYearSelect(dateObj.year + 1)"
     />
 
     <!-- Year select menu -->
@@ -257,7 +257,7 @@ const yearBtnStyle = computed(() => {
           tabindex="-1"
           name="year"
           :class="[
-            { 'is-selected': dateObj.year() === year },
+            { 'is-selected': dateObj.year === year },
             yearBtnClass,
           ]"
           :style="yearBtnStyle"

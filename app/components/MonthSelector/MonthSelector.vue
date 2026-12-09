@@ -26,25 +26,24 @@ const model = defineModel<Datetime>()
 // Today and the model in the zone the selector is shown in, so near midnight
 // the server and the hydrating browser show the same month
 const { timeZone, nowValue, dateObj } = useSelectorDates({ model, utc: () => props.utc })
-const nowMonth = computed(() => `${nowValue.value.year()}-${nowValue.value.month()}`)
+const nowMonth = computed(() => `${nowValue.value.year}-${nowValue.value.month - 1}`)
 
 // An empty model shows today's month, the one the arrows step from. Today is
 // passed as a timestamp, so it is formatted in the display zone like an instant
-const shownValue = computed(() => model.value ?? nowValue.value.valueOf())
+const shownValue = computed(() => model.value ?? nowValue.value.epochMilliseconds)
 
 const monthBtn = useTemplateRef('monthBtn')
 const isMonthSelectorVisible = ref(false)
 
-const month = computed(() => dateObj.value.month())
+const month = computed(() => dateObj.value.month - 1)
 
 const months = computed(() => {
-  return Array.from({ length: 12 }, (_, idx) => {
-    const date = $date(
-      `${nowValue.value.year()}-${String(idx + 1).padStart(2, '0')}-01`,
-      { utc: !!props.utc },
-    )
+  const zone = props.utc ? 'UTC' : localTimeZone()
 
-    return { idx, date: date.valueOf() }
+  return Array.from({ length: 12 }, (_, idx) => {
+    const date = Temporal.PlainDate.from({ year: nowValue.value.year, month: idx + 1, day: 1 }).toZonedDateTime(zone)
+
+    return { idx, date: date.epochMilliseconds }
   })
 })
 
@@ -57,12 +56,12 @@ function getMonthState(idx: number) {
 
   return {
     'is-selected': isSelected,
-    'is-current': !isSelected && nowMonth.value === `${dateObj.value.year()}-${idx}`,
+    'is-current': !isSelected && nowMonth.value === `${dateObj.value.year}-${idx}`,
   }
 }
 
 function handleMonthSelect(idx: number, callback?: () => void) {
-  model.value = dateObj.value.month(idx).valueOf()
+  model.value = dateObj.value.add({ months: idx - month.value }).epochMilliseconds
   callback?.()
 }
 

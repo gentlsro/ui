@@ -58,7 +58,7 @@ async function handleExport(format: PivotExportFormat) {
     })
 
     await exportPivotData({
-      fileName: `data-${$date(undefined, { utc: false }).format('YYYY-MM-DD HH:mm:ss')}`,
+      fileName: `data-${formatDatePattern(now(), 'YYYY-MM-DD HH:mm:ss')}`,
       format,
       raw: raw.value,
       rawData: sourceData.value,

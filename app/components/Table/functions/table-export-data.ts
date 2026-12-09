@@ -13,7 +13,7 @@ export async function tableExportData(payload: {
   const {
     rows,
     columns,
-    filename = `data-${$date(undefined, { utc: false }).format('YYYY-MM-DD HH:mm:ss')}`,
+    filename = `data-${formatDatePattern(now(), 'YYYY-MM-DD HH:mm:ss')}`,
     exportDefinition,
   } = payload
 

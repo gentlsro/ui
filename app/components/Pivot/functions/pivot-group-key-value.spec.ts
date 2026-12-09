@@ -19,7 +19,7 @@ function headerMonth(value: unknown, dataType = 'yearMonth') {
   const key = groupKey.createPivotGroupKeyResolver<any>('month', dataType as any)({ month: value })
   const displayValue = groupKey.getPivotGroupKeyValue(key, dataType as any)
 
-  return displayValue == null ? displayValue : $date(displayValue as any).format('YYYY-MM')
+  return displayValue == null ? displayValue : toPlainDate(displayValue as any)?.toPlainYearMonth().toString() ?? null
 }
 
 describe('pivot date group key value', () => {
