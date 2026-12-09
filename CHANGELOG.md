@@ -55,6 +55,15 @@ page that handles Archive in `CrudBtns` or `MainBar`: check those before upgradi
 
 ### Added
 
+- **`ChipInput`**: free values as chips inside the field. Enter or leaving the field adds what was typed,
+  Backspace in an empty field removes the last chip, and a pasted list splits on new lines, tabs and `;` (texts also
+  on `,`). With a number `dataType`, each value is parsed by the locale and a comma never splits. The Table filter
+  and the query builder use it for `in` / `not in` values when the column has no `getDistinctData`; a comma inside a
+  value is escaped in the URL, so it stays one value after a reload.
+- **`TreeDms` `contextMenuConfig.deleteConfirmation`**: `'on-request'` deletes at once, and `onItemDelete` may
+  answer `{ confirm }` with a question; its button calls `onItemDelete` again with `confirmed: true`. The default
+  `'always'` keeps asking before every delete. `ButtonGroup` buttons take a `data-testid`.
+- **Tooltip**: entering another tooltip target within 300 ms of a tooltip closing shows it at once.
 - **`TableColumn.filterLabelFormat`**: formats a filter's value in its labels (the filter chip, the query
   builder and the header filter tooltip) without changing the cell, for example a date-time filter that shows
   only the day. Called like `format`, falls back to it. The filter chip no longer calls `filterFormat`, which
@@ -125,6 +134,14 @@ page that handles Archive in `CrudBtns` or `MainBar`: check those before upgradi
 
 ### Fixed
 
+- Tooltip: a press closes a hover tooltip until the pointer leaves, so it never covers the menu the press opened;
+  touch never opens a hover tooltip, keyboard focus still does.
+- Dialog: a dialog with `noOverlay` leaves the page's scroll unlocked, and the page reserves the scrollbar's
+  gutter, so locking the scroll no longer shifts it sideways.
+- Table: the `queryBuilder` prop is the initial query when neither the URL, the schema nor the state has one; the
+  filter being edited keeps its own comparator in the comparator list, which keeps its logical order.
+- QueryBuilder (inline): conditions at the root draw the root's brackets again, so they pair with a root-level
+  group's.
 - Header and rows drifting apart with a frozen column after resizing, autofit or
   selection: the sticky offsets are now derived from the current column widths.
 - The column resize guide spans the whole table again.
