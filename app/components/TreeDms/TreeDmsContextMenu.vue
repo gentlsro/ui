@@ -39,6 +39,7 @@ const {
 // Layout
 const menuEl = useTemplateRef('menuEl')
 const isDelete = ref(false)
+const deleteQuestion = ref<string>()
 
 async function createItem(type: string, parent?: ITreeNode) {
   if (isCurrentlyAddingItem.value) {
@@ -108,7 +109,11 @@ const menuItems = computed<Array<IBtnContextMenuOption>>(() => {
     preset: 'TRASH',
     class: 'text-danger-ink',
     onClick: () => {
-      isDelete.value = true
+      if (contextMenuConfig.value?.deleteConfirmation === 'on-request') {
+        handleDelete()
+      } else {
+        isDelete.value = true
+      }
     },
     style: `order: ${order};`,
   })
@@ -151,13 +156,21 @@ whenever(nodeContextMenu, () => {
   }
 })
 
+// Each time the menu hides or shows another node, its question goes, and an answer for an earlier showing is ignored
+let showing = 0
+
 function handleHide() {
+  showing++
   isDelete.value = false
+  deleteQuestion.value = undefined
 }
 
-async function handleDelete() {
+watch(nodeContextMenu, handleHide)
+
+async function handleDelete(confirmed?: boolean) {
   // Another right-click can change the menu's node while the delete is pending
   const node = nodeContextMenu.value
+  const asked = showing
 
   if (!node) {
     return
@@ -165,7 +178,17 @@ async function handleDelete() {
 
   if (modifiers.value?.onItemDelete) {
     try {
-      await modifiers.value?.onItemDelete?.({ item: node.ref })
+      const answer = await modifiers.value.onItemDelete({ item: node.ref, ...(confirmed && { confirmed }) })
+
+      // The host asks first (`deleteConfirmation: 'on-request'`)
+      if (answer?.confirm) {
+        if (asked === showing) {
+          deleteQuestion.value = answer.confirm
+          isDelete.value = true
+        }
+
+        return
+      }
     } catch {
       return
     }
@@ -217,7 +240,8 @@ async function handleDelete() {
         :aria-label="$t('general.back')"
         size="sm"
         class="absolute! top-0 left-0"
-        @click="isDelete = false"
+        data-cy="tree-dms-delete-back"
+        @click="handleHide"
       />
 
       <div class="flex items-center justify-center">
@@ -227,15 +251,19 @@ async function handleDelete() {
         />
       </div>
 
-      <span :class="classes.confirmText">
-        {{ $t('general.deleteItemConfirmation') }}
+      <span
+        :class="classes.confirmText"
+        data-cy="tree-dms-delete-question"
+      >
+        {{ deleteQuestion ?? $t('general.deleteItemConfirmation') }}
       </span>
 
       <Btn
         :label="$t('general.delete')"
         class="bg-danger text-white"
         size="sm"
-        @click="handleDelete"
+        data-cy="tree-dms-delete-confirm"
+        @click="handleDelete(contextMenuConfig?.deleteConfirmation === 'on-request')"
       />
     </div>
     <!-- Selected -->

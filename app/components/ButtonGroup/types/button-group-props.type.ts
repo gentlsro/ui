@@ -26,7 +26,7 @@ export type IButtonGroupProps = {
   /**
    * A list of buttons in the group
    */
-  buttons: Array<IBtnProps & AllowedComponentProps & { value: any }>
+  buttons: Array<IBtnProps & AllowedComponentProps & { 'value': any, 'data-testid'?: string }>
 
   /**
    * Classes for the parts, merged over `buttonGroupTheme`: `base` (the root), `button` (every option), `active` (the
