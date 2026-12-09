@@ -53,12 +53,15 @@ export type IHideableLayer = {
   el: HTMLElement
   type: IHideableOptions['type']
   hide: IHideableOptions['hide']
+  isClosed?: boolean
 }
 
-/** The open overlays `$hide()` can close, oldest first */
-const hideableLayers: IHideableLayer[] = []
+/** The overlays on the page that `$hide()` can close, oldest first */
+let hideableLayers: IHideableLayer[] = []
 
 export function getHideableLayers(): readonly IHideableLayer[] {
+  hideableLayers = hideableLayers.filter(layer => !layer.isClosed || layer.el.isConnected)
+
   return hideableLayers
 }
 
@@ -97,8 +100,10 @@ function addHideableLayer(el: HTMLElement, options: IHideableOptions) {
 
   hideableLayers.push(layer)
 
+  // A closed overlay keeps its place while its leave transition runs, so a
+  // `$hide()` during the leave doesn't close the overlay under it
   return () => {
-    hideableLayers.splice(hideableLayers.indexOf(layer), 1)
+    layer.isClosed = true
   }
 }
 
