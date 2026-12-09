@@ -95,12 +95,14 @@ export function useFieldUtils(options?: {
 
     const isSelectEvent = ev?.type === 'select'
     const isFocusEvent = ev instanceof FocusEvent
+    // The focus coming back from the picker this input opened: the input is focused, the picker stays closed
+    const isRestore = isFocusEvent && isFocusRestore()
     const {
       shouldFocus = true,
       shouldHideFloating = !props?.noHideFloating,
     } = onBeforeFocus?.(ev as PointerEvent | FocusEvent) ?? {}
 
-    if (isEditable.value) {
+    if (isEditable.value && !isRestore) {
       if (shouldHideFloating && (isFocusEvent || isSelectEvent)) {
         const inputMenu = inputElement.value?.closest('.floating-element')
 

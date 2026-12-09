@@ -638,7 +638,8 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
 }
 
 export function useTreeStore<T extends IItem = IItem>(payload?: IConfig<T>) {
-  const injectionKey = payload?.injectionKey ?? injectLocal(TREE_INJECTION_KEY)
+  // (a part rendered outside a Tree, like TreeLoading on its own, gets a store of its own: no key, no warning)
+  const injectionKey = payload?.injectionKey ?? injectLocal(TREE_INJECTION_KEY, undefined)
   const [useProvideTreeStore, useConsumeTreeStore] = createStore<T>(injectionKey)!
 
   return useConsumeTreeStore() ?? useProvideTreeStore(payload)

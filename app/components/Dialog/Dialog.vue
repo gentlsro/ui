@@ -277,7 +277,7 @@ watch(debouncedModel, isOpen => {
   const focusLost = !activeEl || activeEl === document.body || !activeEl.isConnected
 
   if (focusLost && returnFocusEl.isConnected) {
-    returnFocusEl.focus({ preventScroll: true })
+    restoreFocus(returnFocusEl)
   }
 
   returnFocusEl = null

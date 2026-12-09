@@ -54,9 +54,12 @@ export default defineNuxtConfig({
     head: {
       title: 'Gentl UI',
       script: [
+        // The window's size, not the root's `clientWidth` or the visual viewport: here, before any stylesheet and the
+        // body, they are the same, and reading those would force a layout (Firefox warns about it). The page-size
+        // plugin sets the visual viewport's own values
         {
           key: 'page-size-init',
-          innerHTML: '(function(){var d=document.documentElement;var v=window.visualViewport;d.style.setProperty(\'--page-width\',d.clientWidth+\'px\');d.style.setProperty(\'--page-height\',d.clientHeight+\'px\');d.style.setProperty(\'--visual-viewport-width\',(v&&v.width||d.clientWidth)+\'px\');d.style.setProperty(\'--visual-viewport-height\',(v&&v.height||d.clientHeight)+\'px\');d.style.setProperty(\'--visual-viewport-offset-top\',(v&&v.offsetTop||0)+\'px\');d.style.setProperty(\'--visual-viewport-offset-left\',(v&&v.offsetLeft||0)+\'px\');})();',
+          innerHTML: '(function(){var d=document.documentElement;var w=window.innerWidth;var h=window.innerHeight;d.style.setProperty(\'--page-width\',w+\'px\');d.style.setProperty(\'--page-height\',h+\'px\');d.style.setProperty(\'--visual-viewport-width\',w+\'px\');d.style.setProperty(\'--visual-viewport-height\',h+\'px\');d.style.setProperty(\'--visual-viewport-offset-top\',0+\'px\');d.style.setProperty(\'--visual-viewport-offset-left\',0+\'px\');})();',
           tagPosition: 'head',
         },
       ],
@@ -111,6 +114,17 @@ export default defineNuxtConfig({
   },
 
   hooks: {
+    // A worker's chunk (the Pivot transform) runs in the worker, which fetches it itself: a `modulepreload` in the
+    // page only loads it a second time, and WebKit warns that the preload went unused
+    'build:manifest': manifest => {
+      for (const [id, chunk] of Object.entries(manifest)) {
+        if (/\.worker\b/.test(id) || /\.worker\b/.test(chunk.file)) {
+          chunk.preload = false
+          chunk.prefetch = false
+        }
+      }
+    },
+
     'unocss:config': async config => {
       console.log('✔ Creating colors.json file...')
       const colors: Record<string, string> = {}

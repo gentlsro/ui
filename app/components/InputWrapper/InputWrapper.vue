@@ -463,6 +463,7 @@ defineExpose({ element: wrapperEl })
   grid-template-rows: 16px auto 1fr;
 }
 
+/* (only the label itself takes pointer events: the rest of the area lets a press through to the prepend and the box) */
 [data-layout='regular'] > .input-wrapper__body > .input-wrapper__label {
   position: relative;
   align-self: start;
@@ -470,6 +471,11 @@ defineExpose({ element: wrapperEl })
   grid-row: label-start / input-end;
   width: 100%;
   height: 100%;
+  pointer-events: none;
+}
+
+[data-layout='regular'] > .input-wrapper__body > .input-wrapper__label > :deep(*) {
+  pointer-events: auto;
 }
 
 /* Label inside: the label over the value's column, the box two rows tall (the label's and the value's) */
@@ -524,8 +530,14 @@ defineExpose({ element: wrapperEl })
 }
 
 [data-layout='label-inside'] > .input-wrapper__body[data-label] > .input-wrapper__prepend,
-[data-layout='label-inside'] > .input-wrapper__body[data-label] > .input-wrapper__append :deep(> :is(span, .btn.has-label)),
-[data-layout='label-inside'] > .input-wrapper__body[data-label] > .input-wrapper__append :deep(> div > :is(span, .btn.has-label)) {
+[data-layout='label-inside']
+  > .input-wrapper__body[data-label]
+  > .input-wrapper__append
+  :deep(> :is(span, .btn.has-label)),
+[data-layout='label-inside']
+  > .input-wrapper__body[data-label]
+  > .input-wrapper__append
+  :deep(> div > :is(span, .btn.has-label)) {
   transform: translateY(var(--valueLineOffset));
 }
 

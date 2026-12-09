@@ -168,7 +168,7 @@ export function useMenu(payload: {
 
     // Only a trigger the menu listens to; a manual menu's host element is not necessarily what opened it
     if (isFocusLost && removeTriggerListener && trigger instanceof HTMLElement && trigger.isConnected) {
-      trigger.focus({ preventScroll: true })
+      restoreFocus(trigger)
     }
   }
 

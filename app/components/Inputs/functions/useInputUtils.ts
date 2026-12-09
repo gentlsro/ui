@@ -368,8 +368,10 @@ export function useInputUtils(options: IInputUtilsOptions) {
 
     const isSelectEvent = ev?.type === 'select'
     const isFocusEvent = ev instanceof FocusEvent
+    // The focus coming back from the picker this input opened: the input is focused, the picker stays closed
+    const isRestore = isFocusEvent && isFocusRestore()
 
-    if (!props.disabled && !props.readonly) {
+    if (!props.disabled && !props.readonly && !isRestore) {
       const shouldHideFloating = !props.noHideFloating
 
       if (shouldHideFloating && (isFocusEvent || isSelectEvent)) {

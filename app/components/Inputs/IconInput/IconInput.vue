@@ -165,7 +165,9 @@ defineExpose({
         @keydown="handleKeydown"
       >
 
-      <MenuProxy
+      <!-- A menu on every screen, not a dialog on phones: the search is typed in the field, which a modal dialog
+           would make inert -->
+      <Menu
         ref="menuProxyEl"
         v-model="isPickerActive"
         manual
@@ -184,7 +186,7 @@ defineExpose({
           :ui="mergedProps.ui"
           @update:model-value="handlePickIcon"
         />
-      </MenuProxy>
+      </Menu>
     </template>
 
     <template #append>

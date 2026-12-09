@@ -29,6 +29,15 @@ export function retainIosKeyboardFocus() {
     holder.autocomplete = 'off'
     holder.setAttribute('aria-hidden', 'true')
     holder.style.cssText = 'position:fixed;left:0;top:0;opacity:0;height:0;width:0;font-size:16px;border:0;padding:0;pointer-events:none;'
+    // Whoever takes the focus from it (an input's `focus`, or a modal dialog's own focusing of its first control)
+    // ends its job: it leaves the page a task later, unless it got the focus back meanwhile
+    holder.addEventListener('blur', () => {
+      setTimeout(() => {
+        if (document.activeElement !== getHolder()) {
+          releaseIosKeyboardFocus()
+        }
+      })
+    })
   }
 
   // Focus cannot move outside an open modal dialog, so the holder sits in it
