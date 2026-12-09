@@ -9,7 +9,7 @@ spelling works now and after the switch. Breaking changes are fine in the Vapor 
 Every component a family pass touches ends up like Checkbox:
 
 1. **No attributify.** Move every attribute into `class`, by hand, with a review of each element. `bun run
-   guard:attributify` lists what's left (report-only until the families are done; `--strict` fails).
+guard:attributify` lists what's left (report-only until the families are done; `--strict` fails).
 2. **Tailwind 4 spelling only.** `px-2` not `p-x-2`, `text-red-500` not `color-red-500`, `opacity-50` not `op-50`,
    `w-[8px]` not `w-8px`, `size-5` for equal sides, `bg-(--x)` for a variable, one class per variant instead of a
    variant group (`hover:(a b)`), no `--apply` or `theme()`. `bun run guard:spelling` asks Tailwind 4 itself which
@@ -63,3 +63,7 @@ variable `triggerProps` in a component whose script has `props`, so it doesn't s
 - A subtree that re-themes a colour (a DynamicGrid's UI theme) sets the base variable and carries
   `data-theme-scope="primary"` (or `secondary`, `positive`, …) so the derived tokens (`primary-ink`, `-hover`, …) are
   computed again on it.
+
+## Dates
+
+Dates are native `Temporal` values: calendar days are `Temporal.PlainDate`, zoned date-times `Temporal.ZonedDateTime`, timestamps `Temporal.Instant`. Use the helpers in Utilities `shared/utils/date.ts` (`today`, `now`, `toPlainDate`, `toZonedDateTime`, `toInstant`, `startOf`, `formatDatePattern`, ...). Never add dayjs or a dayjs-shaped wrapper. The breaking changes and the codemod for apps are in [Utilities docs/date-migration.md](../Utilities/docs/date-migration.md).
