@@ -2,20 +2,12 @@
 // Types
 import type { IValueFormatterProps } from './types/value-formatter-props.type'
 
-// Constants
-import { VALUE_FORMATTER_DEFAULT_PROPS } from './constants/value-formatter-default-props.constant'
-
 defineOptions({
   inheritAttrs: false,
 })
 
 const props = withDefaults(defineProps<IValueFormatterProps>(), {
   ...getComponentProps('valueFormatter'),
-})
-
-// Utils
-const mergedProps = computed(() => {
-  return getComponentMergedProps('valueFormatter', props)
 })
 
 const { currentLocale } = useLocale()
@@ -60,25 +52,12 @@ const isEmptyOriginalValue = computed(() => {
     || formattedOriginalValue.value === ''
     || formattedOriginalValue.value === props.emptyValue
 })
-
-// Styles - container
-const containerClass = computed(() => {
-  return mergedProps.value?.ui?.containerClass?.({
-    defaults: VALUE_FORMATTER_DEFAULT_PROPS.ui.containerClass(),
-  })
-})
-
-const containerStyle = computed(() => {
-  return mergedProps.value?.ui?.containerStyle?.()
-})
 </script>
 
 <template>
   <slot :val="formattedValue">
     <span
       v-bind="$attrs"
-      :class="containerClass"
-      :style="containerStyle"
     >
       {{ isEmptyValue ? emptyValueString : formattedValue }}
     </span>
@@ -91,8 +70,6 @@ const containerStyle = computed(() => {
     <span
       v-if="previousValue !== undefined"
       v-bind="$attrs"
-      :class="containerClass"
-      :style="containerStyle"
     >
       {{ isEmptyOriginalValue ? emptyValueString : formattedOriginalValue }}
     </span>
