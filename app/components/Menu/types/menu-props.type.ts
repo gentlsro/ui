@@ -125,6 +125,12 @@ export type IMenuProps = {
   placement?: PopupPlacement
 
   /**
+   * Placements to try, in order, when neither side of `placement` has room (a tooltip beside a full-width
+   * field goes under it instead of over it)
+   */
+  fallbackPlacements?: PopupPlacement[]
+
+  /**
    * The reference element that the `Menu` is attached to
    */
   referenceTarget?: FloatingTarget

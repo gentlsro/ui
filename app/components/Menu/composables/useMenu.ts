@@ -311,8 +311,42 @@ export function useMenu(payload: {
     return Math.max(Math.min(centred, maxTop), COLLISION_PADDING)
   }
 
+  const OPPOSITE_SIDE = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' } as const
+
+  /** Whether the menu fits on `side` of the reference, or on the side it flips to */
+  function hasRoom(side: keyof typeof OPPOSITE_SIDE, anchorRect: DOMRect, element: HTMLElement) {
+    const { sideOffset } = resolveOffset(menuProps.offset)
+    const room = {
+      top: anchorRect.top,
+      bottom: window.innerHeight - anchorRect.bottom,
+      left: anchorRect.left,
+      right: window.innerWidth - anchorRect.right,
+    }
+    const needed = (side === 'left' || side === 'right' ? element.offsetWidth : element.offsetHeight)
+      + sideOffset + COLLISION_PADDING
+
+    return room[side] >= needed || room[OPPOSITE_SIDE[side]] >= needed
+  }
+
+  /** The asked placement, or the first of `fallbackPlacements` with room when neither of its sides has any */
+  function resolvePlacement() {
+    const anchorEl = referenceEl.value
+    const element = floatingEl.value
+    const fallbacks = menuProps.fallbackPlacements
+
+    if (!fallbacks?.length || isVirtual.value || !(anchorEl instanceof Element) || !element) {
+      return menuProps.placement
+    }
+
+    const anchorRect = anchorEl.getBoundingClientRect()
+    const candidates = [menuProps.placement ?? 'bottom', ...fallbacks]
+
+    return candidates.find(placement => hasRoom(parsePlacement(placement).side, anchorRect, element))
+      ?? menuProps.placement
+  }
+
   function getPositionOptions(): PositionOptions {
-    const { side, align } = parsePlacement(menuProps.placement)
+    const { side, align } = parsePlacement(resolvePlacement())
     const options: PositionOptions = {
       side,
       align,

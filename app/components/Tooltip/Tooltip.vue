@@ -134,6 +134,13 @@ watchEffect(onCleanup => {
       shared.show(owner)
     }
   }
+  // An open bubble takes Escape wherever the focus is, before the layers under it (a click in Safari leaves the
+  // trigger unfocused: the Dialog around it would close instead). With the focus on the trigger, `keydown` has it
+  const escapeAnywhere = (event: KeyboardEvent) => {
+    if (event.key === 'Escape' && model.value && !target.contains(document.activeElement)) {
+      keydown(event)
+    }
+  }
   const clickOutside = (event: Event) => {
     if (event.target instanceof Node && !target.contains(event.target)) {
       shared.release(owner)
@@ -148,6 +155,7 @@ watchEffect(onCleanup => {
     target.addEventListener('click', click)
     target.addEventListener('blur', blur)
     target.addEventListener('keydown', keydown)
+    document.addEventListener('keydown', escapeAnywhere, true)
     document.addEventListener('pointerdown', clickOutside)
   }
 
@@ -159,6 +167,7 @@ watchEffect(onCleanup => {
     target.removeEventListener('click', click)
     target.removeEventListener('blur', blur)
     target.removeEventListener('keydown', keydown)
+    document.removeEventListener('keydown', escapeAnywhere, true)
     document.removeEventListener('pointerdown', clickOutside)
 
     // Retarget an open bubble in place; only cancel work tied to the old target.
