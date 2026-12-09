@@ -119,8 +119,6 @@ const [
       getGroupCountText,
       getGroupSelection,
       selectGroup,
-      getGroupSelection,
-      selectGroup,
 
       // Grid semantics
       hasCustomRows,
