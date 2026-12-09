@@ -60,9 +60,14 @@ export type IHideableLayer = {
 let hideableLayers: IHideableLayer[] = []
 
 export function getHideableLayers(): readonly IHideableLayer[] {
-  hideableLayers = hideableLayers.filter(layer => !layer.isClosed || layer.el.isConnected)
+  pruneHideableLayers()
 
   return hideableLayers
+}
+
+/** Forgets the closed overlays whose element has left the page */
+function pruneHideableLayers() {
+  hideableLayers = hideableLayers.filter(layer => !layer.isClosed || layer.el.isConnected)
 }
 
 /**
@@ -98,6 +103,7 @@ function addHideableLayer(el: HTMLElement, options: IHideableOptions) {
     hide: options.hide,
   }
 
+  pruneHideableLayers()
   hideableLayers.push(layer)
 
   // A closed overlay keeps its place while its leave transition runs, so a
