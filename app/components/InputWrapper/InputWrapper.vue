@@ -121,12 +121,14 @@ const isErrorTakingSpace = computed(() => !isCell.value && props.errorTakesSpace
 // Layout parts
 const isLabelInside = computed(() => props.layout === 'label-inside')
 
-// A regular field's resting label (`stackLabel` false, the field empty) starts after the prepend, then floats to the
-// field's left edge. Only then is the prepend measured (and observed, so resizing or hiding it stays correct); a
-// stacked or floating label spans the row from the field's edge without it
+// A regular field's label that can rest in the box (`stackLabel` false) starts after the prepend (CSS, so it rests in
+// place in the server's render too) and floats back to the field's left edge by the prepend's width. Only then is the
+// prepend measured (and observed, so resizing or hiding it stays correct); a stacked label spans the row from the
+// field's edge without it
 const isPrependMeasured = computed(() => props.layout === 'regular' && props.stackLabel === false && !!props.label)
 const prependEl = useTemplateRef<HTMLDivElement>('prependEl')
 const prependWidth = ref(0)
+const isPrependWidthKnown = ref(false)
 const isMounted = ref(false)
 const isLabelTransitionReady = ref(false)
 let transitionFrame = 0
@@ -145,6 +147,7 @@ function measurePrepend() {
   // Only focus and value changes animate the label's offset, never a measurement
   isLabelTransitionReady.value = false
   prependWidth.value = width
+  isPrependWidthKnown.value = true
   cancelAnimationFrame(transitionFrame)
   transitionFrame = requestAnimationFrame(() => {
     transitionFrame = requestAnimationFrame(() => {
@@ -196,6 +199,8 @@ defineExpose({ element: wrapperEl })
       class="wrapper__body input-wrapper__body"
       :class="[ui.body, isLabelInside && ui.box]"
       :data-label="!!label || undefined"
+      :data-resting-label="isPrependMeasured || undefined"
+      :data-prepend-measured="(isPrependMeasured && isPrependWidthKnown) || undefined"
       :style="{
         '--prepend-width': isPrependMeasured ? `${prependWidth}px` : undefined,
         '--labelLeftTransitionDuration': isLabelTransitionReady ? '0.15s' : '0s',
@@ -472,6 +477,17 @@ defineExpose({ element: wrapperEl })
   width: 100%;
   height: 100%;
   pointer-events: none;
+}
+
+/* A label that can rest in the box starts after the prepend, where it rests (the server's render included); floating,
+   it moves back by the measured prepend width (InputLabel). Until the prepend is measured, a floating one spans the
+   row from the field's edge instead */
+[data-layout='regular'] > .input-wrapper__body[data-resting-label] > .input-wrapper__label {
+  grid-column: input-start / -1;
+}
+
+[data-layout='regular'] > .input-wrapper__body[data-resting-label]:not([data-prepend-measured]) > .input-wrapper__label:has(> [data-floating]) {
+  grid-column: 1 / -1;
 }
 
 [data-layout='regular'] > .input-wrapper__body > .input-wrapper__label > :deep(*) {

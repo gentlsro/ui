@@ -52,10 +52,9 @@ export const inputLabelTheme = tv({
     // Floating above the value (stacked, a placeholder or a value)
     { floating: true, layout: ['regular', 'label-inside'], class: { base: 'text-[0.75rem]' } },
     { floating: true, layout: 'label-inside', class: { base: 'translate-y-[3px] rounded-t-(--radius-custom)' } },
-    { floating: true, layout: 'regular', class: { base: '-translate-y-px px-1' } },
-
-    // A regular label resting in the box starts after the prepend (its width, measured by InputWrapper)
-    { floating: false, layout: 'regular', class: { base: 'left-[var(--prepend-width,0px)]' } },
+    // (a label that can rest in the box sits after the prepend: floating, it moves back by the prepend's width,
+    // measured by InputWrapper; 0 for a stacked label, which starts at the field's edge)
+    { floating: true, layout: 'regular', class: { base: '-translate-y-px left-[calc(0px-var(--prepend-width,0px))] px-1' } },
 
     // The field has focus: the label floats
     {
@@ -68,7 +67,7 @@ export const inputLabelTheme = tv({
     },
     {
       layout: 'regular',
-      class: { base: 'group-focus-within/field:-translate-y-px group-focus-within/field:left-0 group-focus-within/field:px-1' },
+      class: { base: 'group-focus-within/field:-translate-y-px group-focus-within/field:left-[calc(0px-var(--prepend-width,0px))] group-focus-within/field:px-1' },
     },
 
     // Inline: a click on the label goes through to the field unless it focuses the input
