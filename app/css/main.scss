@@ -34,6 +34,15 @@ html.dark {
   color-scheme: dark;
 }
 
+// Reserve scrollbar space on the active scroll layer so dialog scroll-lock doesn't shift the page sideways
+html:not(:has(.page-wrapper:not([data-scrollable]))) {
+  scrollbar-gutter: stable;
+}
+
+.page-wrapper:not([data-scrollable]) > .page-wrapper__content {
+  scrollbar-gutter: stable;
+}
+
 html.is-dialog-open,
 html.is-dialog-open body {
   overflow: hidden;

@@ -127,20 +127,26 @@ function commitHide() {
   emits('hide')
 }
 
+// Only a dialog with its overlay locks the page's scroll: without one the page stays usable beside it (a drawer over a
+// table whose next row is picked while it is open). Unlocked by what locked it, whatever `noOverlay` is by then.
 // `immediate` locks a dialog that mounts open (DialogHost entries, v-if + v-model), so its close
 // or unmount does not release the lock another open dialog holds
+let hasLockedScroll = false
+
 watch(model, (isOpen, wasOpen) => {
-  if (isOpen && !wasOpen) {
+  if (isOpen && !wasOpen && !props.noOverlay) {
     lockDialogBackgroundScroll()
+    hasLockedScroll = true
   }
 
-  if (!isOpen && wasOpen) {
+  if (!isOpen && wasOpen && hasLockedScroll) {
     unlockDialogBackgroundScroll()
+    hasLockedScroll = false
   }
 }, { immediate: true })
 
 onBeforeUnmount(() => {
-  if (model.value) {
+  if (hasLockedScroll) {
     unlockDialogBackgroundScroll()
   }
 })
