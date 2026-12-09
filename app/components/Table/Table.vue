@@ -2,6 +2,7 @@
 // Utils
 
 // Types
+import type { ITableGroupLevel } from './types/table-group.type'
 import type { ITableProps } from './types/table-props.type'
 import type { ITableEmits } from './types/table-emits.type'
 
@@ -65,6 +66,8 @@ const queryBuilder = defineModel<IQueryBuilderRow[]>('queryBuilder', { default: 
 const selection = defineModel<ITableProps['selection']>('selection')
 const isLoading = defineModel<boolean>('isLoading', { default: false })
 const expandedKeys = defineModel<Array<string | number>>('expandedKeys', { default: () => [] })
+const groupBy = defineModel<ITableGroupLevel[]>('groupBy', { default: () => [] })
+const collapsedGroups = defineModel<string[]>('collapsedGroups', { default: () => [] })
 
 // Stores
 const store = useTableStore({
@@ -156,6 +159,9 @@ syncRefs(toRef(props, 'features'), features)
 syncRef(selection, selectionStore, { direction: 'both' })
 syncRef(expandedKeys, store.expandedKeys, { direction: 'both' })
 syncRefs(toRef(props, 'rowDetailConfig'), store.rowDetailConfig)
+syncRef(groupBy, store.groupBy, { direction: 'both' })
+syncRef(collapsedGroups, store.collapsedGroups, { direction: 'both' })
+syncRefs(toRef(props, 'groupConfig'), store.groupConfig)
 syncRefs(selectionConfigRef, selectionConfig)
 syncRefs(toRef(props, 'splitRows', []), splitRowsConfig)
 syncRefs(toRef(props, 'breakpoint', 0), breakpoint)
@@ -313,7 +319,7 @@ onMounted(() => {
       data-slot="grid"
       class="table-grid"
       :class="classes.grid"
-      :role="store.hasTableRoles.value ? (store.isGrid.value ? 'grid' : 'table') : undefined"
+      :role="store.hasTableRoles.value ? (store.isGrid.value ? (store.isGrouped.value ? 'treegrid' : 'grid') : 'table') : undefined"
       :aria-rowcount="store.hasTableRoles.value ? store.gridRowCount.value : undefined"
       :aria-colcount="store.hasTableRoles.value ? store.gridColCount.value : undefined"
       :aria-multiselectable="store.isGrid.value && selectionConfig?.enabled && selectionConfig?.multi || undefined"

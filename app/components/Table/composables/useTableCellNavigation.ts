@@ -26,7 +26,6 @@ export function useTableCellNavigation(
     rowKey,
     visibleColumns,
     isCardView,
-    rowsColumnCount,
     virtualScrollEl,
   } = store
 
@@ -87,7 +86,8 @@ export function useTableCellNavigation(
     }
 
     if (!findSelectedCell()) {
-      const index = rows.value.findIndex(row => row[rowKey.value] === selectedCell.value?.rowKey)
+      const row = rows.value.find(row => row[rowKey.value] === selectedCell.value?.rowKey)
+      const index = row ? store.getRowLineIndex(row) : -1
       const columnIndex = visibleColumns.value.findIndex(column => column.field === selectedCell.value?.field)
 
       // If the selected cell is not in the rendered window, scroll to it.
@@ -98,7 +98,7 @@ export function useTableCellNavigation(
         return
       }
 
-      virtualScrollEl.value?.scrollTo?.(Math.floor(index / rowsColumnCount.value))
+      virtualScrollEl.value?.scrollTo?.(index)
       virtualScrollEl.value?.scrollToColumn?.(columnIndex)
       virtualScrollEl.value?.triggerScrollEvent?.()
       await nextTick()
@@ -230,7 +230,7 @@ export function useTableCellNavigation(
   // Return false when native Tab should move focus out of the table.
   function moveSelection(ev: KeyboardEvent, target: HTMLElement, rowIndex: number, columnIndex: number) {
     const destination = tableEditMoveCell({
-      rows: rows.value,
+      rows: store.navigableRows.value,
       columns: visibleColumns.value,
       rowIndex,
       columnIndex,
@@ -354,9 +354,11 @@ export function useTableCellNavigation(
       return
     }
 
-    const rowIndex = rows.value.findIndex(row => row[rowKey.value] === selectedCell.value?.rowKey)
+    // While grouped the rows move in the order shown, past the group rows and collapsed groups
+    const navigableRows = store.navigableRows.value
+    const rowIndex = navigableRows.findIndex(row => row[rowKey.value] === selectedCell.value?.rowKey)
     const columnIndex = visibleColumns.value.findIndex(column => column.field === selectedCell.value?.field)
-    const row = rows.value[rowIndex]
+    const row = navigableRows[rowIndex]
     const column = visibleColumns.value[columnIndex]
 
     if (!row || !column) {

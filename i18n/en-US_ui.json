@@ -97,7 +97,53 @@
     "autoFitColumnsWithHeaderExplain": "Similar to the \"Auto-fit\" option, but the header's width is also considered",
     "rowActions": "Actions",
     "selectAllRows": "Select all rows",
-    "selectRow": "Select row"
+    "selectRow": "Select row",
+    "groupEmpty": "(empty)",
+    "groupRows": "Rows: {count}",
+    "groupRowsPartial": "Rows: {count}+",
+    "groupRowsOnPage": "On this page: {count}",
+    "groupContinued": "continued",
+    "groupExpanded": "{group} expanded",
+    "groupCollapsed": "{group} collapsed, rows hidden: {count}",
+    "allGroupsExpanded": "All groups expanded",
+    "allGroupsCollapsed": "All groups collapsed",
+    "collapseGroup": "Collapse {group}",
+    "expandGroup": "Expand {group}",
+    "granularity": {
+      "value": "Value",
+      "year": "Year",
+      "quarter": "Quarter",
+      "month": "Month",
+      "week": "Week",
+      "day": "Day",
+      "hour": "Hour",
+      "quarterOfYear": "Quarter of year",
+      "monthOfYear": "Month of year",
+      "dayOfWeek": "Day of week",
+      "firstLetter": "First letter",
+      "bands": "Bands of {n}",
+      "bandsFrom": "Bands of {n} from {start}"
+    },
+    "aggregate": {
+      "of": "{summary} of {column}",
+      "name": {
+        "SUM": "Sum",
+        "COUNT": "Count",
+        "MEDIAN": "Median",
+        "AVERAGE": "Average",
+        "MIN": "Minimum",
+        "MAX": "Maximum"
+      },
+      "caption": {
+        "SUM": "sum",
+        "COUNT": "count",
+        "MEDIAN": "median",
+        "AVERAGE": "avg",
+        "MIN": "min",
+        "MAX": "max"
+      }
+    },
+    "selectGroup": "Select the rows of {group}"
   },
   "queryBuilder": {
     "condition": "Condition",

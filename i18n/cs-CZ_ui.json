@@ -97,7 +97,53 @@
     "autoFitColumnsWithHeaderExplain": "Podobné jako \"Šířka sloupců podle jejich obsahu\" s tím rozdílem, že bude do výpočtu zahrnuta velikost také nadpisu sloupce",
     "rowActions": "Akce",
     "selectAllRows": "Vybrat všechny řádky",
-    "selectRow": "Vybrat řádek"
+    "selectRow": "Vybrat řádek",
+    "groupEmpty": "(prázdné)",
+    "groupRows": "Řádků: {count}",
+    "groupRowsPartial": "Řádků: {count}+",
+    "groupRowsOnPage": "Na této stránce: {count}",
+    "groupContinued": "pokračování",
+    "groupExpanded": "{group} rozbaleno",
+    "groupCollapsed": "{group} sbaleno, skrytých řádků: {count}",
+    "allGroupsExpanded": "Všechny skupiny rozbaleny",
+    "allGroupsCollapsed": "Všechny skupiny sbaleny",
+    "collapseGroup": "Sbalit {group}",
+    "expandGroup": "Rozbalit {group}",
+    "granularity": {
+      "value": "Hodnota",
+      "year": "Rok",
+      "quarter": "Čtvrtletí",
+      "month": "Měsíc",
+      "week": "Týden",
+      "day": "Den",
+      "hour": "Hodina",
+      "quarterOfYear": "Čtvrtletí roku",
+      "monthOfYear": "Měsíc roku",
+      "dayOfWeek": "Den v týdnu",
+      "firstLetter": "První písmeno",
+      "bands": "Pásma po {n}",
+      "bandsFrom": "Pásma po {n} od {start}"
+    },
+    "aggregate": {
+      "of": "{summary}: {column}",
+      "name": {
+        "SUM": "Součet",
+        "COUNT": "Počet",
+        "MEDIAN": "Medián",
+        "AVERAGE": "Průměr",
+        "MIN": "Minimum",
+        "MAX": "Maximum"
+      },
+      "caption": {
+        "SUM": "součet",
+        "COUNT": "počet",
+        "MEDIAN": "medián",
+        "AVERAGE": "průměr",
+        "MIN": "min",
+        "MAX": "max"
+      }
+    },
+    "selectGroup": "Vybrat řádky skupiny {group}"
   },
   "queryBuilder": {
     "condition": "Podmínka",

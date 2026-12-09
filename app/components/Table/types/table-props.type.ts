@@ -17,6 +17,7 @@ import type { IQueryBuilderRow } from '../../QueryBuilder/types/query-builder-ro
 import type { ITableFilterItem } from './table-filter-item.type'
 import type { ITableExport } from './table-export.type'
 import type { ITableRowDetailConfig } from './table-row-detail.type'
+import type { ITableGroupConfig } from './table-group.type'
 
 // Models
 import type { TableColumn } from '../models/table-column.model'
@@ -502,6 +503,11 @@ export type ITableProps<
    * `v-model:expanded-keys`
    */
   rowDetailConfig?: ITableRowDetailConfig
+
+  /**
+   * Grouping: how the rows group (`v-model:group-by` holds the levels, `v-model:collapsed-groups` the closed groups)
+   */
+  groupConfig?: ITableGroupConfig
 
   /**
    * Selection configuration

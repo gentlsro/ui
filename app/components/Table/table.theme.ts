@@ -95,6 +95,20 @@ export const tableTheme = tv({
     cardDetailToggle: 'absolute top-1.5 right-1.5 z-4 flex size-6 items-center justify-center rounded-md text-faint hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-ink focus-visible:outline-solid aria-expanded:text-ink [&>.icon]:transition-[rotate] [&>.icon]:duration-120 motion-reduce:[&>.icon]:transition-none',
     cardDetail: 'mt-1.5 border-t border-line/60 pt-2',
 
+    // Grouping (as gentl-solid). A group row keeps the row's cell grid on `line-soft`: one label cell from the first
+    // data column up to the first aggregated one, then the aggregates. Data rows are never indented
+    groupRow: 'flex bg-line-soft text-[0.8125rem] dark:bg-line-soft',
+    groupLabel: 'flex shrink-0 cursor-pointer items-center overflow-hidden border-b border-line/60 bg-inherit w-(--colWidth)',
+    groupLabelInner: 'sticky left-(--table-group-label-left,0px) flex min-w-0 items-center gap-1 bg-inherit py-0.5 pr-2 pl-[calc(8px+var(--level,0)*var(--table-group-indent,16px))] leading-5',
+    groupToggle: 'flex size-6 shrink-0 items-center justify-center rounded-md text-faint hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-ink focus-visible:outline-solid aria-[expanded=false]:text-ink [&>.icon]:transition-[rotate] [&>.icon]:duration-120 motion-reduce:[&>.icon]:transition-none',
+    groupName: 'truncate font-semibold',
+    groupCount: 'whitespace-nowrap text-muted tabular-nums',
+    groupCell: 'flex w-(--colWidth) shrink-0 items-center overflow-hidden border-b border-line/60 px-2 data-[frozen]:bg-inherit data-[numeric]:justify-end',
+    groupAggregate: 'justify-end font-semibold text-muted tabular-nums group-data-[collapsed]/group:text-ink',
+    groupAggregateCaption: 'mr-1.5 text-xs font-normal text-muted',
+    // (card view: a heading line above the group's cards)
+    cardGroup: 'mx-1.5 w-[calc(100%-0.75rem)] mt-1.5 flex min-h-9 items-center gap-1.5 border-b border-line/60 pr-2 pl-[calc(var(--level,0)*16px)] text-[0.8125rem] data-[level="1"]:mt-2.5',
+
     // Totals
     totals: 'shrink-0',
     // (the totals' row inside its scroller)

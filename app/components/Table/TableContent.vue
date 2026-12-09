@@ -12,6 +12,7 @@ import { useTableCellNavigation } from './composables/useTableCellNavigation'
 import VirtualScroller from '../VirtualScroller/VirtualScroller.vue'
 import VirtualScrollerVertical from '../VirtualScroller/VirtualScrollerVertical.vue'
 import TableRowDetail from './TableRowDetail.vue'
+import TableGroupRow from './TableGroupRow.vue'
 
 type IProps = Pick<ITableProps, 'editable' | 'freeze' | 'to' | 'scrollerConfig' | 'showCopyBtn' | 'toLinkProps'>
 
@@ -32,7 +33,8 @@ const FETCH_MORE_THRESHOLD = 10
 const tableStore = useTableStore()
 const {
   rowKey,
-  rowsSplit,
+  bodyItems,
+  getItemGroup,
   tableEl,
   virtualScrollEl,
   visibleColumns,
@@ -117,7 +119,7 @@ const { width: viewportWidth } = useElementSize(() => virtualScrollEl.value?.ele
 
 async function handleVirtualScroll(ev: IVirtualScrollEvent) {
   const { visibleEndItem } = ev
-  const isFetchMore = rowsSplit.value.length - visibleEndItem.index - 1 < FETCH_MORE_THRESHOLD
+  const isFetchMore = bodyItems.value.length - visibleEndItem.index - 1 < FETCH_MORE_THRESHOLD
   let shouldFetchMore = true
 
   if (loadData.value?.onVirtualScroll) {
@@ -174,7 +176,7 @@ useTableCellNavigation(tableStore, toRef(props, 'editable'))
     v-bind="scrollerProps"
     :ui="scrollerUi"
     :style="hasRowDetail ? { '--table-viewport-width': `${viewportWidth}px` } : undefined"
-    :rows="rowsSplit"
+    :rows="bodyItems"
     :columns="isCardView ? undefined : visibleColumns"
     data-slot="content"
     class="table-content"
@@ -184,7 +186,16 @@ useTableCellNavigation(tableStore, toRef(props, 'editable'))
     @virtual-scroll="handleVirtualScroll"
   >
     <template #default="slotProps: SlotProps">
+      <!-- Group row -->
+      <TableGroupRow
+        v-if="getItemGroup(slotProps.row)"
+        :group="getItemGroup(slotProps.row)!"
+        :index="slotProps.index"
+        :style="slotProps.style"
+      />
+
       <slot
+        v-else
         name="row"
         :row="slotProps.row"
         :index="slotProps.index"
@@ -269,7 +280,7 @@ useTableCellNavigation(tableStore, toRef(props, 'editable'))
 
       <!-- Row detail: after the row (or the app's row), in the same measured line -->
       <TableRowDetail
-        v-if="getDetailState(slotProps.row)"
+        v-if="!getItemGroup(slotProps.row) && getDetailState(slotProps.row)"
         :row="slotProps.row"
         :index="slotProps.index"
         :hidden="getDetailState(slotProps.row) === 'hidden'"

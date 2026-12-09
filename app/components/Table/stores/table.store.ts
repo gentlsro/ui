@@ -39,6 +39,12 @@ import { queryBuilderInitializeItems } from '../../QueryBuilder/functions/query-
 
 // Theme
 import { getTableClasses } from '../table.theme'
+import { tableSelectRow } from '../functions/table-select-row'
+import { TABLE_GROUP_ITEM, TABLE_GROUP_KEY_PREFIX } from '../functions/table-group-line'
+import { tableGroupLines } from '../functions/table-group-model'
+import { tableDefaultCollapsedGroups, tableNormalizeGroupLevels } from '../functions/table-group-levels'
+import { tableSerializeGroupBy } from '../functions/table-group-codec'
+import type { ITableGroup, ITableGroupConfig, ITableGroupLevel } from '../types/table-group.type'
 
 // Composables
 import { useTableCellEditing } from '../composables/useTableCellEditing'
@@ -93,6 +99,28 @@ const [
       collapseAllRows,
       reloadRowDetail,
       dropRowDetails,
+
+      // Grouping
+      groupConfig,
+      groupBy,
+      collapsedGroups,
+      groupLevels,
+      isGrouped,
+      groupLines,
+      bodyItems,
+      getItemGroup,
+      getRowPosition,
+      navigableRows,
+      getRowLineIndex,
+      isGroupExpanded,
+      toggleGroup,
+      expandAllGroups,
+      collapseAllGroups,
+      getGroupCountText,
+      getGroupSelection,
+      selectGroup,
+      getGroupSelection,
+      selectGroup,
 
       // Grid semantics
       hasCustomRows,
@@ -1360,7 +1388,7 @@ const [
       return undefined
     }
 
-    return tableDetailLineOffsets(rows.value, isRowExpanded)
+    return tableDetailLineOffsets(bodyItems.value, isRowExpanded)
   })
 
   /** The open detail rows before row `index` (`0` while none is open) */
@@ -1373,6 +1401,254 @@ const [
 
     return text || $t('table.rowNumber', { n: index + 1 })
   }
+  // !SECTION
+
+  // SECTION Grouping
+  // The body's lines while grouped (`functions/table-group-model.ts`): group rows, then their child groups or rows.
+  // Without levels the body is `rowsSplit` as before.
+  const groupConfig = ref<ITableGroupConfig | undefined>(tableProps?.groupConfig)
+  const groupBy = ref<ITableGroupLevel[]>([])
+  const collapsedGroups = ref<string[]>([])
+  const { currentLocaleCode: groupLocale } = useLocale()
+
+  const groupLevels = computed(() => {
+    if (!groupBy.value?.length) {
+      return []
+    }
+
+    return tableNormalizeGroupLevels(groupBy.value, internalColumns.value, {
+      maxLevels: groupConfig.value?.maxLevels,
+    }).levels
+  })
+
+  const isGrouped = computed(() => groupLevels.value.length > 0)
+  const groupTimeZone = computed(() => displayTimeZone.value ?? new Intl.DateTimeFormat().resolvedOptions().timeZone)
+
+  // The groups shown so far (not reactive: only the watcher below adds to it)
+  const seenGroupIds = new Set<string>()
+
+  function isDefaultCollapsed(group: Pick<ITableGroup, 'id' | 'level'>) {
+    const defaultExpanded = groupConfig.value?.defaultExpanded ?? true
+
+    if (defaultExpanded === true || seenGroupIds.has(group.id)) {
+      return false
+    }
+
+    return group.level > (defaultExpanded === false ? 0 : defaultExpanded)
+  }
+
+  const groupLines = computed(() => {
+    if (!isGrouped.value) {
+      return undefined
+    }
+
+    const isPaginated = !!paginationConfig.value?.enabled
+
+    return tableGroupLines(rows.value, groupLevels.value, {
+      columns: internalColumns.value,
+      timeZone: groupTimeZone.value,
+      locale: groupLocale.value,
+      emptyLabel: $t('table.groupEmpty'),
+      collapsed: collapsedGroups.value,
+      // Groups not seen yet start as `defaultExpanded` says, in this same render (the watcher below then adds them to
+      // `collapsedGroups`), so the server's HTML and the hydrated lines agree
+      defaultCollapsed: group => isDefaultCollapsed(group),
+      hasMore: !isPaginated && hasMore.value,
+      page: isPaginated ? currentPage.value : undefined,
+      perLine: rowsColumnCount.value,
+      maxLevels: groupConfig.value?.maxLevels,
+    })
+  })
+
+  /** What the scroller iterates: rows (or card chunks), with group rows while grouped */
+  const bodyItems = computed<any[]>(() => {
+    const lines = groupLines.value?.lines
+
+    if (!lines) {
+      return rowsSplit.value
+    }
+
+    return lines.map(line => {
+      if (line.kind === 'row') {
+        return line.row
+      }
+
+      if (line.kind === 'cards') {
+        return line.rows
+      }
+
+      return { [rowKey.value]: `${TABLE_GROUP_KEY_PREFIX}${line.group.id}`, [TABLE_GROUP_ITEM]: line.group }
+    })
+  })
+
+  /** The group a body item stands for, when it is a group row */
+  const getItemGroup = (item: unknown): ITableGroup | undefined => {
+    return item && !Array.isArray(item) ? (item as Record<string, ITableGroup>)[TABLE_GROUP_ITEM] : undefined
+  }
+
+  // Stripes and "Row n" follow the rows as shown, not as loaded
+  const rowPositions = computed(() => {
+    const result = groupLines.value
+
+    if (!result) {
+      return undefined
+    }
+
+    const positions = new Map<IItem, number>()
+
+    rows.value.forEach((row, index) => positions.set(row, result.rowPosition[index]!))
+
+    return positions
+  })
+
+  /** The rows in the order shown (cell navigation): the loaded rows, or while grouped those of open groups */
+  const navigableRows = computed<IItem[]>(() => {
+    const lines = groupLines.value?.lines
+
+    if (!lines) {
+      return rows.value
+    }
+
+    return lines.flatMap(line => line.kind === 'row' ? [line.row] : line.kind === 'cards' ? line.rows : [])
+  })
+
+  /** The body line that shows a row (`-1` inside a collapsed group), for scrolling to it */
+  function getRowLineIndex(row: IItem) {
+    const index = rows.value.indexOf(row)
+
+    if (index < 0) {
+      return -1
+    }
+
+    return groupLines.value ? groupLines.value.lineOfRow[index]! : Math.floor(index / rowsColumnCount.value)
+  }
+
+  /** A row's place among the rows shown (0-based); `fallback` while not grouped */
+  const getRowPosition = (row: IItem, fallback: number) => rowPositions.value?.get(row) ?? fallback
+
+  const isGroupExpanded = (group: Pick<ITableGroup, 'id'>) => !collapsedGroups.value.includes(group.id)
+
+  /** Opens (`true`), collapses (`false`) or toggles (left out) a group */
+  function toggleGroup(group: Pick<ITableGroup, 'id'> | string, expanded?: boolean) {
+    const id = typeof group === 'string' ? group : group.id
+    const isOpen = !collapsedGroups.value.includes(id)
+    const open = expanded ?? !isOpen
+
+    if (open === isOpen) {
+      return
+    }
+
+    collapsedGroups.value = open
+      ? collapsedGroups.value.filter(item => item !== id)
+      : [...collapsedGroups.value, id]
+
+    const found = groupLines.value?.groups.find(item => item.id === id)
+
+    if (found) {
+      announce(open
+        ? $t('table.groupExpanded', { group: found.label })
+        : $t('table.groupCollapsed', { group: found.label, count: found.count }))
+    }
+  }
+
+  function expandAllGroups() {
+    collapsedGroups.value = []
+    announce($t('table.allGroupsExpanded'))
+  }
+
+  function collapseAllGroups() {
+    const ids = groupLines.value?.groups.map(group => group.id) ?? []
+
+    collapsedGroups.value = [...new Set([...collapsedGroups.value, ...ids])]
+    announce($t('table.allGroupsCollapsed'))
+  }
+
+  /** A group's selection over its loaded rows that can be selected (`'none'` without selection) */
+  function getGroupSelection(group: ITableGroup): 'all' | 'some' | 'none' {
+    const config = selectionConfig.value
+
+    if (!config?.enabled) {
+      return 'none'
+    }
+
+    const key = config.selectionKey ?? rowKey.value
+    const selectable = group.rows.filter(row => !config.disabled?.(row))
+    const selectedCount = selectable.filter(row => selectionByKey.value[getListItemKey(row, key)]).length
+
+    if (!selectedCount) {
+      return 'none'
+    }
+
+    return selectedCount === selectable.length ? 'all' : 'some'
+  }
+
+  /** Selects or deselects a group's loaded rows that can be selected, each through `onSelect` (which may refuse) */
+  async function selectGroup(group: ITableGroup, selected: boolean) {
+    const config = selectionConfig.value
+
+    if (!config?.enabled || !config.multi) {
+      return
+    }
+
+    const key = config.selectionKey ?? rowKey.value
+
+    for (const row of group.rows.filter(row => !config.disabled?.(row))) {
+      if (!!selectionByKey.value[getListItemKey(row, key)] !== selected) {
+        await tableSelectRow({
+          row,
+          selection,
+          selectionConfig: config,
+          rowKey: rowKey.value,
+          selectionByKey: selectionByKey.value,
+        })
+      }
+    }
+  }
+
+  /** The count as the group row shows it ("Rows: 9", "Rows: 14+", "On this page: 9"), `continued` included */
+  function getGroupCountText(group: ITableGroup) {
+    let text = $t('table.groupRows', { count: group.count })
+
+    if (group.partial) {
+      text = $t('table.groupRowsPartial', { count: group.count })
+    } else if (group.onPage) {
+      text = $t('table.groupRowsOnPage', { count: group.count })
+    }
+
+    return group.continued ? `${text}, ${$t('table.groupContinued')}` : text
+  }
+
+  // New groups start as `defaultExpanded` says (the ids that start collapsed join `collapsedGroups`); a `groupBy`
+  // change drops the ids that no longer exist
+  let seenLevelsKey = ''
+
+  watch(groupLines, result => {
+    const groups = result?.groups ?? []
+    const levelsKey = tableSerializeGroupBy(result?.levels)
+
+    if (levelsKey !== seenLevelsKey) {
+      seenLevelsKey = levelsKey
+      seenGroupIds.clear()
+
+      const ids = new Set(groups.map(group => group.id))
+      const kept = collapsedGroups.value.filter(id => ids.has(id))
+
+      if (kept.length !== collapsedGroups.value.length) {
+        collapsedGroups.value = kept
+      }
+    }
+
+    const collapsed = tableDefaultCollapsedGroups(groups, {
+      seen: seenGroupIds,
+      defaultExpanded: groupConfig.value?.defaultExpanded,
+    })
+
+    groups.forEach(group => seenGroupIds.add(group.id))
+
+    if (collapsed.length) {
+      collapsedGroups.value = [...new Set([...collapsedGroups.value, ...collapsed])]
+    }
+  }, { immediate: true })
   // !SECTION
 
   // SECTION Grid semantics (WAI-ARIA grid)
@@ -1403,22 +1679,33 @@ const [
 
   // The `aria-rowindex` of the first loaded row; a page starts after the rows of earlier pages
   const gridFirstRowIndex = computed(() => {
-    const offset = paginationConfig.value?.enabled ? skip.value : 0
+    // Grouped, a page's lines do not follow the earlier pages' rows
+    const offset = paginationConfig.value?.enabled && !isGrouped.value ? skip.value : 0
 
     return (hasHeaderRow.value ? 1 : 0) + offset + 1
   })
 
   // The totals row's index: after the rows and their open details
   const gridTotalsRowIndex = computed(() => {
-    const bodyRows = Math.max(totalRows.value, gridFirstRowIndex.value - 1 + rows.value.length - (hasHeaderRow.value ? 1 : 0))
+    const lines = bodyItems.value.length
+    const bodyRows = isGrouped.value
+      ? lines
+      : Math.max(totalRows.value, gridFirstRowIndex.value - 1 + rows.value.length - (hasHeaderRow.value ? 1 : 0))
 
-    return (hasHeaderRow.value ? 1 : 0) + bodyRows + (detailLineOffsets.value?.[rows.value.length] ?? 0) + 1
+    return (hasHeaderRow.value ? 1 : 0) + bodyRows + (detailLineOffsets.value?.[lines] ?? 0) + 1
   })
 
   // Unknown (-1) while a detail is open: the rows of other pages may open theirs
   const gridRowCount = computed(() => {
     if (detailLineOffsets.value) {
       return -1
+    }
+
+    // Grouped, only the loaded lines are known: other pages bring their own group rows
+    if (isGrouped.value) {
+      const isComplete = !hasMore.value && !paginationConfig.value?.enabled
+
+      return isComplete ? (hasHeaderRow.value ? 1 : 0) + bodyItems.value.length + (hasTotalsRow.value ? 1 : 0) : -1
     }
 
     const bodyRows = Math.max(totalRows.value, gridFirstRowIndex.value - 1 + rows.value.length - (hasHeaderRow.value ? 1 : 0))
@@ -1451,6 +1738,26 @@ const [
     collapseAllRows,
     reloadRowDetail,
     dropRowDetails,
+
+    // Grouping
+    groupConfig,
+    groupBy,
+    collapsedGroups,
+    groupLevels,
+    isGrouped,
+    groupLines,
+    bodyItems,
+    getItemGroup,
+    getRowPosition,
+    navigableRows,
+    getRowLineIndex,
+    isGroupExpanded,
+    toggleGroup,
+    expandAllGroups,
+    collapseAllGroups,
+    getGroupCountText,
+    getGroupSelection,
+    selectGroup,
 
     // Grid semantics
     hasCustomRows,

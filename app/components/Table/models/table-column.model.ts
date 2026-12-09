@@ -1,6 +1,7 @@
 import type { Required } from 'utility-types'
 import type { CSSProperties } from 'vue'
 import type { ExtendedDataType } from '$dataType'
+import type { ITableAggregate, ITableGroupColumn } from '../types/table-group.type'
 import type { IFormatValueOptions } from '#layers/utilities/app/types/format-value-options.type'
 import { ComparatorEnum } from '$comparatorEnum'
 
@@ -188,6 +189,22 @@ export class TableColumn<T = IItem> {
    * NOTE: You probably don't want to set this manually
    */
   frozen?: boolean
+
+  // Grouping
+  /**
+   * Whether the Group by menu offers the column. Default: every data column that is not `nonInteractive`
+   */
+  groupable?: boolean
+
+  /**
+   * How the column's values group: a list replaces the defaults of its data type, a function edits them
+   */
+  groupings?: ITableGroupColumn<T>['groupings']
+
+  /**
+   * The column's value in group rows and card headings (`'SUM'`, `'AVERAGE'`, ..., or your own)
+   */
+  aggregate?: ITableAggregate<T>
 
   // Filtering
   /**
@@ -658,6 +675,11 @@ export class TableColumn<T = IItem> {
     this.alwaysVisible = col.alwaysVisible ?? false
     this.noCopyBtn = col.noCopyBtn ?? false
     this.displayComponent = col.displayComponent
+
+    // Grouping
+    this.groupable = col.groupable
+    this.groupings = col.groupings
+    this.aggregate = col.aggregate
 
     // Editing
     this.noEdit = col.noEdit

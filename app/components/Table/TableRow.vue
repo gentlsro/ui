@@ -94,6 +94,9 @@ const {
   isRowExpanded,
   detailOffsetBefore,
   expandRow,
+  isGrouped,
+  groupLevels,
+  getRowPosition,
   visibleColumns: tableColumns,
 } = tableStore
 
@@ -227,7 +230,7 @@ const rowClassArray = computed(() => {
     ? props.row
     : [props.row]
 
-  const isAlternate = !!(props.index % 2) && !isCardView.value
+  const isAlternate = !!(getRowPosition(rowArray[0], props.index) % 2) && !isCardView.value
 
   return rowArray.map(row => [
     isCardView.value ? classes.value.rowCard : classes.value.row,
@@ -612,10 +615,11 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
     :data-selectable="rowDataArray[0].isSelectable || undefined"
     :data-clickable="rowClickable || undefined"
     :data-editable="isEditableRow || undefined"
-    :data-even="!!(index % 2) || undefined"
+    :data-even="!!(getRowPosition(rowDataArray[0].row, index) % 2) || undefined"
     :data-row-link="!!rowTargets[0] || undefined"
     :role="hasTableRoles ? 'row' : undefined"
     :aria-rowindex="hasTableRoles ? gridFirstRowIndex + index + detailOffsetBefore(index) : undefined"
+    :aria-level="hasTableRoles && isGrid && isGrouped ? groupLevels.length + 1 : undefined"
     :aria-selected="isGrid && selectionConfig?.enabled ? (isSelected(rowDataArray[0].row) ? 'true' : 'false') : undefined"
     @click="handleRowClick({ row: rowDataArray[0].row, ev: $event })"
     @keydown="handleRowEditKeydown(rowDataArray[0].row, $event)"
