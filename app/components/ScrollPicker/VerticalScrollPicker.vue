@@ -35,12 +35,50 @@ const spacerStyle = computed<CSSProperties>(() => {
 
 const selectedIndex = computed(() => items.value.findIndex(item => item === props.modelValue))
 
+let lastEmitted: unknown
+let followTimer: ReturnType<typeof setTimeout> | undefined
+let isFollowing = false
+
 function select(index: number) {
   const value = items.value[index]
 
   if (!isNil(value) && value !== props.modelValue) {
+    lastEmitted = value
     emits('update:modelValue', value)
   }
+}
+
+/**
+ * A value set from outside (typed in the field) scrolls the list there smoothly. The picker's rest timer can end
+ * that scroll early when the frames come slowly, and the rest of it then reads as the user's: the options it passes
+ * must not be emitted. A selection the scroll makes counts again once the scroll ends (or after a second)
+ */
+function stopFollowing() {
+  clearTimeout(followTimer)
+  isFollowing = false
+}
+
+watch(() => props.modelValue, value => {
+  if (value === lastEmitted) {
+    return
+  }
+
+  clearTimeout(followTimer)
+  isFollowing = true
+  followTimer = setTimeout(stopFollowing, 1000)
+})
+
+function handleSelect(index: number, { event }: { event?: Event }) {
+  if (isFollowing && event?.type === 'scroll') {
+    return
+  }
+
+  select(index)
+}
+
+// A press, a wheel or a key on the list is the user's: it ends the follow at once
+function handleUserInput() {
+  stopFollowing()
 }
 
 /**
@@ -53,13 +91,16 @@ let unbind: (() => void) | undefined
 
 function bind() {
   unbind?.()
-  unbind = scrollEl.value ? bindScrollPicker(scrollEl.value, { onSelect: select }) : undefined
+  unbind = scrollEl.value ? bindScrollPicker(scrollEl.value, { onSelect: handleSelect }) : undefined
 }
 
 onMounted(bind)
 onActivated(bind)
 onDeactivated(() => unbind?.())
-onBeforeUnmount(() => unbind?.())
+onBeforeUnmount(() => {
+  unbind?.()
+  stopFollowing()
+})
 
 // Arrow keys, Home and End select through the list (the picker handles Page Up and Page Down)
 function handleKeydown(ev: KeyboardEvent) {
@@ -101,7 +142,11 @@ defineExpose({
         :aria-labelledby="title ? `${listId}-title` : undefined"
         :aria-activedescendant="selectedIndex >= 0 ? `${listId}-${selectedIndex}` : undefined"
         class="scroll-picker__scroller hide-scrollbar"
-        @keydown="handleKeydown"
+        @keydown="handleUserInput(); handleKeydown($event)"
+        @pointerdown="handleUserInput"
+        @wheel.passive="handleUserInput"
+        @touchstart.passive="handleUserInput"
+        @scrollend="isFollowing && stopFollowing()"
       >
         <div
           class="scroll-picker__spacer"
