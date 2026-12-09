@@ -14,6 +14,18 @@
     "uploadFailed": "File upload failed"
   },
   "table": {
+    "detailsColumn": "Details",
+    "showDetails": "Show details: {row}",
+    "hideDetails": "Hide details: {row}",
+    "detailsOf": "Details: {row}",
+    "detailsLoading": "Loading details…",
+    "detailsLoaded": "Details loaded",
+    "detailsError": "The details could not be loaded",
+    "retry": "Retry",
+    "expandAllRows": "Show all details",
+    "collapseAllRows": "Hide all details",
+    "expandAllRowsCapped": "Showing details of the first {n} rows",
+    "rowNumber": "Row {n}",
     "rowsFound": "Rows: {count}",
     "noSavedLayouts": "No saved layouts yet",
     "totalsLabel": "Total",

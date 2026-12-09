@@ -20,7 +20,12 @@ export function tableGetExposed() {
   const { rowKey, selectionConfig, selection, selectionByKey, virtualScrollEl } = tableStore
 
   return {
-    refetch: tableStore.fetchAndSetData,
+    // (the cached row details load again)
+    refetch: (...args: Parameters<typeof tableStore.fetchAndSetData>) => {
+      tableStore.dropRowDetails()
+
+      return tableStore.fetchAndSetData(...args)
+    },
     store: () => tableStore,
     fitColumns,
     applyLayout: (payload: { layout?: ITableLayout }) => tableApplyLayout({
@@ -45,6 +50,16 @@ export function tableGetExposed() {
       tableSelectRow(_payload)
     },
     cancelEdit: () => tableStore.cancelCellEdit(),
+
+    // Row detail
+    /** Opens, closes or toggles (`open` left out) a row's detail; runs `rowDetailConfig.onToggle` first */
+    expandRow: (key: string | number, open?: boolean) => tableStore.expandRow(key, open),
+    isRowExpanded: (row: IItem) => tableStore.isRowExpanded(row),
+    /** The first 50 loaded expandable rows */
+    expandAllRows: () => tableStore.expandAllRows(),
+    collapseAllRows: () => tableStore.collapseAllRows(),
+    /** Drops the row's cached `rowDetailConfig.load` result and loads it again */
+    reloadRowDetail: (key: string | number) => tableStore.reloadRowDetail(key),
   }
 }
 

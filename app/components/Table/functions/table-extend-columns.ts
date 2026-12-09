@@ -6,21 +6,29 @@ import type { ITableProps } from '../types/table-props.type'
 // Models
 import { TableColumn } from '../models/table-column.model'
 
+// Functions
+import { TABLE_DETAIL_FIELD, TABLE_DETAIL_WIDTH } from './table-detail-model'
+
 type IPayload = {
   groups?: MaybeRefOrGetter<GroupItem[]>
   expandIconWidth?: number
   selectionConfig?: ITableProps['selectionConfig']
+
+  /** The row detail's toggle column (after the selection) */
+  hasDetailToggle?: boolean
 }
 
 /**
  * Will add `helper` columns to the table
  *  - selection
+ *  - row detail toggle
  *  - group expansion
  */
 export function extendColumns(columns: TableColumn<any>[], payload?: IPayload) {
   const {
     groups = [],
     selectionConfig,
+    hasDetailToggle,
     expandIconWidth = 28,
   } = payload || {}
 
@@ -44,6 +52,20 @@ export function extendColumns(columns: TableColumn<any>[], payload?: IPayload) {
         }),
     ),
   )
+
+  // Row detail toggle
+  if (hasDetailToggle) {
+    _columns.unshift(
+      new TableColumn({
+        field: TABLE_DETAIL_FIELD,
+        width: TABLE_DETAIL_WIDTH,
+        hideLabel: true,
+        isHelperCol: true,
+        cellClass: 'flex flex-center !p-x-0',
+        headerClass: 'flex flex-center !p-x-0 !gap-0',
+      }),
+    )
+  }
 
   // Selection
   if (isSelectable) {

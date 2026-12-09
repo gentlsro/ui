@@ -11,6 +11,7 @@ import { useTableCellNavigation } from './composables/useTableCellNavigation'
 // Components
 import VirtualScroller from '../VirtualScroller/VirtualScroller.vue'
 import VirtualScrollerVertical from '../VirtualScroller/VirtualScrollerVertical.vue'
+import TableRowDetail from './TableRowDetail.vue'
 
 type IProps = Pick<ITableProps, 'editable' | 'freeze' | 'to' | 'scrollerConfig' | 'showCopyBtn' | 'toLinkProps'>
 
@@ -43,7 +44,35 @@ const {
   isDataLoading,
   loadData,
   classes,
+  hasRowDetail,
+  expandedKeys,
+  detailConfig,
+  isRowExpanded,
+  canExpandRow,
 } = tableStore
+
+// Row detail: an open row's detail row follows it in the same virtual line (`keepMounted` keeps a closed one, hidden)
+const keptDetailKeys = ref(new Set<string>())
+
+watch(expandedKeys, keys => {
+  if (detailConfig.value.keepMounted) {
+    keptDetailKeys.value = new Set([...keptDetailKeys.value, ...keys.map(String)])
+  }
+}, { immediate: true })
+
+function getDetailState(row: IItem) {
+  if (!hasRowDetail.value || isCardView.value) {
+    return
+  }
+
+  if (isRowExpanded(row)) {
+    return 'open'
+  }
+
+  const isKept = detailConfig.value.keepMounted && keptDetailKeys.value.has(String(get(row, rowKey.value)))
+
+  return isKept && canExpandRow(row) ? 'hidden' : undefined
+}
 
 // Layout
 const SCROLLER_COMPONENTS = {
@@ -76,6 +105,15 @@ const scrollerProps = computed(() => {
 
   return rest
 })
+
+// With row detail, a line wraps its detail row under the row; the detail cell is as wide as the visible body
+const scrollerUi = computed(() => {
+  const ui = scrollerProps.value?.ui as Record<string, string | undefined> | undefined
+
+  return hasRowDetail.value ? { ...ui, row: [ui?.row, 'flex-wrap'].filter(Boolean).join(' ') } : ui
+})
+
+const { width: viewportWidth } = useElementSize(() => virtualScrollEl.value?.element as HTMLElement | undefined)
 
 async function handleVirtualScroll(ev: IVirtualScrollEvent) {
   const { visibleEndItem } = ev
@@ -134,6 +172,8 @@ useTableCellNavigation(tableStore, toRef(props, 'editable'))
     :is="virtualScrollComponent"
     ref="virtualScrollEl"
     v-bind="scrollerProps"
+    :ui="scrollerUi"
+    :style="hasRowDetail ? { '--table-viewport-width': `${viewportWidth}px` } : undefined"
     :rows="rowsSplit"
     :columns="isCardView ? undefined : visibleColumns"
     data-slot="content"
@@ -193,8 +233,74 @@ useTableCellNavigation(tableStore, toRef(props, 'editable'))
               v-bind="rowInsideProps"
             />
           </template>
+
+          <!-- Card view: the detail inside the card -->
+          <template
+            v-if="isCardView && $slots['row-detail']"
+            #row-detail="detailProps"
+          >
+            <slot
+              name="row-detail"
+              v-bind="detailProps"
+            />
+          </template>
+
+          <template
+            v-if="isCardView && $slots['row-detail-loading']"
+            #row-detail-loading="detailProps"
+          >
+            <slot
+              name="row-detail-loading"
+              v-bind="detailProps"
+            />
+          </template>
+
+          <template
+            v-if="isCardView && $slots['row-detail-error']"
+            #row-detail-error="detailProps"
+          >
+            <slot
+              name="row-detail-error"
+              v-bind="detailProps"
+            />
+          </template>
         </TableRow>
       </slot>
+
+      <!-- Row detail: after the row (or the app's row), in the same measured line -->
+      <TableRowDetail
+        v-if="getDetailState(slotProps.row)"
+        :row="slotProps.row"
+        :index="slotProps.index"
+        :hidden="getDetailState(slotProps.row) === 'hidden'"
+      >
+        <template #default="ctx">
+          <slot
+            name="row-detail"
+            v-bind="ctx"
+          />
+        </template>
+
+        <template
+          v-if="$slots['row-detail-loading']"
+          #loading="loadingProps"
+        >
+          <slot
+            name="row-detail-loading"
+            v-bind="loadingProps"
+          />
+        </template>
+
+        <template
+          v-if="$slots['row-detail-error']"
+          #error="errorProps"
+        >
+          <slot
+            name="row-detail-error"
+            v-bind="errorProps"
+          />
+        </template>
+      </TableRowDetail>
     </template>
   </Component>
 </template>

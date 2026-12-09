@@ -14,6 +14,18 @@
     "uploadFailed": "Nahrání souboru se nezdařilo"
   },
   "table": {
+    "detailsColumn": "Podrobnosti",
+    "showDetails": "Zobrazit podrobnosti: {row}",
+    "hideDetails": "Skrýt podrobnosti: {row}",
+    "detailsOf": "Podrobnosti: {row}",
+    "detailsLoading": "Načítání podrobností…",
+    "detailsLoaded": "Podrobnosti načteny",
+    "detailsError": "Podrobnosti se nepodařilo načíst",
+    "retry": "Zkusit znovu",
+    "expandAllRows": "Zobrazit všechny podrobnosti",
+    "collapseAllRows": "Skrýt všechny podrobnosti",
+    "expandAllRowsCapped": "Zobrazeny podrobnosti prvních {n} řádků",
+    "rowNumber": "Řádek {n}",
     "rowsFound": "Počet řádků: {count}",
     "noSavedLayouts": "Zatím žádná uložená rozložení",
     "totalsLabel": "Celkem",

@@ -24,7 +24,7 @@ const {
   visibleColumns,
   classes,
   hasTableRoles,
-  gridRowCount,
+  gridTotalsRowIndex,
 } = tableStore
 
 // Layout
@@ -90,7 +90,7 @@ async function getTotals() {
       data-slot="totals-row"
       :class="classes.totalsRow"
       :role="hasTableRoles ? 'row' : undefined"
-      :aria-rowindex="hasTableRoles ? gridRowCount : undefined"
+      :aria-rowindex="hasTableRoles ? gridTotalsRowIndex : undefined"
     >
       <TableTotalsCell
         v-for="col in visibleColumns"

@@ -25,6 +25,10 @@ import { useTableRowEditing } from './composables/useTableRowEditing'
 // Store
 import { useTableStore } from './stores/table.store'
 
+// Components
+import TableDetailToggle from './TableDetailToggle.vue'
+import TableDetailPanel from './TableDetailPanel.vue'
+
 type IProps = Pick<ITableProps, 'editable' | 'freeze' | 'to' | 'showCopyBtn' | 'toLinkProps'> & {
   row: any | any[]
   index: number
@@ -84,6 +88,12 @@ const {
   cellRole,
   columnIndexByField,
   gridFirstRowIndex,
+  hasRowDetail,
+  hasDetailToggle,
+  isDetailRowTrigger,
+  isRowExpanded,
+  detailOffsetBefore,
+  expandRow,
   visibleColumns: tableColumns,
 } = tableStore
 
@@ -157,7 +167,7 @@ const rowDataArray = computed(() => {
       rowKey: row[rowKey.value],
       columns: props.visibleColumns
         .map(col => {
-          if (col.field === '_selectable' && isCardView.value) {
+          if ((col.field === '_selectable' || col.field === '_expandable') && isCardView.value) {
             return undefined
           }
 
@@ -271,6 +281,25 @@ function handleRowClick(payload: { row: IItem, ev?: MouseEvent }) {
   if (rowClickable.value) {
     emits.value.rowClick(payload)
   }
+
+  handleDetailRowClick(payload.row, payload.ev)
+}
+
+// `trigger: 'row'` toggles the detail on a row click: not on a link, a control or a text selection, and not when
+// `to` owns the click
+function handleDetailRowClick(row: IItem, ev?: MouseEvent) {
+  if (!isDetailRowTrigger.value || props.to || !ev) {
+    return
+  }
+
+  const target = ev.target instanceof Element ? ev.target : undefined
+  const isControl = target?.closest('a, button, input, select, textarea, label, [role="button"], [contenteditable], [data-slot="detail-row"]')
+
+  if (isControl || !!window.getSelection()?.toString()) {
+    return
+  }
+
+  expandRow(get(row, rowKey.value))
 }
 
 function getEditComponentProps(row: IItem, column: IRowColumn) {
@@ -287,6 +316,7 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
     class="tr-split"
     :class="classes.split"
     :data-card-editing="cellEdit.length > 0 || undefined"
+    :data-detail="hasRowDetail || undefined"
     :style="{ '--cols': rowsColumnCount }"
   >
     <!-- Card view -->
@@ -299,6 +329,8 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
       :class="rowClassArray[idx]"
       :style="rowStyleArray[idx]"
       data-view="card"
+      :data-expanded="isRowExpanded(rowData.row) || undefined"
+      :data-key="rowData.rowKey"
       :data-selected="isSelected(rowData.row) || undefined"
       :data-selectable="rowData.isSelectable || undefined"
       :data-clickable="rowClickable || undefined"
@@ -319,6 +351,12 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
         class="row-link"
         :class="classes.rowLink"
         @click.stop="handleRowClick({ row: rowData.row, ev: $event })"
+      />
+      <TableDetailToggle
+        v-if="hasDetailToggle"
+        :row="rowData.row"
+        :index="index * rowsColumnCount + idx"
+        card
       />
       <template
         v-for="actions in [getRowActions(rowData)]"
@@ -510,6 +548,49 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
         </div>
       </div>
 
+      <!-- Row detail: under the card's fields -->
+      <div
+        v-if="isRowExpanded(rowData.row)"
+        data-slot="card-detail"
+        :data-detail-key="rowData.rowKey"
+        :class="classes.cardDetail"
+        @click.stop
+        @keydown.stop
+      >
+        <TableDetailPanel
+          :row="rowData.row"
+          :index="index * rowsColumnCount + idx"
+          mode="card"
+        >
+          <template #default="ctx">
+            <slot
+              name="row-detail"
+              v-bind="ctx"
+            />
+          </template>
+
+          <template
+            v-if="$slots['row-detail-loading']"
+            #loading="loadingProps"
+          >
+            <slot
+              name="row-detail-loading"
+              v-bind="loadingProps"
+            />
+          </template>
+
+          <template
+            v-if="$slots['row-detail-error']"
+            #error="errorProps"
+          >
+            <slot
+              name="row-detail-error"
+              v-bind="errorProps"
+            />
+          </template>
+        </TableDetailPanel>
+      </div>
+
       <!-- Used for absolutely position info/element -->
       <slot
         name="inner"
@@ -526,6 +607,7 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
     :class="rowClassArray[0]"
     :style="rowStyleArray[0]"
     data-view="row"
+    :data-expanded="isRowExpanded(rowDataArray[0].row) || undefined"
     :data-selected="isSelected(rowDataArray[0].row) || undefined"
     :data-selectable="rowDataArray[0].isSelectable || undefined"
     :data-clickable="rowClickable || undefined"
@@ -533,7 +615,7 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
     :data-even="!!(index % 2) || undefined"
     :data-row-link="!!rowTargets[0] || undefined"
     :role="hasTableRoles ? 'row' : undefined"
-    :aria-rowindex="hasTableRoles ? gridFirstRowIndex + index : undefined"
+    :aria-rowindex="hasTableRoles ? gridFirstRowIndex + index + detailOffsetBefore(index) : undefined"
     :aria-selected="isGrid && selectionConfig?.enabled ? (isSelected(rowDataArray[0].row) ? 'true' : 'false') : undefined"
     @click="handleRowClick({ row: rowDataArray[0].row, ev: $event })"
     @keydown="handleRowEditKeydown(rowDataArray[0].row, $event)"
@@ -596,6 +678,11 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
           :is="column.displayComponent?.component"
           v-if="column.displayComponent"
           v-bind="column.displayComponent?.props"
+        />
+        <TableDetailToggle
+          v-else-if="column.id === '_expandable'"
+          :row="rowDataArray[0].row"
+          :index
         />
         <Checkbox
           v-else-if="column.id === '_selectable'"

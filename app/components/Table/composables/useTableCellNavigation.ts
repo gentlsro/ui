@@ -41,13 +41,13 @@ export function useTableCellNavigation(
       return
     }
 
-    return Array.from(tableEl.value?.querySelectorAll<HTMLElement>('.td[data-key][data-field]') ?? [])
+    return Array.from(tableEl.value?.querySelectorAll<HTMLElement>('.td[data-key][data-field]:not([data-slot="detail"] .td)') ?? [])
       .find(el => el.dataset.key === String(selected.rowKey) && el.dataset.field === selected.field)
   }
 
   // Keep a rendered cell tabbable when the selected cell scrolls out of view.
   function updateTabStop() {
-    const cells = Array.from(tableEl.value?.querySelectorAll<HTMLElement>('.td[data-editable][data-key][data-field]') ?? [])
+    const cells = Array.from(tableEl.value?.querySelectorAll<HTMLElement>('.td[data-editable][data-key][data-field]:not([data-slot="detail"] .td)') ?? [])
 
     const selected = findSelectedCell()
     const tabStop = isCardView.value ? undefined : selected && cells.includes(selected) ? selected : cells[0]
@@ -301,7 +301,26 @@ export function useTableCellNavigation(
   useEventListener(tableEl, 'keydown', (ev: KeyboardEvent) => {
     const target = ev.target
 
-    if (isCardView.value || !(target instanceof HTMLElement) || ev.defaultPrevented || ev.isComposing || ev.altKey) {
+    if (isCardView.value || !(target instanceof HTMLElement) || ev.defaultPrevented || ev.isComposing) {
+      return
+    }
+
+    // Keys typed inside a row's detail panel are the panel's (a nested Table keeps its own)
+    if (target.closest('[data-slot="detail"]')) {
+      return
+    }
+
+    // Alt+↓ / Alt+↑ on a cell opens or closes its row's detail (an open editor keeps the keys: Alt+↓ opens a Select)
+    if (ev.altKey) {
+      const isDetailKey = (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey
+      const cell = target.closest<HTMLElement>('.td[data-key]')
+
+      if (isDetailKey && store.hasRowDetail.value && !cellEdit.value.length && cell?.dataset.key !== undefined) {
+        store.expandRow(cell.dataset.key, ev.key === 'ArrowDown')
+        ev.preventDefault()
+        ev.stopPropagation()
+      }
+
       return
     }
 

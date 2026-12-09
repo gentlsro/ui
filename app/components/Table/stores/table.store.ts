@@ -1,4 +1,5 @@
 // Types
+import { announce } from '@ui-sdk/core'
 import type { ComponentExposed } from 'vue-component-type-helpers'
 import type { ITableProps } from '../types/table-props.type'
 import type { ITableTotal } from '../types/table-total.type'
@@ -17,6 +18,14 @@ import { tableNavigate } from '../functions/table-navigate'
 import { tableTrackNavigation } from '../functions/table-track-navigation'
 import { getListItemKey } from '../../List/functions/helpers'
 import { extendColumns } from '../functions/table-extend-columns'
+import {
+  TABLE_DETAIL_EXPAND_ALL_LIMIT,
+  TABLE_DETAIL_FIELD,
+  tableDetailId,
+  tableDetailLineOffsets,
+  tableExpandAllKeys,
+  tableNextExpandedKeys,
+} from '../functions/table-detail-model'
 import { tableMergeColumns } from '../functions/table-merge-columns'
 import { getStateColumnData as getStateColumnDataDefault } from '../functions/get-state-column-data'
 import { tableSerializeSelect } from '../functions/table-serialize-select'
@@ -40,13 +49,19 @@ import type HorizontalScroller from '../../Scroller/HorizontalScroller.vue'
 type IConfig = {
   tableProps?: ITableProps
   storageKey?: MaybeRefOrGetter<string | null>
+
+  /** The `row-detail` slot is given: rows can open a detail panel */
+  hasRowDetail?: boolean
+
+  /** The Table's id (the detail panels' ids start with it) */
+  tableId?: string
 }
 
 const [
   useProvideTableStore,
   useConsumeTableStore,
 ] = createInjectionState((config?: IConfig) => {
-  const { tableProps, storageKey } = config ?? {}
+  const { tableProps, storageKey, hasRowDetail: _hasRowDetail = false, tableId = 'table' } = config ?? {}
 
   // Init
   // Internal identity is not a persistent storage key.
@@ -55,6 +70,30 @@ const [
 
   function getStore() {
     return {
+      // Row detail
+      rowDetailConfig,
+      hasRowDetail,
+      expandedKeys,
+      detailConfig,
+      isDetailMulti,
+      hasDetailToggle,
+      isDetailRowTrigger,
+      isAnyLoadedRowExpanded,
+      detailCache,
+      detailVersions,
+      detailGeneration,
+      detailLineOffsets,
+      canExpandRow,
+      isRowExpanded,
+      getDetailId,
+      detailOffsetBefore,
+      getRowLabel,
+      expandRow,
+      expandAllRows,
+      collapseAllRows,
+      reloadRowDetail,
+      dropRowDetails,
+
       // Grid semantics
       hasCustomRows,
       hasHeaderRow,
@@ -68,6 +107,7 @@ const [
       hasTotalsRow,
       gridFirstRowIndex,
       gridRowCount,
+      gridTotalsRowIndex,
 
       // Utils
       storageKey: _storageKey,
@@ -393,6 +433,9 @@ const [
   // Seeded from the props: the column watcher below runs immediately and adds
   // the `_selectable` column only when selection is already enabled (server HTML)
   const selectionConfig = ref<ITableProps['selectionConfig']>(tableProps?.selectionConfig)
+  // (also seeded: the `_expandable` column is there in the server HTML)
+  const rowDetailConfig = ref<ITableProps['rowDetailConfig']>(tableProps?.rowDetailConfig)
+  const hasRowDetail = ref(_hasRowDetail)
   const initialSchemaConfig = ref<ITableProps['initialSchemaConfig']>(tableProps?.initialSchemaConfig)
   const getFilterComponent = ref<ITableProps['getFilterComponent']>(tableProps?.getFilterComponent)
 
@@ -631,7 +674,10 @@ const [
     cols = _columns
 
     // Extend columns with grouping and selection
-    cols = extendColumns(cols, { selectionConfig: selectionConfig.value })
+    cols = extendColumns(cols, {
+      selectionConfig: selectionConfig.value,
+      hasDetailToggle: hasRowDetail.value && rowDetailConfig.value?.toggle !== 'none',
+    })
 
     // Set the extended columns
     internalColumns.value = cols
@@ -1152,6 +1198,183 @@ const [
   }
   // !SECTION
 
+  // SECTION Row detail
+  // As gentl-solid's `table-detail-state.ts`: the open keys (`v-model:expanded-keys`), the actions with the awaited
+  // `onToggle` veto, `load`'s cache per row key and the open detail rows before each row (for `aria-rowindex`)
+  const expandedKeys = ref<Array<string | number>>([])
+  const detailConfig = computed(() => rowDetailConfig.value ?? {})
+  const isDetailMulti = computed(() => detailConfig.value.multi !== false)
+  const expandedSet = computed(() => new Set(expandedKeys.value.map(String)))
+
+  const detailKeyOf = (row: IItem) => String(get(row, rowKey.value))
+  const canExpandRow = (row: IItem) => hasRowDetail.value && (detailConfig.value.expandable?.(row) ?? true)
+
+  /** The row's panel renders: its key is open and `expandable` allows the row */
+  const isRowExpanded = (row: IItem) => hasRowDetail.value && expandedSet.value.has(detailKeyOf(row)) && canExpandRow(row)
+  const hasDetailToggle = computed(() => hasRowDetail.value && detailConfig.value.toggle !== 'none')
+  // A row click toggles (`trigger: 'row'`, not with `rowClickable` or `to`, which own the click; Table.vue knows `to`)
+  const isDetailRowTrigger = computed(() => hasRowDetail.value && detailConfig.value.trigger === 'row' && !rowClickable.value)
+  const getDetailId = (key: string | number) => tableDetailId(tableId, key)
+  const isAnyLoadedRowExpanded = computed(() => hasRowDetail.value && rows.value.some(row => expandedSet.value.has(detailKeyOf(row))))
+
+  /**
+   * Before a panel that holds the focus closes: back to its toggle, else the row's selected cell, so the focus never
+   * drops to the page
+   */
+  function returnDetailFocus(key: string) {
+    const scrollEl = virtualScrollEl.value?.element as HTMLElement | undefined
+    const escaped = CSS.escape(key)
+    const panel = scrollEl?.querySelector<HTMLElement>(`[data-detail-key="${escaped}"]`)
+
+    if (!panel?.contains(document.activeElement)) {
+      return
+    }
+
+    const toggle = scrollEl?.querySelector<HTMLElement>(`[data-key="${escaped}"] [data-slot="detail-toggle"], [data-detail-for="${escaped}"]`)
+    const cell = scrollEl?.querySelector<HTMLElement>(`.td[data-key="${escaped}"][data-editable]`)
+
+    ;(toggle ?? cell)?.focus({ preventScroll: true })
+  }
+
+  // Keys whose `onToggle` answer is pending: their clicks are ignored until it arrives
+  const pendingDetailKeys = new Set<string>()
+
+  async function vetoDetail(row: IItem, open: boolean) {
+    const onToggle = detailConfig.value.onToggle
+
+    return !onToggle || (await onToggle({ row, key: get(row, rowKey.value), open })) !== false
+  }
+
+  /** Opens, closes or toggles (`open` left out) a row's detail, after the veto */
+  async function expandRow(key: string | number, open?: boolean) {
+    const id = String(key)
+
+    if (!hasRowDetail.value || pendingDetailKeys.has(id)) {
+      return
+    }
+
+    const next = open ?? !expandedSet.value.has(id)
+
+    if (next === expandedSet.value.has(id)) {
+      return
+    }
+
+    const row = rows.value.find(row => detailKeyOf(row) === id)
+
+    if (next && (!row || !canExpandRow(row))) {
+      return
+    }
+
+    if (row) {
+      pendingDetailKeys.add(id)
+
+      try {
+        if (!(await vetoDetail(row, next))) {
+          return
+        }
+      } finally {
+        pendingDetailKeys.delete(id)
+      }
+    }
+
+    if (!next) {
+      returnDetailFocus(id)
+    } else if (!isDetailMulti.value) {
+      // The accordion closes the open row (no veto for it: the opened row's answer covers the change)
+      expandedKeys.value.forEach(other => returnDetailFocus(String(other)))
+    }
+
+    // The row's own key: a toggle passes the key as text, a numeric key must stay a number
+    const written = row ? get(row, rowKey.value) : key
+
+    expandedKeys.value = [...tableNextExpandedKeys(expandedKeys.value, written, { open: next, multi: isDetailMulti.value })]
+  }
+
+  /** "Show all details": the first loaded expandable rows, after the veto */
+  async function expandAllRows() {
+    if (!hasRowDetail.value || !isDetailMulti.value) {
+      return
+    }
+
+    const plan = tableExpandAllKeys(rows.value, {
+      keyOf: row => get(row, rowKey.value),
+      expandable: canExpandRow,
+      open: expandedSet.value,
+      limit: TABLE_DETAIL_EXPAND_ALL_LIMIT,
+    })
+
+    const answers = await Promise.all(plan.rows.map(row => vetoDetail(row, true)))
+    const keys = plan.rows.filter((_, idx) => answers[idx]).map(row => get(row, rowKey.value))
+
+    if (keys.length) {
+      expandedKeys.value = keys.reduce<Array<string | number>>(
+        (next, key) => [...tableNextExpandedKeys(next, key, { open: true, multi: true })],
+        expandedKeys.value,
+      )
+    }
+
+    if (plan.capped && import.meta.client) {
+      announce($t('table.expandAllRowsCapped', { n: TABLE_DETAIL_EXPAND_ALL_LIMIT }))
+    }
+  }
+
+  /** "Hide all details": the loaded rows after the veto (a refused one stays open), the others at once */
+  async function collapseAllRows() {
+    if (!hasRowDetail.value || !expandedKeys.value.length) {
+      return
+    }
+
+    const open = rows.value.filter(row => expandedSet.value.has(detailKeyOf(row)))
+    const answers = await Promise.all(open.map(row => vetoDetail(row, false)))
+    const kept = new Set(open.filter((_, idx) => !answers[idx]).map(detailKeyOf))
+
+    expandedSet.value.forEach(id => !kept.has(id) && returnDetailFocus(id))
+    expandedKeys.value = expandedKeys.value.filter(key => kept.has(String(key)))
+  }
+
+  // `load`'s results by row key, with the row object they were loaded for. Bumped to load again: one key (`reload`)
+  // or every key (`refetch`)
+  const detailCache = new Map<string, { row: IItem, value: unknown }>()
+  const detailVersions = ref<Record<string, number>>({})
+  const detailGeneration = ref(0)
+
+  function reloadRowDetail(key: string | number) {
+    const id = String(key)
+
+    detailCache.delete(id)
+    detailVersions.value = { ...detailVersions.value, [id]: (detailVersions.value[id] ?? 0) + 1 }
+  }
+
+  function dropRowDetails() {
+    if (!detailCache.size) {
+      return
+    }
+
+    detailCache.clear()
+    detailGeneration.value++
+  }
+
+  // The open detail rows before each row, while any loaded row is open in row view (for `aria-rowindex`)
+  const detailLineOffsets = computed(() => {
+    if (!hasRowDetail.value || isCardView.value || !expandedKeys.value.length) {
+      return undefined
+    }
+
+    return tableDetailLineOffsets(rows.value, isRowExpanded)
+  })
+
+  /** The open detail rows before row `index` (`0` while none is open) */
+  const detailOffsetBefore = (index: number) => detailLineOffsets.value?.[index] ?? 0
+
+  /** A row's accessible name: the first data column's text, else "Row n" */
+  function getRowLabel(row: IItem, index: number) {
+    const column = visibleColumns.value.find(col => !col.isHelperCol)
+    const text = column ? String(column.valueGetter(row) ?? '') : ''
+
+    return text || $t('table.rowNumber', { n: index + 1 })
+  }
+  // !SECTION
+
   // SECTION Grid semantics (WAI-ARIA grid)
   // The Table sets these: a replaced `row` or `header` slot has no roles, so it opts out
   const hasCustomRows = ref(false)
@@ -1185,7 +1408,19 @@ const [
     return (hasHeaderRow.value ? 1 : 0) + offset + 1
   })
 
+  // The totals row's index: after the rows and their open details
+  const gridTotalsRowIndex = computed(() => {
+    const bodyRows = Math.max(totalRows.value, gridFirstRowIndex.value - 1 + rows.value.length - (hasHeaderRow.value ? 1 : 0))
+
+    return (hasHeaderRow.value ? 1 : 0) + bodyRows + (detailLineOffsets.value?.[rows.value.length] ?? 0) + 1
+  })
+
+  // Unknown (-1) while a detail is open: the rows of other pages may open theirs
   const gridRowCount = computed(() => {
+    if (detailLineOffsets.value) {
+      return -1
+    }
+
     const bodyRows = Math.max(totalRows.value, gridFirstRowIndex.value - 1 + rows.value.length - (hasHeaderRow.value ? 1 : 0))
 
     return (hasHeaderRow.value ? 1 : 0) + bodyRows + (hasTotalsRow.value ? 1 : 0)
@@ -1193,6 +1428,30 @@ const [
   // !SECTION
 
   return {
+    // Row detail
+    rowDetailConfig,
+    hasRowDetail,
+    expandedKeys,
+    detailConfig,
+    isDetailMulti,
+    hasDetailToggle,
+    isDetailRowTrigger,
+    isAnyLoadedRowExpanded,
+    detailCache,
+    detailVersions,
+    detailGeneration,
+    detailLineOffsets,
+    canExpandRow,
+    isRowExpanded,
+    getDetailId,
+    detailOffsetBefore,
+    getRowLabel,
+    expandRow,
+    expandAllRows,
+    collapseAllRows,
+    reloadRowDetail,
+    dropRowDetails,
+
     // Grid semantics
     hasCustomRows,
     hasHeaderRow,
@@ -1206,6 +1465,7 @@ const [
     hasTotalsRow,
     gridFirstRowIndex,
     gridRowCount,
+    gridTotalsRowIndex,
 
     // Utils
     storageKey: _storageKey,

@@ -11,7 +11,7 @@ import { tv } from '../../theme/tv'
  * `data-scroll-left` / `data-scroll-right` (columns are hidden on that side). A row (`.tr`): `data-view` (`row` /
  * `card`), `data-selected`, `data-selectable`, `data-clickable`, `data-editable`, `data-even`, `data-row-link`. A
  * cell (`.td`): `data-numeric`, `data-editable`, `data-editing`, `data-cell-selected`, `data-frozen`,
- * `data-frozen-edge`. A header cell (`.th`): `data-numeric`, `data-helper`, `data-last`, `data-frozen`,
+ * `data-frozen-edge`. An open row has `data-expanded`; its detail row `data-kind="detail"` and `data-detail-key`. A header cell (`.th`): `data-numeric`, `data-helper`, `data-last`, `data-frozen`,
  * `data-frozen-edge`
  */
 export const tableTheme = tv({
@@ -55,9 +55,9 @@ export const tableTheme = tv({
 
     // Rows
     content: 'min-h-0 grow',
-    row: 'relative flex bg-surface hover:bg-hover data-[clickable]:hover:cursor-pointer data-[selected]:bg-selected dark:bg-darker dark:data-[selected]:bg-selected',
+    row: 'relative flex bg-surface hover:bg-hover data-[clickable]:hover:cursor-pointer data-[expanded]:bg-surface-alt data-[selected]:bg-selected dark:bg-darker dark:data-[expanded]:bg-surface-alt dark:data-[selected]:bg-selected',
     // (card view: a row is a card, `split` lays the cards of one virtual row out side by side)
-    split: 'grid w-full grid-cols-[repeat(var(--cols),1fr)]',
+    split: 'grid w-full grid-cols-[repeat(var(--cols),1fr)] data-[detail]:items-start',
     rowCard: 'relative m-1.5 flex flex-col gap-y-1 overflow-auto rounded-xl bg-surface p-3 shadow-sm outline-1 outline-line/60 outline-solid data-[clickable]:cursor-pointer data-[selectable]:cursor-pointer data-[selected]:bg-primary/8 data-[selected]:outline-2 data-[selected]:outline-primary-ink dark:bg-darker dark:shadow-none',
     // (a class for every other row; empty by default)
     alternateRow: '',
@@ -65,7 +65,7 @@ export const tableTheme = tv({
     rowLink: '',
 
     // Cells
-    cell: 'relative flex w-(--colWidth) shrink-0 items-center overflow-hidden border-line/60 px-2 data-[cell-selected]:outline-2 data-[cell-selected]:-outline-offset-2 data-[cell-selected]:outline-primary-ink data-[cell-selected]:outline-solid data-[numeric]:justify-end data-[numeric]:tabular-nums',
+    cell: 'relative flex w-(--colWidth) shrink-0 items-center overflow-hidden border-line/60 px-2 in-data-[expanded]:border-b-transparent data-[cell-selected]:outline-2 data-[cell-selected]:-outline-offset-2 data-[cell-selected]:outline-primary-ink data-[cell-selected]:outline-solid data-[numeric]:justify-end data-[numeric]:tabular-nums',
     cellInner: 'truncate py-1 text-[0.8125rem]',
     link: 'truncate text-[0.8125rem] underline decoration-line underline-offset-3 hover:decoration-current',
     cardCell: 'group/cell relative grid min-h-6 w-full grid-cols-[80px_3fr] items-start rounded-custom',
@@ -78,6 +78,22 @@ export const tableTheme = tv({
     // columns; numbers sit on the right, so the buttons move to the left)
     cellEditBtn: 'absolute top-1/2 right-1 hidden -translate-y-1/2 rounded-md bg-surface text-subtle shadow-sm group-hover/cell:flex group-focus-within/cell:flex in-data-[numeric]:right-auto in-data-[numeric]:left-1',
     copyBtn: 'absolute top-1/2 right-1 hidden -translate-y-1/2 rounded-md bg-surface shadow-sm group-hover/cell:flex in-data-[numeric]:right-auto in-data-[numeric]:left-1',
+
+    // Row detail (as gentl-solid). The toggle in the `_expandable` column turns its chevron down while open (the icon's `rotate-*`); the header's
+    // button opens or closes every loaded row's detail. The detail row follows its row in the same virtual line
+    detailToggle: 'flex size-6 items-center justify-center rounded-md text-faint hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-ink focus-visible:outline-solid aria-expanded:text-ink [&>.icon]:transition-[rotate] [&>.icon]:duration-120 motion-reduce:[&>.icon]:transition-none',
+    detailToggleHeader: 'flex size-6 items-center justify-center rounded-md text-faint hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-ink focus-visible:outline-solid',
+    detailRow: 'flex basis-full',
+    // (as wide as the visible body and fixed while the columns scroll; `data-width="content"` scrolls with them)
+    detailCell: 'sticky left-0 flex w-(--table-viewport-width,100%) basis-full border-b border-line/60 bg-surface-alt data-[width=content]:static data-[width=content]:w-full',
+    // (the rule under the toggle leads down to the panel; `--table-detail-inset` lines it up with the first data column)
+    detail: 'relative min-w-0 grow pt-0.5 pr-3 pb-3 pl-(--table-detail-inset,8px) before:absolute before:top-0 before:bottom-3.5 before:left-(--table-detail-rule) before:w-px before:bg-line before:content-[""] data-[no-rule]:before:hidden',
+    detailPanel: 'rounded-lg bg-surface p-3 text-[0.8125rem] outline-1 outline-line/60 outline-solid dark:bg-darker',
+    detailSkeleton: 'flex flex-col gap-2',
+    detailError: 'flex items-center gap-2 text-xs text-danger-ink',
+    // (card view: the toggle in the card's corner, the panel under the fields)
+    cardDetailToggle: 'absolute top-1.5 right-1.5 z-4 flex size-6 items-center justify-center rounded-md text-faint hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-ink focus-visible:outline-solid aria-expanded:text-ink [&>.icon]:transition-[rotate] [&>.icon]:duration-120 motion-reduce:[&>.icon]:transition-none',
+    cardDetail: 'mt-1.5 border-t border-line/60 pt-2',
 
     // Totals
     totals: 'shrink-0',

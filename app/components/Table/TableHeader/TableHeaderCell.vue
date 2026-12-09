@@ -9,6 +9,9 @@ import { getListItemKey } from '../../List/functions/helpers'
 // Functions
 import { tableIsNumericColumn } from '../functions/table-is-numeric-column'
 
+// Components
+import TableExpandAllBtn from '../TableExpandAllBtn.vue'
+
 type IProps = {
   column: TableColumn
   /** The last cell of the header (no column line after it) */
@@ -142,7 +145,12 @@ function handleSelect() {
       :column="column"
       :ui="{ headerCellInner: headerCellInnerClass }"
     >
-      <template v-if="column.field === '_selectable'">
+      <template v-if="column.field === '_expandable'">
+        <span class="sr-only">{{ $t('table.detailsColumn') }}</span>
+        <TableExpandAllBtn />
+      </template>
+
+      <template v-else-if="column.field === '_selectable'">
         <Checkbox
           v-if="selectionConfig?.multi"
           :aria-label="$t('table.selectAllRows')"

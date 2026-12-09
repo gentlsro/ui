@@ -64,11 +64,14 @@ const rows = defineModel<IItem[]>('rows', { default: () => [] })
 const queryBuilder = defineModel<IQueryBuilderRow[]>('queryBuilder', { default: () => [] })
 const selection = defineModel<ITableProps['selection']>('selection')
 const isLoading = defineModel<boolean>('isLoading', { default: false })
+const expandedKeys = defineModel<Array<string | number>>('expandedKeys', { default: () => [] })
 
 // Stores
 const store = useTableStore({
   tableProps: { ...props, ...mergedProps.value },
   storageKey,
+  hasRowDetail: !!slots['row-detail'],
+  tableId: useId(),
 })
 
 const {
@@ -151,6 +154,8 @@ if (searchStore.value !== search.value) {
 }
 syncRefs(toRef(props, 'features'), features)
 syncRef(selection, selectionStore, { direction: 'both' })
+syncRef(expandedKeys, store.expandedKeys, { direction: 'both' })
+syncRefs(toRef(props, 'rowDetailConfig'), store.rowDetailConfig)
 syncRefs(selectionConfigRef, selectionConfig)
 syncRefs(toRef(props, 'splitRows', []), splitRowsConfig)
 syncRefs(toRef(props, 'breakpoint', 0), breakpoint)
@@ -381,6 +386,37 @@ onMounted(() => {
             name="row-inside"
             v-bind="rowInsideProps"
             :custom-data
+          />
+        </template>
+
+        <!-- Row detail slots -->
+        <template
+          v-if="$slots['row-detail']"
+          #row-detail="detailProps"
+        >
+          <slot
+            name="row-detail"
+            v-bind="detailProps"
+          />
+        </template>
+
+        <template
+          v-if="$slots['row-detail-loading']"
+          #row-detail-loading="detailProps"
+        >
+          <slot
+            name="row-detail-loading"
+            v-bind="detailProps"
+          />
+        </template>
+
+        <template
+          v-if="$slots['row-detail-error']"
+          #row-detail-error="detailProps"
+        >
+          <slot
+            name="row-detail-error"
+            v-bind="detailProps"
           />
         </template>
       </TableContent>

@@ -16,6 +16,7 @@ import type { IVirtualScrollerProps } from '../../VirtualScroller/types/virtual-
 import type { IQueryBuilderRow } from '../../QueryBuilder/types/query-builder-row-props.type'
 import type { ITableFilterItem } from './table-filter-item.type'
 import type { ITableExport } from './table-export.type'
+import type { ITableRowDetailConfig } from './table-row-detail.type'
 
 // Models
 import type { TableColumn } from '../models/table-column.model'
@@ -494,6 +495,13 @@ export type ITableProps<
    * The selected rows
    */
   selection?: ISelection
+
+  /**
+   * Row detail: a panel under a row (inside the card in card view) that the `row-detail` slot fills. The slot alone
+   * turns it on; the config adds async loading, which rows can open, the trigger and the veto. The open rows are
+   * `v-model:expanded-keys`
+   */
+  rowDetailConfig?: ITableRowDetailConfig
 
   /**
    * Selection configuration
