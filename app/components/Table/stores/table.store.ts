@@ -674,7 +674,30 @@ const [
       throw new Error(`[Table] The group ${tableGroupId(path)} has no toFilter: its rows cannot be loaded`)
     }
 
-    const payload = getFetchPayload({ pagination: pagination ?? { skip: 0, take: groupPageSize() } }) as IItem
+    // The group's filters reach the payload builder as a query builder group around the user's own conditions, so a
+    // custom `buildFetchPayload` that compiles the query builder (`where`) narrows the request without knowing groups
+    const root = queryBuilder.value[0]
+    const hasRoot = !!root && 'isGroup' in root && root.children.length > 0
+    const narrowedQueryBuilder: IQueryBuilderRow[] = filters.length
+      ? [{
+          id: '__group',
+          path: '0',
+          isGroup: true,
+          condition: 'AND',
+          children: [
+            ...(hasRoot ? [root] : []),
+            ...filters.map((filter, idx) => ({ id: `__group-${idx}`, path: `0.${idx + Number(hasRoot)}`, ...filter })),
+          ],
+        }]
+      : queryBuilder.value
+
+    const payload = getFetchPayload({
+      queryBuilder: narrowedQueryBuilder,
+      pagination: pagination ?? { skip: 0, take: groupPageSize() },
+    }) as IItem
+
+    // (a group's loads are no infinite-scroll continuation)
+    delete payload.fetchMore
 
     if (payload.tableData) {
       payload.tableData = {
@@ -1205,6 +1228,9 @@ const [
   /** Server mode: level 1 for the query asked now; a newer data request supersedes it */
   async function fetchServerGroups() {
     const requestId = ++latestDataRequestId
+
+    isFetchMore.value = false
+
     const levels = tableResolveGroupLevels(groupLevels.value, internalColumns.value, {
       maxLevels: groupConfig.value?.maxLevels,
     }).levels.map(level => level.def)

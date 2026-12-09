@@ -208,7 +208,8 @@ export function useTableServerGroups<T = IItem>(options: {
   function start(target: ITableServerGroupTarget, mode: 'load' | 'more') {
     const current = answer.value
 
-    if (!current || flights.has(target.id)) {
+    // While a new level 1 loads, the old groups' loads would ask the new query under the old answer
+    if (!current || rootsFlight || flights.has(target.id)) {
       return false
     }
 

@@ -8,6 +8,7 @@ const {
   isDataLoading,
   isMetaLoading,
   paginationConfig,
+  isServerGrouped,
   rowsLimit,
   rows,
   classes,
@@ -45,7 +46,7 @@ const isLimitReached = computed(() => {
       class="table-bottom__center"
       :class="classes.bottomCenter"
     >
-      <TablePagination v-if="paginationConfig?.enabled" />
+      <TablePagination v-if="paginationConfig?.enabled && !isServerGrouped" />
 
       <!-- Limit reached -->
       <Tooltip
@@ -93,7 +94,8 @@ const isLimitReached = computed(() => {
       class="table-bottom__right"
       :class="classes.bottomRight"
     >
-      <template v-if="paginationConfig?.enabled">
+      <!-- (grouped on the server, the groups load their own rows: no pages) -->
+      <template v-if="paginationConfig?.enabled && !isServerGrouped">
         <span class="hidden @lg:block">
           {{ $t('table.rowsPerPage') }}
         </span>
