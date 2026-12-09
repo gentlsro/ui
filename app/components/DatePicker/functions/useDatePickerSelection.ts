@@ -3,7 +3,7 @@ import type { IDatePickerProps } from '../types/datepicker-props.type'
 import type { Day } from '#layers/utilities/app/models/day.model'
 
 // Functions
-import { getCalendarDateString, getShownTimeZone } from './datepicker-calendar-date'
+import { getCalendarDateString, getShownDateString, getShownTimeZone } from './datepicker-calendar-date'
 
 /**
  * Committed values, disabled-day rules, and single/multiple selection.
@@ -15,7 +15,6 @@ export function useDatePickerSelection(
   originalModel: Ref<any>,
   timeZone: Readonly<Ref<string | undefined>>,
 ) {
-  const uiStore = useUIStore()
   const { getCalendarDateValue } = useDateUtils()
 
   // The committed values as stored: `model` turns them into `Temporal.PlainDate`,
@@ -42,10 +41,6 @@ export function useDatePickerSelection(
     return shownTimeZone
       ? getCalendarDateString(value, shownTimeZone) === day.dateString
       : toPlainDate(value, { utc: props.utc })?.equals(day.dateObj) ?? false
-  }
-
-  function isSelected(day: Day) {
-    return getStoredValues().some(value => isOnDay(value, day))
   }
 
   function isDayDisabled(day: Day) {
@@ -96,75 +91,25 @@ export function useDatePickerSelection(
     },
   })
 
-  function handleDaySelect(day: Day, event: MouseEvent | KeyboardEvent) {
-    if (isDayDisabled(day)) {
-      return
-    }
+  /** The selected calendar dates (`YYYY-MM-DD`), each read in the zone the picker shows it in */
+  const selectedDates = computed(() => {
+    const dates = getStoredValues()
+      .map(value => getShownDateString(value, { utc: props.utc, timeZone: timeZone.value }))
+      .filter(Boolean)
 
-    if (props.multi) {
-      // A tap toggles like a Ctrl click (there is no Ctrl on a phone); a key
-      // takes its modifiers as they are
-      const isTouch = event instanceof MouseEvent && uiStore.lastPointerDownEvent?.pointerType !== 'mouse'
-      const isCtrl = event.ctrlKey || event.metaKey || isTouch
-      const isShift = event.shiftKey
-      const _isSelected = isSelected(day)
+    return props.multi ? dates : dates.slice(-1)
+  })
 
-      // Ctrl click
-      if (isCtrl) {
-        if (_isSelected && Array.isArray(model.value)) {
-          model.value = model.value.filter(val => !val.equals(day.dateObj))
+  /** Whether a calendar date (`YYYY-MM-DD`) can't be picked, by `disabledDays` and `allowedDays` */
+  function isDateDisabled(date: string) {
+    return !!isDayDisabled({ dateString: date, dateObj: Temporal.PlainDate.from(date) } as Day)
+  }
 
-          return
-        }
+  /** Commits calendar dates (`YYYY-MM-DD`): every one in a multi picker, else the first */
+  function setSelectedDates(dates: string[]) {
+    const plainDates = dates.map(date => Temporal.PlainDate.from(date))
 
-        model.value = [
-          ...(Array.isArray(model.value) ? model.value : model.value ? [model.value] : []),
-          day.dateObj,
-        ]
-      }
-
-      // Shift click
-      else if (isShift) {
-        event.preventDefault()
-        event.stopPropagation()
-        // Remove DOM selection
-        document.getSelection()?.removeAllRanges()
-
-        const isOneSelected = Array.isArray(model.value) && model.value.length === 1
-
-        if (isOneSelected) {
-          const selectedDate = (model.value as Temporal.PlainDate[])[0]!
-
-          if (selectedDate.equals(day.dateObj)) {
-            model.value = []
-          } else {
-            const [first, last] = Temporal.PlainDate.compare(selectedDate, day.dateObj) <= 0
-              ? [selectedDate, day.dateObj]
-              : [day.dateObj, selectedDate]
-            const dates: Temporal.PlainDate[] = []
-            let current = first
-
-            while (Temporal.PlainDate.compare(current, last) <= 0) {
-              dates.push(current)
-              current = current.add({ days: 1 })
-            }
-
-            model.value = dates
-          }
-        } else {
-          model.value = [day.dateObj]
-        }
-      }
-
-      // Regular click
-      else {
-        model.value = [day.dateObj]
-      }
-
-      return
-    }
-
-    model.value = day.dateObj
+    model.value = props.multi ? plainDates : (plainDates[0] ?? null)
   }
 
   /**
@@ -200,5 +145,5 @@ export function useDatePickerSelection(
     model.value = todayDate
   }
 
-  return { getLastValue, isSelected, isDayDisabled, handleDaySelect, selectToday }
+  return { getLastValue, selectedDates, isDateDisabled, setSelectedDates, selectToday }
 }

@@ -5,8 +5,8 @@ import type { DayEvent } from './types/DayEvent.type'
 
 // Behavior
 import { getCalendarDateString, getShownDateString } from './functions/datepicker-calendar-date'
-import { useDatePickerSelection } from './functions/useDatePickerSelection'
 import { useDatePickerView } from './functions/useDatePickerView'
+import { useDatePickerSelection } from './functions/useDatePickerSelection'
 
 // Views
 import DatePickerCalendar from './DatePickerCalendar.vue'
@@ -34,6 +34,9 @@ const ui = computed(() => mergedProps.value.ui ?? {})
 // Constants
 const MIN_COUNT_OF_WEEKS = 6
 
+// Monday, as `getExtendedPeriod` lays the weeks out
+const WEEK_STARTS_ON = 1
+
 // Utils
 const {
   getPeriod,
@@ -49,9 +52,9 @@ const timeZone = useDisplayTimeZone()
 const originalModel = defineModel<any>()
 const {
   getLastValue,
-  isSelected,
-  isDayDisabled,
-  handleDaySelect,
+  selectedDates,
+  isDateDisabled,
+  setSelectedDates,
   selectToday,
 } = useDatePickerSelection(props, originalModel, timeZone)
 
@@ -100,19 +103,41 @@ const eventsByDay = computed(() => {
   }, {} as Record<string, DayEvent[]>)
 })
 
-// Keyboard focus ~ the calendar date (`YYYY-MM-DD`) the grid's tab stop is on,
-// once a key or a click has moved it; until then the grid picks one itself
-const focusedDate = ref<string>()
 const calendarEl = useTemplateRef('calendarEl')
 
-// A key moved the focus into another month: show that month
-function handleFocusMove(date: string) {
-  focusedDate.value = date
+// `sync` gives the calendar a new key: its tab stop goes back to the selected
+// day, today or the 1st, without moving the focus
+const calendarKey = ref(0)
 
-  const month = startOf(Temporal.PlainDate.from(date), 'month')
+// The month shown, as ui-sdk's calendar reads it (`YYYY-MM`)
+const shownMonth = computed(() => navigationDate.value.toPlainYearMonth().toString())
 
-  if (!month.equals(navigationDate.value)) {
-    internalValue.value = month
+// The browser's calendar date (the server's while hydrating), in a `utc` picker too: see `Day.isToday`
+const todayString = computed(() => getCalendarDateString(undefined, timeZone.value))
+
+// A key moved the focus into another month, or a day of another month was pressed
+function handleMonthChange(month: string) {
+  internalValue.value = Temporal.PlainDate.from(`${month}-01`)
+}
+
+// The date the last selection change picked: the press that made it must not
+// commit it a second time
+let changedTo: string | undefined
+
+function handleValueChange(dates: string[]) {
+  changedTo = dates.find(date => !selectedDates.value.includes(date))
+  setSelectedDates(dates)
+}
+
+// ui-sdk does not report a press on the selected day of a single picker; commit
+// it again, so a parent that closes on a pick (`autoClose`) closes
+function handlePick(date: string) {
+  const isRepick = !props.multi && changedTo !== date && selectedDates.value.includes(date)
+
+  changedTo = undefined
+
+  if (isRepick) {
+    setSelectedDates([date])
   }
 }
 
@@ -121,12 +146,11 @@ function handleSelectToday() {
 
   view.value = 'days'
   internalValue.value = startOf(todayDate, 'month')
-  focusedDate.value = todayDate.toString()
   selectToday()
 }
 
 function syncView() {
-  focusedDate.value = undefined
+  calendarKey.value++
   sync()
 }
 
@@ -196,22 +220,25 @@ defineExpose({
       >
         <DatePickerCalendar
           ref="calendarEl"
+          :key="calendarKey"
           :ui
-          :month="navigationDate.toPlainYearMonth().toString()"
+          :month="shownMonth"
           :days="daysInPeriod"
           :days-count="daysCount"
           :excluded-days
           :utc
-          :focused-date
+          :multi
+          :value="selectedDates"
+          :today="todayString"
+          :week-starts-on="WEEK_STARTS_ON"
           :events-by-day="eventsByDay"
-          :is-selected="isSelected"
-          :is-day-disabled="isDayDisabled"
+          :is-date-disabled="isDateDisabled"
           :style="{ visibility: view === 'days' ? 'visible' : 'hidden' }"
           :inert="view !== 'days'"
           :aria-hidden="view !== 'days'"
-          @select="handleDaySelect"
-          @focus-move="handleFocusMove"
-          @update:focused-date="focusedDate = $event"
+          @update:value="handleValueChange"
+          @update:month="handleMonthChange"
+          @pick="handlePick"
           @navigate="view === 'days' && navigate($event, 'month')"
         >
           <template

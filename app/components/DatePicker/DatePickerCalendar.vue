@@ -1,5 +1,16 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
+// VDOM, not Vapor: ui-sdk's parts bind their elements through vnode hooks and
+// refuse a Vapor setup (see `Selector/SelectorCombobox.vue`)
+import { mergeProps } from 'vue'
+import {
+  Calendar,
+  CalendarDay,
+  CalendarGrid,
+  createCalendarController,
+} from '@ui-sdk/vue/calendar'
+
 // Types
+import type { CalendarValue } from '@ui-sdk/vue/calendar'
 import type { DayEvent } from './types/DayEvent.type'
 import type { IDatePickerUi } from './date-picker.theme'
 
@@ -12,150 +23,137 @@ import { datePickerTheme } from './date-picker.theme'
 
 type IProps = {
   ui?: IDatePickerUi
+
+  /** The month shown (`YYYY-MM`) */
   month: string
+
+  /** The days of the six weeks shown, as `getDaysInPeriod` builds them: weekend, holiday and edge flags, and the `day` slot's value */
   days: Day[]
   daysCount: number
   excludedDays?: DayEnum[]
   utc?: boolean
+  multi?: boolean
 
-  /** The calendar date (`YYYY-MM-DD`) a key or a click last moved the focus to */
-  focusedDate?: string
+  /** The selected calendar dates (`YYYY-MM-DD`) */
+  value: string[]
+
+  /** Today (`YYYY-MM-DD`), in the zone the picker shows dates in */
+  today: string
+  weekStartsOn: number
   eventsByDay?: Record<string, DayEvent[]>
-  isSelected: (day: Day) => boolean
-  isDayDisabled: (day: Day) => boolean | undefined
+  isDateDisabled: (date: string) => boolean
 }
 
 const props = defineProps<IProps>()
 const emits = defineEmits<{
-  'select': [day: Day, event: MouseEvent | KeyboardEvent]
-  'navigate': [direction: number]
+  /** The selection changed: one date, or every selected date of a multi picker */
+  'update:value': [value: string[]]
 
-  /** A key moved the focus to this date, maybe in another month */
-  'focusMove': [date: string]
-  'update:focusedDate': [date: string]
+  /** The month shown should change (a key moved the focus there, or a day of another month was pressed) */
+  'update:month': [month: string]
+
+  /** A day was pressed or chosen with Enter or Space, even one that was already selected */
+  'pick': [date: string]
+  'navigate': [direction: number]
+}>()
+
+defineSlots<{
+  day?: (props: { day: Day }) => any
 }>()
 
 const { formatDate } = useDateUtils()
 const { currentLocaleCode } = useLocale()
 const theme = datePickerTheme()
+const controller = createCalendarController()
 
-const transitionName = ref('month-next')
+const daysByDate = computed(() => new Map(props.days.map(day => [day.dateString, day])))
+
+// The month slides in from the side it comes from; a keyed grid replaces the
+// old one at once, so two grids never hold the same day parts
+const enterFrom = ref<'next' | 'previous'>()
 watch(() => props.month, (month, previous) => {
-  transitionName.value = month > previous ? 'month-next' : 'month-previous'
+  enterFrom.value = month > previous ? 'next' : 'previous'
 })
 
-// Rows ~ the grid's rows are the weeks, `daysCount` days each
-const weeks = computed(() => {
-  const rows: Day[][] = []
+const calendarValue = computed<CalendarValue>(() => {
+  return props.multi ? props.value : (props.value[0] ?? null)
+})
 
-  for (let index = 0; index < props.days.length; index += props.daysCount) {
-    rows.push(props.days.slice(index, index + props.daysCount))
+function handleValueChange(value: CalendarValue) {
+  emits('update:value', Array.isArray(value) ? [...value] : value ? [value as string] : [])
+}
+
+function isExcluded(date: string) {
+  return !!props.excludedDays?.includes((Temporal.PlainDate.from(date).dayOfWeek % 7) as DayEnum)
+}
+
+// Excluded weekdays have no cell: a key that lands on one keeps going the same
+// way, and Home and End step back into the row
+function handleFocusedChange(date: string, details: { cancel: () => void, event?: Event }) {
+  if (!isExcluded(date)) {
+    return
   }
 
-  return rows
-})
+  const event = details.event as KeyboardEvent | undefined
+  const from = focusedDate.value
+  const step = event?.key === 'Home'
+    ? 1
+    : event?.key === 'End'
+      ? -1
+      : from && date < from ? -1 : 1
+  let next = Temporal.PlainDate.from(date)
 
-// A day's accessible name is its full date (`Tuesday 15 June 2026`): it holds the
-// weekday the hidden header row shows and the day number the cell shows
-const fullDate = computed(() => {
-  return new Intl.DateTimeFormat(currentLocaleCode.value, { dateStyle: 'full', timeZone: 'UTC' })
-})
+  do {
+    next = next.add({ days: step })
+  } while (isExcluded(next.toString()))
 
-function getDayLabel(day: Day) {
-  const [year, month, date] = day.dateString.split('-').map(Number)
-
-  return fullDate.value.format(Date.UTC(year!, month! - 1, date!))
+  details.cancel()
+  controller.focus(next.toString())
 }
+
+// Tracked for the excluded-days fallback below
+const focusedDate = ref<string>()
 
 /**
- * The one day of the grid that takes the Tab key (a roving tabindex): the day the
- * focus was moved to, else the selected day, today or the 1st of the month. Read
- * from the days only, so the server and the hydrating browser pick the same day
+ * ui-sdk gives the tab stop to the selected day, today or the 1st. When that
+ * day is an excluded weekday it has no cell, so the first shown day of the
+ * month takes the Tab key instead
  */
-const tabStop = computed(() => {
-  const current = props.days.filter(day => !day.isNotCurrent)
+const fallbackTabStop = computed(() => {
+  if (!props.excludedDays?.length) {
+    return undefined
+  }
 
-  return current.find(day => day.dateString === props.focusedDate)
-    ?? current.find(day => props.isSelected(day))
-    ?? current.find(day => day.isToday)
+  const current = props.days.filter(day => !day.isNotCurrent)
+  const preferred = current.find(day => props.value.includes(day.dateString))
+    ?? current.find(day => day.dateString === props.today)
     ?? current[0]
+
+  return preferred && isExcluded(preferred.dateString) ? current[0]?.dateString : undefined
 })
 
-// Keys ~ the APG date grid: arrows by day and week, Page keys by month (with
-// Shift by year), Home and End to the row's ends, Enter and Space select
-const MOVES: Record<string, (date: Temporal.PlainDate, shift: boolean) => Temporal.PlainDate> = {
-  ArrowLeft: date => date.subtract({ days: 1 }),
-  ArrowRight: date => date.add({ days: 1 }),
-  ArrowUp: date => date.subtract({ weeks: 1 }),
-  ArrowDown: date => date.add({ weeks: 1 }),
-  PageUp: (date, shift) => date.subtract(shift ? { years: 1 } : { months: 1 }),
-  PageDown: (date, shift) => date.add(shift ? { years: 1 } : { months: 1 }),
-}
+function dayAttrs(cellDate: string) {
+  const day = daysByDate.value.get(cellDate)
 
-const calendar = useTemplateRef('calendar')
-
-function focusTabStop() {
-  calendar.value
-    ?.querySelector<HTMLElement>('[data-slot="grid"]:not([inert]) [data-focused]')
-    ?.focus()
-}
-
-function moveFocus(date: string) {
-  emits('focusMove', date)
-
-  // The new month's grid renders in this flush; the old one turns inert and
-  // drops its focus, so the new tab stop takes it right after
-  nextTick(focusTabStop)
-}
-
-function handleKeydown(event: KeyboardEvent) {
-  const focused = tabStop.value
-
-  if (!focused) {
-    return
-  }
-
-  // Handled here rather than by the button's click, so a key selects once; the
-  // modifiers go along (Ctrl/Cmd toggles, Shift adds a range in a multi picker)
-  if (event.key === 'Enter' || event.key === ' ') {
-    event.preventDefault()
-    emits('select', focused, event)
-
-    return
-  }
-
-  if (event.altKey || event.ctrlKey || event.metaKey) {
-    return
-  }
-
-  const move = MOVES[event.key]
-
-  if (move) {
-    event.preventDefault()
-
-    const current = Temporal.PlainDate.from(focused.dateString)
-    let next = move(current, event.shiftKey)
-    const step = Temporal.PlainDate.compare(next, current)
-
-    // Excluded weekdays have no cell: keep going the same way
-    while (props.excludedDays?.includes((next.dayOfWeek % 7) as DayEnum)) {
-      next = next.add({ days: step })
-    }
-
-    moveFocus(next.toString())
-  } else if (event.key === 'Home' || event.key === 'End') {
-    event.preventDefault()
-
-    const week = weeks.value.find(row => row.includes(focused))
-    const edge = event.key === 'Home' ? week?.[0] : week?.at(-1)
-
-    if (edge) {
-      moveFocus(edge.dateString)
-    }
+  return {
+    'data-slot': 'day',
+    'data-date': cellDate,
+    'data-weekend': day?.isWeekend || undefined,
+    'data-holiday': day?.isHoliday || undefined,
+    'data-focused': focusedDate.value === cellDate || undefined,
+    ...(fallbackTabStop.value === cellDate && focusedDate.value === undefined ? { tabindex: 0 } : {}),
+    'class': theme.day({ class: props.ui?.day }),
+    'onClick': () => emits('pick', cellDate),
+    'onKeydown': (event: KeyboardEvent) => {
+      if ((event.key === 'Enter' || event.key === ' ') && !event.altKey && !event.ctrlKey && !event.metaKey) {
+        emits('pick', cellDate)
+      }
+    },
   }
 }
 
 // Swipe
+const calendar = useTemplateRef('calendar')
 let suppressClick = false
 
 usePointerSwipe(calendar, {
@@ -179,180 +177,223 @@ function handleClick(event: MouseEvent) {
     event.preventDefault()
     event.stopPropagation()
     suppressClick = false
+
+    return
+  }
+
+  pickWithoutFocus(event)
+}
+
+/**
+ * ui-sdk focuses a pressed day. A picker inside a DateInput keeps the focus in
+ * the input while it is picked with the mouse, so a press that starts outside
+ * the calendar picks through the controller, without moving the focus
+ */
+function pickWithoutFocus(event: MouseEvent) {
+  const dayEl = (event.target as Element | null)?.closest<HTMLElement>('[data-slot="day"][data-date]')
+  const date = dayEl?.dataset.date
+
+  if (!date || calendar.value?.contains(document.activeElement)) {
+    return
+  }
+
+  event.stopPropagation()
+
+  const value = props.multi
+    ? props.value.includes(date) ? props.value.filter(item => item !== date) : [...props.value, date].sort()
+    : date
+
+  if (controller.setValue(value, { reason: 'item-press', event }) || props.value.includes(date)) {
+    emits('pick', date)
+  }
+
+  if (date.slice(0, 7) !== props.month) {
+    controller.setMonth(date.slice(0, 7), { reason: 'item-press', event })
   }
 }
 
-function handleDayClick(day: Day, event: MouseEvent) {
-  // WebKit does not focus a clicked button, so the tab stop follows the click itself
-  emits('update:focusedDate', day.dateString)
-  emits('select', day, event)
-}
-
-function eventsOf(day: Day) {
-  return (props.eventsByDay?.[day.dateString] ?? []).map(event => {
+function eventsOf(date: string) {
+  return (props.eventsByDay?.[date] ?? []).map(event => {
     return typeof event === 'string' ? { color: event } as Pick<DayEvent, 'color' | 'icon'> : event
   })
 }
 
+function rowsOf(weeks: Array<Array<{ date: string, hidden?: boolean }>>) {
+  return weeks.map(week => week.filter(cell => !isExcluded(cell.date)))
+}
+
 defineExpose({
-  focus: focusTabStop,
+  /** Moves the keyboard focus onto the tab stop (the focused, selected or today's day, or the 1st) */
+  focus: () => {
+    const fallback = fallbackTabStop.value
+
+    if (fallback && focusedDate.value === undefined) {
+      calendar.value?.querySelector<HTMLElement>(`[data-date="${fallback}"]`)?.focus()
+    } else {
+      controller.focus()
+    }
+  },
 })
 </script>
 
 <template>
   <div
     ref="calendar"
-    data-slot="calendar"
-    :class="theme.calendar({ class: ui?.calendar })"
-    :style="{ '--days': daysCount }"
+    class="contents"
     @click.capture="handleClick"
   >
-    <!-- Weekday labels ~ each day's name holds its weekday, so they are not read out -->
-    <div
-      data-slot="weekdays"
-      aria-hidden="true"
-      :class="theme.weekdays({ class: ui?.weekdays })"
+    <Calendar
+      :controller
+      :mode="multi ? 'multiple' : 'single'"
+      :value="calendarValue"
+      :month
+      :today
+      :locale="currentLocaleCode"
+      :week-starts-on="weekStartsOn"
+      :unavailable="isDateDisabled"
+      fixed-weeks
+      show-outside-days
+      :class="theme.calendar({ class: ui?.calendar })"
+      :style="{ '--days': daysCount }"
+      @value-change="handleValueChange"
+      @month-change="month => emits('update:month', month)"
+      @focused-change="(date, details) => {
+        handleFocusedChange(date, details); if (!details.canceled) focusedDate = date
+      }"
     >
+      <!-- Weekday labels ~ each day's name holds its weekday, so they are not read out -->
       <div
-        v-for="(day, dayIdx) in days.slice(0, daysCount)"
-        :key="dayIdx"
-        data-slot="weekday"
-        :class="theme.weekday({ class: ui?.weekday })"
-      >
-        {{ formatDate(day.dateValue, utc ? 'utcDayShort' : 'dayShort') }}
-      </div>
-    </div>
-
-    <div
-      data-slot="months"
-      :class="theme.months({ class: ui?.months })"
-    >
-      <Transition
-        :name="transitionName"
-        @before-enter="el => el.removeAttribute('inert')"
-        @before-leave="el => el.setAttribute('inert', '')"
+        data-slot="weekdays"
+        aria-hidden="true"
+        :class="theme.weekdays({ class: ui?.weekdays })"
       >
         <div
-          :key="month"
-          role="grid"
-          data-slot="grid"
-          data-onboarding="date-picker-days"
-          :data-month="month"
-          :class="theme.grid({ class: ui?.grid })"
-          @keydown="handleKeydown"
+          v-for="(day, dayIdx) in days.slice(0, daysCount)"
+          :key="dayIdx"
+          data-slot="weekday"
+          :class="theme.weekday({ class: ui?.weekday })"
         >
-          <div
-            v-for="week in weeks"
-            :key="week[0]?.dateString"
-            role="row"
-            data-slot="week"
-            :class="theme.week({ class: ui?.week })"
-          >
-            <button
-              v-for="day in week"
-              :key="day.dateString"
-              type="button"
-              role="gridcell"
-              data-slot="day"
-              :data-date="day.dateString"
-              :data-today="day.isToday || undefined"
-              :data-weekend="day.isWeekend || undefined"
-              :data-holiday="day.isHoliday || undefined"
-              :data-outside="day.isNotCurrent || undefined"
-              :data-selected="isSelected(day) || undefined"
-              :data-disabled="isDayDisabled(day) || undefined"
-              :data-focused="day === tabStop || undefined"
-              :tabindex="day === tabStop ? 0 : -1"
-              :aria-label="getDayLabel(day)"
-              :aria-selected="isSelected(day)"
-              :aria-disabled="isDayDisabled(day) || undefined"
-              :aria-current="day.isToday ? 'date' : undefined"
-              :class="theme.day({ class: ui?.day })"
-              @click="handleDayClick(day, $event)"
-            >
-              <slot
-                name="day"
-                :day
-              />
-
-              <!-- Edge ~ the month's short name on its first and last day -->
-              <span
-                v-if="day.isEdge.start.month || day.isEdge.end.month"
-                data-slot="edge"
-                aria-hidden="true"
-                :class="theme.edge({ class: ui?.edge })"
-              >
-                {{ formatDate(day.dateValue, utc ? 'utcMonthShort' : 'monthShort') }}
-              </span>
-
-              <span
-                data-slot="day-number"
-                :class="theme.dayNumber({ class: ui?.dayNumber })"
-              >
-                <span
-                  data-slot="day-no"
-                  :class="theme.dayNo({ class: ui?.dayNo })"
-                >
-                  {{ day.dayOfMonth }}
-                </span>
-              </span>
-
-              <!-- Events -->
-              <span
-                v-if="eventsByDay?.[day.dateString]?.length"
-                data-slot="events"
-                :class="theme.events({ class: ui?.events })"
-              >
-                <span :class="theme.eventsContainer({ class: ui?.eventsContainer })">
-                  <span
-                    v-for="(event, idx) in eventsOf(day)"
-                    :key="idx"
-                    data-slot="event"
-                    :class="[theme.event({ class: ui?.event }), event.color, event.icon || 'i-ic:round-lens']"
-                  />
-                </span>
-              </span>
-            </button>
-          </div>
+          {{ formatDate(day.dateValue, utc ? 'utcDayShort' : 'dayShort') }}
         </div>
-      </Transition>
-    </div>
+      </div>
+
+      <div
+        data-slot="months"
+        :class="theme.months({ class: ui?.months })"
+      >
+        <CalendarGrid :key="month">
+          <template #render="{ props: gridProps, state: grid }">
+            <div
+              v-bind="mergeProps(gridProps, {
+                'data-slot': 'grid',
+                'data-onboarding': 'date-picker-days',
+                'data-month': month,
+                'data-enter': enterFrom,
+                'class': theme.grid({ class: ui?.grid }),
+              })"
+            >
+              <div
+                v-for="week in rowsOf(grid.weeks)"
+                :key="week[0]?.date"
+                role="row"
+                data-slot="week"
+                :class="theme.week({ class: ui?.week })"
+              >
+                <CalendarDay
+                  v-for="cell in week"
+                  :key="cell.date"
+                  :value="cell.date"
+                >
+                  <template #render="{ props: partProps }">
+                    <button
+                      type="button"
+                      v-bind="mergeProps(partProps, dayAttrs(cell.date))"
+                    >
+                      <slot
+                        v-if="daysByDate.get(cell.date)"
+                        name="day"
+                        :day="daysByDate.get(cell.date)!"
+                      />
+
+                      <!-- Edge ~ the month's short name on its first and last day -->
+                      <span
+                        v-if="daysByDate.get(cell.date)?.isEdge.start.month || daysByDate.get(cell.date)?.isEdge.end.month"
+                        data-slot="edge"
+                        aria-hidden="true"
+                        :class="theme.edge({ class: ui?.edge })"
+                      >
+                        {{ formatDate(daysByDate.get(cell.date)!.dateValue, utc ? 'utcMonthShort' : 'monthShort') }}
+                      </span>
+
+                      <span
+                        data-slot="day-number"
+                        :class="theme.dayNumber({ class: ui?.dayNumber })"
+                      >
+                        <span
+                          data-slot="day-no"
+                          :class="theme.dayNo({ class: ui?.dayNo })"
+                        >
+                          {{ Number(cell.date.slice(8)) }}
+                        </span>
+                      </span>
+
+                      <!-- Events -->
+                      <span
+                        v-if="eventsByDay?.[cell.date]?.length"
+                        data-slot="events"
+                        :class="theme.events({ class: ui?.events })"
+                      >
+                        <span :class="theme.eventsContainer({ class: ui?.eventsContainer })">
+                          <span
+                            v-for="(event, idx) in eventsOf(cell.date)"
+                            :key="idx"
+                            data-slot="event"
+                            :class="[theme.event({ class: ui?.event }), event.color, event.icon || 'i-ic:round-lens']"
+                          />
+                        </span>
+                      </span>
+                    </button>
+                  </template>
+                </CalendarDay>
+              </div>
+            </div>
+          </template>
+        </CalendarGrid>
+      </div>
+    </Calendar>
   </div>
 </template>
 
 <style scoped>
-.month-next-enter-active,
-.month-next-leave-active,
-.month-previous-enter-active,
-.month-previous-leave-active {
-  transition:
-    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 240ms ease;
+[data-slot='grid'][data-enter] {
+  animation: 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.month-next-leave-active,
-.month-previous-leave-active {
-  pointer-events: none;
+[data-slot='grid'][data-enter='next'] {
+  animation-name: month-enter-next;
 }
 
-.month-next-enter-from,
-.month-previous-leave-to {
-  transform: translateX(100%);
-  opacity: 0;
+[data-slot='grid'][data-enter='previous'] {
+  animation-name: month-enter-previous;
 }
 
-.month-next-leave-to,
-.month-previous-enter-from {
-  transform: translateX(-100%);
-  opacity: 0;
+@keyframes month-enter-next {
+  from {
+    transform: translateX(30%);
+    opacity: 0;
+  }
+}
+
+@keyframes month-enter-previous {
+  from {
+    transform: translateX(-30%);
+    opacity: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .month-next-enter-active,
-  .month-next-leave-active,
-  .month-previous-enter-active,
-  .month-previous-leave-active {
-    transition: none;
+  [data-slot='grid'][data-enter] {
+    animation: none;
   }
 }
 </style>
