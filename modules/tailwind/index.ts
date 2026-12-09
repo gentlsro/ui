@@ -30,11 +30,13 @@ const SOURCE_FILES = ['**/*.{vue,ts,tsx,js,jsx,mjs,cjs,md,mdx,html}']
 const IGNORED = ['**/node_modules/**', '**/.nuxt/**', '**/.output/**', '**/dist/**', '**/coverage/**', '**/playwright-report/**', '**/test-results/**', '**/*.d.ts']
 const SOURCE_FILE = /\.(?:vue|[cm]?[jt]sx?|mdx?|html)$/
 /**
- * Not scanned for icons, as UnoCSS only saw the client's modules: an icon the server, a test or a script names is
- * fetched at runtime (`/_icons/<name>.svg`), not built into the stylesheet
+ * Not scanned for icons, as UnoCSS only saw the client's modules: an icon that a layer's server, tests, scripts,
+ * tooling or docs name is fetched at runtime (`/_icons/<name>.svg`), not built into the stylesheet. The folders are
+ * the layer root's own (`app/pages/docs/` is still scanned)
  */
-const ICON_IGNORED = [...IGNORED, '**/server/**', '**/tests/**', '**/test/**', '**/scripts/**', '**/tooling/**', '**/docs/**', '**/*.{spec,test}.*']
-const isIgnoredForIcons = (path: string) => /(?:^|\/)(?:node_modules|\.nuxt|\.output|server|tests?|scripts|tooling|docs)\/|\.(?:spec|test)\./.test(path)
+const ICON_IGNORED = [...IGNORED, 'server/**', 'tests/**', 'test/**', 'scripts/**', 'tooling/**', 'docs/**', '**/*.{spec,test}.*']
+/** `path` is relative to its layer's root */
+const isIgnoredForIcons = (path: string) => /^(?:server|tests?|scripts|tooling|docs)\/|(?:^|\/)(?:node_modules|\.nuxt|\.output)\/|\.(?:spec|test)\./.test(path)
 
 /** UnoCSS's `light` and `dark` palettes (Tailwind 4 has neither), kept for `useColors()` */
 const LEGACY_PALETTES = {
