@@ -140,6 +140,8 @@
   },
   "pivot": {
     "filter": "Filtr",
+    "filterField": "Filtrovat {field}",
+    "loading": "Načítání pivotu",
     "rawData": "Zdrojová data",
     "allFields": "Všechna pole",
     "filterFields": "Filtry",

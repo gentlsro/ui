@@ -26,8 +26,7 @@ const {
   currentLocaleCode,
   displayTimeZone,
   labels,
-  rowItemCellUiClass,
-  rowItemCellUiStyle,
+  classes,
   getRowLayoutWidth,
 } = usePivotStore<T>()
 
@@ -54,35 +53,25 @@ const resolved = computed(() => {
   })
 })
 
-// Styles - row item cell
-const rowItemCellClass = computed(() => {
-  return [
-    rowItemCellUiClass.value,
-    {
-      'is-collapsible': resolved.value.isCollapsible,
-      'is-total': props.item.kind === 'subtotal',
-      'is-grand-total': props.item.kind === 'grandTotal',
-    },
-  ]
-})
-
-const rowItemCellStyle = computed(() => {
-  const rowItemCellStyle = rowItemCellUiStyle.value
+const rowItemCellWidth = computed(() => {
   let width = props.item.row && getRowLayoutWidth(props.item.row)
 
   if (props.item.kind === 'valueLabel' && showMeasureColumn.value) {
     width = measureRowColumn.value.widthResolved
   }
 
-  return Object.assign({}, rowItemCellStyle, { width })
+  return width
 })
 </script>
 
 <template>
   <div
+    data-slot="row-item-cell"
     class="pivot-row-item-cell"
-    :class="rowItemCellClass"
-    :style="rowItemCellStyle"
+    :class="classes.rowItemCell"
+    :style="{ width: rowItemCellWidth }"
+    :data-kind="item.kind"
+    :data-collapsible="resolved.isCollapsible || undefined"
   >
     <PivotCollapseBtn
       v-if="resolved.isCollapsible && !resolved.isHidden"

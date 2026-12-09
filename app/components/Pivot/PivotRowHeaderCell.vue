@@ -2,9 +2,6 @@
 // Models
 import type { PivotItem } from './models/pivot-item.model'
 
-// Constants
-import { PIVOT_DEFAULT_PROPS } from './constants/pivot-default-props.constant'
-
 // Store
 import { usePivotStore } from './stores/pivot.store'
 
@@ -16,7 +13,7 @@ type IProps = {
 
 const props = defineProps<IProps>()
 
-const { ui } = usePivotStore()
+const { classes } = usePivotStore()
 
 const headerLabel = computed(() => {
   if (props.isMeasureColumn) {
@@ -26,30 +23,20 @@ const headerLabel = computed(() => {
   return props.row._label
 })
 
-const rowHeaderCellClass = computed(() => {
-  return ui.value?.rowHeaderCellClass?.({
-    defaults: PIVOT_DEFAULT_PROPS.ui.rowHeaderCellClass(),
-  })
-})
-
-const rowHeaderCellStyle = computed(() => {
-  const rowHeaderCellStyle = ui.value?.rowHeaderCellStyle?.()
-  // A resized PivotItem keeps its identity; the scalar prop carries width updates.
-  const width = props.width ?? props.row.widthResolved
-
-  return Object.assign({}, rowHeaderCellStyle, { width })
-})
+// A resized PivotItem keeps its identity; the scalar prop carries width updates.
+const width = computed(() => props.width ?? props.row.widthResolved)
 </script>
 
 <template>
   <div
+    data-slot="row-header-cell"
     class="pivot-row-header-cell"
-    :class="rowHeaderCellClass"
-    :style="rowHeaderCellStyle"
+    :class="classes.rowHeaderCell"
+    :style="{ width }"
     :data-pivot-row="String(row.field)"
     :title="headerLabel"
   >
-    <span class="truncate grow">
+    <span class="grow truncate">
       {{ headerLabel }}
     </span>
 

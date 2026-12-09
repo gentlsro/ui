@@ -29,7 +29,8 @@ const warningDetails = computed(() => {
 <template>
   <div
     v-if="performanceWarning"
-    class="pivot-performance-warning"
+    data-slot="performance-warning"
+    class="pivot-performance-warning absolute inset-0 z-20 flex items-center justify-center bg-white/70 p-4 backdrop-blur-sm dark:bg-black/70"
   >
     <Banner
       variant="warning"
@@ -38,13 +39,17 @@ const warningDetails = computed(() => {
         containerClass: ({ defaults }) => `${defaults.all} max-w-120 shadow-lg`,
       }"
     >
-      <div flex="~ col gap-3">
-        <div flex="~ col gap-1">
+      <div class="flex flex-col gap-3">
+        <!-- Announced when it appears; the focus stays where it was -->
+        <div
+          role="alert"
+          class="flex flex-col gap-1"
+        >
           <strong>{{ $t('pivot.performanceWarning') }}</strong>
           <span>{{ warningDetails }}</span>
         </div>
 
-        <div flex="~ gap-2 justify-end">
+        <div class="flex justify-end gap-2">
           <Btn
             size="sm"
             color="ca"
@@ -65,9 +70,3 @@ const warningDetails = computed(() => {
     </Banner>
   </div>
 </template>
-
-<style scoped lang="scss">
-.pivot-performance-warning {
-  @apply absolute inset-0 z-20 flex items-center justify-center bg-white/70 p-4 backdrop-blur-sm dark:bg-black/70;
-}
-</style>

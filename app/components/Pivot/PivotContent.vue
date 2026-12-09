@@ -5,9 +5,6 @@ import { usePivotScrollSync } from './composables/usePivotScrollSync'
 // Store
 import { usePivotStore } from './stores/pivot.store'
 
-// Constants
-import { PIVOT_DEFAULT_PROPS } from './constants/pivot-default-props.constant'
-
 // (the table's row height, so a pivot beside a table reads as the same component)
 const PIVOT_ROW_HEIGHT = 36
 // About 5 rows, as before the switch from `VirtualScrollerVertical` (its default overscan renders ~40 extra rows)
@@ -19,12 +16,11 @@ const {
   visibleValueColumns,
   displayRowFieldsTotalWidthPx,
   resolvedLeftPanelWidth,
-  ui,
+  classes,
   hoveredIdx,
   rowsVirtualScrollEl,
   valuesVirtualScrollEl,
   rowsWrapperEl,
-  valueItemUiClass,
   getRowContextLevels,
 } = usePivotStore()
 
@@ -38,39 +34,8 @@ function handleMouseLeave() {
   hoveredIdx.value = undefined
 }
 
-// Styles - Content
-const contentClass = computed(() => {
-  return ui.value?.contentClass?.({
-    defaults: PIVOT_DEFAULT_PROPS.ui.contentClass(),
-  })
-})
-
-const contentStyle = computed(() => {
-  return ui.value?.contentStyle?.()
-})
-
-// Styles - Values
-const valuesScrollerClass = computed(() => {
-  return ui.value?.valuesScrollerClass?.({
-    defaults: PIVOT_DEFAULT_PROPS.ui.valuesScrollerClass(),
-  })
-})
-
-// Styles - Rows
-const rowsScrollerClass = computed(() => {
-  return ui.value?.rowsScrollerClass?.({
-    defaults: PIVOT_DEFAULT_PROPS.ui.rowsScrollerClass(),
-  })
-})
-
 const rowsWrapperStyle = computed(() => {
   return { width: resolvedLeftPanelWidth.value }
-})
-
-const rowsWrapperClass = computed(() => {
-  return ui.value?.rowsWrapperClass?.({
-    defaults: PIVOT_DEFAULT_PROPS.ui.rowsWrapperClass(),
-  })
 })
 
 const rowsScrollerStyle = computed(() => {
@@ -80,20 +45,20 @@ const rowsScrollerStyle = computed(() => {
 
 <template>
   <div
+    data-slot="content"
     class="pivot-content"
-    :class="contentClass"
-    :style="contentStyle"
+    :class="classes.content"
   >
     <!-- Row items -->
     <div
       ref="rowsWrapperEl"
-      :class="rowsWrapperClass"
+      :class="classes.rowsWrapper"
       :style="rowsWrapperStyle"
     >
       <VirtualScroller
         ref="rowsVirtualScrollEl"
         class="pivot-content__rows grow"
-        :class="rowsScrollerClass"
+        :class="classes.rowsScroller"
         :rows="visibleData"
         row-key="id"
         :row-height="PIVOT_ROW_HEIGHT"
@@ -112,7 +77,8 @@ const rowsScrollerStyle = computed(() => {
           <PivotRowItem
             v-else
             :row="row"
-            :class="{ 'is-odd': !(index % 2), 'is-hovered': hoveredIdx === index }"
+            :data-odd="!(index % 2) || undefined"
+            :data-hovered="hoveredIdx === index || undefined"
             @mouseenter="handleMouseEnter(index)"
             @mouseleave="handleMouseLeave"
           />
@@ -126,7 +92,7 @@ const rowsScrollerStyle = computed(() => {
       v-if="visibleValueColumns.length"
       ref="valuesVirtualScrollEl"
       class="pivot-content__values"
-      :class="valuesScrollerClass"
+      :class="classes.valuesScroller"
       :rows="visibleData"
       row-key="id"
       :row-height="PIVOT_ROW_HEIGHT"
@@ -142,7 +108,8 @@ const rowsScrollerStyle = computed(() => {
         <div
           v-if="isStuck"
           class="pivot-value-item pivot-value-context grow"
-          :class="[valueItemUiClass, { invisible: !getRowContextLevels(row).length }]"
+          :class="[classes.valueItem, !getRowContextLevels(row).length && 'invisible']"
+          aria-hidden="true"
         />
 
         <PivotValueItem
@@ -150,7 +117,8 @@ const rowsScrollerStyle = computed(() => {
           :item="row.valueItem"
           :row
           :columns
-          :class="{ 'is-odd': !(index % 2), 'is-hovered': hoveredIdx === index }"
+          :data-odd="!(index % 2) || undefined"
+          :data-hovered="hoveredIdx === index || undefined"
           @mouseenter="handleMouseEnter(index)"
           @mouseleave="handleMouseLeave"
         />

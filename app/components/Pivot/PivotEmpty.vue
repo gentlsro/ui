@@ -1,21 +1,23 @@
 <script setup lang="ts" vapor>
+// Store
+import { usePivotStore } from './stores/pivot.store'
+
+const { classes } = usePivotStore()
 </script>
 
 <template>
-  <div class="pivot-empty">
+  <div
+    data-slot="empty"
+    class="pivot-empty"
+    :class="classes.empty"
+  >
     <Banner
-      m="x-2"
+      class="mx-2"
       no-transition
     >
-      <span text-caption>
+      <span class="text-caption">
         {{ $t('general.noData') }}
       </span>
     </Banner>
   </div>
 </template>
-
-<style scoped lang="scss">
-.pivot-empty {
-  @apply grow;
-}
-</style>

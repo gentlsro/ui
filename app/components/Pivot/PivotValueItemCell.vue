@@ -24,8 +24,7 @@ const {
   formatNumber,
   currentLocaleCode,
   displayTimeZone,
-  valueItemCellUiClass,
-  valueItemCellUiStyle,
+  classes,
 } = usePivotStore<T>()
 
 const formattedValue = computed(() => {
@@ -83,13 +82,12 @@ function handleCellKeydown(ev: KeyboardEvent) {
 
 <template>
   <div
+    data-slot="value-item-cell"
     class="pivot-value-item-cell"
-    :class="[valueItemCellUiClass, {
-      'is-total': item.kind === 'subtotal',
-      'is-grand-total': item.kind === 'grandTotal',
-      'is-clickable': cellClickable || rowClickable,
-    }]"
-    :style="[valueItemCellUiStyle, { width: column.width ?? item.value.widthResolved }]"
+    :class="classes.valueItemCell"
+    :style="{ width: column.width ?? item.value.widthResolved }"
+    :data-kind="item.kind"
+    :data-clickable="cellClickable || rowClickable || undefined"
     :data-pivot-value-column="item.columnId"
     :role="cellClickable || rowClickable ? 'button' : undefined"
     :tabindex="cellClickable || rowClickable ? 0 : undefined"

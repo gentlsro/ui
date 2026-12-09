@@ -1,43 +1,29 @@
 <script setup lang="ts" vapor>
-// Types
-import type { IPivotProps } from './types/pivot-props.type'
-
 // Store
 import { usePivotStore } from './stores/pivot.store'
 
-// Constants
-import { PIVOT_DEFAULT_PROPS } from './constants/pivot-default-props.constant'
+type IProps = { initial?: boolean }
 
-type IProps = Pick<IPivotProps, 'ui'> & { initial?: boolean }
+defineProps<IProps>()
 
-const props = defineProps<IProps>()
-
-const { isLoading } = usePivotStore()
+const { isLoading, classes } = usePivotStore()
 
 const isMounted = ref(false)
 
 onMounted(() => isMounted.value = true)
-
-const loadingStyle = computed(() => {
-  return props.ui?.loadingStyle?.()
-})
-
-const loadingClass = computed(() => {
-  return props.ui?.loadingClass?.({
-    defaults: PIVOT_DEFAULT_PROPS.ui.loadingClass(),
-  })
-})
 </script>
 
 <template>
   <div
     v-if="initial || (isMounted && isLoading)"
+    data-slot="loading"
     class="pivot-loading"
-    :class="[loadingClass, { 'is-initial': initial }]"
+    :class="classes.loading"
+    :data-initial="initial || undefined"
     role="status"
-    :aria-busy="true"
-    :style="loadingStyle"
+    aria-busy="true"
   >
     <LoaderBlock :size="initial ? 'xl' : 'md'" />
+    <span class="sr-only">{{ $t('pivot.loading') }}</span>
   </div>
 </template>

@@ -5,9 +5,6 @@ import type { IPivotValueHeaderCell } from './types/pivot-value-column-item.type
 // Store
 import { usePivotStore } from './stores/pivot.store'
 
-// Constants
-import { PIVOT_DEFAULT_PROPS } from './constants/pivot-default-props.constant'
-
 type IPlacedHeaderCell = {
   cell: IPivotValueHeaderCell
   columnStart: number
@@ -21,22 +18,12 @@ const {
   visibleValueColumns,
   visibleValueColumnsWidthPx,
   valueHeaderEl,
-  ui,
+  classes,
 } = usePivotStore()
 const element = useTemplateRef<HTMLElement>('element')
 
 watch(element, value => {
   valueHeaderEl.value = value ?? undefined
-})
-
-const valueHeaderClass = computed(() => {
-  return ui.value?.valueHeaderClass?.({
-    defaults: PIVOT_DEFAULT_PROPS.ui.valueHeaderClass(),
-  })
-})
-
-const valueHeaderStyle = computed(() => {
-  return ui.value?.valueHeaderStyle?.()
 })
 
 const gridTemplateColumns = computed(() => {
@@ -95,12 +82,12 @@ const placedCells = computed(() => {
   <div
     v-if="visibleValueColumns.length"
     ref="element"
+    data-slot="value-header"
     class="pivot-value-header"
-    :class="valueHeaderClass"
-    :style="valueHeaderStyle"
+    :class="classes.valueHeader"
   >
     <div
-      class="pivot-value-header__grid"
+      class="pivot-value-header__grid shrink-0"
       :style="{
         display: 'grid',
         gridTemplateColumns,
@@ -121,9 +108,3 @@ const placedCells = computed(() => {
     </div>
   </div>
 </template>
-
-<style scoped lang="scss">
-.pivot-value-header__grid {
-  @apply shrink-0;
-}
-</style>

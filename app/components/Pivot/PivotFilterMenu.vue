@@ -188,11 +188,9 @@ defineExpose({
 </script>
 
 <template>
-  <div
-    class="pivot-filter-menu"
-  >
-    <div class="pivot-filter-menu__title">
-      <span class="pivot-filter-menu__title-label">
+  <div class="pivot-filter-menu flex flex-col gap-1">
+    <div class="pivot-filter-menu__title flex items-center gap-2 px-2 py-1">
+      <span class="pivot-filter-menu__title-label grow text-sm font-semibold">
         {{ $t('general.filter', 2) }}
       </span>
 
@@ -204,7 +202,7 @@ defineExpose({
       />
     </div>
 
-    <div class="pivot-filter-menu__content">
+    <div class="pivot-filter-menu__content flex flex-col gap-2 px-1">
       <template
         v-for="(filterItem, index) in interactiveFilters"
         :key="filterItem.id"
@@ -228,28 +226,9 @@ defineExpose({
       no-uppercase
       outlined
       preset="ADD"
-      m="2"
+      class="m-2 bg-surface! dark:bg-darker!"
       :label="$t('table.addFilter')"
-      bg="!white !dark:black"
       @click="handleAddFilter"
     />
   </div>
 </template>
-
-<style scoped lang="scss">
-.pivot-filter-menu {
-  @apply flex flex-col gap-1;
-
-  &__title {
-    @apply flex items-center gap-2 p-x-2 p-y-1;
-
-    &-label {
-      @apply grow font-semibold font-rem-14;
-    }
-  }
-
-  &__content {
-    @apply flex flex-col gap-2 p-x-1;
-  }
-}
-</style>

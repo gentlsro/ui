@@ -328,21 +328,24 @@ onBeforeUnmount(() => {
       <!-- Left column -->
       <div class="flex flex-col gap-3 overflow-auto">
         <!-- All fields -->
-        <section class="grow overflow-auto">
-          <header class="section-header">
-            <div class="i-material-symbols:apps w-4 h-4" />
+        <section class="flex grow flex-col gap-1 overflow-auto">
+          <header class="section-header flex shrink-0 items-center gap-1.5 pl-1 text-[0.6875rem] font-bold tracking-wide text-subtle uppercase">
+            <div
+              class="i-material-symbols:apps size-4"
+              aria-hidden="true"
+            />
             <span>{{ $t('pivot.allFields') }}</span>
           </header>
 
           <div
             ref="allFieldsEl"
-            class="section-content grow overflow-auto"
+            class="section-content relative flex grow flex-col gap-1 overflow-auto overflow-x-hidden rounded-custom bg-surface-alt p-1"
             data-role="all"
           >
             <div
               v-for="item in draftItems"
               :key="String(item.field)"
-              class="pivot-configuration__item p-y-0!"
+              class="pivot-configuration__item flex cursor-grab items-center gap-2 rounded-custom p-2 py-0!"
               :data-field="String(item.field)"
             >
               <Checkbox
@@ -360,7 +363,7 @@ onBeforeUnmount(() => {
                 class="shrink-0"
               />
 
-              <span class="grow truncate font-rem-12">
+              <span class="grow truncate text-xs">
                 {{ item._label }}
               </span>
             </div>
@@ -368,34 +371,37 @@ onBeforeUnmount(() => {
         </section>
 
         <!-- Filter fields -->
-        <section min-h="40">
-          <header class="section-header">
-            <div class="i-ic:round-filter-alt w-4 h-4" />
+        <section class="flex grow flex-col gap-1 min-h-40">
+          <header class="section-header flex shrink-0 items-center gap-1.5 pl-1 text-[0.6875rem] font-bold tracking-wide text-subtle uppercase">
+            <div
+              class="i-ic:round-filter-alt size-4"
+              aria-hidden="true"
+            />
             <span>{{ $t('pivot.filterFields') }}</span>
           </header>
 
           <div
             ref="filterFieldsEl"
-            class="section-content"
+            class="section-content relative flex grow flex-col gap-1 overflow-auto overflow-x-hidden rounded-custom bg-surface-alt p-1"
             data-role="filter"
           >
             <div
               v-if="dropTarget?.list === 'filter'"
-              class="pivot-configuration__drop-line"
+              class="pivot-configuration__drop-line pointer-events-none absolute inset-x-1 z-1 h-0.5 rounded-full bg-primary"
               :style="{ top: `${dropTarget.line}px` }"
             />
 
             <div
               v-for="item in draftFilters"
               :key="`filter-${String(item.field)}`"
-              class="pivot-configuration__item flex items-center gap-2 min-h-7 p-2 rounded-custom bg-white dark:bg-dark-950 cursor-grab"
+              class="pivot-configuration__item flex items-center gap-2 min-h-7 p-2 rounded-custom bg-surface dark:bg-darker cursor-grab"
               :data-field="String(item.field)"
               :class="{ 'opacity-50': isDragged('filter', String(item.field)) }"
               data-role="filter"
               tabindex="0"
               @keydown="handleEntryKeydown($event, 'filter', item)"
             >
-              <span class="grow truncate font-rem-12">
+              <span class="grow truncate text-xs">
                 {{ item._label }}
               </span>
 
@@ -415,12 +421,15 @@ onBeforeUnmount(() => {
       <div class="flex flex-col gap-3 h-full">
         <!-- Layout -->
         <div class="flex flex-col gap-2">
-          <header class="section-header">
-            <div class="i-material-symbols:view-agenda w-4 h-4" />
+          <header class="section-header flex shrink-0 items-center gap-1.5 pl-1 text-[0.6875rem] font-bold tracking-wide text-subtle uppercase">
+            <div
+              class="i-material-symbols:view-agenda size-4"
+              aria-hidden="true"
+            />
             <span>{{ $t('pivot.layout') }}</span>
           </header>
 
-          <div class="p-1 rounded-custom bg-slate-100 dark:bg-dark-900">
+          <div class="rounded-custom bg-surface-alt p-1">
             <Checkbox
               v-model="draftValuesOnRows"
               size="sm"
@@ -433,34 +442,37 @@ onBeforeUnmount(() => {
         </div>
 
         <!-- Row fields -->
-        <section min-h="40">
-          <header class="section-header">
-            <div class="i-material-symbols:view-list w-4 h-4" />
+        <section class="flex grow flex-col gap-1 min-h-40">
+          <header class="section-header flex shrink-0 items-center gap-1.5 pl-1 text-[0.6875rem] font-bold tracking-wide text-subtle uppercase">
+            <div
+              class="i-material-symbols:view-list size-4"
+              aria-hidden="true"
+            />
             <span>{{ $t('pivot.rowFields') }}</span>
           </header>
 
           <div
             ref="rowFieldsEl"
-            class="section-content"
+            class="section-content relative flex grow flex-col gap-1 overflow-auto overflow-x-hidden rounded-custom bg-surface-alt p-1"
             data-role="row"
           >
             <div
               v-if="dropTarget?.list === 'row'"
-              class="pivot-configuration__drop-line"
+              class="pivot-configuration__drop-line pointer-events-none absolute inset-x-1 z-1 h-0.5 rounded-full bg-primary"
               :style="{ top: `${dropTarget.line}px` }"
             />
 
             <div
               v-for="item in draftRows"
               :key="`row-${String(item.field)}`"
-              class="pivot-configuration__item flex items-center gap-2 min-h-7 p-2 rounded-custom bg-white dark:bg-dark-950 cursor-grab"
+              class="pivot-configuration__item flex items-center gap-2 min-h-7 p-2 rounded-custom bg-surface dark:bg-darker cursor-grab"
               :data-field="String(item.field)"
               :class="{ 'opacity-50': isDragged('row', String(item.field)) }"
               data-role="row"
               tabindex="0"
               @keydown="handleEntryKeydown($event, 'row', item)"
             >
-              <span class="grow truncate font-rem-12">
+              <span class="grow truncate text-xs">
                 {{ item._label }}
               </span>
 
@@ -476,34 +488,37 @@ onBeforeUnmount(() => {
         </section>
 
         <!-- Column fields -->
-        <section min-h="40">
-          <header class="section-header">
-            <div class="i-material-symbols:view-column w-4 h-4" />
+        <section class="flex grow flex-col gap-1 min-h-40">
+          <header class="section-header flex shrink-0 items-center gap-1.5 pl-1 text-[0.6875rem] font-bold tracking-wide text-subtle uppercase">
+            <div
+              class="i-material-symbols:view-column size-4"
+              aria-hidden="true"
+            />
             <span>{{ $t('pivot.columnFields') }}</span>
           </header>
 
           <div
             ref="columnFieldsEl"
-            class="section-content"
+            class="section-content relative flex grow flex-col gap-1 overflow-auto overflow-x-hidden rounded-custom bg-surface-alt p-1"
             data-role="column"
           >
             <div
               v-if="dropTarget?.list === 'column'"
-              class="pivot-configuration__drop-line"
+              class="pivot-configuration__drop-line pointer-events-none absolute inset-x-1 z-1 h-0.5 rounded-full bg-primary"
               :style="{ top: `${dropTarget.line}px` }"
             />
 
             <div
               v-for="item in draftColumns"
               :key="`column-${String(item.field)}`"
-              class="pivot-configuration__item flex items-center gap-2 min-h-7 p-2 rounded-custom bg-white dark:bg-dark-950 cursor-grab"
+              class="pivot-configuration__item flex items-center gap-2 min-h-7 p-2 rounded-custom bg-surface dark:bg-darker cursor-grab"
               :data-field="String(item.field)"
               :class="{ 'opacity-50': isDragged('column', String(item.field)) }"
               data-role="column"
               tabindex="0"
               @keydown="handleEntryKeydown($event, 'column', item)"
             >
-              <span class="grow truncate font-rem-12">
+              <span class="grow truncate text-xs">
                 {{ item._label }}
               </span>
 
@@ -519,27 +534,30 @@ onBeforeUnmount(() => {
         </section>
 
         <!-- Data fields -->
-        <section min-h="40">
-          <header class="section-header">
-            <div class="i-material-symbols:functions w-4 h-4" />
+        <section class="flex grow flex-col gap-1 min-h-40">
+          <header class="section-header flex shrink-0 items-center gap-1.5 pl-1 text-[0.6875rem] font-bold tracking-wide text-subtle uppercase">
+            <div
+              class="i-material-symbols:functions size-4"
+              aria-hidden="true"
+            />
             <span>{{ $t('pivot.dataFields') }}</span>
           </header>
 
           <div
             ref="dataFieldsEl"
-            class="section-content"
+            class="section-content relative flex grow flex-col gap-1 overflow-auto overflow-x-hidden rounded-custom bg-surface-alt p-1"
             data-role="value"
           >
             <div
               v-if="dropTarget?.list === 'value'"
-              class="pivot-configuration__drop-line"
+              class="pivot-configuration__drop-line pointer-events-none absolute inset-x-1 z-1 h-0.5 rounded-full bg-primary"
               :style="{ top: `${dropTarget.line}px` }"
             />
 
             <div
               v-for="entry in draftValueEntries"
               :key="entry.id"
-              class="pivot-configuration__item flex items-center gap-1 min-h-7 p-2 rounded-custom bg-white dark:bg-dark-950 cursor-grab"
+              class="pivot-configuration__item flex items-center gap-1 min-h-7 p-2 rounded-custom bg-surface dark:bg-darker cursor-grab"
               :data-field="String(entry.item.field)"
               :data-measure-id="entry.id"
               :class="{ 'opacity-50': isDragged('value', entry.id) }"
@@ -547,13 +565,12 @@ onBeforeUnmount(() => {
               tabindex="0"
               @keydown="handleEntryKeydown($event, 'value', entry.item, entry.id)"
             >
-              <span class="grow truncate font-rem-12">
+              <span class="grow truncate text-xs">
                 {{ entry.item._label }}
               </span>
 
               <Menu
-                w="36"
-                h="!auto"
+                :ui="{ base: 'h-auto w-36' }"
                 dense
                 no-uplift
               >
@@ -565,10 +582,10 @@ onBeforeUnmount(() => {
                     :ripple="false"
                     align="left"
                     icon="i-flowbite:chevron-right-outline order-last rotate-90"
-                    class="shrink-0 p-y-1.5px! pivot-configuration__no-drag"
+                    class="pivot-configuration__no-drag shrink-0 py-[1.5px]!"
                     :label="$t(`summary.${getSummaryType(entry)}`)"
                     :ui="{
-                      labelClass: ({ defaults }) => `font-rem-11 p-x-2`,
+                      labelClass: () => 'px-2 text-[0.6875rem]',
                     }"
                     v-bind="triggerProps"
                   />
@@ -580,8 +597,7 @@ onBeforeUnmount(() => {
                     :key="summaryType"
                     size="sm"
                     no-uppercase
-                    w="full"
-                    class="pivot-configuration__no-drag"
+                    class="pivot-configuration__no-drag w-full"
                     :label="$t(`summary.${summaryType}`)"
                     :color="getSummaryType(entry) === summaryType ? 'primary' : 'ca'"
                     @click="handleSummaryTypeChange(entry, summaryType)"
@@ -603,26 +619,3 @@ onBeforeUnmount(() => {
     </div>
   </Form>
 </template>
-
-<style scoped lang="scss">
-section {
-  @apply flex grow flex-col gap-1;
-
-  .section-content {
-    @apply relative flex grow flex-col gap-1 overflow-auto p-1 rounded-custom overflow-x-hidden
-    bg-slate-100 dark:bg-dark-900;
-  }
-}
-
-.section-header {
-  @apply flex shrink-0 items-center gap-1.5 font-rem-11 font-bold uppercase tracking-wide color-ca p-l-1;
-}
-
-.pivot-configuration__item {
-  @apply flex items-center gap-2 p-2 rounded-custom cursor-grab;
-}
-
-.pivot-configuration__drop-line {
-  @apply absolute inset-x-1 h-0.5 rounded-full bg-primary pointer-events-none z-1;
-}
-</style>

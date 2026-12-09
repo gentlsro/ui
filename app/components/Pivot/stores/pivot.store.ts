@@ -46,7 +46,7 @@ import {
   PIVOT_DEFAULT_MEASURE_COLUMN_WIDTH,
   PIVOT_MEASURE_ROW_FIELD,
 } from '../constants/pivot-measure-row.constant'
-import { PIVOT_DEFAULT_PROPS } from '../constants/pivot-default-props.constant'
+import { getPivotClasses } from '../pivot.theme'
 import type { IPivotLabels } from '../constants/pivot-labels.constant'
 
 export const PIVOT_ID_KEY = Symbol('__pivotId')
@@ -126,19 +126,8 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
       subtotal: label => $t('pivot.subtotal', { label }),
     }))
 
-    // Presentation shared by every row / cell instance; resolved once here instead of per rendered cell
-    const rowItemCellUiClass = computed(() => ui.value?.rowItemCellClass?.({
-      defaults: PIVOT_DEFAULT_PROPS.ui.rowItemCellClass(),
-    }))
-    const rowItemCellUiStyle = computed(() => ui.value?.rowItemCellStyle?.())
-    const valueItemUiClass = computed(() => ui.value?.valueItemClass?.({
-      defaults: PIVOT_DEFAULT_PROPS.ui.valueItemClass(),
-    }))
-    const valueItemUiStyle = computed(() => ui.value?.valueItemStyle?.())
-    const valueItemCellUiClass = computed(() => ui.value?.valueItemCellClass?.({
-      defaults: PIVOT_DEFAULT_PROPS.ui.valueItemCellClass(),
-    }))
-    const valueItemCellUiStyle = computed(() => ui.value?.valueItemCellStyle?.())
+    // Every part's classes, resolved once per pivot (not per row or cell)
+    const classes = computed(() => getPivotClasses(ui.value))
 
     const emits = ref<IPivotEmitFncs<T>>({
       rowClick: () => {},
@@ -692,12 +681,7 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
       collapseBtnFocus,
       rowClickable,
       cellClickable,
-      rowItemCellUiClass,
-      rowItemCellUiStyle,
-      valueItemUiClass,
-      valueItemUiStyle,
-      valueItemCellUiClass,
-      valueItemCellUiStyle,
+      classes,
 
       // Emits
       emits,

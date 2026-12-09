@@ -27,8 +27,7 @@ const {
   valueLayout,
   visibleValueColumns,
   visibleValueColumnsWidthPx,
-  valueItemUiClass,
-  valueItemUiStyle,
+  classes,
 } = usePivotStore<T>()
 
 const renderedColumns = computed(() => props.columns ?? visibleValueColumns.value)
@@ -42,23 +41,11 @@ const displayedCells = computed(() => {
   })
 })
 
-const valueItemClass = computed(() => {
-  return [
-    valueItemUiClass.value,
-    {
-      'is-subtotal': props.item.kind === 'subtotal',
-      'is-grand-total': props.item.kind === 'grandTotal',
-      'is-empty-row': props.item.kind === 'emptyRow',
-    },
-  ]
-})
-
 const valueItemStyle = computed(() => {
   // Only the full row sets the full width; a virtualized slice sizes to its cells
   const totalWidth = props.columns ? 0 : visibleValueColumnsWidthPx.value
 
   return {
-    ...valueItemUiStyle.value,
     minWidth: totalWidth ? `${totalWidth}px` : undefined,
     width: totalWidth ? `${totalWidth}px` : undefined,
   }
@@ -67,8 +54,10 @@ const valueItemStyle = computed(() => {
 
 <template>
   <div
+    data-slot="value-item"
     class="pivot-value-item"
-    :class="valueItemClass"
+    :class="classes.valueItem"
+    :data-kind="item.kind"
     :style="valueItemStyle"
   >
     <PivotValueItemCell

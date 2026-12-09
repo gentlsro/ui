@@ -8,9 +8,6 @@ import { pivotGetExposed } from './functions/pivot-get-exposed'
 import { shouldFetchPivotData } from './functions/pivot-should-fetch-data'
 import { onVaporServerPrefetch } from '../../functions/on-vapor-server-prefetch'
 
-// Constants
-import { PIVOT_DEFAULT_PROPS } from './constants/pivot-default-props.constant'
-
 // Store
 import { PIVOT_ID_KEY, usePivotStore } from './stores/pivot.store'
 
@@ -45,6 +42,7 @@ onUnmounted(() => {
 const {
   pivotEl,
   ui,
+  classes,
   loadData,
   collapseConfig,
   performance,
@@ -103,22 +101,8 @@ async function initializePivot() {
 
 const initialLoad = initializePivot()
 
-// Styles - container
-const containerClass = computed(() => {
-  return mergedProps.value?.ui?.containerClass?.({
-    defaults: PIVOT_DEFAULT_PROPS.ui.containerClass(),
-  })
-})
-
-const containerStyle = computed(() => {
-  const style = mergedProps.value?.ui?.containerStyle?.()
-  const scrollbarWidth = getScrollbarWidth()
-
-  return {
-    ...style,
-    '--scrollbarWidth': `${scrollbarWidth}px`,
-  }
-})
+// (the value header leaves room for the values' scrollbar)
+const containerStyle = computed(() => ({ '--scrollbarWidth': `${getScrollbarWidth()}px` }))
 
 onMounted(async () => {
   try {
@@ -148,8 +132,9 @@ onVaporServerPrefetch(async () => {
 <template>
   <div
     ref="pivotEl"
+    data-slot="pivot"
     class="pivot"
-    :class="containerClass"
+    :class="classes.base"
     :style="containerStyle"
   >
     <slot name="top">
@@ -173,10 +158,7 @@ onVaporServerPrefetch(async () => {
       name="loading"
       :is-initial-load="isInitialLoad"
     >
-      <PivotLoading
-        :initial="isInitialLoad"
-        :ui="mergedProps.ui"
-      />
+      <PivotLoading :initial="isInitialLoad" />
     </slot>
 
     <PivotPerformanceWarning />

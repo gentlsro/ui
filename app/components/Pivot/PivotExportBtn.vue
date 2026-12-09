@@ -82,7 +82,10 @@ async function handleExport(format: PivotExportFormat) {
         :loading="isExporting"
         v-bind="props"
       >
-        <div class="i-flowbite:chevron-right-outline rotate-90" />
+        <div
+          class="i-flowbite:chevron-right-outline rotate-90"
+          aria-hidden="true"
+        />
       </Btn>
     </template>
 

@@ -2,27 +2,14 @@
 // Store
 import { usePivotStore } from './stores/pivot.store'
 
-// Constants
-import { PIVOT_DEFAULT_PROPS } from './constants/pivot-default-props.constant'
-
-const { columns, ui } = usePivotStore()
-
-const columnFiltersClass = computed(() => {
-  return ui.value?.columnFiltersClass?.({
-    defaults: PIVOT_DEFAULT_PROPS.ui.columnFiltersClass(),
-  })
-})
-
-const columnFiltersStyle = computed(() => {
-  return ui.value?.columnFiltersStyle?.()
-})
+const { columns, classes } = usePivotStore()
 </script>
 
 <template>
   <div
+    data-slot="column-filters"
     class="pivot-column-filters"
-    :class="columnFiltersClass"
-    :style="columnFiltersStyle"
+    :class="classes.columnFilters"
   >
     <PivotFilterBtn
       v-for="column in columns"

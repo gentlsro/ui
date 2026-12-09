@@ -6,9 +6,6 @@ import type { IPivotRowItemCell } from './types/pivot-row-item-cell.type'
 // Store
 import { usePivotStore } from './stores/pivot.store'
 
-// Constants
-import { PIVOT_DEFAULT_PROPS } from './constants/pivot-default-props.constant'
-
 /**
  * The pinned row while rows scroll by underneath: only the labels of the groups the rows below belong to (in their
  * level columns, with their collapse buttons), never the pinned row's own values
@@ -19,7 +16,7 @@ type IProps = {
 
 const props = defineProps<IProps>()
 
-const { ui, getRowContextLevels } = usePivotStore<T>()
+const { classes, getRowContextLevels } = usePivotStore<T>()
 
 const contextLevels = computed(() => getRowContextLevels(props.row))
 
@@ -31,23 +28,13 @@ const cells = computed<IPivotRowItemCell<T>[]>(() => {
       : { ...cell, kind: 'empty' as const }
   })
 })
-
-const rowItemClass = computed(() => {
-  return ui.value?.rowItemClass?.({
-    defaults: PIVOT_DEFAULT_PROPS.ui.rowItemClass(),
-  })
-})
-
-const rowItemStyle = computed(() => {
-  return ui.value?.rowItemStyle?.()
-})
 </script>
 
 <template>
   <div
+    data-slot="row-context"
     class="pivot-row-item pivot-row-context"
-    :class="[rowItemClass, { invisible: !contextLevels.length }]"
-    :style="rowItemStyle"
+    :class="[classes.rowItem, !contextLevels.length && 'invisible']"
   >
     <PivotRowItemCell
       v-for="cell in cells"

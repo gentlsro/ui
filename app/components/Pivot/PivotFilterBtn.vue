@@ -21,10 +21,6 @@ const filterMenuEl = useTemplateRef('filterMenuEl')
 
 const isFiltered = computed(() => hasPivotItemActiveFilters(props.item))
 
-const btnClass = computed(() => ({
-  'is-filtered': isFiltered.value,
-}))
-
 function handleBeforeHide() {
   filterMenuEl.value?.pruneEmptyFilters?.()
 }
@@ -33,10 +29,7 @@ function handleBeforeHide() {
 <template>
   <MenuProxy
     v-model="isMenuOpen"
-    w="90"
-    h="!auto"
-    max-h="!2/3"
-    :ui="{ content: 'gap-2' }"
+    :ui="{ base: 'h-auto max-h-2/3 w-90', content: 'gap-2' }"
     :no-arrow="false"
     no-transition
     no-uplift
@@ -45,29 +38,29 @@ function handleBeforeHide() {
   >
     <template #trigger="{ props: triggerProps }">
       <Btn
-        class="pivot-filter-btn"
-        :class="btnClass"
+        class="pivot-filter-btn shrink-0 overflow-hidden data-[filtered]:bg-white data-[filtered]:font-semibold data-[filtered]:text-primary dark:data-[filtered]:bg-darker"
+        :data-filtered="isFiltered || undefined"
         :size
-        :icon="showLabel ? undefined : 'i-ic:round-filter-alt w-4.5 h-4.5'"
-        :aria-label="showLabel ? undefined : $t('pivot.filter')"
+        :icon="showLabel ? undefined : 'i-ic:round-filter-alt size-4.5'"
+        :aria-label="showLabel ? undefined : $t('pivot.filterField', { field: item._label })"
         :ripple="false"
         no-hover-effect
         :ui="{
           containerClass: ({ defaults }) => showLabel
-            ? `flex items-center gap-1 rounded-custom p-y-2px p-l-3 p-r-1`
-            : 'rounded-custom p-2px',
+            ? 'flex items-center gap-1 rounded-custom py-0.5 pr-1 pl-3'
+            : 'rounded-custom p-0.5',
         }"
         v-bind="triggerProps"
       >
         <template v-if="showLabel">
-          <span
-            v-if="showLabel"
-            class="font-rem-12"
-          >
+          <span class="text-xs">
             {{ item._label }}
           </span>
 
-          <div class="i-flowbite:chevron-right-outline rotate-90" />
+          <div
+            class="i-flowbite:chevron-right-outline rotate-90"
+            aria-hidden="true"
+          />
         </template>
       </Btn>
     </template>
@@ -78,18 +71,3 @@ function handleBeforeHide() {
     />
   </MenuProxy>
 </template>
-
-<style scoped lang="scss">
-.pivot-filter-btn {
-  @apply overflow-hidden shrink-0;
-
-  &.is-filtered {
-    @apply bg-white color-primary font-semibold;
-  }
-
-  /* &.is-filtered::before {
-    @apply absolute content-empty rotate-45 bg-primary -top-24.5px -left-24.5px
-      w-1 h-3/2 w-3/2;
-  } */
-}
-</style>

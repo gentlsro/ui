@@ -140,6 +140,8 @@
   },
   "pivot": {
     "filter": "Filter",
+    "filterField": "Filter {field}",
+    "loading": "Loading the pivot",
     "rawData": "Raw data",
     "allFields": "All fields",
     "filterFields": "Filters",

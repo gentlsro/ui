@@ -10,16 +10,13 @@ import { getPivotGroupKeyValue } from './functions/pivot-group-key'
 // Store
 import { usePivotStore } from './stores/pivot.store'
 
-// Constants
-import { PIVOT_DEFAULT_PROPS } from './constants/pivot-default-props.constant'
-
 type IProps = {
   cell: IPivotValueHeaderCell
 }
 
 const props = defineProps<IProps>()
 
-const { columns, ui, state, currentLocaleCode, displayTimeZone, groupKeyTypes } = usePivotStore()
+const { columns, classes, state, currentLocaleCode, displayTimeZone, groupKeyTypes } = usePivotStore()
 
 const columnField = computed(() => {
   const index = props.cell.columnFieldIndex
@@ -63,28 +60,14 @@ const formattedLabel = computed(() => {
     source: { type: 'component', name: 'PivotValueHeaderCell' },
   })
 })
-
-const valueHeaderCellClass = computed(() => {
-  return [
-    ui.value?.valueHeaderCellClass?.({
-      defaults: PIVOT_DEFAULT_PROPS.ui.valueHeaderCellClass(),
-    }),
-    {
-      'is-collapsible': isCollapsible.value,
-    },
-  ]
-})
-
-const valueHeaderCellStyle = computed(() => {
-  return ui.value?.valueHeaderCellStyle?.()
-})
 </script>
 
 <template>
   <div
+    data-slot="value-header-cell"
     class="pivot-value-header-cell"
-    :class="valueHeaderCellClass"
-    :style="valueHeaderCellStyle"
+    :class="classes.valueHeaderCell"
+    :data-collapsible="isCollapsible || undefined"
     :title="formattedLabel"
   >
     <PivotCollapseBtn

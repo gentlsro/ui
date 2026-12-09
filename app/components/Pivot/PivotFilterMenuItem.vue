@@ -29,13 +29,13 @@ defineExpose({ focus: () => valueInputEl.value?.focus() })
 </script>
 
 <template>
-  <div class="pivot-filter-menu-item">
-    <div class="pivot-filter-menu-item__comparator">
+  <div class="pivot-filter-menu-item flex flex-col gap-1 rounded-custom border border-dotted border-line bg-surface-alt p-1.5">
+    <div class="pivot-filter-menu-item__comparator flex gap-1">
       <PivotFilterMenuComparator
         :column
         :item
         editable
-        grow
+        class="grow"
         @update:model-value="modifyFnc?.(item)"
       />
 
@@ -44,7 +44,7 @@ defineExpose({ focus: () => valueInputEl.value?.focus() })
         :aria-label="$t('general.remove')"
         size="sm"
         tabindex="-1"
-        class="bg-white dark:bg-black outline-1 outline-ca outline-solid"
+        class="bg-surface outline-1 outline-line outline-solid dark:bg-darker"
         @click="$emit('remove:item')"
       />
     </div>
@@ -58,14 +58,3 @@ defineExpose({ focus: () => valueInputEl.value?.focus() })
     />
   </div>
 </template>
-
-<style scoped lang="scss">
-.pivot-filter-menu-item {
-  @apply flex flex-col gap-1 p-1.5 border-ca border-dotted rounded-custom
-    bg-slate-100 dark:bg-dark-900;
-
-  &__comparator {
-    @apply flex gap-1;
-  }
-}
-</style>
