@@ -63,7 +63,7 @@ function select() {
 }
 
 function handleCheck(ev: Event) {
-  // Also when disabled: the label's default action would check the hidden input natively
+  // Also when disabled: a click on the hidden input would check it natively
   ev.preventDefault()
 
   if (!isDisabled.value) {
@@ -142,7 +142,9 @@ const ui = computed(() => {
 </script>
 
 <template>
-  <label
+  <!-- A div, as Checkbox's root: WebKit hands a focused <label> on to its (hidden) input, so focus() and the arrow keys
+       would leave the radio unfocused -->
+  <div
     ref="rootEl"
     role="radio"
     :aria-checked="isChecked"
@@ -200,5 +202,5 @@ const ui = computed(() => {
       :class="ui.hover"
       aria-hidden="true"
     />
-  </label>
+  </div>
 </template>

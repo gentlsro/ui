@@ -316,6 +316,24 @@ function scrollToBottom(_payload?: { makeSure?: boolean }) {
   rowList.scrollToIndex(rows.value.length - 1, 'end')
 }
 
+/**
+ * Home and End on the focused viewport jump to the first and the last row. The browser's own scroll for these keys
+ * animates in WebKit, and a row measured on the way corrects the scroll position and stops it short of the end
+ */
+function handleKeydown(ev: KeyboardEvent) {
+  if (ev.target !== ev.currentTarget || ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey) {
+    return
+  }
+
+  if (ev.key === 'Home') {
+    ev.preventDefault()
+    scrollTo(0)
+  } else if (ev.key === 'End') {
+    ev.preventDefault()
+    scrollToBottom()
+  }
+}
+
 type VisibleRangeOptions = {
   firstIdx?: number
   lastIdx?: number
@@ -423,6 +441,7 @@ function getRowStyle(item: VirtualItem) {
     :data-virtual="isMounted && isVirtual || undefined"
     class="virtual-scroll"
     :class="classes.base"
+    @keydown="handleKeydown"
   >
     <div
       ref="contentEl"
