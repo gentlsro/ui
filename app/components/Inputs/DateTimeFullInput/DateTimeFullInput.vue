@@ -274,7 +274,12 @@ function handleNow() {
   }
 }
 
+// Apply commits even when the focus comes back to the input as the picker
+// closes (Firefox focuses the tapped button, and the menu returns the focus)
+let isApplied = false
+
 function handleApply() {
+  isApplied = true
   menuProxyEl.value?.hide()
 }
 
@@ -287,11 +292,12 @@ function handleClear() {
 function handlePickerHide() {
   isPickerActive.value = false
 
-  if (isPickedInPicker && document.activeElement !== el.value) {
+  if (isPickedInPicker && (isApplied || document.activeElement !== el.value)) {
     commit()
   }
 
   isPickedInPicker = false
+  isApplied = false
 }
 
 function handlePickerShow() {
