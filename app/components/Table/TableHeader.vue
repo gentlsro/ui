@@ -20,6 +20,7 @@ const {
   isCardView,
   hasTableRoles,
   frozenOffsets,
+  getColumnWidth,
   classes,
 } = useTableStore()
 
@@ -28,6 +29,15 @@ const { scrollbarWidth } = useOverflow()
 const { activeSplitter, columnSplitters, handleSplitterPointerDown } = useTableColumnResizing()
 
 const contentClass = 'relative'
+
+// The left scroll arrow starts after the frozen columns instead of covering them
+const headerStyle = computed(() => {
+  const frozen = visibleColumns.value.filter(col => col.field in frozenOffsets.value)
+
+  return frozen.length
+    ? { '--table-frozen-width': `calc(${frozen.map(col => getColumnWidth(col)).join(' + ')})` }
+    : undefined
+})
 
 function getSplitterLeft(splitter: ITableSplitter) {
   const { column } = splitter
@@ -47,6 +57,7 @@ function getSplitterLeft(splitter: ITableSplitter) {
     data-slot="header"
     class="table-header"
     :class="classes.header"
+    :style="headerStyle"
     :ui="{ contentClass: ({ defaults }) => `${defaults.all} ${contentClass}` }"
   >
     <div
@@ -130,6 +141,10 @@ function getSplitterLeft(splitter: ITableSplitter) {
 
 <style scoped lang="scss">
 @use './styles/frozen-edge-shadow' as *;
+
+.table-header.arrows--inside :deep(.arrow--left) {
+  left: var(--table-frozen-width, 0px);
+}
 
 .row-actions-header {
   flex: 0 0 var(--table-row-actions-width, 5.25rem);
