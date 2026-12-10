@@ -1,13 +1,24 @@
 import type { KeepAliveProps } from 'vue'
 
 // Types
-import type { ITabsUi } from '../tabs.theme'
+import type { ITabsUi, TabsSize, TabsVariant } from '../tabs.theme'
 
 export type ITabsProps = {
   /**
    * Currently active tab's name
    */
   modelValue?: string | number
+
+  /**
+   * The tab strip's look: `underline` (default) marks the active tab with a bar on a hairline, `segmented` raises it
+   * on a recessed track, `pills` fills it with the selected tint
+   */
+  variant?: TabsVariant
+
+  /**
+   * The tabs' height: `md` (default, 36px) or `sm` (32px)
+   */
+  size?: TabsSize
 
   /**
    * When true, the navigation will not be shown
@@ -29,7 +40,7 @@ export type ITabsProps = {
   keepAliveProps?: KeepAliveProps
 
   /**
-   * Classes for the parts (`base`, `panels`, `header`, `navigation`, `list`, `trigger`, `panel`), merged over
+   * Classes for the parts (`base`, `panels`, `header`, `navigation`, `list`, `trigger`, `tab`, `panel`), merged over
    * `tabsTheme`: a class that conflicts with a default replaces it. Style the active tab with `data-[state=active]:`
    */
   ui?: ITabsUi

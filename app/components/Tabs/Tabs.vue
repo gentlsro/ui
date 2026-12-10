@@ -18,7 +18,7 @@ const mergedProps = computed(() => {
 })
 
 // Styles
-const ui = computed(() => getTabsUi(mergedProps.value.ui))
+const ui = computed(() => getTabsUi(mergedProps.value.ui, { variant: props.variant }))
 
 // Layout
 const sourceModel = defineModel<string | number>()
@@ -30,7 +30,10 @@ const navigationEl = ref<HTMLElement>()
 provide(tabsContextKey, {
   registerTab: tabs.registerTab,
   hasNavigation: computed(() => !props.noNav),
+  tabClass: computed(() => ui.value.tab),
   panelClass: computed(() => ui.value.panel),
+  variant: computed(() => props.variant),
+  size: computed(() => props.size),
 })
 
 // Keyed Vapor slot moves can happen without updating this owner. Follow the
@@ -49,6 +52,7 @@ onMounted(() => {
 <template>
   <div
     data-slot="tabs"
+    :data-variant="variant ?? 'underline'"
     :class="ui.base"
   >
     <div
@@ -74,6 +78,8 @@ onMounted(() => {
           :tabs="navigation"
           :label="navigationLabel"
           :activation-mode="activationMode"
+          :variant
+          :size
           :ui="mergedProps.ui"
         />
       </slot>

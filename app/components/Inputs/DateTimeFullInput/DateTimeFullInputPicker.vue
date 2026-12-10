@@ -64,7 +64,7 @@ const timePaneStyle = computed(() => {
   return calendarHeight.value ? { minHeight: `${calendarHeight.value}px` } : undefined
 })
 
-const tabsUi: ITabsProps['ui'] = { base: 'px-1 pt-2 pb-1', list: 'px-1' }
+const tabsUi: ITabsProps['ui'] = { base: 'gap-0 px-1 pt-2 pb-1', list: 'px-1' }
 
 // Classes ~ both tabs of the narrow picker keep the calendar's width, so the dialog does not resize between them
 const PANE_CLASS = 'datetime-full-picker__pane flex flex-col pt-2'

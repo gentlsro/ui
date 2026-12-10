@@ -2,6 +2,7 @@
 import type { ComputedRef, InjectionKey, Ref } from 'vue'
 import type { ITabProps } from '../types/tab-props.type'
 import type { ITabsProps } from '../types/tabs-props.type'
+import type { TabsSize, TabsVariant } from '../tabs.theme'
 
 type ITabRegistration = {
   id: number
@@ -180,5 +181,8 @@ export function useTabsUtils(props: ITabsProps, sourceModel: Ref<string | number
 export const tabsContextKey: InjectionKey<{
   registerTab: ReturnType<typeof useTabsUtils>['registerTab']
   hasNavigation: ComputedRef<boolean>
+  tabClass: ComputedRef<string>
   panelClass: ComputedRef<string>
+  variant: ComputedRef<TabsVariant | undefined>
+  size: ComputedRef<TabsSize | undefined>
 }> = Symbol('tabs')
