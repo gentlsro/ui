@@ -516,7 +516,7 @@ const ui = computed(() => {
                   :aria-label="$t('general.close')"
                   size="sm"
                   data-slot="close"
-                  :class="ui.close"
+                  :ui="{ containerClass: ({ defaults }) => `${defaults.all} ${ui.close}` }"
                   @click="hide()"
                 />
               </div>

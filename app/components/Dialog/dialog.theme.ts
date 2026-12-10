@@ -17,9 +17,9 @@ export const dialogTheme = tv({
       'pointer-events-auto flex h-120 max-h-[min(95%,var(--dialogMaxHeight))] w-100 max-w-[95vw] flex-col overflow-auto rounded-xl border border-line-soft',
       'bg-elevated shadow-popover',
     ].join(' '),
-    header: 'flex items-center gap-2 border-b border-line-soft bg-elevated px-4 py-3',
-    title: 'm-0 grow text-base font-semibold tracking-tight text-ink',
-    close: 'self-start',
+    header: 'flex min-h-12 items-center gap-2 border-b border-line-soft bg-elevated py-2 pr-2 pl-4',
+    title: 'm-0 grow text-[0.9375rem] leading-6 font-semibold tracking-tight text-ink',
+    close: 'self-start text-subtle hover:text-ink',
     content: 'flex grow flex-col overflow-auto p-4',
   },
   variants: {
