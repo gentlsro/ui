@@ -675,7 +675,7 @@ const [
   const selectionByKey = computed(() => {
     const _selection = Array.isArray(selection.value)
       ? selection.value
-      : [selection.value]
+      : isNil(selection.value) ? [] : [selection.value]
 
     return _selection.reduce((agg, selection) => {
       const key = selectionConfig.value?.selectionKey ?? rowKey.value
