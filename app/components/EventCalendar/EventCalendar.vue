@@ -221,9 +221,8 @@ const sourceSpans = computed<CalendarSpan[]>(() => {
     }
 
     const startMinute = start.hour * 60 + start.minute
-    const endMinute = Temporal.PlainDate.compare(end.toPlainDate(), day) > 0
-      ? 1440
-      : end.hour * 60 + end.minute
+    // (minutes from this day's midnight, past 1440 for an event that runs into the next day)
+    const endMinute = end.toPlainDate().since(day).days * 1440 + end.hour * 60 + end.minute
     const from = Math.max(startMinute, firstMinute.value)
     const to = Math.min(endMinute, lastMinute.value)
 
@@ -634,7 +633,6 @@ const ui = computed(() => mergedProps.value.ui)
               role="button"
               tabindex="0"
               :aria-label="spanLabel(span)"
-              :aria-disabled="isLocked(span) || undefined"
               :aria-describedby="isLocked(span) ? undefined : `${uid}-hint`"
               :data-event-id="span.id"
               :data-variant="span.event?.variant ?? 'soft'"

@@ -89,7 +89,8 @@ export type IEventCalendarProps = {
   noNowIndicator?: boolean
 
   /**
-   * Whether events on one day may overlap (they share the day's width). When they can't, a drag stops at a neighbour
+   * Whether events on one day may overlap (they share the day's width). When they can't, a drag stops at a neighbour.
+   * Read once, when the calendar mounts
    */
   overlap?: boolean
 

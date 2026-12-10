@@ -34,13 +34,14 @@ export const eventCalendarTheme = tv({
       'data-[today]:bg-primary-ink/[0.03] data-[editable]:cursor-crosshair',
     ].join(' '),
     // (each event sits in its lane; the inner padding keeps lanes and stacked events apart)
-    eventWrap: 'z-[1] p-px data-[dragging]:z-10 data-[resizing]:z-10 data-[drawing]:z-10',
+    eventWrap: 'group/span z-[1] p-px data-[dragging]:z-10 data-[resizing]:z-10 data-[drawing]:z-10',
     event: [
       'group/event relative flex size-full cursor-pointer flex-col overflow-hidden rounded-md border px-2 py-1 text-left',
       'text-xs outline-none transition-[box-shadow,opacity] focus-visible:focus-ring',
-      'group-data-[dragging]:cursor-grabbing group-data-[dragging]:opacity-90 group-data-[dragging]:shadow-consistent-md',
-      'group-data-[resizing]:shadow-consistent-md group-data-[drawing]:opacity-80',
-      'data-[disabled]:cursor-default',
+      'group-data-[dragging]/span:cursor-grabbing group-data-[dragging]/span:opacity-90 group-data-[dragging]/span:shadow-consistent-md',
+      'group-data-[resizing]/span:shadow-consistent-md group-data-[drawing]/span:opacity-80',
+      // (an event that can change takes every touch, so a finger drags it instead of scrolling the day)
+      'touch-none data-[disabled]:cursor-default data-[disabled]:touch-auto',
       // (too short for two lines: title and time side by side)
       'data-[compact]:flex-row data-[compact]:items-center data-[compact]:gap-1.5 data-[compact]:py-0',
     ].join(' '),
