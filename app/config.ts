@@ -219,7 +219,7 @@ export const defaultComponentsConfig = {
   crudBtns: {
     props: {
       actions: undefined,
-      btnProps: { size: 'xm' },
+      btnProps: { size: 'sm' },
       labels: undefined,
       loading: undefined,
       btnConfirmationPosition: 'bottom',
@@ -233,7 +233,7 @@ export const defaultComponentsConfig = {
     props: {
       disabled: undefined,
       editing: undefined,
-      btnProps: { size: 'xm' },
+      btnProps: { size: 'sm' },
       ui: {},
     },
     merge: ['ui', 'btnProps'],
@@ -459,9 +459,9 @@ export const defaultComponentsConfig = {
       reset: undefined,
       submitConfirmation: undefined,
       submitConfirmationText: undefined,
-      submitBtnProps: { size: 'xm' },
-      cancelBtnProps: { size: 'xm' },
-      editBtnProps: { size: 'xm' },
+      submitBtnProps: { size: 'sm' },
+      cancelBtnProps: { size: 'sm' },
+      editBtnProps: { size: 'sm' },
       errorsSectionProps: {
         ui: { base: 'order-first gap-y-2' },
       },
@@ -666,7 +666,7 @@ export const defaultComponentsConfig = {
   menuConfirmation: {
     props: {
       confirmationText: undefined,
-      confirmBtnProps: { size: 'xm' },
+      confirmBtnProps: { size: 'sm' },
       focusConfirmButton: undefined,
       hasConfirmation: undefined,
       noConfirmBtn: undefined,

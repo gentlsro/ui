@@ -224,7 +224,7 @@ const rowBtnClass = 'rounded-md text-faint hover:bg-hover hover:text-ink'
           controls: 'px-4 pt-1',
           submit: 'w-auto',
         }"
-        :submit-btn-props="{ size: 'sm', noUppercase: true }"
+        :submit-btn-props="{ noUppercase: true }"
         no-shortcuts
         :label="$t('table.applyColumns')"
         :submit-disabled="!visibleColumnsLocal.length"

@@ -424,6 +424,12 @@ and `#layers/utilities/shared/utils/merge`.
 - **KeyboardShortcut** takes a `shortcut` prop (`"mod+shift+k"`) and renders `<kbd data-slot="key">` elements.
 - **Collapse.** The closed panel stays in the DOM as `hidden="until-found"` (find in page opens it and emits
   `reveal`), and `noHeightCalculation` now behaves as `noTransition`.
+- **Action buttons are `sm`.** The buttons that submit, cancel or confirm (Form's submit / cancel / edit, CrudBtns,
+  CrudEditBtn, CrudBtnCancel, MenuConfirmation's confirm, Confirmation's close) default to `size: 'sm'` (32px, was
+  `xm`, 28px), the size of the Table toolbar. To keep the old size, set `size: 'xm'` in `submitBtnProps`,
+  `cancelBtnProps`, `editBtnProps`, `btnProps` or `confirmBtnProps`, on the component or in the app config.
+- **Pivot configuration** has no undo toast any more (Reset and Cancel discard the draft) and shows the draft badge
+  only while there are unsaved changes.
 - **VerticalScrollPicker** is a listbox with `aria-activedescendant`, keyboard and scroll snap instead of a custom
   drag.
 - **VirtualScrollerVertical.** `virtualizerOptions` has its own type (`overscan`, `scrollMargin`,

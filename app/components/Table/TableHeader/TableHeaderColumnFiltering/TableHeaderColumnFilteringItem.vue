@@ -40,6 +40,7 @@ defineExpose({ focus: () => valueInputEl.value?.focus() })
       <TableHeaderColumnFilteringComparator
         :column
         :item
+        bare
         editable
         class="min-w-0 flex-1"
         @update:model-value="modifyFnc?.(item)"

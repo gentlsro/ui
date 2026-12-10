@@ -117,7 +117,7 @@ function handleClose() {
       >
         <slot name="actions" />
         <Btn
-          size="xm"
+          size="sm"
           :label="$t('general.close')"
           no-uppercase
           no-dim

@@ -192,7 +192,6 @@ const headerClass = 'pb-1 text-xs font-medium text-subtle'
         content: 'static grid grow-0 p-0 md:grid-cols-2',
         controls: 'mt-3 px-0 pb-0!',
       }"
-      :submit-btn-props="{ size: 'sm' }"
       no-shortcuts
       no-edit-controls
       :loading="isLoading"

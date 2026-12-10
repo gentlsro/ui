@@ -102,7 +102,6 @@ const { validation } = useArk({ name: 'TableQueryBuilderBtn', scope: '_qb' })
               controls: 'pt-1',
               content: 'p-0',
             }"
-            :submit-btn-props="{ size: 'sm' }"
             @submit="handleSubmit"
           >
             <QueryBuilder
