@@ -18,15 +18,10 @@
  */
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { glob } from 'node:fs/promises'
-import { createRequire } from 'node:module'
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import process from 'node:process'
-import { fileURLToPath } from 'node:url'
-import { compile } from 'tailwindcss'
 import { parse } from 'vue/compiler-sfc'
-import { BRAND_COLORS, brandTheme } from '../../modules/tailwind/theme.ts'
-
-const UI_ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..')
+import { createBuilds, splitVariants, toTailwind, UI_ROOT } from './tailwind-spelling.lib.ts'
 
 // SECTION Arguments
 const args = process.argv.slice(2)
@@ -45,144 +40,12 @@ if (!targets.length) {
 // !SECTION
 
 // SECTION Tailwind
-async function createTailwind() {
-  const require = createRequire(import.meta.url)
-  const tailwindDir = dirname(require.resolve('tailwindcss/package.json'))
-  const entry = [
-    '@import \'tailwindcss/theme.css\' layer(theme);',
-    brandTheme(BRAND_COLORS),
-    `@import ${JSON.stringify(join(UI_ROOT, 'app/css/tailwind.css'))};`,
-    `@import ${JSON.stringify(join(UI_ROOT, 'app/css/legacy.css'))};`,
-    ...cssFiles.map(file => `@import ${JSON.stringify(file)};`),
-    '@import \'tailwindcss/utilities.css\';',
-  ].join('\n')
-  const tailwind = await compile(entry, {
-    base: UI_ROOT,
-    loadStylesheet: async (id: string, base: string) => {
-      const path = id.startsWith('tailwindcss/') ? join(tailwindDir, id.slice('tailwindcss/'.length)) : resolve(base, id)
-
-      return { path, base: dirname(path), content: readFileSync(path, 'utf8') }
-    },
-  })
-  const verdicts = new Map<string, boolean>()
-  let size = tailwind.build([]).length
-
-  return (token: string) => {
-    if (!verdicts.has(token)) {
-      const next = tailwind.build([token]).length
-
-      verdicts.set(token, next > size)
-      size = next
-    }
-
-    return verdicts.get(token)!
-  }
-}
-
-const builds = await createTailwind()
+const builds = await createBuilds(cssFiles)
 // !SECTION
 
 // SECTION Spelling
 /** Attribute names that are utility roots, so a value of theirs that does not build is worth a look */
 const UTILITY_ROOTS = new Set(['p', 'm', 'w', 'h', 'min-w', 'max-w', 'min-h', 'max-h', 'size', 'bg', 'text', 'font', 'color', 'c', 'flex', 'grid', 'gap', 'border', 'b', 'rounded', 'leading', 'overflow', 'items', 'justify', 'self', 'order', 'col', 'row', 'z', 'opacity', 'op', 'shadow', 'cursor', 'top', 'left', 'right', 'bottom', 'inset', 'pos', 'position', 'translate', 'rotate', 'scale', 'transition', 'duration', 'ease', 'outline', 'ring', 'place', 'content', 'space', 'divide', 'whitespace', 'break', 'tracking', 'decoration', 'underline', 'object', 'aspect', 'columns', 'display', 'select', 'pointer-events', 'transform', 'animate', 'fill', 'stroke'])
-
-/** UnoCSS's `rounded-<n>` (n × 0.25rem) in Tailwind 4's named radii */
-const ROUNDED = { 0: 'rounded-none', 1: 'rounded-sm', 2: 'rounded-lg', 3: 'rounded-xl', 4: 'rounded-2xl' } as Record<string, string>
-
-/** Tailwind 4 spellings for one UnoCSS utility (without variants and `!`), the likeliest first */
-function respell(utility: string): string[] {
-  const out: string[] = [utility]
-  const negative = utility.startsWith('-') ? '-' : ''
-  const body = negative ? utility.slice(1) : utility
-
-  // p-x-2 → px-2, m-l-4 → ml-4, m-b--2px → -mb-2px
-  const spacing = body.match(/^([pm])-([xytrblse])-(-?)([^-].*)$/)
-  if (spacing) {
-    out.push(`${negative || spacing[3]}${spacing[1]}${spacing[2]}-${spacing[4]}`)
-  }
-
-  // w-screen-md → w-(--breakpoint-md)
-  const screen = body.match(/^((?:min-|max-)?w)-screen-(\w+)$/)
-  if (screen) {
-    out.push(`${screen[1]}-(--breakpoint-${screen[2]})`)
-  }
-
-  // color-red-500 → text-red-500, c-red → text-red
-  const color = body.match(/^(?:color|c)-(.+)$/)
-  if (color) {
-    out.push(`text-${color[1]}`)
-  }
-
-  // op-50 → opacity-50
-  const opacity = body.match(/^op(?:acity)?-(\d+)$/)
-  if (opacity) {
-    out.push(`opacity-${opacity[1]}`)
-  }
-
-  // font-rem-14 → text-[0.875rem]
-  const fontRem = body.match(/^(?:font|text)-rem-(\d+(?:\.\d+)?)$/)
-  if (fontRem) {
-    out.push(`text-[${Number(fontRem[1]) / 16}rem]`)
-  }
-
-  // rounded-1 → rounded-sm
-  const rounded = body.match(/^rounded-(\d)$/)
-  if (rounded && ROUNDED[rounded[1]!]) {
-    out.push(ROUNDED[rounded[1]!]!)
-  }
-
-  // bg-$x → bg-(--x)
-  const cssVar = body.match(/^([a-z-]+)-\$([\w-]+)$/)
-  if (cssVar) {
-    out.push(`${negative}${cssVar[1]}-(--${cssVar[2]})`)
-  }
-
-  // w-8px → w-[8px], text-13px → text-[13px], duration-300ms → duration-[300ms], (and after p-x-2 → px-[8px])
-  for (const candidate of [...out]) {
-    const unit = candidate.match(/^(-?[a-z-]+?)-(\d+(?:\.\d+)?(?:px|rem|em|vh|vw|svh|dvh|%|ms|s|deg|ch|fr))$/)
-    if (unit) {
-      out.push(`${unit[1]}-[${unit[2]}]`)
-    }
-  }
-
-  return [...new Set(out)]
-}
-
-/** Splits `hover:dark:bg-x` into its variants and the utility, at the last top-level `:` */
-function splitVariants(token: string) {
-  let depth = 0
-  let at = -1
-
-  for (let index = 0; index < token.length; index++) {
-    const char = token[index]
-
-    if (char === '[' || char === '(') {
-      depth++
-    } else if (char === ']' || char === ')') {
-      depth--
-    } else if (char === ':' && depth === 0) {
-      at = index
-    }
-  }
-
-  return { variants: token.slice(0, at + 1), utility: token.slice(at + 1) }
-}
-
-/** The Tailwind 4 class for a UnoCSS class, or `undefined` when nothing builds */
-function toTailwind(token: string) {
-  const { variants: rawVariants, utility: rawUtility } = splitVariants(token)
-  const variants = rawVariants.replace(/(^|:)lt-([\w-]+):/g, '$1max-$2:')
-  const important = rawUtility.startsWith('!') || rawUtility.endsWith('!')
-  const utility = rawUtility.replace(/^!|!$/g, '')
-
-  for (const candidate of respell(utility)) {
-    const spelled = `${variants}${candidate}${important ? '!' : ''}`
-
-    if (builds(spelled)) {
-      return spelled
-    }
-  }
-}
 
 /**
  * The classes an attributify attribute spells (`p="x-2 hover:y-1"` → `px-2 hover:py-1`, `flex="~ col"` → `flex
@@ -206,7 +69,7 @@ function classesOf(name: string, value: string | undefined) {
           // (only under a utility's own name: `enter-active-class="opacity-0"` is no attributify)
           ...UTILITY_ROOTS.has(name) ? [`${variants}${important}${rest}`] : [],
         ]
-    const found = spellings.map(toTailwind).find(Boolean)
+    const found = spellings.map(spelling => toTailwind(spelling, builds)).find(Boolean)
 
     if (!found) {
       return
