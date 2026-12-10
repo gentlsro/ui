@@ -52,6 +52,12 @@ function extractBracketContents(input: string): string[] {
 
   while (startIdx !== -1) {
     const endIdx = getBracketEndIdx(input, startIdx)
+
+    // A token cut off by the end of the string (a truncated URL) is no value
+    if (endIdx === input.length) {
+      break
+    }
+
     const content = input.slice(startIdx + 1, endIdx)
 
     if (content) {
@@ -85,7 +91,7 @@ function extractFilterFromSearchParams(
 
 /**
  * The group condition (`not_and(`, `not_or(`, `and(`, `or(`) that starts at the
- * given index. The `NOT_` ones are checked first, as `not_and` ends with `and`
+ * given index
  */
 function getGroupCondition(
   filterStr: string,
@@ -167,19 +173,14 @@ function parseItemSegment(
   results: IQueryBuilderRow[],
   parentPath = '',
 ): number {
-  // Arrays are inserted into parentheses, therefore, we need to be aware
-  // of the parentheses depth to know when the segment ends
-  let parenthesesDepth = 0
+  // Values, lists included, sit in brackets, so the first comma outside
+  // a bracket ends the segment
   let endIdx = -1
 
   for (let i = idx; i < filterStr.length; i++) {
     if (filterStr[i] === '[') {
       i = getBracketEndIdx(filterStr, i)
-    } else if (filterStr[i] === '(') {
-      parenthesesDepth++
-    } else if (filterStr[i] === ')') {
-      parenthesesDepth--
-    } else if (filterStr[i] === ',' && parenthesesDepth === 0) {
+    } else if (filterStr[i] === ',') {
       endIdx = i
       break
     }

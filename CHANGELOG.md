@@ -10,7 +10,8 @@ tables. Projects that use `<Table>` through its props, `columns` and cell slots 
 
 ### Breaking
 
-These only affect deeper integrations. None of them are used by the apps in this monorepo.
+These only affect deeper integrations. None of them are used by the apps in this monorepo, except the `]]` escape
+in filter strings, which reaches every backend that parses `filters` / `qb`.
 
 | Change | Who is affected | Migration |
 | --- | --- | --- |
@@ -20,7 +21,7 @@ These only affect deeper integrations. None of them are used by the apps in this
 | `TABLE_DEFAULT_PROPS.ui.cellClass()` no longer returns `rowBorderedFirst` / `rowBorderedLast`; `bottomClass()`'s `loading` / `limitReached` are empty | Custom `ui.cellClass` / `ui.bottomClass` using those parts of `defaults` | Remove the references. Those classes never applied (their selectors did not match). |
 | Rows render the cell, `row-actions` and `row-inside` slots from the Table's own slots | Projects rendering `TableContent` / `TableRow` themselves (e.g. a `#row` override passing slots to `<TableRow>`) | Pass these slots to `<Table>`. `TableRow` ignores slots passed to it, its `inner` slot and `isVisibleByColumnField` prop are gone, and `TableContent` no longer accepts cell / `row-actions` / `row-inside` slots. |
 | `useQueryBuilderStore().queryBuilderElRect` removed | Custom code using the query builder store | Measure `queryBuilderEl` when needed. |
-| A `]` inside a filter value is written doubled (`]]`) in the `filters` / `qb` strings: the URL, saved layouts and the `queryParams` given to `getData` | Backends and custom `modifiers.extractFiltersFromUrl` that read `[field].[comparator].[value]` | Inside a value, read `]]` as `]`. A token ends at the first `]` that is not doubled. Strings saved before this change with a value ending in `]` (it was written single, so the value ends in `]]`) are no longer read correctly; resave those filters. |
+| A `]` inside a filter value is written doubled (`]]`) in the `filters` / `qb` strings: the URL, saved layouts and the `queryParams` given to `getData` | Backends and custom `modifiers.extractFiltersFromUrl` that read `[field].[comparator].[value]` | Scan a token left to right: `]]` is a literal `]`, and a `]` without a pair ends the token. Strings saved before this change with a value ending in `]` (it was written single, so the value ends in `]]`) are no longer read correctly, and that value takes the filters after it; resave those filters. |
 | Test ids: `data-cy="clear-sorting"` removed (each sort chip is `remove-sorting`); `data-cy="sort-outline"` only exists while the column is sorted; the filter chips' "No filters" text is gone | E2E tests | Update the selectors. |
 
 ### Added
@@ -81,8 +82,10 @@ These only affect deeper integrations. None of them are used by the apps in this
 - A filter value with a `,`, `(`, `)` or `]` no longer breaks reading the filters back from the URL, saved state
   or a layout. A value with a comma made the table fail to load; a `]` cut the value short.
 - Negated query builder groups (`not_and(...)`, `not_or(...)`) are read back. Reloading a page with one froze it.
-- A filter with an unknown comparator, or an unclosed group, in the URL or a saved layout no longer breaks the
-  table: the bad filter is skipped and the others still apply.
+- A filter with an unknown comparator in the URL or a saved layout no longer breaks the table: that filter is skipped
+  and the others still apply. An unclosed group is kept and takes the rest of the string, and a value cut off by the
+  end of the string is read as no value.
+- Negated groups whose filters have no value are left out of the filter string (`not_and()`), like `and()` / `or()`.
 
 ### Performance
 

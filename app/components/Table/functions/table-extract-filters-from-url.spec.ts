@@ -31,6 +31,12 @@ describe('tableExtractFiltersFromUrl', () => {
     expect(parse(qb).map(row => row.value)).toEqual([value, 'z'])
   })
 
+  it('writes a ] in a value doubled', () => {
+    expect(tableSerializeFilters([item('a]')] as any[])).toBe('[name].[eq].[a]]]')
+    expect(parse('[name].[eq].[a]]],[name].[is.$empty]').map(row => row.value))
+      .toEqual(['a]', undefined])
+  })
+
   it('reads back list values and values inside a group', () => {
     const rows = [
       {
@@ -71,19 +77,39 @@ describe('tableExtractFiltersFromUrl', () => {
     expect(tableSerializeFilters(parse('not_or([a].[eq].[1]'))).toBe('not_or([a].[eq].[1])')
   })
 
+  it('reads a value cut off by the end of the string as no value', () => {
+    expect(parse('[a].[eq].[1],[b].[eq].[An').map(row => row.value)).toEqual(['1', undefined])
+  })
+
+  it('keeps the filters after a stray parenthesis', () => {
+    expect(parse('[a].[eq].[1]),[b].[eq].[2]').map(row => row.value)).toEqual(['1', '2'])
+  })
+
+  it('leaves out groups whose filters have no value', () => {
+    const rows = [
+      { isGroup: true, condition: 'NOT_AND', children: [item(null)] },
+      { isGroup: true, condition: 'OR', children: [{ isGroup: true, condition: 'NOT_OR', children: [] }] },
+      item('z'),
+    ] as any[]
+
+    expect(tableSerializeFilters(rows)).toBe('[name].[eq].[z]')
+  })
+
   it.each([
     'and(',
     'not_and(((',
-    '[a].[eq].[1',
     ']],[',
     'or',
     '[a]',
-    // Deep enough to overflow the stack of the recursive parse
-    'and('.repeat(20000),
   ])('does not throw on malformed input #%#', qb => {
+    expect(Array.isArray(parse(qb))).toBe(true)
+  })
+
+  it('ignores a string nested deep enough to overflow the stack', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
 
-    expect(Array.isArray(parse(qb))).toBe(true)
+    expect(parse('and('.repeat(20000))).toEqual([])
+    expect(warn).toHaveBeenCalledOnce()
 
     warn.mockRestore()
   })
