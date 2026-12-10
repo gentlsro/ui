@@ -77,10 +77,21 @@ const EXTRA_SLOTS: Record<string, string[]> = {
   form: ['submitWrapper', 'submit', 'cancel', 'hint', 'editWrapper', 'edit'],
 }
 
+/**
+ * The components the migration guide lists as taking a class map. A theme file alone does not say so: Btn has one and
+ * still takes the callbacks
+ */
+const CLASS_MAP_COMPONENTS = new Set(['badge', 'breadcrumbs', 'buttonGroup', 'checkbox', 'chip', 'collapse', 'crudBtns', 'crudEditBtn', 'datePicker', 'dialog', 'draggableContainer', 'field', 'form', 'heading', 'inputLabel', 'inputWrapper', 'keyboardShortcut', 'list', 'loader', 'menu', 'menuConfirmation', 'menuProxy', 'miniCard', 'notifications', 'notificationRow', 'numberInputStep', 'pageTitle', 'pageWrapper', 'pivot', 'progressBar', 'queryBuilder', 'radio', 'scrollArea', 'section', 'selector', 'separator', 'skeleton', 'stepper', 'table', 'tabs', 'toggle', 'tooltip', 'tree', 'treeDms', 'virtualScroller', 'yearMonthSelector'])
+
 function slotsOf(component: string) {
   const camel = component.replace(/-(\w)/g, (_, char: string) => char.toUpperCase()).replace(/^\w/, char => char.toLowerCase())
   // (the inputs and Field take InputWrapper's map)
   const name = camel === 'field' || (!themeSlots.has(camel) && /(?:Input|^textArea)$/.test(camel)) ? 'inputWrapper' : camel
+
+  if (!CLASS_MAP_COMPONENTS.has(name)) {
+    return
+  }
+
   const themes = COMPONENT_THEMES[name] ?? [name]
   const slots = [...themes.flatMap(theme => [...themeSlots.get(theme) ?? []]), ...EXTRA_SLOTS[name] ?? []]
 
@@ -132,7 +143,10 @@ function respellClasses(list: string) {
 // SECTION Values
 type Part = { text: string } | { code: string }
 
-const isDefaults = (node: Node) => node.type === 'MemberExpression' && node.object.name === 'defaults' && ['all', 'base'].includes(node.property.name)
+/** The callback's name for `defaults` (`({ defaults: dialogDefaults })`), set per callback */
+let defaultsName = 'defaults'
+
+const isDefaults = (node: Node) => node.type === 'MemberExpression' && node.object.name === defaultsName && ['all', 'base'].includes(node.property.name)
 
 /** The body's classes and kept expressions, or `undefined` when it reads `defaults` otherwise */
 function partsOf(body: Node, source: string): Part[] | undefined {
@@ -188,7 +202,7 @@ function usesDefaults(node: Node, source: string) {
 function convertBody(body: Node, source: string) {
   const parts = partsOf(body, source)
 
-  if (!parts || parts.some(part => 'code' in part && /\bdefaults\b/.test(part.code))) {
+  if (!parts || parts.some(part => 'code' in part && new RegExp(`\\b${defaultsName}\\b`).test(part.code))) {
     return
   }
 
@@ -255,6 +269,10 @@ function rewriteUi(object: Node, component: string | undefined, source: string, 
       continue
     }
 
+    const pattern = value.params?.[0]
+    defaultsName = pattern?.type === 'ObjectPattern'
+      ? pattern.properties.find((item: Node) => item.key?.name === 'defaults')?.value?.name ?? 'defaults'
+      : 'defaults'
     const body = value.type === 'ArrowFunctionExpression' ? value.body as Node : value
     const result = value.type === 'ArrowFunctionExpression' ? convertBody(body, source) : { value: source.slice(value.start, value.end), missing: [] }
 
