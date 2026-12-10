@@ -46,13 +46,21 @@ export const eventCalendarTheme = tv({
     barWrap: 'group/span z-[1] px-0.5 data-[dragging]:z-10 data-[resizing]:z-10 data-[drawing]:z-10',
     event: [
       'group/event relative flex size-full cursor-pointer flex-col overflow-hidden rounded-md border px-2 py-1 text-left',
-      'text-xs outline-none transition-[box-shadow,opacity] focus-visible:focus-ring',
-      'group-data-[dragging]/span:cursor-grabbing group-data-[dragging]/span:opacity-90 group-data-[dragging]/span:shadow-consistent-md',
+      'text-xs outline-none transition-[box-shadow,opacity,transform] duration-150 ease-out focus-visible:focus-ring',
+      // (while dragged it follows the pointer with no easing, then settles into its ghost when dropped)
+      'group-data-[dragging]/span:cursor-grabbing group-data-[dragging]/span:opacity-95 group-data-[dragging]/span:shadow-consistent-lg',
+      'group-data-[dragging]/span:transition-none group-data-[resizing]/span:transition-none',
       'group-data-[resizing]/span:shadow-consistent-md group-data-[drawing]/span:opacity-80',
       // (an event that can change takes every touch, so a finger drags it instead of scrolling the day)
       'touch-none data-[disabled]:cursor-default data-[disabled]:touch-auto',
       // (too short for two lines: title and time side by side)
       'data-[compact]:flex-row data-[compact]:items-center data-[compact]:gap-1.5 data-[compact]:py-0',
+    ].join(' '),
+    // (the dragged event's place on the grid; hidden until a drag)
+    ghost: [
+      'pointer-events-none absolute hidden rounded-md border-2 border-dashed border-(--control)',
+      'bg-[color-mix(in_srgb,var(--control)_10%,transparent)]',
+      'group-data-[dragging]/span:block group-data-[resizing]/span:block',
     ].join(' '),
     eventTitle: 'min-w-0 shrink-0 truncate leading-4 font-medium',
     eventTime: 'truncate font-mono text-[11px] leading-4 opacity-75',

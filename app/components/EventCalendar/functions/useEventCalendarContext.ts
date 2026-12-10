@@ -14,7 +14,7 @@ import type {
 import type { IEventCalendarUi } from '../event-calendar.theme'
 
 // Theme
-import { colorStyle, colorVariant } from '../../../theme/control'
+import { colorStyle, colorVariant, controlColors } from '../../../theme/control'
 import { eventCalendarTheme } from '../event-calendar.theme'
 
 /** An event read in the calendar's zone */
@@ -340,8 +340,136 @@ export function createEventCalendarContext(options: ContextOptions) {
     dragged = true
   }
 
-  function pointerdown() {
+  // Drag preview ~ the spans snap to the step grid; the dragged event follows the pointer pixel by pixel instead, while a
+  // ghost in its span shows where it lands. `dragStyle` holds the offset the event draws with, measured each frame
+  // against its span's element, so autoscroll and moves to another track keep it under the pointer
+  const dragStyle = shallowRef<{ id: string, style: Record<string, string> }>()
+  let press: {
+    x: number
+    y: number
+    rect: DOMRect
+    edge?: string
+
+    /** The event's distance from its span's edges (the span's padding) */
+    inset: { left: number, top: number, right: number, bottom: number }
+  } | undefined
+  let pointer = { x: 0, y: 0 }
+  let active: { id: string, action: 'move' | 'resize', axis: 'x' | 'y', root: HTMLElement } | undefined
+  let frame = 0
+
+  function pointerdown(event?: PointerEvent) {
     dragged = false
+
+    const el = event?.currentTarget as HTMLElement | null
+
+    if (!event || !el?.parentElement || active) {
+      return
+    }
+
+    const rect = el.getBoundingClientRect()
+    const span = el.parentElement.getBoundingClientRect()
+
+    press = {
+      x: event.clientX,
+      y: event.clientY,
+      rect,
+      edge: (event.target as HTMLElement | null)?.closest<HTMLElement>('[data-span-edge]')?.dataset.spanEdge,
+      inset: {
+        left: rect.left - span.left,
+        top: rect.top - span.top,
+        right: span.right - rect.right,
+        bottom: span.bottom - rect.bottom,
+      },
+    }
+    pointer = { x: event.clientX, y: event.clientY }
+  }
+
+  function trackPointer(event: PointerEvent) {
+    pointer = { x: event.clientX, y: event.clientY }
+  }
+
+  function measure() {
+    frame = requestAnimationFrame(measure)
+
+    const span = active && press
+      ? active.root.querySelector<HTMLElement>(`[data-span-id="${CSS.escape(active.id)}"]`)
+      : undefined
+
+    if (!active || !press || !span) {
+      return
+    }
+
+    const box = span.getBoundingClientRect()
+    const { inset, rect, edge } = press
+    const left = box.left + inset.left
+    const top = box.top + inset.top
+    const width = box.width - inset.left - inset.right
+    const height = box.height - inset.top - inset.bottom
+    const dx = pointer.x - press.x
+    const dy = pointer.y - press.y
+    const MIN = 8
+    let style: Record<string, string>
+
+    if (active.action === 'move') {
+      style = { transform: `translate(${rect.left + dx - left}px, ${rect.top + dy - top}px)` }
+    } else if (active.axis === 'y') {
+      if (edge === 'start') {
+        const at = Math.min(rect.top + dy, top + height - MIN)
+
+        style = { transform: `translateY(${at - top}px)`, height: `${top + height - at}px` }
+      } else {
+        style = { height: `${Math.max(MIN, rect.bottom + dy - top)}px` }
+      }
+    } else if (edge === 'start') {
+      const at = Math.min(rect.left + dx, left + width - MIN)
+
+      style = { transform: `translateX(${at - left}px)`, width: `${left + width - at}px` }
+    } else {
+      style = { width: `${Math.max(MIN, rect.right + dx - left)}px` }
+    }
+
+    dragStyle.value = { id: active.id, style }
+  }
+
+  /** A view reports its spans' drag, so the dragged event can follow the pointer */
+  function dragging(draft: { id: string, action: string } | null | undefined, options: { axis: 'x' | 'y', root?: HTMLElement | null }) {
+    if (draft) {
+      markDragged()
+    }
+
+    const follows = draft && options.root && press && (draft.action === 'move' || draft.action === 'resize')
+
+    if (follows && !active) {
+      active = { id: draft.id, action: draft.action as 'move' | 'resize', axis: options.axis, root: options.root! }
+      globalThis.addEventListener('pointermove', trackPointer, { passive: true })
+      frame = requestAnimationFrame(measure)
+
+      return
+    }
+
+    if (!draft && active?.axis === options.axis) {
+      stopDragging()
+    }
+  }
+
+  function stopDragging() {
+    if (!active) {
+      return
+    }
+
+    cancelAnimationFrame(frame)
+    globalThis.removeEventListener('pointermove', trackPointer)
+    active = undefined
+    press = undefined
+    dragStyle.value = undefined
+  }
+
+  if (getCurrentScope()) {
+    onScopeDispose(stopDragging)
+  }
+
+  function dragStyleOf(spanId: string | undefined) {
+    return spanId && dragStyle.value?.id === spanId ? dragStyle.value.style : undefined
   }
 
   function click(nativeEvent: Event, item: EventCalendarItem | undefined) {
@@ -398,6 +526,15 @@ export function createEventCalendarContext(options: ContextOptions) {
     }).event({ class: [extra, ui.value?.event] })
   }
 
+  /** The dragged event's place: a dashed outline in its colour */
+  function ghostClass(item: EventCalendarItem | undefined, extra?: string) {
+    const resource = item?.event.resourceId === undefined ? undefined : resourcesById.value.get(String(item.event.resourceId))
+
+    return eventCalendarTheme().ghost({
+      class: [controlColors[colorVariant(item?.event.color ?? resource?.color) ?? 'primary'], extra, ui.value?.ghost],
+    })
+  }
+
   function eventStyle(item: EventCalendarItem | undefined) {
     const resource = item?.event.resourceId === undefined ? undefined : resourcesById.value.get(String(item.event.resourceId))
 
@@ -431,11 +568,14 @@ export function createEventCalendarContext(options: ContextOptions) {
     remove,
     markDragged,
     pointerdown,
+    dragging,
+    dragStyleOf,
     click,
     keydown,
     canOpenDay,
     openDay,
     eventClass,
+    ghostClass,
     eventStyle,
   }
 }

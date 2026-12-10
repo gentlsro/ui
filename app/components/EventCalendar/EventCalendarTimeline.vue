@@ -198,11 +198,7 @@ const byTrack = computed(() => {
 })
 
 // Interaction
-watch(() => spans.state.value.draft, draft => {
-  if (draft) {
-    context.markDragged()
-  }
-})
+watch(() => spans.state.value.draft, draft => context.dragging(draft, { axis: 'x', root: bodyEl.value }))
 
 function handleKeydown(event: KeyboardEvent, span: TimelineSpan) {
   if (context.keydown(event, span.item) && spans.api.keydown(event, span.id)) {
@@ -322,7 +318,16 @@ onBeforeUnmount(() => clearInterval(nowTimer))
             :style="spans.api.spanStyle(span, lanes.get(span.id))"
             :class="theme.timelineWrap({ class: ui?.timelineWrap })"
           >
+            <!-- Where a dragged event lands -->
+            <span
+              v-if="span.item"
+              data-slot="ghost"
+              aria-hidden="true"
+              :class="context.ghostClass(span.item, 'inset-x-0 inset-y-1')"
+              :style="context.eventStyle(span.item)"
+            />
             <EventCalendarEvent
+              :span-id="span.id"
               :item="span.item"
               :label="spanLabel(span)"
               :time-label="timeLabel(span)"
@@ -335,7 +340,7 @@ onBeforeUnmount(() => clearInterval(nowTimer))
               :locked="isLocked(span)"
               :action="spans.api.action(spans.state.value, span.id)"
               :bind="el => bind(`span:${span.id}`, el, element => spans.api.bindSpan(element, span.id))"
-              @pointerdown="context.pointerdown(); spans.api.spanPointerdown($event, span.id)"
+              @pointerdown="context.pointerdown($event); spans.api.spanPointerdown($event, span.id)"
               @click="context.click($event, span.item)"
               @keydown="handleKeydown($event, span)"
             >

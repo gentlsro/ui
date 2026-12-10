@@ -235,11 +235,8 @@ function barTimeLabel(span: EventCalendarBarSpan) {
 }
 
 // Interaction
-watch(() => hourSpans.state.value.draft ?? barSpansApi.state.value.draft, draft => {
-  if (draft) {
-    context.markDragged()
-  }
-})
+watch(() => hourSpans.state.value.draft, draft => context.dragging(draft, { axis: 'y', root: bodyEl.value }))
+watch(() => barSpansApi.state.value.draft, draft => context.dragging(draft, { axis: 'x', root: bodyEl.value }))
 
 function handleKeydown(event: KeyboardEvent, span: { id: string, item?: EventCalendarItem }, api: { keydown: (event: KeyboardEvent, id: string) => boolean }) {
   if (context.keydown(event, span.item) && api.keydown(event, span.id)) {
@@ -342,7 +339,16 @@ onBeforeUnmount(() => clearInterval(nowTimer))
             :style="barStyle(span)"
             :class="theme.barWrap({ class: ui?.barWrap })"
           >
+            <!-- Where a dragged event lands -->
+            <span
+              v-if="span.item"
+              data-slot="ghost"
+              aria-hidden="true"
+              :class="context.ghostClass(span.item, 'inset-x-0.5 inset-y-0')"
+              :style="context.eventStyle(span.item)"
+            />
             <EventCalendarEvent
+              :span-id="span.id"
               :item="span.item"
               :label="barLabel(span)"
               :time-label="barTimeLabel(span)"
@@ -355,7 +361,7 @@ onBeforeUnmount(() => clearInterval(nowTimer))
               :locked="!!span.item?.locked || !context.isEditable.value"
               :action="barSpansApi.api.action(barSpansApi.state.value, span.id)"
               :bind="el => bind(`bar:${span.id}`, el, element => barSpansApi.api.bindSpan(element, span.id))"
-              @pointerdown="context.pointerdown(); barSpansApi.api.spanPointerdown($event, span.id)"
+              @pointerdown="context.pointerdown($event); barSpansApi.api.spanPointerdown($event, span.id)"
               @click="context.click($event, span.item)"
               @keydown="handleKeydown($event, span, barSpansApi.api)"
             >
@@ -415,7 +421,16 @@ onBeforeUnmount(() => clearInterval(nowTimer))
           :style="hourSpans.api.spanStyle(span, hourLanes.get(span.id))"
           :class="theme.eventWrap({ class: ui?.eventWrap })"
         >
+          <!-- Where a dragged event lands -->
+          <span
+            v-if="span.item"
+            data-slot="ghost"
+            aria-hidden="true"
+            :class="context.ghostClass(span.item, 'inset-px')"
+            :style="context.eventStyle(span.item)"
+          />
           <EventCalendarEvent
+            :span-id="span.id"
             :item="span.item"
             :label="hourLabel(span)"
             :time-label="formatTimeRange(span.start, span.end)"
@@ -428,7 +443,7 @@ onBeforeUnmount(() => clearInterval(nowTimer))
             :locked="isLocked(span)"
             :action="hourSpans.api.action(hourSpans.state.value, span.id)"
             :bind="el => bind(`span:${span.id}`, el, element => hourSpans.api.bindSpan(element, span.id))"
-            @pointerdown="context.pointerdown(); hourSpans.api.spanPointerdown($event, span.id)"
+            @pointerdown="context.pointerdown($event); hourSpans.api.spanPointerdown($event, span.id)"
             @click="context.click($event, span.item)"
             @keydown="handleKeydown($event, span, hourSpans.api)"
           >

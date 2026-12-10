@@ -165,11 +165,7 @@ function weekLabel(week: Temporal.PlainDate[]) {
 }
 
 // Interaction
-watch(() => spans.state.value.draft, draft => {
-  if (draft) {
-    context.markDragged()
-  }
-})
+watch(() => spans.state.value.draft, draft => context.dragging(draft, { axis: 'x', root: rootEl.value }))
 
 function handleKeydown(event: KeyboardEvent, span: { id: string, item?: EventCalendarItem }) {
   if (context.keydown(event, span.item) && spans.api.keydown(event, span.id)) {
@@ -263,7 +259,16 @@ useEventListener(globalThis.window, 'blur', () => spans.api.cancel())
               :style="barStyle(span)"
               :class="theme.barWrap({ class: ui?.barWrap })"
             >
+              <!-- Where a dragged event lands -->
+              <span
+                v-if="span.item"
+                data-slot="ghost"
+                aria-hidden="true"
+                :class="context.ghostClass(span.item, 'inset-x-0.5 inset-y-0')"
+                :style="context.eventStyle(span.item)"
+              />
               <EventCalendarEvent
+                :span-id="span.id"
                 :item="span.item"
                 :label="spanLabel(span)"
                 :time-label="timeLabel(span)"
@@ -276,7 +281,7 @@ useEventListener(globalThis.window, 'blur', () => spans.api.cancel())
                 :locked="!!span.item?.locked || !context.isEditable.value"
                 :action="spans.api.action(spans.state.value, span.id)"
                 :bind="el => bind(`span:${span.id}`, el, element => spans.api.bindSpan(element, span.id))"
-                @pointerdown="context.pointerdown(); spans.api.spanPointerdown($event, span.id)"
+                @pointerdown="context.pointerdown($event); spans.api.spanPointerdown($event, span.id)"
                 @click="context.click($event, span.item)"
                 @keydown="handleKeydown($event, span)"
               >

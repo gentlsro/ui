@@ -15,6 +15,9 @@ defineProps<{
   /** The event; undefined while a new one is drawn */
   item?: EventCalendarItem
 
+  /** Its span, whose drag it follows */
+  spanId?: string
+
   /** What screen readers call it, at the place it shows now */
   label: string
 
@@ -68,7 +71,7 @@ const ui = computed(() => context.ui.value)
     :data-compact="compact ? '' : undefined"
     :data-disabled="locked ? '' : undefined"
     :class="context.eventClass(item)"
-    :style="context.eventStyle(item)"
+    :style="[context.eventStyle(item), context.dragStyleOf(spanId)]"
   >
     <slot
       name="event"
