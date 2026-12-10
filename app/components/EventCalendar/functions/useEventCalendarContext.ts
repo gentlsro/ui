@@ -354,7 +354,15 @@ export function createEventCalendarContext(options: ContextOptions) {
     inset: { left: number, top: number, right: number, bottom: number }
   } | undefined
   let pointer = { x: 0, y: 0 }
-  let active: { id: string, action: 'move' | 'resize', axis: 'x' | 'y', root: HTMLElement } | undefined
+  let active: {
+    id: string
+    action: 'move' | 'resize'
+    axis: 'x' | 'y'
+    root: HTMLElement
+
+    /** The scroller's content size before the drag: measured later, it would count the dragged event's own overflow */
+    content: { width: number, height: number }
+  } | undefined
   let frame = 0
 
   function pointerdown(event?: PointerEvent) {
@@ -390,7 +398,11 @@ export function createEventCalendarContext(options: ContextOptions) {
 
   function measure() {
     frame = requestAnimationFrame(measure)
+    place()
+  }
 
+  /** Sets the dragged event's offset from where its span is now */
+  function place() {
     const span = active && press
       ? active.root.querySelector<HTMLElement>(`[data-span-id="${CSS.escape(active.id)}"]`)
       : undefined
@@ -408,24 +420,36 @@ export function createEventCalendarContext(options: ContextOptions) {
     const dx = pointer.x - press.x
     const dy = pointer.y - press.y
     const MIN = 8
+
+    // The scroller's content: the event stays inside it, so a drag past its edge never makes it overflow
+    const scroller = active.root
+    const frameBox = scroller.getBoundingClientRect()
+    const minX = frameBox.left + scroller.clientLeft - scroller.scrollLeft
+    const minY = frameBox.top + scroller.clientTop - scroller.scrollTop
+    const maxX = minX + active.content.width
+    const maxY = minY + active.content.height
+    const clamp = (value: number, lo: number, hi: number) => Math.min(Math.max(value, lo), Math.max(lo, hi))
     let style: Record<string, string>
 
     if (active.action === 'move') {
-      style = { transform: `translate(${rect.left + dx - left}px, ${rect.top + dy - top}px)` }
+      const x = clamp(rect.left + dx, minX, maxX - width)
+      const y = clamp(rect.top + dy, minY, maxY - height)
+
+      style = { transform: `translate(${x - left}px, ${y - top}px)` }
     } else if (active.axis === 'y') {
       if (edge === 'start') {
-        const at = Math.min(rect.top + dy, top + height - MIN)
+        const at = clamp(rect.top + dy, minY, top + height - MIN)
 
         style = { transform: `translateY(${at - top}px)`, height: `${top + height - at}px` }
       } else {
-        style = { height: `${Math.max(MIN, rect.bottom + dy - top)}px` }
+        style = { height: `${clamp(rect.bottom + dy, top + MIN, maxY) - top}px` }
       }
     } else if (edge === 'start') {
-      const at = Math.min(rect.left + dx, left + width - MIN)
+      const at = clamp(rect.left + dx, minX, left + width - MIN)
 
       style = { transform: `translateX(${at - left}px)`, width: `${left + width - at}px` }
     } else {
-      style = { width: `${Math.max(MIN, rect.right + dx - left)}px` }
+      style = { width: `${clamp(rect.right + dx, left + MIN, maxX) - left}px` }
     }
 
     dragStyle.value = { id: active.id, style }
@@ -440,8 +464,17 @@ export function createEventCalendarContext(options: ContextOptions) {
     const follows = draft && options.root && press && (draft.action === 'move' || draft.action === 'resize')
 
     if (follows && !active) {
-      active = { id: draft.id, action: draft.action as 'move' | 'resize', axis: options.axis, root: options.root! }
-      globalThis.addEventListener('pointermove', trackPointer, { passive: true })
+      const root = options.root!
+
+      active = {
+        id: draft.id,
+        action: draft.action as 'move' | 'resize',
+        axis: options.axis,
+        root,
+        content: { width: root.scrollWidth, height: root.scrollHeight },
+      }
+      // (capture on the window: it hears the pointer before the spans move their draft)
+      globalThis.addEventListener('pointermove', trackPointer, { capture: true, passive: true })
       frame = requestAnimationFrame(measure)
 
       return
@@ -449,6 +482,14 @@ export function createEventCalendarContext(options: ContextOptions) {
 
     if (!draft && active?.axis === options.axis) {
       stopDragging()
+
+      return
+    }
+
+    // The span moves (another day, a snapped step) when its draft changes: place the event again right after that
+    // render, not a frame later, or it shows one frame at its old offset from the new place
+    if (draft && active?.axis === options.axis) {
+      nextTick(place)
     }
   }
 
@@ -458,7 +499,7 @@ export function createEventCalendarContext(options: ContextOptions) {
     }
 
     cancelAnimationFrame(frame)
-    globalThis.removeEventListener('pointermove', trackPointer)
+    globalThis.removeEventListener('pointermove', trackPointer, { capture: true })
     active = undefined
     press = undefined
     dragStyle.value = undefined
