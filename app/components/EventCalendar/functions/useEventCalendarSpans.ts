@@ -1,4 +1,4 @@
-import { createSpans } from '@ui-sdk/core'
+import { createSpans, isSpanFree } from '@ui-sdk/core'
 import type { Span, SpansDraft, SpansOptions } from '@ui-sdk/core'
 
 export type EventCalendarSpansState<S extends Span> = {
@@ -14,7 +14,12 @@ type Listener = (liveOnly: boolean, delivered: boolean, changed: readonly string
  * so a `shallowRef` stands in for the primitive's store.
  *
  * `source` is the spans the props describe; they replace the store's spans whenever they change. A commit writes the
- * new spans into the store at once (before the `v-model` round trip), so a dropped span doesn't flash back for a frame
+ * new spans into the store at once (before the `v-model` round trip), so a dropped span doesn't flash back for a frame.
+ *
+ * Without `overlap`, `createSpans` stops a drag where it would overlap, so the span sticks at the last free place
+ * while the pointer goes on, then jumps past the neighbour. Here the spans may overlap for `createSpans`, and each
+ * draft is settled instead: a moved span takes the free place nearest the pointer, a pulled edge or a drawn span stops
+ * at the neighbour. A key that would overlap is refused, as before
  */
 export function useEventCalendarSpans<S extends Span>(
   source: () => S[],
@@ -23,6 +28,7 @@ export function useEventCalendarSpans<S extends Span>(
   },
 ) {
   const state = shallowRef<EventCalendarSpansState<S>>({ spans: source(), draft: null })
+  const separate = options.overlap === false
   const listeners = new Set<Listener>()
 
   const store = {
@@ -36,6 +42,16 @@ export function useEventCalendarSpans<S extends Span>(
         return
       }
 
+      if (separate && patch.draft) {
+        const draft = settle(patch.draft)
+
+        if (!draft) {
+          return
+        }
+
+        patch = { ...patch, draft }
+      }
+
       state.value = { ...state.value, ...patch }
       listeners.forEach(listener => listener(false, false, changed))
     },
@@ -44,6 +60,60 @@ export function useEventCalendarSpans<S extends Span>(
 
       return () => listeners.delete(listener)
     },
+  }
+
+  /** The draft with its span in a free place, or undefined to keep the draft that shows */
+  function settle(draft: SpansDraft<S>): SpansDraft<S> | undefined {
+    const span = draft.spans.find(item => item.id === draft.id)
+
+    if (!span || isSpanFree(draft.spans, span)) {
+      return draft
+    }
+
+    const original = state.value.spans.find(item => item.id === draft.id)
+    const others = draft.spans
+      .filter(item => item.id !== span.id && item.track === span.track)
+      .sort((a, b) => a.start - b.start)
+    let next: S | undefined
+
+    if (draft.action === 'move') {
+      next = nearestFree(span, others)
+    } else if (draft.action === 'resize' && original) {
+      next = span.start === original.start
+        ? { ...span, end: Math.min(span.end, ...others.filter(item => item.start >= span.start).map(item => item.start)) }
+        : { ...span, start: Math.max(span.start, ...others.filter(item => item.end <= span.end).map(item => item.end)) }
+
+      if (next.end - next.start < (options.minSize?.() ?? options.step?.() ?? 1) || !isSpanFree(draft.spans, next)) {
+        next = undefined
+      }
+    }
+
+    return next ? { ...draft, spans: draft.spans.map(item => (item.id === span.id ? next! : item)) } : undefined
+  }
+
+  /** The place of `span`'s length nearest to it between the other spans of its track */
+  function nearestFree(span: S, others: S[]) {
+    const size = span.end - span.start
+    const min = options.min?.() ?? 0
+    const max = options.max?.() ?? 100
+    let best: S | undefined
+
+    for (let index = 0; index <= others.length; index++) {
+      const from = index === 0 ? min : others[index - 1]!.end
+      const to = index === others.length ? max : others[index]!.start
+
+      if (to - from < size) {
+        continue
+      }
+
+      const start = Math.min(Math.max(span.start, from), to - size)
+
+      if (!best || Math.abs(start - span.start) < Math.abs(best.start - span.start)) {
+        best = { ...span, start, end: start + size }
+      }
+    }
+
+    return best
   }
 
   const cleanups: Array<() => void> = []
@@ -59,9 +129,16 @@ export function useEventCalendarSpans<S extends Span>(
     { store: store as any, onDestroy: cleanup => cleanups.push(cleanup) },
     {
       ...options,
+      overlap: true,
       key: 'spans',
       draft: 'draft',
       set: (value, details) => {
+        const span = value.find(item => item.id === details.id)
+
+        if (separate && span && details.action !== 'delete' && !isSpanFree(value, span)) {
+          return false
+        }
+
         const before = state.value.spans
         const accepted = options.set(value, details)
 
