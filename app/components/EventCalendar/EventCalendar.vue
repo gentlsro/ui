@@ -1,0 +1,382 @@
+<script setup lang="ts" vapor>
+import type { SpanAction } from '@ui-sdk/core'
+
+// Types
+import type { IEventCalendarProps } from './types/event-calendar-props.type'
+import type {
+  EventCalendarView,
+  IEventCalendarChange,
+  IEventCalendarEvent,
+} from './types/event-calendar-event.type'
+
+// Functions
+import { createEventCalendarContext, provideEventCalendarContext } from './functions/useEventCalendarContext'
+
+// Theme
+import { eventCalendarTheme } from './event-calendar.theme'
+
+const props = withDefaults(defineProps<IEventCalendarProps>(), {
+  ...getComponentProps('eventCalendar'),
+})
+
+const emits = defineEmits<{
+  (e: 'change', payload: IEventCalendarChange): void
+  (e: 'eventClick', event: IEventCalendarEvent, nativeEvent: Event): void
+}>()
+
+defineSlots<{
+  header?: (props: {
+    title: string
+    view: EventCalendarView
+    views: EventCalendarView[]
+    days: Temporal.PlainDate[]
+    bookedMinutes: number
+    setView: (view: EventCalendarView) => void
+    previous: () => void
+    next: () => void
+    goToday: () => void
+  }) => any
+  event?: (props: {
+    event: IEventCalendarEvent | undefined
+    start: Temporal.ZonedDateTime
+    end: Temporal.ZonedDateTime
+    timeLabel: string
+    action: SpanAction | undefined
+  }) => any
+  footer?: (props: { bookedMinutes: number, events: IEventCalendarEvent[] }) => any
+}>()
+
+// Utils
+const mergedProps = computed(() => getComponentMergedProps('eventCalendar', props))
+const ui = computed(() => mergedProps.value.ui)
+
+// Layout
+const model = defineModel<IEventCalendarEvent[]>()
+const dateModel = defineModel<Datetime>('date')
+const viewModel = defineModel<EventCalendarView>('view')
+const view = computed<EventCalendarView>({
+  get: () => viewModel.value ?? 'week',
+  set: value => viewModel.value = value,
+})
+
+const context = createEventCalendarContext({
+  props: props as typeof props & { step: number, startHour: number, endHour: number },
+  model,
+  dateModel,
+  view,
+  ui,
+  emit: {
+    change: payload => emits('change', payload),
+    eventClick: (event, nativeEvent) => emits('eventClick', event, nativeEvent),
+  },
+})
+
+provideEventCalendarContext(context)
+
+const { anchor, timeZone, formatDay } = context
+
+// Range ~ the days each view shows
+const excluded = computed(() => new Set<number>(props.excludedDays ?? []))
+
+function isShownDay(day: Temporal.PlainDate) {
+  // Temporal's `dayOfWeek` is 1 (Monday) to 7 (Sunday), DayEnum's Sunday is 0
+  return !excluded.value.has(day.dayOfWeek % 7)
+}
+
+function startOfWeek(day: Temporal.PlainDate) {
+  return day.subtract({ days: (day.dayOfWeek % 7 - (props.weekStartsOn ?? 1) + 7) % 7 })
+}
+
+function daysFrom(start: Temporal.PlainDate, count: number) {
+  return Array.from({ length: Math.max(1, Math.floor(count)) }, (_, index) => start.add({ days: index }))
+}
+
+/** How many days the arrows move by, for the views counted in days */
+const stepDays = computed(() => {
+  switch (view.value) {
+    case 'day':
+      return 1
+    case 'days':
+      return Math.max(1, Math.floor(props.days ?? 3))
+    case 'timeline':
+      return Math.max(1, Math.floor(props.timelineDays ?? 1))
+    default:
+      return 7
+  }
+})
+
+const days = computed(() => {
+  switch (view.value) {
+    case 'day':
+      return [anchor.value]
+    case 'days': {
+      const shown = daysFrom(anchor.value, stepDays.value).filter(isShownDay)
+
+      return shown.length ? shown : [anchor.value]
+    }
+    case 'timeline':
+      return daysFrom(anchor.value, stepDays.value)
+    default: {
+      const shown = daysFrom(startOfWeek(anchor.value), 7).filter(isShownDay)
+
+      return shown.length ? shown : [anchor.value]
+    }
+  }
+})
+
+const month = computed(() => anchor.value.toPlainYearMonth())
+
+const weeks = computed(() => {
+  const first = startOfWeek(month.value.toPlainDate({ day: 1 }))
+  const last = month.value.toPlainDate({ day: month.value.daysInMonth })
+  const result: Temporal.PlainDate[][] = []
+
+  for (let start = first; Temporal.PlainDate.compare(start, last) <= 0; start = start.add({ days: 7 })) {
+    const week = daysFrom(start, 7).filter(isShownDay)
+
+    result.push(week.length ? week : daysFrom(start, 7))
+  }
+
+  return result
+})
+
+/** The first and last day the view shows */
+const range = computed(() => {
+  if (view.value === 'month') {
+    return { first: weeks.value[0]![0]!, last: weeks.value.at(-1)!.at(-1)! }
+  }
+
+  return { first: days.value[0]!, last: days.value.at(-1)! }
+})
+
+function move(direction: number) {
+  dateModel.value = view.value === 'month'
+    ? month.value.add({ months: direction }).toPlainDate({ day: 1 })
+    : anchor.value.add({ days: direction * stepDays.value })
+}
+
+function goToday() {
+  dateModel.value = today(timeZone.value)
+}
+
+function setView(next: EventCalendarView) {
+  view.value = next
+}
+
+// Views
+const views = computed<EventCalendarView[]>(() => {
+  return props.views ?? (props.resources?.length ? ['day', 'week', 'month', 'timeline'] : ['day', 'week', 'month'])
+})
+
+const viewButtons = computed(() => views.value.map(value => ({
+  value,
+  label: viewLabel(value),
+})))
+
+function viewLabel(value: EventCalendarView) {
+  switch (value) {
+    case 'day':
+      return $t('eventCalendar.views.day')
+    case 'week':
+      return $t('eventCalendar.views.week')
+    case 'days':
+      return $t('eventCalendar.views.days', { count: stepDays.value })
+    case 'month':
+      return $t('eventCalendar.views.month')
+    default:
+      return $t('eventCalendar.views.timeline')
+  }
+}
+
+/**
+ * The range, like `March 9 – March 13, 2026` or `March 2026`. Built from single dates rather than `formatRange`, whose
+ * spacing differs between the server's and the browser's ICU, which would break hydration
+ */
+const title = computed(() => {
+  if (view.value === 'month') {
+    return formatDay(month.value.toPlainDate({ day: 1 }), { month: 'long', year: 'numeric' })
+  }
+
+  const first = days.value[0]!
+  const last = days.value.at(-1)!
+  const full = formatDay(last, { day: 'numeric', month: 'long', year: 'numeric' })
+
+  if (first.equals(last)) {
+    return view.value === 'day' || view.value === 'timeline'
+      ? formatDay(first, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+      : full
+  }
+
+  const start = first.year === last.year
+    ? formatDay(first, { day: 'numeric', month: 'long' })
+    : formatDay(first, { day: 'numeric', month: 'long', year: 'numeric' })
+
+  return `${start} – ${full}`
+})
+
+const bookedMinutes = computed(() => {
+  return context.bookedMinutes(
+    range.value.first.toZonedDateTime(timeZone.value),
+    range.value.last.add({ days: 1 }).toZonedDateTime(timeZone.value),
+  )
+})
+
+const shownEvents = computed(() => context.itemsBetween(range.value.first, range.value.last).map(item => item.event))
+
+// Styles
+const theme = computed(() => eventCalendarTheme())
+</script>
+
+<template>
+  <div
+    data-slot="event-calendar"
+    role="group"
+    :aria-label="label ?? title"
+    :data-view="view"
+    :data-readonly="readonly ? '' : undefined"
+    :class="theme.base({ class: ui?.base })"
+  >
+    <!-- Header -->
+    <slot
+      v-if="!noHeader"
+      name="header"
+      :title
+      :view
+      :views
+      :days
+      :booked-minutes="bookedMinutes"
+      :set-view="setView"
+      :previous="() => move(-1)"
+      :next="() => move(1)"
+      :go-today="goToday"
+    >
+      <div
+        data-slot="header"
+        :class="theme.header({ class: ui?.header })"
+      >
+        <span
+          data-slot="title"
+          :class="theme.title({ class: ui?.title })"
+          aria-live="polite"
+        >
+          {{ title }}
+        </span>
+
+        <ButtonGroup
+          v-if="views.length > 1"
+          v-model="view"
+          data-slot="views"
+          variant="segmented"
+          :buttons="viewButtons"
+          :class="theme.views({ class: ui?.views })"
+        />
+
+        <div
+          data-slot="nav"
+          :class="theme.nav({ class: ui?.nav })"
+        >
+          <Btn
+            size="sm"
+            no-uppercase
+            :label="$t('general.today')"
+            data-event-calendar-today
+            @click="goToday"
+          />
+
+          <Btn
+            size="auto"
+            :class="theme.navBtn({ class: ui?.navBtn })"
+            icon="i-majesticons:chevron-left size-5"
+            :aria-label="$t('eventCalendar.previous')"
+            data-event-calendar-previous
+            @click="move(-1)"
+          />
+
+          <Btn
+            size="auto"
+            :class="theme.navBtn({ class: ui?.navBtn })"
+            icon="i-majesticons:chevron-right size-5"
+            :aria-label="$t('eventCalendar.next')"
+            data-event-calendar-next
+            @click="move(1)"
+          />
+        </div>
+      </div>
+    </slot>
+
+    <!-- View -->
+    <EventCalendarMonth
+      v-if="view === 'month'"
+      :key="month.toString()"
+      :weeks
+      :month
+    >
+      <template
+        v-if="$slots.event"
+        #event="slotProps"
+      >
+        <slot
+          name="event"
+          v-bind="slotProps"
+        />
+      </template>
+    </EventCalendarMonth>
+
+    <EventCalendarTimeline
+      v-else-if="view === 'timeline'"
+      :days
+    >
+      <template
+        v-if="$slots.event"
+        #event="slotProps"
+      >
+        <slot
+          name="event"
+          v-bind="slotProps"
+        />
+      </template>
+    </EventCalendarTimeline>
+
+    <EventCalendarHours
+      v-else
+      :days
+    >
+      <template
+        v-if="$slots.event"
+        #event="slotProps"
+      >
+        <slot
+          name="event"
+          v-bind="slotProps"
+        />
+      </template>
+    </EventCalendarHours>
+
+    <!-- Footer -->
+    <div
+      v-if="$slots.footer"
+      data-slot="footer"
+      :class="theme.footer({ class: ui?.footer })"
+    >
+      <slot
+        name="footer"
+        :booked-minutes="bookedMinutes"
+        :events="shownEvents"
+      />
+    </div>
+
+    <!-- Keyboard hints, read after an event's name -->
+    <span
+      :id="`${context.uid}-hint-y`"
+      class="sr-only"
+    >
+      {{ $t('eventCalendar.keyboardHint') }}{{ deletable ? ` ${$t('eventCalendar.deleteHint')}` : '' }}
+    </span>
+    <span
+      :id="`${context.uid}-hint-x`"
+      class="sr-only"
+    >
+      {{ $t('eventCalendar.keyboardHintX') }}{{ deletable ? ` ${$t('eventCalendar.deleteHint')}` : '' }}
+    </span>
+  </div>
+</template>

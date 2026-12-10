@@ -33,7 +33,7 @@ function handleCancel() {
 
 <template>
   <Btn
-    size="xm"
+    size="sm"
     preset="CLOSE"
     :label="$t('general.cancel')"
     :disabled

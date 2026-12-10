@@ -33,6 +33,7 @@ onScopeDispose(() => {
   <div
     :id="registration?.panelId"
     data-slot="tab"
+    :class="tabs?.tabClass.value"
     :data-state="isActive ? 'active' : 'inactive'"
     :role="tabs?.hasNavigation.value ? 'tabpanel' : undefined"
     :aria-labelledby="tabs?.hasNavigation.value ? registration?.tabId : undefined"

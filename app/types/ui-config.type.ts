@@ -17,6 +17,7 @@ import type { ICrudBtnsProps, ICrudEditBtnProps } from '../components/Crud/types
 import type { ICurrencyInputProps } from '../components/Inputs/CurrencyInput/types/currency-input-props.type'
 import type { IDateInputProps } from '../components/Inputs/DateInput/types/date-input-props.type'
 import type { IDatePickerProps } from '../components/DatePicker/types/datepicker-props.type'
+import type { IEventCalendarProps } from '../components/EventCalendar/types/event-calendar-props.type'
 import type { IDateTimeFullInputProps } from '../components/Inputs/DateTimeFullInput/types/date-time-full-input-props.type'
 import type { IDialogProps } from '../components/Dialog/types/dialog-props.type'
 import type { IDrawerProps } from '../components/Drawer/types/drawer-props.type'
@@ -54,6 +55,7 @@ import type { IPivotProps } from '../components/Pivot/types/pivot-props.type'
 import type { IProgressBarProps } from '../components/ProgressBar/types/progress-bar-props.type'
 import type { IQueryBuilderProps } from '../components/QueryBuilder/types/query-builder-props.type'
 import type { IRadioProps } from '../components/Radio/types/radio-props.type'
+import type { IRangeInputProps } from '../components/Inputs/RangeInput/types/range-input-props.type'
 import type { IScrollAreaProps } from '../components/ScrollArea/types/scroll-area-props.type'
 import type { ISectionProps } from '../components/Section/types/section-props.type'
 import type { ISelectorProps } from '../components/Selector/types/selector-props.type'
@@ -113,6 +115,7 @@ export type IUIConfig = {
   currencyInput: IConfigItem<ICurrencyInputProps>
   dateInput: IConfigItem<IDateInputProps>
   datePicker: IConfigItem<IDatePickerProps>
+  eventCalendar: IConfigItem<IEventCalendarProps>
   dateTimeFullInput: IConfigItem<IDateTimeFullInputProps>
   drawer: IConfigItem<IDrawerProps>
   durationInput: IConfigItem<IDurationInputProps>
@@ -144,6 +147,7 @@ export type IUIConfig = {
   progressBar: IConfigItem<IProgressBarProps>
   queryBuilder: IConfigItem<IQueryBuilderProps>
   radio: IConfigItem<IRadioProps>
+  rangeInput: IConfigItem<IRangeInputProps>
   elementMovement: IConfigItem<IElementMovementProps>
   horizontalScroller: IConfigItem<IHorizontalScrollerProps>
   verticalScroller: IConfigItem<IVerticalScrollerProps>

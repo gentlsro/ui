@@ -44,7 +44,8 @@ const isOpen = defineModel<boolean>()
     <Btn
       preset="CLOSE"
       :aria-label="$t('general.close')"
-      class="self-start"
+      size="sm"
+      :ui="{ containerClass: ({ defaults }) => `${defaults.all} self-start text-subtle hover:text-ink` }"
       @click="isOpen = false"
     />
 

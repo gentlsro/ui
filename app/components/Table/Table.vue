@@ -488,6 +488,8 @@ onMounted(() => {
     <!-- Loading -->
     <TableLoading v-if="isInitialLoad && !hasSkeleton" />
 
+    <TableProgress />
+
     <TableMeasurement
       v-for="request in measurementRequests"
       :key="request.id"

@@ -138,6 +138,8 @@ export const tableTheme = tv({
     emptyIcon: 'flex size-10 items-center justify-center rounded-full bg-hover text-faint',
     emptyLabel: 'text-sm text-subtle',
     loading: 'absolute inset-0 flex items-center justify-center bg-surface/70 backdrop-blur-sm',
+    // (later loads: a slim bar over the top edge, the rows stay usable)
+    progress: 'pointer-events-none absolute inset-x-0 top-0 z-20 h-0.5 bg-linear-to-r from-primary-ink/40 via-primary-ink to-primary-ink',
     skeleton: 'min-h-0 grow overflow-hidden',
     // (rows are not interactive while loading)
     skeletonRow: 'relative flex h-9 bg-surface dark:bg-darker',

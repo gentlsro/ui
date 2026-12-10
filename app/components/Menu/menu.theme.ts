@@ -13,9 +13,10 @@ export const menuTheme = tv({
     ].join(' '),
     overlay: 'fixed inset-0 z-(--zIndex) bg-transparent transition-[background-color] duration-(--transitionDuration) ease-out data-[state=open]:bg-scrim',
     arrow: 'absolute -z-1 size-2 rotate-45 border-line-soft bg-elevated',
-    header: 'flex shrink-0 items-center gap-2 rounded-t-lg border-b border-line-soft py-2 pr-1.5 pl-3 text-sm font-semibold text-ink',
-    title: 'grow',
-    close: 'self-start',
+    // (as dense as the items: the title lines up with their labels, the close button with their right edge)
+    header: 'flex min-h-9 shrink-0 items-center gap-2 rounded-t-lg border-b border-line-soft py-1 pr-1 pl-3.5 text-[0.8125rem] leading-5 font-semibold text-ink',
+    title: 'm-0 grow',
+    close: 'self-start text-subtle hover:text-ink',
     content: 'relative flex min-h-0 max-h-[inherit] grow flex-col gap-1 overflow-auto rounded-custom bg-inherit p-1',
   },
   variants: {

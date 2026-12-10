@@ -7,6 +7,9 @@ import type { ITableFilterItem } from '../../types/table-filter-item.type'
 // Models
 import type { TableColumn } from '../../models/table-column.model'
 
+// Components
+import TableHeaderColumnFilteringComparatorIcon from './TableHeaderColumnFilteringComparatorIcon.vue'
+
 // Functions
 import { getAvailableComparators } from '../../functions/get-available-comparators'
 import { useQueryBuilderItemUtils } from '../../../QueryBuilder/functions/useQueryBuilderItemUtils'
@@ -16,6 +19,8 @@ import { useTableStore } from '../../stores/table.store'
 
 type IProps = {
   column: TableColumn
+  // (the column filter menu draws it as a compact bare select; the query builder as a field like its neighbours)
+  bare?: boolean
   editable?: boolean
   extraComparators?: ComparatorEnum[]
   // (a column filter or a query builder condition: its id keeps its own comparator in the list)
@@ -141,13 +146,13 @@ function handleComparatorChange(comparator: ComparatorEnum) {
     :model-value="item.comparator"
     :options="comparators"
     emit-key
-    size="xs"
-    variant="bare"
+    :size="bare ? 'xs' : 'sm'"
+    :variant="bare ? 'bare' : undefined"
     :readonly="!editable"
     :list-props="{ hiddenItems: usedComparators }"
     no-sort
-    class="rounded-sm transition-colors hover:bg-hover"
-    :ui="{ control: 'text-xs font-medium text-ink' }"
+    :class="bare && 'rounded-sm transition-colors hover:bg-hover'"
+    :ui="bare ? { control: 'text-xs font-medium text-ink' } : undefined"
     data-cy="comparator"
     @update:model-value="handleComparatorChange"
   >
@@ -161,13 +166,24 @@ function handleComparatorChange(comparator: ComparatorEnum) {
       >
         <template #trigger="{ props: triggerProps }">
           <span
-            class="grow"
+            class="flex grow items-center gap-2"
             v-bind="triggerProps"
           >
+            <TableHeaderColumnFilteringComparatorIcon :comparator="option.id" />
             {{ option.label }}
           </span>
         </template>
       </Tooltip>
+    </template>
+
+    <template
+      v-if="!bare"
+      #prepend
+    >
+      <TableHeaderColumnFilteringComparatorIcon
+        :comparator="item.comparator"
+        class="ml-2"
+      />
     </template>
   </Selector>
 </template>

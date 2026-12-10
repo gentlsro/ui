@@ -216,6 +216,27 @@
     "home": "Home",
     "language": "Language"
   },
+  "eventCalendar": {
+    "previous": "Previous days",
+    "next": "Next days",
+    "newEvent": "New event",
+    "added": "Added {label}.",
+    "deleted": "Deleted {label}.",
+    "putBack": "Put back {label}.",
+    "keyboardHint": "Up and Down move the event, Shift with Up or Down changes its end, Left and Right move it to another day.",
+    "deleteHint": "Delete removes it.",
+    "allDay": "All day",
+    "more": "+{count} more",
+    "noResources": "No rows to plan on",
+    "keyboardHintX": "Left and Right move the event, Shift with Left or Right changes its end, Up and Down move it to another row.",
+    "views": {
+      "day": "Day",
+      "week": "Week",
+      "days": "{count} days",
+      "month": "Month",
+      "timeline": "Timeline"
+    }
+  },
   "dateSelectors": {
     "year": "Year",
     "previousYear": "Previous year",
@@ -252,7 +273,6 @@
     "collapseGroup": "Collapse group",
     "configurePivot": "Configure pivot",
     "fieldsCount": "{count} fields",
-    "upToDate": "Up to date",
     "unsavedChanges": "{count} unsaved",
     "searchFields": "Search fields",
     "inUse": "In use",
@@ -277,9 +297,6 @@
     "multiMeasure": "Multi-measure",
     "fieldsTab": "Fields",
     "layoutTab": "Layout",
-    "removedFromRole": "Removed {field} from {role}",
-    "removedFromLayout": "Removed {field} from layout",
-    "draftReset": "Reset to applied layout",
     "reorderHint": "reorder",
     "removeHint": "remove",
     "assignHint": "assign",

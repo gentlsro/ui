@@ -3,8 +3,10 @@
 import type { ITabProps } from './types/tab-props.type'
 import type { ITabsProps } from './types/tabs-props.type'
 import type { useTabsUtils } from './composables/useTabsUtils'
+import { tabsContextKey } from './composables/useTabsUtils'
 
 // Theme
+import type { TabsSize, TabsVariant } from './tabs.theme'
 import { getTabsUi } from './tabs.theme'
 
 // Functions
@@ -15,10 +17,17 @@ type IProps = {
   tabs: ReturnType<typeof useTabsUtils>['navigation']['value']
   label?: string
   activationMode?: ITabsProps['activationMode']
+  /** Defaults to the surrounding Tabs' `variant` */
+  variant?: TabsVariant
+  /** Defaults to the surrounding Tabs' `size` */
+  size?: TabsSize
   ui?: ITabsProps['ui']
 }
 
 const props = defineProps<IProps>()
+const tabsContext = inject(tabsContextKey, undefined)
+const variant = computed(() => props.variant ?? tabsContext?.variant.value)
+const size = computed(() => props.size ?? tabsContext?.size.value ?? 'md')
 
 // Layout
 const model = defineModel<string | number>()
@@ -67,7 +76,19 @@ function selectTab(tab: IProps['tabs'][number]) {
 }
 
 function getButtonProps(tab: IProps['tabs'][number], index: number) {
+  const trigger = ui.value.trigger
+
   return {
+    // The tab look: the theme's `trigger` merged over Btn's own classes, without Btn's hover tint
+    'size': size.value,
+    'noUppercase': true,
+    'noDim': true,
+    'ripple': false,
+    'disableStyle': 'flat' as const,
+    'ui': {
+      containerClass: ({ defaults }: { defaults: { all: string } }) => `${defaults.all} ${trigger}`,
+      focusHelperClass: () => 'hidden',
+    },
     ...tab.props.btnProps?.(model.value === tab.name, index),
     'id': tab.tabId,
     'role': 'tab',
@@ -129,7 +150,7 @@ onMounted(() => {
 })
 
 // Styles
-const ui = computed(() => getTabsUi(props.ui))
+const ui = computed(() => getTabsUi(props.ui, { variant: variant.value }))
 
 function getLabel(tab: ITabProps) {
   if (typeof tab.label === 'function') {
@@ -170,7 +191,6 @@ function getLabel(tab: ITabProps) {
         <Btn
           :icon="tab.props.icon"
           :label="getLabel(tab.props) ?? tab.name"
-          :class="ui.trigger"
           v-bind="getButtonProps(tab, idx)"
         />
       </slot>

@@ -4,7 +4,6 @@ import { tooltipTheme } from './tooltip.theme'
 
 const shared = useTooltipHost()
 const { active, contentTarget } = shared
-const { getLastFloatingUIZindex } = useFloatingUIUtils()
 
 const tooltipEl = useTemplateRef<HTMLElement>('tooltipEl')
 const arrowEl = useTemplateRef<HTMLElement>('arrowEl')
@@ -16,10 +15,22 @@ const referenceEl = computed(() => active.value?.target.value)
 // Inside the open modal dialog the target sits in (the page under it is inert)
 const layerHost = computed(() => resolveLayerHost(referenceEl.value))
 
-// The host sits early in <body>, so it must outrank the topmost menu or dialog instead of tying with it
-const zIndex = computed(() => {
-  return active.value ? getLastFloatingUIZindex() + 1 : 2999
-})
+// The bubble lives in the top layer (`popover="manual"`), so it shows above the popovers it sits in, such as a
+// Selector's menu, whose z-index no other element can beat. Each new target raises it above any popover opened since
+function raise(el: HTMLElement | null | undefined) {
+  if (!el?.isConnected) {
+    return
+  }
+
+  if (el.matches(':popover-open')) {
+    el.hidePopover()
+  }
+
+  el.showPopover()
+}
+
+watch(tooltipEl, raise, { flush: 'sync' })
+watch(() => active.value?.id, () => raise(tooltipEl.value), { flush: 'sync' })
 
 const { placement } = usePopupPosition({
   anchor: () => referenceEl.value as HTMLElement | null | undefined,
@@ -54,14 +65,12 @@ onBeforeUnmount(shared.dispose)
       v-if="active"
       :id="active.id"
       ref="tooltipEl"
+      popover="manual"
       role="tooltip"
       data-slot="tooltip"
       data-state="open"
       :class="ui.base"
-      :style="{
-        ...appearance?.scopeStyle,
-        '--zIndex': zIndex,
-      }"
+      :style="appearance?.scopeStyle"
       v-bind="active.attrs.value"
     >
       <div

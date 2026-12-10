@@ -27,6 +27,7 @@ steps and the order to do them in; the table below is the summary.
 | Popups are placed by ui-sdk `position()`: the `boundary` prop and the `cover` / `fitWidth` / `matchWidth` / `matchHeightMiddleware` exports of `useFloatingUIUtils` are removed (`fallbackPlacements` stays) | Popups setting `boundary`; code importing those exports | Drop `boundary`; use the `--anchor-width` / `--available-height` variables. |
 | Dates are native `Temporal`: `dayjs`, `$date`, `$duration`, `DateValue` and `DurationValue` are removed; DatePicker / DateInput emit `Temporal.PlainDate`, DateTimeFullInput `Temporal.ZonedDateTime` | Every date in the app, and dates sent to APIs | Run the `dayjs-to-temporal` codemod, then check serialized dates. See [Dates](docs/en-US/migration-2.3-vapor.md#dates-native-temporal). |
 | DatePicker `multi`: every click toggles a day; Ctrl and Shift do nothing special | Multi-date pickers | None, or tell users. |
+| RangeInput is a styled slider: the root is a `div`; `id`, `aria-*` and listeners go to the thumb's range input; an array `v-model` makes an interval; `step="any"` and `list` are gone | CSS and tests on `input[type=range]` as the root; native range attributes | Style through `ui` and `data-slot` / `data-disabled`; find it with `getByRole('slider')`. See [Inputs](docs/en-US/migration-2.3-vapor.md#inputs). |
 | lodash is removed; only `get`, `set`, `has`, `toPath`, `pick`, `omit`, `isNil`, `isEmpty`, `isPlainObject`, `isEqual`, `merge` and `mergeDeepWith` stay auto-imported | Code using any other lodash name | Replace it or import `lodash-es`. See [lodash](docs/en-US/migration-2.3-vapor.md#lodash). |
 | `useOverflow` comes from Utilities only; `useRefReset`'s `emitName` works only in VDOM components; `useScrollerScroll`, `useQueryBuilderColumnFilters` and `useListKeyboard` take explicit callbacks | Direct callers | See [Other Utilities changes](docs/en-US/migration-2.3-vapor.md#other-utilities-changes). |
 | Table: no storage key derived from the parent's name | Persisted tables without `storage-key` | Pass the old key (the parent's `name`) as `storage-key`. |
@@ -35,6 +36,7 @@ steps and the order to do them in; the table below is the summary.
 | SheetJS replaced by write-excel-file: `buildPivotCurrentViewSheet` returns `{ rows, merges }` | Direct callers | Read `rows` and `merges`. |
 | `useDragAndDrop(options, containerEl)` attaches itself and no longer returns `handleMouseDown` / `handleTouchStart`; `onDragStart` runs when the drag starts | Custom draggable containers | See [Other components](docs/en-US/migration-2.3-vapor.md#other-components). |
 | KeyboardShortcut takes a `shortcut` prop and renders `<kbd>` elements; Collapse keeps a closed panel in the DOM (`hidden="until-found"`) and drops the `collapse` class | Custom shortcuts; CSS on these components | See [Other components](docs/en-US/migration-2.3-vapor.md#other-components). |
+| Action buttons default to `sm` (32px, was `xm` 28px): Form submit / cancel / edit, CrudBtns, CrudEditBtn, CrudBtnCancel, the MenuConfirmation confirm button, Confirmation's close; the Pivot configuration drops its undo toast and the "Up to date" badge | Layouts sized around the old button height | None, or pass `size: 'xm'` through `submitBtnProps`, `cancelBtnProps`, `editBtnProps`, `btnProps` or `confirmBtnProps` (prop or app config). See [Other components](docs/en-US/migration-2.3-vapor.md#other-components). |
 | Removed dependencies: `dayjs`, `lodash-es`, `@floating-ui/vue`, `@tanstack/vue-virtual`, `xlsx`, `sortablejs`, `dragdoll`, `eventti`, `tikki`, `mezr`, `uuid`, `invert-color`, `focus-trap` | Apps importing them through the layers | Add them to the app's own `package.json`. |
 
 The rows below already landed on 2.3. Most of them only affect deeper integrations. The `archive` event affects every
@@ -55,6 +57,24 @@ page that handles Archive in `CrudBtns` or `MainBar`: check those before upgradi
 
 ### Added
 
+- **`EventCalendar`**: a planner for events, built on `@ui-sdk/core`'s `createSpans` and `stackSpans`. `view`
+  (`v-model:view`) is `day`, `week`, `days` (`days` from `date`), `month` or `timeline`; the header's switch offers
+  `views` (day, week and month, plus timeline when `resources` are given). `v-model` holds the events
+  (`{ id, title, start, end, allDay?, resourceId?, color?, variant?, disabled? }`, any `Datetime`, returned as
+  `Temporal.ZonedDateTime` in `timeZone` / `utc`, or as `Temporal.PlainDate` for all-day events); `v-model:date`
+  picks the range, `weekStartsOn` and `excludedDays` shape it, `startHour` / `endHour` / `step` / `hourHeight` /
+  `hourFormat` the hours. A dragged event follows the pointer while a dashed ghost shows the snapped place it lands
+  on. In the hour views, drag an event to move it (also to another day), pull its top or bottom edge to resize it,
+  and with `creatable` drag or click empty time to draw one (`createEvent` builds it). All-day and
+  multi-day events (also a timed one past midnight) are bars in an all-day lane over the days, and in the month, where
+  they move by whole days (also to another week) and all-day ones stretch; `monthEventLimit` caps the bars a day
+  shows before "+N more" opens it (when `views` offers `day`). The `timeline` view lays the events of `timelineDays`
+  days on rows of `resources` (`hourWidth` wide hours): drag along a row to change the times, to another row to
+  change `resourceId`. From the keyboard, the arrows along an event's track move it a step, Shift with them changes
+  its end, the arrows across move it to another day, week or row, Enter or Space emits `eventClick`, and with
+  `deletable` Delete removes it; every change is announced. `disabled` events, `readonly`, and timed events cut by
+  the shown hours or range stay locked. `change` reports each edit with its action and reason; `#header`, `#event`
+  and `#footer` slots and the `ui` slot classes restyle it.
 - **`ChipInput`**: free values as chips inside the field. Enter or leaving the field adds what was typed,
   Backspace in an empty field removes the last chip, and a pasted list splits on new lines, tabs and `;` (texts also
   on `,`). With a number `dataType`, each value is parsed by the locale and a comma never splits. The Table filter

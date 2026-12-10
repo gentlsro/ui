@@ -271,9 +271,12 @@ function setColor(color: { tw: string, hex: string, rgba: string }) {
         <div class="i-ic:sharp-opacity self-center text-ca ml-1" />
 
         <RangeInput
-          v-model.number="opacity"
+          v-model="opacity"
+          :aria-label="$t('color.opacity')"
           :step="5"
-          class="h-10 grow"
+          size="sm"
+          bubble="never"
+          class="grow"
         />
 
         <NumberInput
@@ -282,7 +285,7 @@ function setColor(color: { tw: string, hex: string, rgba: string }) {
           :min="0"
           :max="100"
           :step="5"
-          class="!w-20"
+          class="w-20 shrink-0"
         />
       </div>
     </div>

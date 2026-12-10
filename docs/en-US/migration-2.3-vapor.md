@@ -401,6 +401,18 @@ and `#layers/utilities/shared/utils/merge`.
 - **Errors render as text**, not HTML.
 - **DatePicker `multi`.** Every click, Enter or Space toggles a day. A plain click no longer replaces the selection,
   and Ctrl and Shift do nothing special. `DatePickerDay` and its prop types are gone.
+- **RangeInput** is a styled slider (ui-sdk's slider), not a bare `<input type="range">`:
+  - The root is a `<div data-slot="range-input">` (`role="group"`). `class` and `style` go to it; `id`, `aria-*`,
+    `data-*` and listeners go to the first thumb's `<input type="range">`, so `<label for>` and
+    `getByRole('slider')` still find it. Style it through `ui` (`track`, `indicator`, `thumb`, …) or
+    `[data-slot="range-input"][data-disabled]`, not `input:disabled` or `accent-color`.
+  - An array `v-model` (`[20, 80]`) makes an interval with one thumb per value; name the thumbs with `thumbLabels`.
+  - `null` or `undefined` shows the thumb at the midpoint, and a value off the step grid is snapped to it. Only a
+    user's move emits `update:modelValue`. The new `commit` event fires once a drag or a key press ends.
+  - `step="any"` and `list` (a datalist) are not supported. Use a small `step` and `marks` instead.
+  - New props: `label`, `showValue`, `bubble`, `marks`, `markLabels`, `format`, `orientation`, `size`, `readonly`,
+    `largeStep`, `minStepsBetweenThumbs`, `name`, `form`, `required` and `ui`. Defaults are in the app config
+    (`rangeInput`).
 
 ### Other components
 
@@ -409,9 +421,24 @@ and `#layers/utilities/shared/utils/merge`.
   gets the press's `PointerEvent`. On touch, a drag starts after a 250 ms hold, so a swipe still scrolls.
 - **List, Tree and QueryBuilder rows** start dragging after 3 px, and the drag copy is `[data-drag-preview]` in the
   top layer. Drags listen on the document, not the window.
+- **Tabs look.** The default strip is an underline: muted labels on a 1px `line` hairline, the active tab in `ink`
+  with a 2px `primary-ink` bar, and a 16px gap above the panel. The amber `selected` fill on the active tab is gone.
+  New `variant` (`underline`, `segmented`, `pills`) and `size` (`md`, 36px, or `sm`, 32px) props. To get close to
+  the old fill, use `variant="pills"`. The root carries `data-variant`. Each panel wrapper (`[data-slot="tab"]`) is
+  a new `ui.tab` slot with a focus ring, and `ui.panel` lost `rounded-b-custom`. The tabs render as Btn with
+  `noUppercase`, `noDim`, no ripple, `disableStyle: 'flat'` and the theme's `trigger` merged into Btn's
+  `ui.containerClass`. These come in the `btnProps` of a `#<name>-label` slot, so bind `btnProps` to keep the look.
+  `btnClass` is still passed for elements that are not a Btn. A tab's own `btnProps` callback still overrides these
+  defaults.
 - **KeyboardShortcut** takes a `shortcut` prop (`"mod+shift+k"`) and renders `<kbd data-slot="key">` elements.
 - **Collapse.** The closed panel stays in the DOM as `hidden="until-found"` (find in page opens it and emits
   `reveal`), and `noHeightCalculation` now behaves as `noTransition`.
+- **Action buttons are `sm`.** The buttons that submit, cancel or confirm (Form's submit / cancel / edit, CrudBtns,
+  CrudEditBtn, CrudBtnCancel, MenuConfirmation's confirm, Confirmation's close) default to `size: 'sm'` (32px, was
+  `xm`, 28px), the size of the Table toolbar. To keep the old size, set `size: 'xm'` in `submitBtnProps`,
+  `cancelBtnProps`, `editBtnProps`, `btnProps` or `confirmBtnProps`, on the component or in the app config.
+- **Pivot configuration** has no undo toast any more (Reset and Cancel discard the draft) and shows the draft badge
+  only while there are unsaved changes.
 - **VerticalScrollPicker** is a listbox with `aria-activedescendant`, keyboard and scroll snap instead of a custom
   drag.
 - **VirtualScrollerVertical.** `virtualizerOptions` has its own type (`overscan`, `scrollMargin`,

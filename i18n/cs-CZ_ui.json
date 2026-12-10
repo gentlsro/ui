@@ -216,6 +216,27 @@
     "home": "Domů",
     "language": "Jazyk"
   },
+  "eventCalendar": {
+    "previous": "Předchozí dny",
+    "next": "Další dny",
+    "newEvent": "Nová událost",
+    "added": "Přidáno: {label}.",
+    "deleted": "Smazáno: {label}.",
+    "putBack": "Vráceno zpět: {label}.",
+    "keyboardHint": "Šipky nahoru a dolů posunou událost, Shift se šipkou změní její konec, šipky doleva a doprava ji přesunou na jiný den.",
+    "deleteHint": "Delete ji smaže.",
+    "allDay": "Celý den",
+    "more": "Další: {count}",
+    "noResources": "Žádné řádky k plánování",
+    "keyboardHintX": "Šipky doleva a doprava posunou událost, Shift se šipkou změní její konec, šipky nahoru a dolů ji přesunou na jiný řádek.",
+    "views": {
+      "day": "Den",
+      "week": "Týden",
+      "days": "Dny: {count}",
+      "month": "Měsíc",
+      "timeline": "Časová osa"
+    }
+  },
   "dateSelectors": {
     "year": "Rok",
     "previousYear": "Předchozí rok",
@@ -252,7 +273,6 @@
     "collapseGroup": "Sbalit skupinu",
     "configurePivot": "Konfigurace pivotu",
     "fieldsCount": "{count} polí",
-    "upToDate": "Aktuální",
     "unsavedChanges": "{count} neuloženo",
     "searchFields": "Hledat pole",
     "inUse": "Použité",
@@ -277,9 +297,6 @@
     "multiMeasure": "Více ukazatelů",
     "fieldsTab": "Pole",
     "layoutTab": "Rozvržení",
-    "removedFromRole": "Odebráno {field} z {role}",
-    "removedFromLayout": "Odebráno {field} z rozvržení",
-    "draftReset": "Obnoveno původní rozvržení",
     "reorderHint": "pořadí",
     "removeHint": "odebrat",
     "assignHint": "přiřadit",

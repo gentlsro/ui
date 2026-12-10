@@ -56,12 +56,6 @@ type IEmits = {
   close: []
 }
 
-type IUndoSnapshot<TItem extends IItem> = {
-  message: string
-  items: PivotItem<TItem>[]
-  valuesOnRows: boolean
-}
-
 const props = defineProps<IProps>()
 const emit = defineEmits<IEmits>()
 
@@ -100,11 +94,6 @@ const selectedDataType = ref<IPivotDataTypeCategory | 'all'>('all')
 const activeTab = ref<'fields' | 'layout'>('layout')
 const pickingRole = ref<IPivotConfigurationRole | null>(null)
 const expandedMeasureId = ref<string | null>(null)
-const undoState = shallowRef<IUndoSnapshot<T> | null>(null)
-
-const { start: startUndoTimer, stop: stopUndoTimer } = useTimeoutFn(() => {
-  undoState.value = null
-}, 4500, { immediate: false })
 
 const draftRows = computed(() => getPivotItemsBySingleUsage(draftItems.value, 'row'))
 const draftColumns = computed(() => getPivotItemsBySingleUsage(draftItems.value, 'column'))
@@ -209,36 +198,6 @@ function clonePivotItem(item: PivotItem<T>) {
   return clone
 }
 
-function captureSnapshot() {
-  return {
-    items: draftItems.value.map(clonePivotItem),
-    valuesOnRows: draftValuesOnRows.value,
-  }
-}
-
-function pushUndo(message: string, mutate: () => void) {
-  const before = captureSnapshot()
-  mutate()
-  expandedMeasureId.value = null
-  undoState.value = { message, ...before }
-  stopUndoTimer()
-  startUndoTimer()
-}
-
-function handleUndo() {
-  const snapshot = undoState.value
-
-  if (!snapshot) {
-    return
-  }
-
-  draftItems.value = snapshot.items.map(clonePivotItem)
-  draftValuesOnRows.value = snapshot.valuesOnRows
-  normalizeDraftUsage()
-  undoState.value = null
-  stopUndoTimer()
-}
-
 function resetDraftItems() {
   const seeded = items.value.map(clonePivotItem)
   normalizePivotMeasureIds(seeded)
@@ -250,8 +209,6 @@ function resetDraftItems() {
   appliedValuesOnRowsSnapshot.value = !!config.value?.valuesOnRows
   pickingRole.value = null
   expandedMeasureId.value = null
-  undoState.value = null
-  stopUndoTimer()
 }
 
 function handleResetDraft() {
@@ -259,11 +216,10 @@ function handleResetDraft() {
     return
   }
 
-  pushUndo($t('pivot.draftReset'), () => {
-    draftItems.value = appliedItemsSnapshot.value.map(clonePivotItem)
-    draftValuesOnRows.value = appliedValuesOnRowsSnapshot.value
-    normalizeDraftUsage()
-  })
+  draftItems.value = appliedItemsSnapshot.value.map(clonePivotItem)
+  draftValuesOnRows.value = appliedValuesOnRowsSnapshot.value
+  expandedMeasureId.value = null
+  normalizeDraftUsage()
 }
 
 function setRoleOrder(role: IPivotConfigurationRole, ordered: PivotItem<T>[]) {
@@ -336,20 +292,18 @@ function addItemToRole(
 }
 
 function removeItemFromRole(item: PivotItem<T>, role: Exclude<IPivotConfigurationRole, 'value'>) {
-  pushUndo($t('pivot.removedFromRole', { field: item._label, role: getRoleLabel(role) }), () => {
-    removePivotConfigurationRole({ items: draftItems.value, item, role })
-  })
+  removePivotConfigurationRole({ items: draftItems.value, item, role })
+  expandedMeasureId.value = null
 }
 
 function removeValueEntry(entry: IPivotConfigurationValueEntry<T>) {
-  pushUndo($t('pivot.removedFromRole', { field: entry.item._label, role: getRoleLabel('value') }), () => {
-    removePivotConfigurationRole({
-      items: draftItems.value,
-      item: entry.item,
-      role: 'value',
-      measureId: entry.id,
-    })
+  removePivotConfigurationRole({
+    items: draftItems.value,
+    item: entry.item,
+    role: 'value',
+    measureId: entry.id,
   })
+  expandedMeasureId.value = null
 }
 
 function removeRoleEntry(
@@ -362,9 +316,8 @@ function removeRoleEntry(
 
 function toggleItem(item: PivotItem<T>) {
   if (isPivotConfigurationItemUsed(item)) {
-    pushUndo($t('pivot.removedFromLayout', { field: item._label }), () => {
-      togglePivotConfigurationItem({ items: draftItems.value, item })
-    })
+    togglePivotConfigurationItem({ items: draftItems.value, item })
+    expandedMeasureId.value = null
 
     return
   }
@@ -474,10 +427,9 @@ function handleDragRemove(source: IPivotConfigurationDragSource) {
 
   const role = source.list
 
-  pushUndo($t('pivot.removedFromRole', { field: item._label, role: getRoleLabel(role) }), () => {
-    removeRoleEntry(item, role, source.measureId)
-    normalizeDraftUsage()
-  })
+  removeRoleEntry(item, role, source.measureId)
+  normalizeDraftUsage()
+  expandedMeasureId.value = null
 }
 
 function handleFieldKeydown(event: KeyboardEvent, item: PivotItem<T>) {
@@ -729,7 +681,6 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
-  stopUndoTimer()
   cancelTransform()
 })
 </script>
@@ -760,16 +711,15 @@ onBeforeUnmount(() => {
       <span class="flex-1" />
 
       <span
+        v-if="changeCount > 0"
         data-slot="draft-status"
-        class="inline-flex h-5.5 shrink-0 items-center gap-1.5 rounded-full px-2 text-[0.6875rem] font-medium"
-        :class="changeCount > 0 ? 'bg-warning/14 text-warning' : 'bg-surface-muted text-subtle'"
+        class="inline-flex h-5.5 shrink-0 items-center gap-1.5 rounded-full bg-warning/14 px-2 text-[0.6875rem] font-medium text-warning"
       >
         <span
-          class="size-1.5 rounded-full"
-          :class="changeCount > 0 ? 'bg-warning' : 'bg-positive'"
+          class="size-1.5 rounded-full bg-warning"
           aria-hidden="true"
         />
-        {{ changeCount > 0 ? $t('pivot.unsavedChanges', { count: changeCount }) : $t('pivot.upToDate') }}
+        {{ $t('pivot.unsavedChanges', { count: changeCount }) }}
       </span>
 
       <Btn
@@ -1641,24 +1591,6 @@ onBeforeUnmount(() => {
       </section>
     </div>
 
-    <!-- Inline undo toast -->
-    <div
-      v-if="undoState"
-      role="status"
-      aria-live="polite"
-      data-slot="configuration-undo"
-      class="absolute bottom-14 left-1/2 z-10 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-2.5 rounded-custom bg-ink px-3 py-1.5 pr-2 text-xs text-surface shadow-lg"
-    >
-      <span class="truncate">{{ undoState.message }}</span>
-      <button
-        type="button"
-        class="shrink-0 rounded-sm bg-surface/15 px-2 py-0.5 font-semibold text-surface hover:bg-surface/25"
-        @click="handleUndo"
-      >
-        {{ $t('general.undo') }}
-      </button>
-    </div>
-
     <!-- Footer -->
     <footer
       data-slot="configuration-footer"
@@ -1676,16 +1608,16 @@ onBeforeUnmount(() => {
       </div>
 
       <Btn
-        size="xm"
+        size="sm"
         no-uppercase
-        class="pivot-configuration__reset text-subtle"
+        class="pivot-configuration__reset text-muted hover:text-ink"
         :disabled="changeCount === 0"
         :label="$t('general.reset')"
         @click="handleResetDraft"
       />
 
       <Btn
-        size="xm"
+        size="sm"
         outlined
         no-uppercase
         :label="$t('general.cancel')"
@@ -1693,7 +1625,7 @@ onBeforeUnmount(() => {
       />
 
       <Btn
-        size="xm"
+        size="sm"
         no-uppercase
         class="bg-primary text-on-primary"
         :disabled="changeCount === 0 && !transformError"
@@ -1702,7 +1634,7 @@ onBeforeUnmount(() => {
       >
         <span
           v-if="changeCount > 0"
-          class="ml-0.5 inline-grid h-4.25 min-w-4.25 place-items-center rounded-full bg-on-primary/20 px-1 text-[0.625rem] font-semibold tabular-nums"
+          class="inline-grid h-4.5 min-w-4.5 place-items-center rounded-full bg-on-primary/20 px-1 text-[0.6875rem] font-semibold tabular-nums"
         >
           {{ changeCount }}
         </span>

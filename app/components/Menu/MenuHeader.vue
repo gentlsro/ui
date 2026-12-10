@@ -48,9 +48,9 @@ const { title } = useMenuStore()
       v-if="!noClose"
       preset="CLOSE"
       :aria-label="$t('general.close')"
-      size="sm"
+      size="xm"
       data-slot="close"
-      :class="ui.close"
+      :ui="{ containerClass: ({ defaults }) => `${defaults.all} ${ui.close}` }"
       @click="hide()"
     />
   </div>

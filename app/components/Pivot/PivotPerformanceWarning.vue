@@ -51,7 +51,7 @@ const warningDetails = computed(() => {
 
         <div class="flex justify-end gap-2">
           <Btn
-            size="xm"
+            size="sm"
             class="text-ca"
             no-uppercase
             :label="$t('pivot.returnToConfiguration')"
@@ -59,7 +59,7 @@ const warningDetails = computed(() => {
           />
 
           <Btn
-            size="xm"
+            size="sm"
             class="text-primary"
             no-uppercase
             :label="$t('pivot.runAnyway')"
