@@ -1,4 +1,5 @@
 // Types
+import type { ShallowRef } from 'vue'
 import type { IFileInputProps } from '../types/file-input-props.type'
 import type { IFileInputEmits } from '../types/file-input-emits.type'
 
@@ -45,13 +46,14 @@ export function useFileInput(payload: {
     controlElement: HTMLElement | undefined
   }>()
   // The field's own file input (in the page, so a file can be set on it, like on any file input)
-  const fileInputEl = ref<HTMLInputElement>()
+  const fileInputEl = shallowRef<HTMLInputElement>()
 
   // File dialog
   const { open, onChange, reset } = useFileDialog({
     accept: props.accept || '*',
     multiple: !!props.multi,
-    input: fileInputEl,
+    // (VueUse types the input as always mounted; it reads the ref only when the dialog opens)
+    input: fileInputEl as ShallowRef<HTMLInputElement>,
   })
 
   // A readonly or disabled input rejects drags, so neither the drop nor the
