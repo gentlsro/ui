@@ -4,6 +4,7 @@ import type { IDialogProps } from './types/dialog-props.type'
 
 // Functions
 import { useDialogLayout } from './functions/useDialogLayout'
+import { useDialogFocus } from './functions/useDialogFocus'
 
 // Constants
 import { DIALOG_DEFAULT_PROPS } from './constants/dialog-default-props.constant'
@@ -101,6 +102,8 @@ const {
   floatingEl,
   triggerEl,
 } = useDialogLayout(modelHandler, props)
+
+useDialogFocus({ model, props, floatingEl, contentEl, dialogWrapperEl })
 
 function hide(ignorePersistent = true) {
   if (props.persistent && !ignorePersistent) {
@@ -330,6 +333,7 @@ const contentClasses = computed(() => {
         <div
           ref="floatingEl"
           class="dialog"
+          tabindex="-1"
           :style="{
             ...dialogStyle,
             '--transitionDuration': `${transitionDuration}ms`,
@@ -404,6 +408,10 @@ const contentClasses = computed(() => {
 
   transition-timing-function: ease-out;
   transition-duration: var(--transitionDuration);
+}
+
+.dialog:focus {
+  outline: none;
 }
 
 // Bounce

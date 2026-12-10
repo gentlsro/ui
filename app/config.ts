@@ -378,6 +378,7 @@ export const defaultComponentsConfig = {
       ignoreClickOutside: undefined,
       maxHeight: '95%',
       noClose: undefined,
+      noFocusTrap: undefined,
       noOverlay: undefined,
       noTransition: undefined,
       position: 'center',

@@ -309,7 +309,7 @@ export function useInputUtils(options: IInputUtilsOptions) {
 
   // Click & focus handling
   function handleFocusOrClick(ev?: Event) {
-    if (uiStore.hasUserLeftPage || isInternalFocus) {
+    if (uiStore.hasUserLeftPage || uiStore.isFocusingQuietly || isInternalFocus) {
       return
     }
 
