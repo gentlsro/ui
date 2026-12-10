@@ -1,5 +1,6 @@
 <script setup lang="ts" vapor>
 import type { CSSProperties } from 'vue'
+import { mergeProps } from 'vue'
 
 // Types
 import type { ICrudBtnProps } from './types/crud-btn-props.type'
@@ -17,6 +18,9 @@ type IProps = ICrudBtnProps & {
   confirmationText?: string
   menuProps?: IMenuConfirmationProps & { class?: ClassType, style?: CSSProperties }
 }
+
+// Two roots (plain Btn or a confirmation): the consumer's attributes go to the Btn
+defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(defineProps<IProps>(), {
   ...getComponentProps('crudBtns', ['btnProps', 'loading']),
@@ -74,7 +78,7 @@ const btnProps = computed(() => {
   <!-- (kept out of the keyboard order with tabindex -1, as before) -->
   <Btn
     v-if="noConfirm"
-    v-bind="btnProps"
+    v-bind="mergeProps(btnProps, $attrs)"
     tabindex="-1"
     data-cy="delete-button"
     @click="$emit('delete')"
@@ -98,7 +102,7 @@ const btnProps = computed(() => {
   >
     <template #trigger="{ props: triggerProps }">
       <Btn
-        v-bind="{ ...btnProps, ...triggerProps }"
+        v-bind="mergeProps(btnProps, $attrs, triggerProps)"
         tabindex="-1"
         data-cy="delete-button"
       >
