@@ -70,7 +70,14 @@ watch(() => props.modelValue, value => {
   }
 
   startFollowing()
+  isProgrammaticScroll = true
 })
+
+// A click or a key selects through the list: the picker scrolls there itself
+function pick(index: number) {
+  select(index)
+  isProgrammaticScroll = true
+}
 
 function handleSelect(index: number, { event }: { event?: Event }) {
   if (isFollowing && event?.type === 'scroll') {
@@ -80,9 +87,50 @@ function handleSelect(index: number, { event }: { event?: Event }) {
   select(index)
 }
 
-// A press, a wheel or a key on the list is the user's: it ends the follow at once
+// A press, a wheel or a key on the list is the user's: it ends the follow (and a pending realign) at once
 function handleUserInput() {
   stopFollowing()
+  cancelRealign()
+}
+
+/**
+ * WebKit can stop a smooth scroll short when another one starts during it (quick keys or clicks), and scroll
+ * snapping then leaves the list resting between the selected option and the centre. Once the list has rested
+ * for a moment, centre the selected option again
+ */
+let realignTimer: ReturnType<typeof setTimeout> | undefined
+// Only a scroll the picker starts itself (a click, a key, the model) is realigned, never the user's own scroll
+let isProgrammaticScroll = false
+
+function cancelRealign() {
+  clearTimeout(realignTimer)
+  isProgrammaticScroll = false
+}
+
+function scheduleRealign() {
+  clearTimeout(realignTimer)
+
+  if (!isProgrammaticScroll) {
+    return
+  }
+
+  realignTimer = setTimeout(() => {
+    isProgrammaticScroll = false
+    const el = scrollEl.value
+    const option = el?.querySelector<HTMLElement>('[aria-selected="true"]')
+
+    if (!el || !option) {
+      return
+    }
+
+    const listBox = el.getBoundingClientRect()
+    const optionBox = option.getBoundingClientRect()
+    const delta = (optionBox.top + optionBox.height / 2) - (listBox.top + listBox.height / 2)
+
+    if (Math.abs(delta) > 1) {
+      el.scrollTo({ top: el.scrollTop + delta, behavior: 'instant' })
+    }
+  }, 150)
 }
 
 /**
@@ -113,6 +161,7 @@ onDeactivated(() => unbind?.())
 onBeforeUnmount(() => {
   unbind?.()
   stopFollowing()
+  cancelRealign()
 })
 
 // Arrow keys, Home and End select through the list (the picker handles Page Up and Page Down)
@@ -123,7 +172,7 @@ function handleKeydown(ev: KeyboardEvent) {
 
   if (next !== undefined) {
     ev.preventDefault()
-    select(Math.min(Math.max(next, 0), last))
+    pick(Math.min(Math.max(next, 0), last))
   }
 }
 
@@ -159,7 +208,7 @@ defineExpose({
         @pointerdown="handleUserInput"
         @wheel.passive="handleUserInput"
         @touchstart.passive="handleUserInput"
-        @scrollend="isFollowing && stopFollowing()"
+        @scrollend="isFollowing && stopFollowing(); scheduleRealign()"
       >
         <div
           class="scroll-picker__spacer"
@@ -173,7 +222,7 @@ defineExpose({
           role="option"
           :aria-selected="index === selectedIndex"
           class="scroll-picker__item"
-          @click="select(index)"
+          @click="pick(index)"
         >
           {{ item }}
         </div>
