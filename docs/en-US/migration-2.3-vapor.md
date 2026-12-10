@@ -110,7 +110,7 @@ layers: not in the `server/`, `tests/`, `scripts/`, `tooling/` and `docs/` folde
 and `*.test.*` files, as UnoCSS only saw the client's modules:
 
 - Write the whole class: `i-lucide:check`. A name built at runtime renders only if the same class is written
-  somewhere in the sources; `Btn`'s and the other components' `icon` props render any Iconify name at runtime.
+  somewhere in the sources; `Btn`'s and the other components' `icon` props render any Iconify name at runtime. See [Icons](./icons.md).
 - An icon class takes no variant (`hover:i-lucide:x` does nothing): switch the class instead.
 - The icon's CSS variable is `--icon`, not `--un-icon`.
 
