@@ -14,6 +14,7 @@ const props = withDefaults(defineProps<IBtnProps & {
 // Copy
 const { copy, copied, isSupported } = useClipboard({ copiedDuring: 2000 })
 const isMounted = ref(false)
+const btnEl = useTemplateRef<{ element?: HTMLElement }>('btnEl')
 
 onMounted(() => isMounted.value = true)
 
@@ -41,6 +42,10 @@ const ariaLabel = computed(() => {
   return String(label || props.tooltip?.label || $t('general.copy'))
 })
 
+defineExpose({
+  element: computed(() => btnEl.value?.element),
+})
+
 async function handleCopy() {
   if (props.transform) {
     copy(await props.transform(props.modelValue))
@@ -62,11 +67,12 @@ async function handleCopy() {
 <template>
   <Btn
     v-if="isMounted && isSupported"
+    ref="btnEl"
     :size="copyBtnSize"
     :tooltip
     :label
     :name
-    :aria-label="ariaLabel"
+    :aria-label
     :ui
     :disabled
     :loading

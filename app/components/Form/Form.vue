@@ -139,6 +139,10 @@ const ui = computed(() => {
     controls: theme.controls({ class: own?.controls }),
   }
 })
+
+defineExpose({
+  element: formEl,
+})
 </script>
 
 <template>
@@ -153,7 +157,7 @@ const ui = computed(() => {
     :class="ui.base"
     autocomplete="off"
     novalidate
-    .handleEnter="handleEnter"
+    .handleEnter
     @submit.stop.prevent="handleSubmit()"
     @keydown.enter="handleEnter"
   >

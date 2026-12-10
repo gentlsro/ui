@@ -27,7 +27,14 @@ export function useFieldUtils(options?: {
   let isInternalFocus = false
 
   const inputElement = computed(() => {
-    return getElement ? getElement() : unrefElement(el) as HTMLElement | undefined
+    if (getElement) {
+      return getElement()
+    }
+
+    // A Vapor component bound to `el` (e.g. Field) has no `$el`, only its exposed elements
+    const exposed = el.value as { controlElement?: HTMLElement, element?: HTMLElement } | undefined
+
+    return exposed?.controlElement ?? exposed?.element ?? unrefElement(el) as HTMLElement | undefined
   })
 
   const controlElement = computed(() => {
