@@ -239,7 +239,7 @@ const { validation } = useArk({
           v-if="colSelected"
           #prepend
         >
-          <div class="ml-1 flex items-center justify-center">
+          <div class="ml-2 flex items-center justify-center">
             <QueryBuilderItemDataTypeShortcut :data-type="colSelected.dataType" />
           </div>
         </template>

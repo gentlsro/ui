@@ -7,6 +7,9 @@ import type { ITableFilterItem } from '../../types/table-filter-item.type'
 // Models
 import type { TableColumn } from '../../models/table-column.model'
 
+// Components
+import TableHeaderColumnFilteringComparatorIcon from './TableHeaderColumnFilteringComparatorIcon.vue'
+
 // Functions
 import { getAvailableComparators } from '../../functions/get-available-comparators'
 import { useQueryBuilderItemUtils } from '../../../QueryBuilder/functions/useQueryBuilderItemUtils'
@@ -163,13 +166,24 @@ function handleComparatorChange(comparator: ComparatorEnum) {
       >
         <template #trigger="{ props: triggerProps }">
           <span
-            class="grow"
+            class="flex grow items-center gap-2"
             v-bind="triggerProps"
           >
+            <TableHeaderColumnFilteringComparatorIcon :comparator="option.id" />
             {{ option.label }}
           </span>
         </template>
       </Tooltip>
+    </template>
+
+    <template
+      v-if="!bare"
+      #prepend
+    >
+      <TableHeaderColumnFilteringComparatorIcon
+        :comparator="item.comparator"
+        class="ml-2"
+      />
     </template>
   </Selector>
 </template>
