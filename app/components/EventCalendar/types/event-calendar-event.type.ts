@@ -7,6 +7,30 @@ import type { ControlColor } from '../../../theme/control'
  */
 export type EventCalendarVariant = 'soft' | 'solid' | 'outline' | 'striped'
 
+/**
+ * What the calendar shows:
+ * - `day`: one day's hours
+ * - `week`: the week's hours, from `weekStartsOn`
+ * - `days`: `days` days' hours, from `date`
+ * - `month`: the month's weeks, events as bars on their days
+ * - `timeline`: the `resources` as rows and time across them, for `timelineDays` days
+ */
+export type EventCalendarView = 'day' | 'week' | 'days' | 'month' | 'timeline'
+
+/** A row of the timeline view: a person, a room, a machine… */
+export type IEventCalendarResource = {
+  id: string | number
+
+  /** What the row is called */
+  label: string
+
+  /** The colour of its events that set none, like an event's `color` */
+  color?: ControlColor
+
+  /** Anything else the app keeps on the resource */
+  [key: string]: any
+}
+
 /** An event on the EventCalendar */
 export type IEventCalendarEvent = {
   /** Unique id */
@@ -17,12 +41,19 @@ export type IEventCalendarEvent = {
 
   /**
    * When it starts. Any `Datetime`: a `Temporal.ZonedDateTime` or `PlainDateTime`, an ISO string, a `Date` or a
-   * timestamp, read in the calendar's zone. Events the calendar changes come back as `Temporal.ZonedDateTime`
+   * timestamp, read in the calendar's zone. Events the calendar changes come back as `Temporal.ZonedDateTime`, all-day
+   * events as `Temporal.PlainDate`
    */
   start: Datetime
 
-  /** When it ends (exclusive), read like `start` */
+  /** When it ends (exclusive; for an all-day event, the day after its last day), read like `start` */
   end: Datetime
+
+  /** Takes whole days, without times: shown in the all-day lane and as bars in the month */
+  allDay?: boolean
+
+  /** The timeline row it belongs to */
+  resourceId?: string | number
 
   /**
    * Colour: a preset (`primary`, `secondary`, `positive`, `warning`, `negative`, `info`, `neutral`, …) or any CSS
@@ -62,6 +93,13 @@ export type IEventCalendarChange = {
 export type IEventCalendarRange = {
   /** The id the drawn span has; give it to the new event to keep the keyboard focus on it */
   id: string
+
   start: Temporal.ZonedDateTime
   end: Temporal.ZonedDateTime
+
+  /** Drawn in the all-day lane or the month: whole days. `start` and `end` are then midnights, `end` exclusive */
+  allDay: boolean
+
+  /** The timeline row it was drawn on */
+  resourceId?: string | number
 }

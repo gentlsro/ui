@@ -224,7 +224,18 @@
     "deleted": "Deleted {label}.",
     "putBack": "Put back {label}.",
     "keyboardHint": "Up and Down move the event, Shift with Up or Down changes its end, Left and Right move it to another day.",
-    "deleteHint": "Delete removes it."
+    "deleteHint": "Delete removes it.",
+    "allDay": "All day",
+    "more": "+{count} more",
+    "noResources": "No rows to plan on",
+    "keyboardHintX": "Left and Right move the event, Shift with Left or Right changes its end, Up and Down move it to another row.",
+    "views": {
+      "day": "Day",
+      "week": "Week",
+      "days": "{count} days",
+      "month": "Month",
+      "timeline": "Timeline"
+    }
   },
   "dateSelectors": {
     "year": "Year",

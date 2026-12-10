@@ -1,5 +1,10 @@
 // Types
-import type { IEventCalendarEvent, IEventCalendarRange } from './event-calendar-event.type'
+import type {
+  EventCalendarView,
+  IEventCalendarEvent,
+  IEventCalendarRange,
+  IEventCalendarResource,
+} from './event-calendar-event.type'
 import type { IEventCalendarUi } from '../event-calendar.theme'
 
 // Models
@@ -18,13 +23,13 @@ export type IEventCalendarProps = {
   creatable?: boolean
 
   /**
-   * Any day of the range to show (`v-model:date`); the range starts on the `weekStartsOn` day on or before it.
-   * Defaults to today
+   * Any day of the range to show (`v-model:date`): the week or month around it, or the first day of a `days` or
+   * `timeline` range. Defaults to today
    */
   date?: Datetime
 
   /**
-   * How many days to show, from the start of the range
+   * How many days the `days` view shows, from `date`
    */
   days?: number
 
@@ -39,7 +44,7 @@ export type IEventCalendarProps = {
   deletable?: boolean
 
   /**
-   * The last hour shown (exclusive), 1 to 24
+   * The last hour shown (exclusive), 1 to 24, in the hour views and a one-day timeline
    */
   endHour?: number
 
@@ -54,9 +59,14 @@ export type IEventCalendarProps = {
   hourFormat?: '12h' | '24h'
 
   /**
-   * The height of one hour, in px
+   * The height of one hour in the hour views, in px
    */
   hourHeight?: number
+
+  /**
+   * The width of one hour in the timeline, in px
+   */
+  hourWidth?: number
 
   /**
    * The name screen readers hear for the calendar. Defaults to the shown range
@@ -77,6 +87,11 @@ export type IEventCalendarProps = {
    * The events (`v-model`)
    */
   modelValue?: IEventCalendarEvent[]
+
+  /**
+   * How many event bars a month day shows before `+N more`
+   */
+  monthEventLimit?: number
 
   /**
    * Hides the header with the range and its navigation
@@ -100,12 +115,17 @@ export type IEventCalendarProps = {
   readonly?: boolean
 
   /**
+   * The rows of the timeline view. Its events are those whose `resourceId` names one
+   */
+  resources?: IEventCalendarResource[]
+
+  /**
    * The hour the body scrolls to when it mounts. Defaults to the first event of the range, or `startHour`
    */
   scrollToHour?: number
 
   /**
-   * The first hour shown, 0 to 23
+   * The first hour shown, 0 to 23, in the hour views and a one-day timeline
    */
   startHour?: number
 
@@ -113,6 +133,11 @@ export type IEventCalendarProps = {
    * What every start and end snaps to and how far an arrow key moves an event, in minutes
    */
   step?: number
+
+  /**
+   * How many days the timeline view shows, from `date`. With more than one, each day shows all 24 hours
+   */
+  timelineDays?: number
 
   /**
    * IANA time zone the events are shown and returned in. Defaults to the browser's
@@ -125,7 +150,18 @@ export type IEventCalendarProps = {
   utc?: boolean
 
   /**
-   * The first day of the range
+   * What the calendar shows (`v-model:view`): `day`, `week`, `days`, `month` or `timeline`
+   */
+  view?: EventCalendarView
+
+  /**
+   * The views the header offers to switch between. Defaults to day, week and month, and the timeline with `resources`.
+   * An empty list hides the switch
+   */
+  views?: EventCalendarView[]
+
+  /**
+   * The first day of the week and month views
    */
   weekStartsOn?: DayEnum
 

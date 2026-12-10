@@ -62,9 +62,12 @@ export function useEventCalendarSpans<S extends Span>(
       key: 'spans',
       draft: 'draft',
       set: (value, details) => {
+        const before = state.value.spans
         const accepted = options.set(value, details)
 
-        if (accepted) {
+        // The model may already have come back through `source` (a synchronous v-model); its spans win over `value`,
+        // whose ids may be stale (a drawn span, a bar that moved to another week)
+        if (accepted && state.value.spans === before) {
           store.set({ spans: value })
         }
 

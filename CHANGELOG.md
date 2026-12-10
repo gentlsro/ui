@@ -57,18 +57,22 @@ page that handles Archive in `CrudBtns` or `MainBar`: check those before upgradi
 
 ### Added
 
-- **`EventCalendar`**: a week (or any number of days) time grid of events, built on `@ui-sdk/core`'s
-  `createSpans` and `stackSpans`. `v-model` holds the events (`{ id, title, start, end, color?, variant?,
-  disabled? }`, any `Datetime`, returned as `Temporal.ZonedDateTime` in `timeZone` / `utc`); `v-model:date` picks
-  the range, `days`, `weekStartsOn` and `excludedDays` shape it, `startHour` / `endHour` / `step` / `hourHeight` /
-  `hourFormat` the grid. Drag an event to move it (also to another day), pull its top or bottom edge to resize it,
-  and with `creatable` drag or click empty time to draw one (`createEvent` builds it). From the keyboard, Up and
-  Down move the focused event a `step`, Shift with them changes its end, Left and Right move it to another day,
-  and with `deletable` Delete removes it; screen readers hear every change. Overlapping events share their day in
-  lanes, or `overlap: false` keeps them apart. `readonly` and an event's `disabled` lock it; events past the shown
-  hours or midnight are clipped and locked. Variants `soft`, `solid`, `outline` and `striped`, the Checkbox colour
-  presets or any CSS colour, a now line, and `#header` (with the booked minutes), `#event` and `#footer` slots.
-  Emits `change` (`{ action, reason, event, previous }`) and `eventClick` (click, Enter or Space).
+- **`EventCalendar`**: a planner for events, built on `@ui-sdk/core`'s `createSpans` and `stackSpans`. `view`
+  (`v-model:view`) is `day`, `week`, `days` (`days` from `date`), `month` or `timeline`; the header's switch offers
+  `views` (day, week and month, plus timeline when `resources` are given). `v-model` holds the events
+  (`{ id, title, start, end, allDay?, resourceId?, color?, variant?, disabled? }`, any `Datetime`, returned as
+  `Temporal.ZonedDateTime` in `timeZone` / `utc`, or as `Temporal.PlainDate` for all-day events); `v-model:date`
+  picks the range, `weekStartsOn` and `excludedDays` shape it, `startHour` / `endHour` / `step` / `hourHeight` /
+  `hourFormat` the hours. In the hour views, drag an event to move it (also to another day), pull its top or bottom
+  edge to resize it, and with `creatable` drag or click empty time to draw one (`createEvent` builds it). All-day and
+  multi-day events are bars in an all-day lane over the days, and in the month, where they move and stretch by whole
+  days (also to another week) and `monthEventLimit` caps the bars a day shows before "+N more" opens it. The
+  `timeline` view lays the events of `timelineDays` days on rows of `resources` (`hourWidth` wide hours): drag along
+  a row to change the times, to another row to change `resourceId`. From the keyboard, the arrows along an event's
+  track move it a step, Shift with them changes its end, the arrows across move it to another day, week or row,
+  Enter or Space emits `eventClick`, and with `deletable` Delete removes it; every change is announced. `disabled`
+  events, `readonly`, and events that run past the shown hours stay locked. `change` reports each edit with its
+  action and reason; `#header`, `#event` and `#footer` slots and the `ui` slot classes restyle it.
 - **`ChipInput`**: free values as chips inside the field. Enter or leaving the field adds what was typed,
   Backspace in an empty field removes the last chip, and a pasted list splits on new lines, tabs and `;` (texts also
   on `,`). With a number `dataType`, each value is parsed by the locale and a comma never splits. The Table filter

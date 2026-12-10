@@ -224,7 +224,18 @@
     "deleted": "Smazáno: {label}.",
     "putBack": "Vráceno zpět: {label}.",
     "keyboardHint": "Šipky nahoru a dolů posunou událost, Shift se šipkou změní její konec, šipky doleva a doprava ji přesunou na jiný den.",
-    "deleteHint": "Delete ji smaže."
+    "deleteHint": "Delete ji smaže.",
+    "allDay": "Celý den",
+    "more": "+{count} další",
+    "noResources": "Žádné řádky k plánování",
+    "keyboardHintX": "Šipky doleva a doprava posunou událost, Shift se šipkou změní její konec, šipky nahoru a dolů ji přesunou na jiný řádek.",
+    "views": {
+      "day": "Den",
+      "week": "Týden",
+      "days": "{count} dny",
+      "month": "Měsíc",
+      "timeline": "Časová osa"
+    }
   },
   "dateSelectors": {
     "year": "Rok",

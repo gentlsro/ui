@@ -1,0 +1,492 @@
+import type { ComputedRef, InjectionKey, Ref } from 'vue'
+
+// Types
+import type { IEventCalendarProps } from '../types/event-calendar-props.type'
+import type {
+  EventCalendarAction,
+  EventCalendarReason,
+  EventCalendarView,
+  IEventCalendarChange,
+  IEventCalendarEvent,
+  IEventCalendarRange,
+  IEventCalendarResource,
+} from '../types/event-calendar-event.type'
+import type { IEventCalendarUi } from '../event-calendar.theme'
+
+// Theme
+import { colorStyle, colorVariant } from '../../../theme/control'
+import { eventCalendarTheme } from '../event-calendar.theme'
+
+/** An event read in the calendar's zone */
+export type EventCalendarItem = {
+  id: string
+  event: IEventCalendarEvent
+  start: Temporal.ZonedDateTime
+  end: Temporal.ZonedDateTime
+  allDay: boolean
+
+  /** The first day it takes */
+  firstDay: Temporal.PlainDate
+
+  /** The last day it takes (inclusive): an event that ends at midnight doesn't take the next day */
+  lastDay: Temporal.PlainDate
+
+  /** All-day, or runs past midnight: drawn as a bar over its days, not in the hours */
+  bar: boolean
+
+  /** `readonly`, or the event is `disabled` */
+  locked: boolean
+}
+
+/** What a label describes: the event (or a drawn one) at the place a span shows it now */
+export type EventCalendarLabelParts = {
+  title?: string
+  firstDay: Temporal.PlainDate
+  lastDay: Temporal.PlainDate
+
+  /** Minutes from `firstDay`'s midnight to the start, and from `lastDay`'s midnight to the end; none for all-day */
+  startMinute?: number
+  endMinute?: number
+  resource?: IEventCalendarResource
+}
+
+type ChangeDetails = { action: EventCalendarAction, reason: EventCalendarReason }
+
+export type EventCalendarContext = ReturnType<typeof createEventCalendarContext>
+
+const EVENT_CALENDAR_KEY: InjectionKey<EventCalendarContext> = Symbol('eventCalendar')
+
+type ContextOptions = {
+  props: IEventCalendarProps & Required<Pick<IEventCalendarProps, 'step' | 'startHour' | 'endHour'>>
+  model: Ref<IEventCalendarEvent[] | undefined>
+  dateModel: Ref<Datetime>
+  view: Ref<EventCalendarView>
+  ui: ComputedRef<IEventCalendarUi | undefined>
+  emit: {
+    change: (payload: IEventCalendarChange) => void
+    eventClick: (event: IEventCalendarEvent, nativeEvent: Event) => void
+  }
+}
+
+/**
+ * The state the EventCalendar's views share: the events read in the calendar's zone, the formatting, the labels and
+ * the changes. The shell creates it and the views inject it, so each view only maps events to its own spans
+ */
+export function createEventCalendarContext(options: ContextOptions) {
+  const { props, model, dateModel, view, ui, emit } = options
+
+  const { currentLocaleCode } = useLocale()
+  const { localeUses24HourTime } = useDateUtils()
+  const uid = useId()
+
+  // The server's zone while hydrating its text, then the browser's
+  const displayTimeZone = useDisplayTimeZone()
+
+  const timeZone = computed(() => {
+    return props.timeZone ?? (props.utc ? 'UTC' : displayTimeZone.value ?? localTimeZone())
+  })
+
+  const isEditable = computed(() => !props.readonly)
+  const isCreatable = computed(() => isEditable.value && !!props.creatable)
+  const anchor = computed(() => toPlainDate(dateModel.value, { timeZone: timeZone.value }) ?? today(timeZone.value))
+  const todayKey = computed(() => today(timeZone.value).toString())
+
+  // Formatting ~ every string uses plain spaces: ICU versions differ in the spaces they write (narrow no-break before
+  // AM / PM, thin around dashes), so the server's and the browser's text could differ and break hydration
+  const is12h = computed(() => (props.hourFormat ? props.hourFormat === '12h' : !localeUses24HourTime()))
+
+  function plainSpaces(text: string) {
+    return text.replace(/[\xA0\u2009\u202F]/g, ' ')
+  }
+
+  /** A calendar day as a `Date` at UTC midnight, formatted in UTC, so no zone moves it to another day */
+  function utcDate(day: Temporal.PlainDate) {
+    return new Date(Date.UTC(day.year, day.month - 1, day.day))
+  }
+
+  function formatDay(day: Temporal.PlainDate, format: Intl.DateTimeFormatOptions) {
+    return plainSpaces(
+      new Intl.DateTimeFormat(currentLocaleCode.value, { ...format, timeZone: 'UTC' }).format(utcDate(day)),
+    )
+  }
+
+  function formatMinutes(minutes: number, withMinutes = true) {
+    const date = new Date(Date.UTC(2000, 0, 1, Math.floor(minutes / 60) % 24, minutes % 60))
+
+    return plainSpaces(new Intl.DateTimeFormat(currentLocaleCode.value, {
+      hour: 'numeric',
+      minute: withMinutes || !is12h.value ? '2-digit' : undefined,
+      hour12: is12h.value,
+      timeZone: 'UTC',
+    }).format(date))
+  }
+
+  function formatTimeRange(startMinute: number, endMinute: number) {
+    return `${formatMinutes(startMinute)}–${formatMinutes(endMinute)}`
+  }
+
+  function dayLabel(day: Temporal.PlainDate) {
+    return formatDay(day, { weekday: 'long', day: 'numeric', month: 'long' })
+  }
+
+  /** `Standup, Monday, March 9, 09:00–09:30`; over days `Trip, Monday, March 9 – Wednesday, March 11` */
+  function describe(parts: EventCalendarLabelParts) {
+    const title = parts.title ?? $t('eventCalendar.newEvent')
+    const resource = parts.resource ? `, ${parts.resource.label}` : ''
+    const timed = !isNil(parts.startMinute) && !isNil(parts.endMinute)
+
+    if (parts.firstDay.equals(parts.lastDay)) {
+      const when = timed ? formatTimeRange(parts.startMinute!, parts.endMinute!) : $t('eventCalendar.allDay')
+
+      return `${title}, ${dayLabel(parts.firstDay)}, ${when}${resource}`
+    }
+
+    const from = timed ? `${dayLabel(parts.firstDay)} ${formatMinutes(parts.startMinute!)}` : dayLabel(parts.firstDay)
+    const to = timed ? `${dayLabel(parts.lastDay)} ${formatMinutes(parts.endMinute!)}` : dayLabel(parts.lastDay)
+
+    return `${title}, ${from} – ${to}${resource}`
+  }
+
+  function spansMessage({ type, label }: { type: string, label: string }) {
+    switch (type) {
+      case 'draw':
+        return $t('eventCalendar.added', { label })
+      case 'delete':
+        return $t('eventCalendar.deleted', { label })
+      case 'cancel':
+        return $t('eventCalendar.putBack', { label })
+      default:
+        return `${label}.`
+    }
+  }
+
+  // Events
+  const resourcesById = computed(() => {
+    return new Map((props.resources ?? []).map(resource => [String(resource.id), resource]))
+  })
+
+  function read(event: IEventCalendarEvent): EventCalendarItem | undefined {
+    const zone = timeZone.value
+
+    if (event.allDay) {
+      const firstDay = toPlainDate(event.start, { timeZone: zone })
+
+      if (!firstDay) {
+        return
+      }
+
+      const endDay = toPlainDate(event.end, { timeZone: zone })
+      const afterLast = endDay && Temporal.PlainDate.compare(endDay, firstDay) > 0 ? endDay : firstDay.add({ days: 1 })
+
+      return {
+        id: String(event.id),
+        event,
+        start: firstDay.toZonedDateTime(zone),
+        end: afterLast.toZonedDateTime(zone),
+        allDay: true,
+        firstDay,
+        lastDay: afterLast.subtract({ days: 1 }),
+        bar: true,
+        locked: !isEditable.value || !!event.disabled,
+      }
+    }
+
+    const start = toZonedDateTime(event.start, { timeZone: zone })
+    const end = toZonedDateTime(event.end, { timeZone: zone })
+
+    if (!start || !end || Temporal.ZonedDateTime.compare(end, start) <= 0) {
+      return
+    }
+
+    const firstDay = start.toPlainDate()
+    const endsAtMidnight = end.hour === 0 && end.minute === 0 && end.second === 0
+    const lastDay = endsAtMidnight ? end.toPlainDate().subtract({ days: 1 }) : end.toPlainDate()
+    const last = Temporal.PlainDate.compare(lastDay, firstDay) < 0 ? firstDay : lastDay
+
+    return {
+      id: String(event.id),
+      event,
+      start,
+      end,
+      allDay: false,
+      firstDay,
+      lastDay: last,
+      bar: !last.equals(firstDay),
+      locked: !isEditable.value || !!event.disabled,
+    }
+  }
+
+  const items = computed(() => (model.value ?? []).flatMap(event => read(event) ?? []))
+
+  /** Events that take a day in `[from, to]` */
+  function itemsBetween(from: Temporal.PlainDate, to: Temporal.PlainDate) {
+    return items.value.filter(item => {
+      return Temporal.PlainDate.compare(item.lastDay, from) >= 0 && Temporal.PlainDate.compare(item.firstDay, to) <= 0
+    })
+  }
+
+  /** Minutes of timed events between two instants, for the `bookedMinutes` slot prop */
+  function bookedMinutes(from: Temporal.ZonedDateTime, to: Temporal.ZonedDateTime) {
+    return items.value.reduce((sum, item) => {
+      if (item.allDay) {
+        return sum
+      }
+
+      const start = Temporal.ZonedDateTime.compare(item.start, from) > 0 ? item.start : from
+      const end = Temporal.ZonedDateTime.compare(item.end, to) < 0 ? item.end : to
+
+      return Temporal.ZonedDateTime.compare(end, start) > 0
+        ? sum + end.since(start).total({ unit: 'minute' })
+        : sum
+    }, 0)
+  }
+
+  // Changes
+  function commit(previous: IEventCalendarEvent, next: IEventCalendarEvent, details: ChangeDetails) {
+    model.value = (model.value ?? []).map(event => (event === previous ? next : event))
+    emit.change({ ...details, event: next, previous })
+
+    return true
+  }
+
+  /** Moves or resizes an event to whole days: an all-day event keeps `PlainDate`s, a timed one keeps its times */
+  function setDays(item: EventCalendarItem, days: { firstDay: Temporal.PlainDate, lastDay: Temporal.PlainDate }, details: ChangeDetails) {
+    if (item.locked) {
+      return false
+    }
+
+    if (item.allDay) {
+      return commit(item.event, {
+        ...item.event,
+        start: days.firstDay,
+        end: days.lastDay.add({ days: 1 }),
+      }, details)
+    }
+
+    const startShift = days.firstDay.since(item.firstDay).days
+    const endShift = days.lastDay.since(item.lastDay).days
+    const shift = (date: Temporal.ZonedDateTime, by: number) => {
+      return date.toPlainDateTime().add({ days: by }).toZonedDateTime(timeZone.value)
+    }
+    const start = shift(item.start, startShift)
+    const end = shift(item.end, endShift)
+
+    if (Temporal.ZonedDateTime.compare(end, start) <= 0) {
+      return false
+    }
+
+    return commit(item.event, { ...item.event, start, end }, details)
+  }
+
+  /** Moves or resizes a timed event to new instants, and to another resource */
+  function setTimes(
+    item: EventCalendarItem,
+    range: { start: Temporal.ZonedDateTime, end: Temporal.ZonedDateTime, resourceId?: string | number },
+    details: ChangeDetails,
+  ) {
+    if (item.locked || Temporal.ZonedDateTime.compare(range.end, range.start) <= 0) {
+      return false
+    }
+
+    const next: IEventCalendarEvent = { ...item.event, start: range.start, end: range.end }
+
+    if (!isNil(range.resourceId)) {
+      next.resourceId = range.resourceId
+    }
+
+    return commit(item.event, next, details)
+  }
+
+  function create(range: IEventCalendarRange, reason: EventCalendarReason) {
+    if (!isCreatable.value) {
+      return undefined
+    }
+
+    const fallback: IEventCalendarEvent = range.allDay
+      ? { id: range.id, title: $t('eventCalendar.newEvent'), allDay: true, start: range.start.toPlainDate(), end: range.end.toPlainDate() }
+      : { id: range.id, title: $t('eventCalendar.newEvent'), start: range.start, end: range.end }
+
+    if (!isNil(range.resourceId)) {
+      fallback.resourceId = range.resourceId
+    }
+
+    const created = props.createEvent ? props.createEvent(range) : fallback
+
+    if (!created) {
+      return undefined
+    }
+
+    model.value = [...(model.value ?? []), created]
+    emit.change({ action: 'draw', reason, event: created })
+
+    return created
+  }
+
+  function remove(item: EventCalendarItem, reason: EventCalendarReason) {
+    if (item.locked || !props.deletable) {
+      return false
+    }
+
+    model.value = (model.value ?? []).filter(event => event !== item.event)
+    emit.change({ action: 'delete', reason, event: item.event, previous: item.event })
+
+    return true
+  }
+
+  // Interaction shared by the views ~ a press that moved a span is not a click
+  let dragged = false
+
+  function markDragged() {
+    dragged = true
+  }
+
+  function pointerdown() {
+    dragged = false
+  }
+
+  function click(nativeEvent: Event, item: EventCalendarItem | undefined) {
+    if (dragged) {
+      dragged = false
+
+      return
+    }
+
+    if (item) {
+      emit.eventClick(item.event, nativeEvent)
+    }
+  }
+
+  /**
+   * The keys every view handles the same: Enter and Space open the event, Delete and Backspace only with `deletable`.
+   * Returns whether the spans should see the key
+   */
+  function keydown(nativeEvent: KeyboardEvent, item: EventCalendarItem | undefined) {
+    if ((nativeEvent.key === 'Enter' || nativeEvent.key === ' ') && item) {
+      nativeEvent.preventDefault()
+      emit.eventClick(item.event, nativeEvent)
+
+      return false
+    }
+
+    if ((nativeEvent.key === 'Delete' || nativeEvent.key === 'Backspace') && !props.deletable) {
+      return false
+    }
+
+    return true
+  }
+
+  function openDay(day: Temporal.PlainDate) {
+    dateModel.value = day
+    view.value = 'day'
+  }
+
+  // Styles
+  function eventClass(item: EventCalendarItem | undefined, extra?: string) {
+    const resource = item?.event.resourceId === undefined ? undefined : resourcesById.value.get(String(item.event.resourceId))
+    const color = item?.event.color ?? resource?.color
+
+    return eventCalendarTheme({
+      color: colorVariant(color),
+      variant: item?.event.variant ?? 'soft',
+    }).event({ class: [extra, ui.value?.event] })
+  }
+
+  function eventStyle(item: EventCalendarItem | undefined) {
+    const resource = item?.event.resourceId === undefined ? undefined : resourcesById.value.get(String(item.event.resourceId))
+
+    return colorStyle(item?.event.color ?? resource?.color)
+  }
+
+  return {
+    props,
+    view,
+    ui,
+    uid,
+    timeZone,
+    anchor,
+    todayKey,
+    isEditable,
+    isCreatable,
+    is12h,
+    items,
+    resourcesById,
+    itemsBetween,
+    bookedMinutes,
+    formatDay,
+    formatMinutes,
+    formatTimeRange,
+    dayLabel,
+    describe,
+    spansMessage,
+    setDays,
+    setTimes,
+    create,
+    remove,
+    markDragged,
+    pointerdown,
+    click,
+    keydown,
+    openDay,
+    eventClass,
+    eventStyle,
+  }
+}
+
+export function provideEventCalendarContext(context: EventCalendarContext) {
+  provide(EVENT_CALENDAR_KEY, context)
+}
+
+export function useEventCalendarContext() {
+  const context = inject(EVENT_CALENDAR_KEY)
+
+  if (!context) {
+    throw new Error('EventCalendar views must be rendered inside EventCalendar')
+  }
+
+  return context
+}
+
+/**
+ * Binds elements rendered in a `v-for` to the spans through function refs, so each track and span joins the drag as
+ * it mounts and leaves as it unmounts. A span that moves to another track may mount its new element before the old
+ * one lets go, so a `null` unbinds only once the patch is done and the bound element has really left the page
+ */
+export function useSpanBindings() {
+  const bound = new Map<string, { el: Element, cleanup: () => void }>()
+
+  function bind(key: string, el: unknown, join: (el: HTMLElement) => () => void) {
+    const current = bound.get(key)
+
+    if (current?.el === el) {
+      return
+    }
+
+    if (!el) {
+      nextTick(() => {
+        const latest = bound.get(key)
+
+        if (latest && !latest.el.isConnected) {
+          latest.cleanup()
+          bound.delete(key)
+        }
+      })
+
+      return
+    }
+
+    current?.cleanup()
+
+    if (el instanceof HTMLElement) {
+      bound.set(key, { el, cleanup: join(el) })
+    } else {
+      bound.delete(key)
+    }
+  }
+
+  onBeforeUnmount(() => {
+    bound.forEach(({ cleanup }) => cleanup())
+    bound.clear()
+  })
+
+  return { bind }
+}
