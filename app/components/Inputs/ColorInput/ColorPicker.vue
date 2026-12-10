@@ -275,6 +275,7 @@ function setColor(color: { tw: string, hex: string, rgba: string }) {
           :aria-label="$t('color.opacity')"
           :step="5"
           size="sm"
+          bubble="never"
           class="grow"
         />
 
@@ -284,7 +285,7 @@ function setColor(color: { tw: string, hex: string, rgba: string }) {
           :min="0"
           :max="100"
           :step="5"
-          class="!w-20"
+          class="w-20 shrink-0"
         />
       </div>
     </div>

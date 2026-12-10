@@ -150,6 +150,9 @@ const sdk = usePrimitive(slider, (): SliderOptions => ({
 const uid = useId()
 const labelId = `${uid}-label`
 
+// The first thumb's range input, which a single thumb's `<label for>` focuses
+const inputId = computed(() => (attrs.id as string | undefined) || `${uid}-input`)
+
 const rootAttrs = computed<Record<string, unknown>>(() => ({ class: attrs.class, style: attrs.style }))
 
 const inputAttrs = computed(() => {
@@ -165,7 +168,7 @@ function thumbInputAttrs(index: number) {
     const { 'aria-label': _label, 'aria-labelledby': _labelledBy, id, ...others } = rest
 
     return {
-      ...(index === 0 ? { ...others, id } : {}),
+      ...(index === 0 ? { ...others, id: id ?? inputId.value } : {}),
       'aria-label': props.thumbLabels?.[index],
       'aria-labelledby': props.thumbLabels?.[index] ? undefined : props.label ? labelId : undefined,
     }
@@ -173,6 +176,7 @@ function thumbInputAttrs(index: number) {
 
   return {
     ...rest,
+    'id': inputId.value,
     'aria-labelledby': rest['aria-labelledby'] ?? (props.label && !rest['aria-label'] ? labelId : undefined),
   }
 }
@@ -244,14 +248,19 @@ defineExpose({
       data-slot="header"
       :class="ui.header"
     >
-      <span
+      <!-- A single thumb's label focuses it on click (WebKit doesn't focus a range input through `for`); an interval's
+           names the group -->
+      <component
+        :is="isInterval ? 'span' : 'label'"
         v-if="label"
         :id="labelId"
+        :for="isInterval ? undefined : inputId"
         data-slot="label"
         :class="ui.label"
+        @click="!isInterval && !disabled && sdk.api.focus(0)"
       >
         {{ label }}
-      </span>
+      </component>
 
       <output
         v-if="isValueShown"
