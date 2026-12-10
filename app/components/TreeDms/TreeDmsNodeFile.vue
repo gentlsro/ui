@@ -106,6 +106,7 @@ function select() {
     if (!inputEl.value?.isConnected) {
       return
     }
+    inputEl.value.focus()
     const range = document.createRange()
     range.selectNodeContents(inputEl.value)
 
@@ -167,6 +168,10 @@ defineExpose({ focus, select })
       spellcheck="false"
       tabindex="0"
       :class="[classes.name, { truncate: nodeEditing?.id !== node.id }]"
+      :data-editing="nodeEditing?.id === node.id || undefined"
+      :role="nodeEditing?.id === node.id ? 'textbox' : undefined"
+      :aria-label="nodeEditing?.id === node.id ? $t('file.fileName') : undefined"
+      :aria-placeholder="nodeEditing?.id === node.id ? $t('file.fileName') : undefined"
       @blur="handleBlur"
       @keydown="handleKeyPress"
     >

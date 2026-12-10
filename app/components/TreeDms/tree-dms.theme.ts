@@ -16,7 +16,14 @@ export const treeDmsTheme = tv({
     item: 'flex items-center gap-x-2 gap-y-0.5',
     icon: 'mt-px size-5 shrink-0 self-start',
     // (the name, edited in place)
-    name: 'relative overflow-hidden rounded-custom px-1 text-sm outline-none [&[contenteditable="true"]]:cursor-text',
+    // (named or renamed in place, it shows as a text box with its placeholder: empty, it would be a blank gap)
+    name: [
+      'relative overflow-hidden rounded-custom px-1 text-sm outline-none [&[contenteditable="true"]]:cursor-text',
+      'data-editing:min-w-0 data-editing:grow data-editing:bg-surface data-editing:px-1.5',
+      'data-editing:outline-1 data-editing:-outline-offset-1 data-editing:outline-primary data-editing:outline-solid',
+      'data-editing:empty:before:pointer-events-none data-editing:empty:before:text-faint',
+      'data-editing:empty:before:content-[attr(aria-placeholder)]',
+    ].join(' '),
     // (cancels creating a new item)
     cancelBtn: 'mr-1 ml-auto shrink-0 self-start bg-surface px-1.5 text-danger-ink',
     cancelBtnLabel: 'px-1.5 text-[0.625rem]!',

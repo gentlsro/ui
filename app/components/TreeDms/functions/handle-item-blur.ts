@@ -42,6 +42,16 @@ export async function handleItemBlur<T extends IItem>(payload: {
 
   const { onItemCreate, onItemRename } = modifiers.value ?? {}
   const isNew = node.value.ref.__isNew
+
+  // Leaving a new item before naming it drops it, as Escape does
+  if (isNew && !inputEl.textContent?.trim()) {
+    removeNode(node.value)
+    nodeEditing.value = undefined
+    isCurrentlyAddingItem.value = false
+
+    return
+  }
+
   const onAfter = isNew ? onItemCreate : onItemRename
 
   // If we don't use any modifiers, we can just update the node label

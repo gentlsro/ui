@@ -11,7 +11,9 @@
     "remove": "Remove file",
     "uploading": "Uploading file",
     "uploaded": "File successfully uploaded",
-    "uploadFailed": "File upload failed"
+    "uploadFailed": "File upload failed",
+    "fileName": "File name",
+    "folderName": "Folder name"
   },
   "table": {
     "detailsColumn": "Details",
