@@ -207,12 +207,6 @@ defineExpose({
     class="date-picker"
     :class="theme.base({ class: ui.base })"
   >
-    <!-- Shortcuts -->
-    <slot
-      v-if="shortcuts || $slots.shortcuts"
-      name="shortcuts"
-    />
-
     <div
       data-slot="main"
       :class="theme.main({ class: ui.main })"
@@ -277,13 +271,21 @@ defineExpose({
       </div>
     </div>
 
-    <!-- Footer / Controls -->
+    <!-- Footer / Controls: the shortcuts sit on the left, `Today` on the right -->
     <div
-      v-if="!noControls || $slots.controls"
+      v-if="!noControls || $slots.controls || $slots.shortcuts"
       data-slot="controls"
       class="date-picker-controls"
       :class="theme.controls({ class: ui.controls })"
     >
+      <div
+        v-if="$slots.shortcuts"
+        data-slot="shortcuts"
+        :class="theme.shortcuts({ class: ui.shortcuts })"
+      >
+        <slot name="shortcuts" />
+      </div>
+
       <slot name="controls" />
 
       <Btn

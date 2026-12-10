@@ -43,8 +43,9 @@ export const datePickerTheme = tv({
     choices: 'grid min-w-0 grid-cols-3 grid-rows-4 gap-1 p-2 data-[view=years]:grid-cols-4 data-[view=years]:grid-rows-6 data-[view=years]:px-0',
     choice: 'min-w-0 p-0 capitalize aria-[pressed=true]:bg-primary aria-[pressed=true]:text-on-primary',
     pageBtn: 'size-8 shrink-0 self-center p-0',
-    controls: 'flex items-center rounded-b-custom border-t border-line-soft bg-surface px-2 py-1',
-    today: 'ml-auto',
+    controls: 'flex items-center gap-2 rounded-b-custom border-t border-line-soft bg-surface px-2 py-1',
+    shortcuts: 'flex min-w-0 flex-wrap items-center gap-1',
+    today: 'ml-auto shrink-0',
   },
 })
 
