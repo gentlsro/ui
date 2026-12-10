@@ -753,6 +753,19 @@ menuEl.value = {
   overscroll-behavior: contain;
 }
 
+/*
+ * Closing, ui-sdk keeps the popup until every animation in its subtree has finished. A pick changes the pressed
+ * row's colours, and the popup going inert drops its hover, so the rows' 100-150ms colour transitions held the menu
+ * on screen after the value had already changed. The rows' transitions are not the menu's exit animation: they stop
+ * when it starts, and the popup's own transitions still play.
+ */
+.selector-menu[data-ending-style] *,
+.selector-menu[data-ending-style] *::before,
+.selector-menu[data-ending-style] *::after {
+  transition: none !important;
+  animation: none !important;
+}
+
 .selector-menu:not([data-presentation='sheet']) {
   max-width: min(
     var(--available-width, calc(var(--visual-viewport-width, 100dvw) - 1rem)),
