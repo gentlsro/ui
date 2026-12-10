@@ -77,6 +77,9 @@ These only affect deeper integrations. None of them are used by the apps in this
 - The QueryBuilder dialog's drag ghost follows the pointer (fixed positioning) and the drop
   indicator no longer jumps out of bounds between rows or over the root group.
 - The pagination limit notice, the pagination loader and the bottom bar layout.
+- A filter value with a `,`, `(`, `)` or `]` is read back as it was typed (URL, saved state, layouts). A `]`
+  inside a value is written doubled (`]]`), also in the `queryParams` given to `getData`. Filters that can't be
+  read are ignored with a console warning instead of breaking the table.
 
 ### Performance
 
