@@ -22,6 +22,7 @@ onScopeDispose(() => disposed = true)
 // Store
 const {
   treeEl,
+  idKey,
   nodeById,
   nodeMetaById,
   dragMeta,
@@ -44,7 +45,9 @@ function handleStructureItemCreated(payload: {
   }
   const { item, parentItem } = payload
 
-  const parent = parentItem?.type === props.folderKey ? parentItem : undefined
+  const parent = parentItem && parentItem.type === props.folderKey
+    ? (nodeById.value?.[get(parentItem, idKey.value)]?.ref as T | undefined) ?? parentItem
+    : undefined
 
   if (parent) {
     // @ts-expect-error
@@ -184,6 +187,7 @@ function updateExternalDragTarget(e: { clientX: number, clientY: number }) {
   }) ?? true
 
   if (!isDropAllowed) {
+    clearHoverExpandTimer()
     dragMeta.value = { dropAllowed: false }
 
     return
@@ -254,12 +258,17 @@ const { isOverDropZone: _isOverDropZone } = useDropZone(
       dragFrame.cancel()
       // Resolve from the release coordinates before clearing feedback or starting async file reads.
       updateExternalDragTarget(e)
+      const allowed = dragMeta.value.dropAllowed
       // Resolve parent from dragMeta (same as internal DnD)
       const targetParent = dragMeta.value.targetParent
       const treeParent: T | null | undefined = targetParent && 'ref' in targetParent
         ? targetParent.ref as T
         : null
       clearExternalDragMeta()
+
+      if (allowed === false) {
+        return
+      }
 
       const items = (e.dataTransfer?.items ?? []) as DataTransferItemList
 
