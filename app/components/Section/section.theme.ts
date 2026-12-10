@@ -10,7 +10,7 @@ export const sectionTheme = tv({
     base: 'relative flex flex-col',
     legend: 'float-left w-full p-0',
     title: 'relative mb-0 pb-0.5 font-semibold',
-    subtitle: 'text-sm font-normal',
+    subtitle: 'text-sm font-normal text-muted',
     content: '',
     loading: 'absolute! inset-0 rounded-custom',
   },

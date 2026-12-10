@@ -119,7 +119,7 @@ onMounted(() => initialization)
     :class="classes.base"
   >
     <slot
-      v-if="searchConfig?.enabled"
+      v-if="searchConfig?.enabled || actionsConfig?.enabled || $slots.search"
       name="search"
       :ui="mergedProps.ui"
       :search-config="mergedProps.searchConfig"

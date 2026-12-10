@@ -48,7 +48,9 @@ const modelArray = computed(() => {
 })
 
 const maxHeight = computed(() => {
-  return `${(props.maxChipsRows ?? 0) * 24}px`
+  const rows = props.maxChipsRows ?? 0
+
+  return rows > 0 ? `${rows * 24 + (rows - 1) * 4}px` : '0px'
 })
 
 function isLast(idx: number) {
@@ -81,6 +83,7 @@ function handleRemove(idx: number) {
       :index="0"
       :option-by-key
       :is-last="isLast(0)"
+      :handle-remove="() => handleRemove(0)"
     >
       {{ getListItemLabel(model, optionLabel, optionByKey) }}
     </slot>
@@ -101,6 +104,7 @@ function handleRemove(idx: number) {
         :index="idx"
         :option-by-key
         :is-last="isLast(idx)"
+        :handle-remove="() => handleRemove(idx)"
       >
         <SelectorChip
           :chip="item"

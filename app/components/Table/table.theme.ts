@@ -16,16 +16,16 @@ import { tv } from '../../theme/tv'
 export const tableTheme = tv({
   slots: {
     // The root (the table is the container of its `@…:` classes)
-    base: '@container relative flex grow flex-col overflow-auto bg-surface dark:bg-transparent',
+    base: '@container relative flex grow flex-col overflow-auto bg-surface',
 
     // Top: search, conditions, chips, export
     top: 'flex items-start gap-1 px-3 py-2',
-    topLeft: 'order-10 flex min-h-9 shrink-0 items-center',
+    topLeft: 'order-10 flex min-h-9.5 shrink-0 items-center',
     // (search and the inline conditions share one row, chips wrap below; the search stays on the first line when the conditions wrap to more lines)
-    topCenter: 'order-20 flex min-h-9 min-w-0 grow flex-wrap items-start gap-x-2 gap-y-1 *:min-w-0 [&>.scroller-vertical]:grow [&>.scroller-vertical]:basis-48 [&>.table-filter-chips]:basis-full [&>.table-search]:mt-0.5',
-    topRemoveFilters: 'order-30 mt-0.5 shrink-0',
-    topExport: 'order-40 mt-0.5 shrink-0',
-    topAppend: 'order-50 mt-0.5 flex shrink-0 items-center gap-1',
+    topCenter: 'order-20 flex min-h-9.5 min-w-0 grow flex-wrap items-start gap-x-2 gap-y-1 *:min-w-0 [&>.scroller-vertical]:grow [&>.scroller-vertical]:basis-48 [&>.table-filter-chips]:basis-full',
+    topRemoveFilters: 'order-30 mt-[3px] shrink-0',
+    topExport: 'order-40 mt-[3px] shrink-0',
+    topAppend: 'order-50 mt-[3px] flex min-h-8 shrink-0 items-center gap-1',
 
     // Toolbar: selection, sorting, autofit, columns, layouts
     toolbar: 'flex items-center gap-2 px-3 pb-1',
@@ -48,19 +48,19 @@ export const tableTheme = tv({
     header: 'relative shrink-0',
     // (the header's row inside its scroller)
     headerRow: 'flex shrink-0 grow',
-    headerCell: 'group/th flex min-h-9 w-(--colWidth) shrink-0 items-center gap-1 border-line/60 bg-surface pr-1 pl-2 text-subtle transition-colors not-data-[helper]:hover:bg-hover not-data-[helper]:has-[.filter-btn[data-open]]:bg-hover data-[numeric]:flex-row-reverse data-[numeric]:pr-2 data-[numeric]:pl-1 dark:bg-darker dark:text-muted',
+    headerCell: 'group/th flex min-h-9 w-(--colWidth) shrink-0 items-center gap-1 border-line-soft bg-surface-alt pr-1 pl-2 text-subtle transition-colors not-data-[helper]:hover:bg-hover not-data-[helper]:has-[.filter-btn[data-open]]:bg-hover data-[numeric]:flex-row-reverse data-[numeric]:pr-2 data-[numeric]:pl-1',
     headerCellInner: 'line-clamp-2 grow text-xs leading-tight font-medium in-data-[numeric]:text-right',
     headerActions: 'relative flex items-center',
-    rowActionsHeader: 'border-line/60 bg-surface px-1 dark:bg-darker',
+    rowActionsHeader: 'border-line-soft bg-surface-alt px-1',
     splitter: 'absolute top-0 bottom-0 z-5 w-[7px] hover:cursor-col-resize hover:border-x-2 hover:border-transparent hover:bg-primary-ink hover:bg-clip-padding data-[last]:w-1 data-[last]:border-r-0',
     splitterActive: 'fixed z-(--zMax) w-[7px] cursor-col-resize border-x-2 border-transparent bg-primary-ink bg-clip-padding',
 
     // Rows
     content: 'min-h-0 grow',
-    row: 'relative flex bg-surface hover:bg-hover data-[clickable]:hover:cursor-pointer data-[expanded]:bg-surface-alt data-[selected]:bg-selected dark:bg-darker dark:data-[expanded]:bg-surface-alt dark:data-[selected]:bg-selected',
+    row: 'relative flex bg-surface hover:bg-hover data-[clickable]:hover:cursor-pointer data-[expanded]:bg-surface-alt data-[selected]:bg-selected',
     // (card view: a row is a card, `split` lays the cards of one virtual row out side by side)
     split: 'grid w-full grid-cols-[repeat(var(--cols),1fr)] data-[detail]:items-start',
-    rowCard: 'relative m-1.5 flex flex-col gap-y-1 overflow-auto rounded-xl bg-surface p-3 shadow-sm outline-1 outline-line/60 outline-solid data-[clickable]:cursor-pointer data-[selectable]:cursor-pointer data-[selected]:bg-primary/8 data-[selected]:outline-2 data-[selected]:outline-primary-ink dark:bg-darker dark:shadow-none',
+    rowCard: 'relative m-1.5 flex flex-col gap-y-1 overflow-auto rounded-lg bg-surface p-3 shadow-control outline-1 outline-line-soft outline-solid data-[clickable]:cursor-pointer data-[selectable]:cursor-pointer data-[selected]:bg-selected data-[selected]:outline-2 data-[selected]:outline-primary-ink',
     // (a class for every other row; empty by default)
     alternateRow: '',
     rowActions: 'flex flex-wrap items-center justify-end gap-2 border-line/60 bg-inherit px-1',

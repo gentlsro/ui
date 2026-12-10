@@ -28,25 +28,35 @@ const nameAttrs = computed(() => {
   )
 })
 
-const label = computed(() => {
-  if (props.noLabel) {
-    return
-  }
+const actionTitle = computed(() => {
+  if (typeof props.label === 'function') {
+    const resolved = props.label()
 
-  if (props.label) {
-    return props.label
+    if (resolved) {
+      return String(resolved)
+    }
+  } else if (props.label) {
+    return String(props.label)
   }
 
   return props.isArchived
     ? $t('general.restore')
     : $t('general.archive')
 })
+
+const label = computed(() => {
+  if (props.noLabel) {
+    return
+  }
+
+  return actionTitle.value
+})
 </script>
 
 <template>
   <MenuConfirmation
     placement="bottom"
-    :title="label"
+    :title="actionTitle"
     @ok="$emit('archive')"
   >
     <template #trigger="{ props: triggerProps }">

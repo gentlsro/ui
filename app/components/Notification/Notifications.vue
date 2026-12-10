@@ -23,7 +23,19 @@ const mergedProps = computed(() => getComponentMergedProps('notifications', prop
 
 // Store
 const notificationStore = useNotificationStore()
-const { notifications } = storeToRefs(notificationStore)
+const { notifications, activeHostId } = storeToRefs(notificationStore)
+
+// When a page mounts its own `<Notifications>` on top of the module's auto-mounted host,
+// only the most recently mounted host renders rows so toasts are never duplicated.
+const hostId = Symbol('notifications-host')
+if (import.meta.client) {
+  notificationStore.registerHost(hostId)
+  onScopeDispose(() => notificationStore.unregisterHost(hostId))
+}
+
+const activeNotifications = computed(() => {
+  return activeHostId.value === hostId ? notifications.value : []
+})
 
 // Layout
 const notificationsEl = useTemplateRef<HTMLDivElement>('notificationsEl')
@@ -61,7 +73,7 @@ const ui = computed(() => {
     >
       <TransitionGroup name="list">
         <NotificationRow
-          v-for="notification in notifications"
+          v-for="notification in activeNotifications"
           :key="notification.id"
           :notification
           @hide="notificationStore.removeNotification(notification.id)"

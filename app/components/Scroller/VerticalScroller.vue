@@ -120,6 +120,7 @@ defineExpose({
     >
       <Btn
         name="scroll-top"
+        :disabled="arrivedState.top"
         :aria-label="$t('general.previous')"
         size="xs"
         class="self-center"
@@ -149,6 +150,7 @@ defineExpose({
     >
       <Btn
         name="scroll-bottom"
+        :disabled="arrivedState.bottom"
         :aria-label="$t('general.next')"
         size="xs"
         class="self-center"
@@ -238,10 +240,12 @@ defineExpose({
 }
 
 .arrows--outside {
-  column-gap: 0.25rem;
+  row-gap: 0.25rem;
 
   .arrow {
     position: relative;
+    display: flex;
+    justify-content: center;
   }
 
   .arrow:not(.is-active) {

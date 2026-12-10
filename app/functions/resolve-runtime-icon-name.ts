@@ -1,10 +1,14 @@
 /** Resolve the data-provider name without importing an icon rendering component. */
-export function resolveRuntimeIconName(name: string, options: {
+export function resolveRuntimeIconName(name: string | null | undefined, options: {
   aliases?: Record<string, string>
   collections?: string[] | null
   customCollections?: string[] | null
   cssSelectorPrefix?: string
 }) {
+  if (typeof name !== 'string' || !name) {
+    return undefined
+  }
+
   const collections = [...options.collections ?? [], ...options.customCollections ?? []]
     .toSorted((left, right) => right.length - left.length)
   const prefix = options.cssSelectorPrefix ?? 'i-'

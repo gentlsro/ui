@@ -34,4 +34,10 @@ export type INumberInputProps = IInputProps & {
    * NOTE - use `null` to remove the step
    */
   step?: number | 'auto' | null
+
+  /**
+   * Prevent focusing the underlying input on touch taps (e.g. when the input
+   * primarily triggers a picker menu and shouldn't summon a virtual keyboard)
+   */
+  preventFocusOnTouch?: boolean
 }

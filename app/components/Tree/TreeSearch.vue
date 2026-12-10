@@ -27,6 +27,7 @@ defineExpose({
     :class="classes.search"
   >
     <SearchInput
+      v-if="searchConfig?.enabled"
       ref="searchEl"
       v-model="search"
       autofocus
@@ -39,6 +40,7 @@ defineExpose({
       <TreeActions
         v-if="actionsConfig?.enabled"
         :actions-config
+        :class="{ 'ml-auto': !searchConfig?.enabled }"
       />
     </slot>
   </div>

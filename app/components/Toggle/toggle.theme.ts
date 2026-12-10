@@ -7,13 +7,13 @@ import { tv } from '../../theme/tv'
  */
 export const toggleTheme = tv({
   slots: {
-    base: 'relative flex cursor-pointer items-center gap-1 rounded-custom outline-none select-none [-webkit-tap-highlight-color:transparent] focus-visible:focus-ring',
-    track: 'relative flex shrink-0 items-center self-start rounded-full border border-field-border',
-    bullet: 'relative flex items-center justify-center rounded-full ease-linear [transition:translate_0.25s,box-shadow_0.15s]',
+    base: 'relative flex cursor-pointer items-center gap-1.5 rounded-custom outline-none select-none [-webkit-tap-highlight-color:transparent] focus-visible:focus-ring',
+    track: 'relative flex shrink-0 items-center self-start rounded-full border border-transparent transition-colors duration-150',
+    bullet: 'relative flex items-center justify-center rounded-full bg-white shadow-xs ease-out [transition:translate_0.16s,box-shadow_0.15s]',
     icon: '',
-    label: 'pr-3',
+    label: 'pr-2 text-ink',
     // (the hover tint over the whole control)
-    hover: 'pointer-events-none absolute inset-0 z-3 rounded-[inherit] group-hover/toggle:bg-current/10',
+    hover: 'pointer-events-none absolute inset-0 z-3 rounded-[inherit] group-hover/toggle:bg-current/5',
   },
   variants: {
     size: {
@@ -21,19 +21,19 @@ export const toggleTheme = tv({
       // height) and the label is as tall as the row, so a wrapped label keeps the track level with its first line
       xs: { label: 'py-[5px] text-[0.8125rem] leading-[18px]' },
       sm: { label: 'py-1.5 text-sm leading-5' },
-      md: { label: 'py-[5px] leading-6' },
-      lg: { label: 'py-1.5 text-lg leading-7' },
+      md: { label: 'py-[5px] text-sm leading-6' },
+      lg: { label: 'py-1.5 text-base leading-7' },
       auto: {},
     },
     contained: { true: {}, false: {} },
-    // The bullet sits --x-off / --x-mid / --x-on from the track's inner left edge (set per size below)
+    // Neutral muted track when unchecked -> primary accent when checked (modern UI convention)
     state: {
-      checked: { track: 'border-control-positive bg-control-positive/15', bullet: 'translate-x-(--x-on) bg-control-positive' },
-      unchecked: { track: 'border-danger bg-danger/15', bullet: 'translate-x-(--x-off) bg-danger' },
-      indeterminate: { track: 'border-neutral-ink bg-neutral-ink/15', bullet: 'translate-x-(--x-mid) bg-neutral-ink' },
+      checked: { track: 'bg-primary', bullet: 'translate-x-(--x-on) bg-white' },
+      unchecked: { track: 'bg-track', bullet: 'translate-x-(--x-off) bg-white' },
+      indeterminate: { track: 'bg-subtle/60', bullet: 'translate-x-(--x-mid) bg-white' },
     },
     hover: { true: { base: 'group/toggle', bullet: 'group-hover/toggle:ring-4 group-hover/toggle:ring-hover' } },
-    readonly: { true: { base: 'cursor-default', track: 'border-dotted' } },
+    readonly: { true: { base: 'cursor-default', track: 'border-dotted border-line opacity-75' } },
     disabled: { true: { base: 'cursor-not-allowed opacity-50' } },
   },
   compoundVariants: [
@@ -48,9 +48,9 @@ export const toggleTheme = tv({
     { size: 'lg', contained: true, class: { base: '[--x-off:1px] [--x-mid:11px] [--x-on:21px]', track: 'my-1.5 mr-2 ml-2.5 h-7 w-12', bullet: 'size-6' } },
     { size: 'lg', contained: false, class: { base: '[--x-off:-6px] [--x-mid:7px] [--x-on:20px]', track: 'my-1.5 mr-2 ml-4.5 h-7 w-12', bullet: 'size-8' } },
 
-    // Read-only: a paler, dotted bullet
-    { readonly: true, state: 'checked', class: { bullet: 'border-2 border-dotted border-control-positive bg-control-positive/50' } },
-    { readonly: true, state: 'unchecked', class: { bullet: 'border-2 border-dotted border-danger bg-danger/50' } },
+    // Read-only: subtle muted indicator
+    { readonly: true, state: 'checked', class: { track: 'bg-primary/60' } },
+    { readonly: true, state: 'unchecked', class: { track: 'bg-track/70' } },
   ],
   defaultVariants: { size: 'sm', contained: true, state: 'unchecked' },
 })

@@ -25,13 +25,8 @@ useElementMovement({
   resizeHandles: resizeHandlesEl,
   dimensions,
   referenceEl: resizeHandlesEl,
-  constrainToPage: props.constrainToPage,
-  limits: {
-    minW: props.limits?.minW,
-    minH: props.limits?.minH,
-    maxW: props.limits?.maxW,
-    maxH: props.limits?.maxH,
-  },
+  constrainToPage: () => props.constrainToPage,
+  limits: () => props.limits,
 })
 
 function hasHandle(handle: IElementResizeHandle) {
@@ -131,6 +126,13 @@ function hasHandle(handle: IElementResizeHandle) {
   &__middle {
     top: 0.25rem;
     bottom: 0.25rem;
+  }
+
+  /* A lone right-hand handle would otherwise start the justify-between row */
+  &__top-right,
+  &__middle-right,
+  &__bottom-right {
+    margin-left: auto;
   }
 }
 

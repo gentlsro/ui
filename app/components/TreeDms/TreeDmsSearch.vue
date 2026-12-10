@@ -48,58 +48,57 @@ async function handleCreateItem(type: string) {
 </script>
 
 <template>
+  <div
+    v-if="label || $slots.label || actionsConfig?.enabled"
+    data-slot="header"
+    class="tree-dms__header"
+    :class="classes.header"
+  >
+    <slot name="label">
+      <h6
+        v-if="label"
+        data-slot="label"
+        :class="classes.label"
+      >
+        {{ label }}
+      </h6>
+    </slot>
+
+    <TreeActions
+      v-if="actionsConfig?.enabled"
+      :actions-config
+      :class="classes.actions"
+    >
+      <template #append>
+        <!-- Add file -->
+        <Btn
+          size="xs"
+          icon="i-lucide:file-plus size-3.75!"
+          class="add-file-btn text-subtle hover:text-ink"
+          :aria-label="$t('misc.createFile')"
+          :tooltip="{ label: $t('misc.createFile') }"
+          v-bind="actionsConfig?.btnProps"
+          @click="handleCreateItem(fileKey)"
+        />
+
+        <!-- Add folder -->
+        <Btn
+          size="xs"
+          icon="i-lucide:folder-plus size-3.75!"
+          class="add-folder-btn text-subtle hover:text-ink"
+          :aria-label="$t('misc.createFolder')"
+          :tooltip="{ label: $t('misc.createFolder') }"
+          v-bind="actionsConfig?.btnProps"
+          @click="handleCreateItem(folderKey)"
+        />
+      </template>
+    </TreeActions>
+  </div>
+
   <TreeSearch
+    v-if="searchConfig?.enabled"
     v-model:search="search"
     :search-config
-    :actions-config
-  >
-    <template #actions>
-      <div
-        v-if="label || actionsConfig?.enabled"
-        data-slot="header"
-        class="tree-dms__header"
-        :class="classes.header"
-      >
-        <slot name="label">
-          <h6
-            v-if="label"
-            data-slot="label"
-            :class="classes.label"
-          >
-            {{ label }}
-          </h6>
-        </slot>
-
-        <TreeActions
-          v-if="actionsConfig?.enabled"
-          :actions-config
-          :class="classes.actions"
-        >
-          <template #append>
-            <!-- Add file -->
-            <Btn
-              v-bind="actionsConfig?.btnProps"
-              size="xs"
-              icon="i-hugeicons:file-add"
-              class="add-file-btn"
-              :aria-label="$t('misc.createFile')"
-              :tooltip="{ label: $t('misc.createFile') }"
-              @click="handleCreateItem(fileKey)"
-            />
-
-            <!-- Add folder -->
-            <Btn
-              v-bind="actionsConfig?.btnProps"
-              size="xs"
-              icon="i-hugeicons:folder-add"
-              class="add-folder-btn"
-              :aria-label="$t('misc.createFolder')"
-              :tooltip="{ label: $t('misc.createFolder') }"
-              @click="handleCreateItem(folderKey)"
-            />
-          </template>
-        </TreeActions>
-      </div>
-    </template>
-  </TreeSearch>
+    :actions-config="{ enabled: false }"
+  />
 </template>

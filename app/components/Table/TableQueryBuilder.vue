@@ -61,8 +61,8 @@ function handleRemoveColumnFilter(columnFilter: IQueryBuilderItem) {
 // Constants
 const MIN_VISIBLE_QUERY_BUILDER_ROWS = 1
 const MAX_VISIBLE_QUERY_BUILDER_ROWS = 2
-const QUERY_BUILDER_INLINE_ROW_HEIGHT = 28
-const QUERY_BUILDER_INLINE_PADDING = 8
+const QUERY_BUILDER_INLINE_ROW_HEIGHT = 32
+const QUERY_BUILDER_INLINE_PADDING = 6
 const QUERY_BUILDER_INLINE_GAP = 4
 
 function getQueryBuilderHeight(rows: number) {

@@ -6,17 +6,17 @@ import { tv } from '../../theme/tv'
  */
 export const treeDmsTheme = tv({
   slots: {
-    // (the search area: the search and the `search-below` slot)
-    searchArea: 'flex flex-col',
+    // (the search area: the header, search and the `search-below` slot)
+    searchArea: 'flex flex-col gap-1.5',
     // (the bar above the search with the label and the actions)
-    header: 'order-first mb-1 flex items-center rounded-t-custom bg-slate-700 py-1 pr-2 pl-3 text-white dark:bg-black',
-    label: '',
-    actions: 'ml-auto',
+    header: 'flex items-center gap-2 rounded-custom border border-line-soft bg-surface-alt py-1 pr-1.5 pl-2.5 text-ink',
+    label: 'min-w-0 flex-1 truncate text-xs! font-semibold tracking-tight text-ink',
+    actions: 'ml-auto flex shrink-0 items-center gap-0.5!',
     // (a file or folder node's content)
     item: 'flex items-center gap-x-2 gap-y-0.5',
     icon: 'mt-px size-5 shrink-0 self-start',
     // (the name, edited in place)
-    name: 'relative overflow-hidden rounded-custom px-1 text-sm outline-none',
+    name: 'relative overflow-hidden rounded-custom px-1 text-sm outline-none [&[contenteditable="true"]]:cursor-text',
     // (cancels creating a new item)
     cancelBtn: 'mr-1 ml-auto shrink-0 self-start bg-surface px-1.5 text-danger-ink',
     cancelBtnLabel: 'px-1.5 text-[0.625rem]!',

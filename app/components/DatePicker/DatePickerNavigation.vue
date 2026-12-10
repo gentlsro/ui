@@ -109,7 +109,6 @@ function finishYear() {
       <Btn
         v-if="isTouch"
         size="auto"
-        tabindex="-1"
         class="h-8 w-16 p-0"
         :label="String(year)"
         :aria-label="`${$t('dateSelectors.year')} ${year}`"

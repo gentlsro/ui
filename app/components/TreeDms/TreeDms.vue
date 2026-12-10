@@ -139,6 +139,13 @@ const getParentNode: NonUndefined<ITreeProps<T>['dndConfig']>['getParentNode'] =
     v-model="model"
     v-model:search="search"
     v-model:selection="nodeSelected"
+    :actions-config="{
+      ...mergedProps.treeProps?.actionsConfig,
+      btnProps: {
+        size: 'xs',
+        ...mergedProps.treeProps?.actionsConfig?.btnProps,
+      },
+    }"
     :dnd-config="{
       getParentNode,
       onBeforeMove: handleItemMove,
@@ -149,6 +156,7 @@ const getParentNode: NonUndefined<ITreeProps<T>['dndConfig']>['getParentNode'] =
   >
     <template #search="{ searchConfig, actionsConfig }">
       <div
+        v-if="label || $slots.label || actionsConfig?.enabled || searchConfig?.enabled || $slots['search-below']"
         data-slot="search-area"
         :class="classes.searchArea"
       >
@@ -158,7 +166,10 @@ const getParentNode: NonUndefined<ITreeProps<T>['dndConfig']>['getParentNode'] =
           :actions-config
           :label
         >
-          <template #label>
+          <template
+            v-if="$slots.label"
+            #label
+          >
             <slot name="label" />
           </template>
         </TreeDmsSearch>

@@ -1,7 +1,12 @@
 // Types
-import type { IProgressBarUi } from '../progress-bar.theme'
+import type { IProgressBarColor, IProgressBarUi } from '../progress-bar.theme'
 
 export type IProgressBarProps = {
+  /**
+   * Semantic fill colour (`primary`, `secondary`, `positive`, `negative`, `warning`, `info`)
+   */
+  color?: IProgressBarColor
+
   /**
    * The progress of the progress bar, from 0 to 100
    */
@@ -14,8 +19,8 @@ export type IProgressBarProps = {
   label?: string | ((progress?: number) => string) | false
 
   /**
-   * Classes for the parts, merged over `progressBarTheme`: `base` (the root), `track`, `bar`, `tint`, `label`. One
-   * that conflicts with a default replaces it. A part given here replaces that part's class from the app config
+   * Classes for the parts, merged over `progressBarTheme`: `base` (the root), `track`, `bar`, `label`, `labelFill`.
+   * One that conflicts with a default replaces it. A part given here replaces that part's class from the app config
    * (`progressBar.props.ui`)
    */
   ui?: IProgressBarUi

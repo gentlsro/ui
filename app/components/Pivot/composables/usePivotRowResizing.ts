@@ -102,17 +102,21 @@ export function usePivotRowResizing<T extends IItem = IItem>() {
     }
 
     const { y: headerY, height: headerHeight } = headerDom.getBoundingClientRect()
-    const contentEl = pivotEl.value?.querySelector('.virtual-scroll__content') as HTMLElement | null
-    const { height: contentHeight } = contentEl?.getBoundingClientRect() ?? { height: 0 }
+    // The virtual content can span far past the visible viewport; cap the guide at the scroller bottom.
+    const bodyRect = rowsVirtualScrollEl.value?.element?.getBoundingClientRect()
+      ?? pivotEl.value?.getBoundingClientRect()
+    const guideHeight = bodyRect
+      ? Math.max(headerHeight, bodyRect.bottom - headerY)
+      : headerHeight
 
-    pageX = ev.pageX
+    pageX = ev.clientX
 
     activeSplitter.value = {
       ...splitterCopy,
       left: pageX,
-      minLeft: ev.pageX - rowWidth + getMinRowWidth(row) - 4,
+      minLeft: ev.clientX - rowWidth + getMinRowWidth(row) - 4,
       top: headerY,
-      height: headerHeight + contentHeight,
+      height: guideHeight,
       row,
       adjustedWidth: rowWidth,
       originalWidth: rowWidth,
@@ -136,7 +140,7 @@ export function usePivotRowResizing<T extends IItem = IItem>() {
   const resizeFrame = useRafTask(updateSplitterPosition)
 
   function handleSplitterPointerMove(ev: PointerEvent) {
-    resizeFrame.schedule(ev.pageX)
+    resizeFrame.schedule(ev.clientX)
   }
 
   function updateSplitterPosition(pointerX: number) {

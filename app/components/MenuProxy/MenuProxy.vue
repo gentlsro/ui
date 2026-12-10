@@ -5,8 +5,8 @@ import type { PopupPlacement } from '../../composables/usePopupPosition'
 // Types
 import type { IMenuProxyExpose, IMenuProxyProps } from './types/menu-proxy-props.type'
 
-// Constants
-import { $bp } from '../../constants/breakpoints'
+// Composables
+import { useOverlayPresentation } from '../../composables/useOverlayPresentation'
 
 // Components
 import Menu from '../Menu/Menu.vue'
@@ -20,7 +20,6 @@ const props = withDefaults(defineProps<IMenuProxyProps>(), {
 
 const emits = defineEmits<{
   (e: 'update:placement', placement: PopupPlacement): void
-  (e: 'update:modelValue', val: boolean): void
   (e: 'hide'): void
   (e: 'show'): void
   (e: 'beforeHide'): void
@@ -36,8 +35,6 @@ const mergedProps = computed(() => {
 const model = defineModel<boolean>({ default: false })
 const virtualDimensions = defineModel<IMenuProxyProps['virtualDimensions']>('virtualDimensions')
 const menuProxyEl = ref<IMenuProxyExpose>()
-
-const isMounted = ref(false)
 
 // Trigger ~ rendered once, outside the Menu / Dialog switch: the server renders
 // the Dialog branch, and the trigger must not move when the breakpoint changes.
@@ -59,8 +56,57 @@ const panelAttrs = { id: panelId, role: 'dialog' }
 const target = computed(() => props.target ?? triggerEl.value ?? undefined)
 const referenceTarget = computed(() => props.referenceTarget ?? triggerEl.value ?? undefined)
 
-const breakpointMatches = $bp.greaterOrEqual(() => props.breakpoint)
-const isMenu = computed(() => isMounted.value && breakpointMatches.value)
+// Forward only the props each branch accepts so Dialog-only or Menu-only props
+// do not fall through onto the panel root as raw HTML attributes
+const menuForwardedProps = reactivePick(props, [
+  'beforeHideFnc',
+  'cover',
+  'dense',
+  'fallbackPlacements',
+  'fit',
+  'ignoreClickOutside',
+  'manual',
+  'matchHeight',
+  'matchWidth',
+  'maxHeight',
+  'noArrow',
+  'noBounce',
+  'noClose',
+  'noMove',
+  'noTransition',
+  'noUplift',
+  'offset',
+  'persistent',
+  'placement',
+  'title',
+  'transitionClass',
+  'transitionDuration',
+  'trigger',
+  'virtualConfig',
+])
+
+const dialogForwardedProps = reactivePick(props, [
+  'beforeHideFnc',
+  'dense',
+  'ignoreClickOutside',
+  'manual',
+  'maxHeight',
+  'noBounce',
+  'noClose',
+  'noTransition',
+  'persistent',
+  'position',
+  'title',
+  'transitionClass',
+  'transitionDuration',
+  'trigger',
+])
+
+const { isPopover: isMenu, isCompact } = useOverlayPresentation({
+  kind: 'menu',
+  minPopoverWidth: () => props.breakpoint,
+  isOpen: model,
+})
 
 const noOverlay = computed(() => {
   if (!isNil(props.noOverlay)) {
@@ -73,7 +119,6 @@ const noOverlay = computed(() => {
 // Lifecycle
 onMounted(() => {
   triggerEl.value = trigger.getEl()
-  isMounted.value = true
 })
 
 defineExpose({
@@ -99,7 +144,7 @@ defineExpose({
   <Menu
     v-if="isMenu"
     ref="menuProxyEl"
-    v-bind="mergeProps($props, $attrs, $slots.trigger ? panelAttrs : {})"
+    v-bind="mergeProps(menuForwardedProps, $attrs, $slots.trigger ? panelAttrs : {})"
     v-model="model"
     v-model:virtual-dimensions="virtualDimensions"
     :target
@@ -110,7 +155,6 @@ defineExpose({
     @show="emits('show')"
     @before-hide="emits('beforeHide')"
     @before-show="emits('beforeShow')"
-    @update:model-value="emits('update:modelValue', $event)"
     @update:placement="emits('update:placement', $event)"
   >
     <template
@@ -134,7 +178,10 @@ defineExpose({
     </template>
 
     <template #default="{ hide }">
-      <slot :hide="hide" />
+      <slot
+        :hide="hide"
+        :is-compact="isCompact"
+      />
     </template>
 
     <template
@@ -148,19 +195,15 @@ defineExpose({
   <Dialog
     v-else
     ref="menuProxyEl"
-    v-bind="mergeProps($props, $attrs, $slots.trigger ? panelAttrs : {})"
+    v-bind="mergeProps(dialogForwardedProps, $attrs, $slots.trigger ? panelAttrs : {})"
     v-model="model"
-    v-model:virtual-dimensions="virtualDimensions"
     :target
-    :reference-target
     :ui="mergedProps.ui"
     :no-overlay
     @hide="emits('hide')"
     @show="emits('show')"
     @before-hide="emits('beforeHide')"
     @before-show="emits('beforeShow')"
-    @update:model-value="emits('update:modelValue', $event)"
-    @update:placement="emits('update:placement', $event)"
   >
     <template
       v-if="$slots.title"
@@ -183,7 +226,10 @@ defineExpose({
     </template>
 
     <template #default="{ hide }">
-      <slot :hide="hide" />
+      <slot
+        :hide="hide"
+        :is-compact="isCompact"
+      />
     </template>
 
     <template

@@ -66,7 +66,7 @@ const ui = computed(() => {
         :icon="ui.icon"
         data-cy="crud-edit-button"
         aria-keyshortcuts="E"
-        v-bind="btnProps"
+        v-bind="mergedProps.btnProps"
         @click="isEditing = true"
       >
         <slot />

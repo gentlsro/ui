@@ -141,10 +141,13 @@ function handleComparatorChange(comparator: ComparatorEnum) {
     :model-value="item.comparator"
     :options="comparators"
     emit-key
-    size="sm"
+    size="xs"
+    variant="bare"
     :readonly="!editable"
     :list-props="{ hiddenItems: usedComparators }"
     no-sort
+    class="rounded-sm transition-colors hover:bg-hover"
+    :ui="{ control: 'text-xs font-medium text-ink' }"
     data-cy="comparator"
     @update:model-value="handleComparatorChange"
   >

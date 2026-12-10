@@ -345,7 +345,7 @@ const headerClass = 'px-2 pt-2 pb-1 text-xs font-medium text-subtle'
     <!-- Levels -->
     <div
       v-if="view.page === 'levels'"
-      class="flex flex-col gap-1"
+      class="flex flex-col gap-1 py-1.5"
     >
       <ol
         data-slot="group-by-levels"
@@ -429,7 +429,7 @@ const headerClass = 'px-2 pt-2 pb-1 text-xs font-medium text-subtle'
     <!-- Columns -->
     <div
       v-else-if="view.page === 'columns'"
-      class="flex flex-col gap-1"
+      class="flex flex-col gap-1 py-1.5"
     >
       <input
         v-model="search"
@@ -467,7 +467,7 @@ const headerClass = 'px-2 pt-2 pb-1 text-xs font-medium text-subtle'
     <!-- A level (or the level to add): grouping, order, direction -->
     <div
       v-else-if="edited && pageColumn"
-      class="flex flex-col gap-1"
+      class="flex flex-col gap-1 pb-2.5"
     >
       <div :class="headerClass">
         {{ $t('table.groupGranularity') }}
@@ -593,7 +593,8 @@ const headerClass = 'px-2 pt-2 pb-1 text-xs font-medium text-subtle'
         size="sm"
         icon="i-lucide:plus"
         no-uppercase
-        class="mx-1 mt-2 self-start"
+        no-dim
+        class="mx-2 mt-2 self-start bg-primary text-on-primary"
         :label="$t('table.addGroupLevel')"
         data-slot="group-by-confirm"
         @click="addDraft"

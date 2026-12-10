@@ -85,7 +85,12 @@ defineExpose({
 .confirmation__inside {
   position: absolute;
   inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   padding: 0.5rem;
+  border-radius: inherit;
   background-color: var(--color-surface);
 }
 

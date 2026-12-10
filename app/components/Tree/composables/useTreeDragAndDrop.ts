@@ -47,7 +47,10 @@ export function useTreeDragAndDrop<T extends IItem>(config: IConfig<T>) {
   // Utils
   let cancelActiveDrag: (() => void) | undefined
 
-  onBeforeUnmount(() => cancelActiveDrag?.())
+  onBeforeUnmount(() => {
+    cancelActiveDrag?.()
+    document.body.classList.remove('cursor-grabbing')
+  })
   watch([scrollerEl, nodeById], ([scroller, nodes], [previousScroller]) => {
     if (cancelActiveDrag && (scroller !== previousScroller
       || !nodes[draggedNode.value?.id ?? ''])) {
@@ -306,6 +309,7 @@ export function useTreeDragAndDrop<T extends IItem>(config: IConfig<T>) {
         cancelActiveDrag?.()
         cancelActiveDrag = drag.cancel
         scrollElement.dataset.dragging = ''
+        document.body.classList.add('cursor-grabbing')
         activeDraggable.value = { stop: drag.cancel }
         handleDragStart({ item: getItem?.() ?? item, el })
       },
@@ -313,6 +317,7 @@ export function useTreeDragAndDrop<T extends IItem>(config: IConfig<T>) {
       onEnd: (canceled, point) => {
         onEnd?.()
         delete scrollElement.dataset.dragging
+        document.body.classList.remove('cursor-grabbing')
         activeDraggable.value = null
         cancelActiveDrag = undefined
         handleDragEnd(canceled, point)

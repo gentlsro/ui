@@ -195,7 +195,7 @@ onBeforeUnmount(() => {
     data-cy="item-selectable"
     class="list-row-item"
     :class="classes.row"
-    :style="{ '--level': groupBy.length || 1 }"
+    :style="{ '--level': isNew ? 1 : (groupBy.length || 1) }"
     @click="handleClick"
   >
     <ListMoveHandle
@@ -209,6 +209,7 @@ onBeforeUnmount(() => {
 
     <!-- Selection when using checkbox -->
     <slot
+      v-if="!isNew"
       name="checkbox"
       :is-disabled
     >
@@ -228,25 +229,37 @@ onBeforeUnmount(() => {
     <slot
       :is-disabled
       :is-selected
+      :is-new
+      :is-added
     >
       <div
         data-slot="row-content"
         :class="classes.rowContent"
       >
         <span
+          v-if="isNew"
+          data-slot="new-icon"
+          :class="classes.newIcon"
+          aria-hidden="true"
+        >
+          <span class="i-lucide:plus size-3.5" />
+        </span>
+
+        <span
           data-slot="label"
           :class="classes.label"
           v-html="item._highlighted"
         />
 
-        <!-- New item -->
+        <!-- New / Added item badge -->
         <span
           v-if="isNew || isAdded"
           data-slot="caption"
           :class="classes.caption"
         >
           <span
-            :class="[classes.captionIcon, isNew ? 'i-eva:plus-fill' : 'i-gg:add']"
+            v-if="isAdded"
+            :class="classes.captionIcon"
             aria-hidden="true"
           />
 

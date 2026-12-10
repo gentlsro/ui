@@ -24,6 +24,7 @@ const NON_VALUE_COMPARATORS = getNonValueComparators()
 
 // Store
 const { columns, items, classes } = useQueryBuilderStore()
+const uiStore = useUIStore()
 
 // Injections
 const noItemOverlay = inject('noItemOverlay', ref(false))
@@ -186,9 +187,9 @@ const { validation } = useArk({ name: 'QueryBuilderItemInline', scope: '_qb' })
       :no-item-overlay
       :fit="false"
       placement="bottom-start"
-      class="min-w-min"
+      class="max-w-[calc(100vw-1rem)]"
       :ui="{ content: 'p-0' }"
-      @show="itemEditEl?.focusInput()"
+      @show="shouldAutofocus(uiStore.lastPointerDownType) && itemEditEl?.focusInput()"
       @before-show="syncFromParent"
       @before-hide="handleMenuBeforeHide"
     >

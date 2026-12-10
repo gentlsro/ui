@@ -6,13 +6,14 @@ import { tv } from '../../theme/tv'
  */
 export const chipTheme = tv({
   slots: {
-    base: 'relative flex h-5 items-center gap-2 rounded-custom border border-line py-[3px] pl-2',
-    icon: 'shrink-0',
-    label: 'grow truncate text-[0.75rem] leading-tight',
+    base: 'relative flex h-6 items-center gap-1.5 rounded-md border border-line-soft bg-surface-muted py-0.5 pl-2 text-ink',
+    icon: 'shrink-0 text-muted',
+    label: 'grow truncate text-[0.75rem] leading-tight font-medium',
   },
   variants: {
     removable: { true: { base: 'pr-1' }, false: { base: 'pr-2' } },
     interactive: { true: { base: 'cursor-pointer' } },
+    disabled: { true: { base: 'cursor-not-allowed opacity-50' } },
     // (the copy button's confirmation bubble shows outside the chip)
     copyable: { true: { base: 'overflow-visible' } },
     center: { true: { base: 'justify-center' } },

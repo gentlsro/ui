@@ -8,15 +8,15 @@ import { tv } from '../../theme/tv'
 export const menuTheme = tv({
   slots: {
     base: [
-      'z-(--zIndex) flex max-h-[95%] max-w-[95vw] grow flex-col rounded-custom border border-line bg-surface/90 backdrop-blur-[2px]',
-      'shadow-sm dark:shadow-none',
+      'fixed top-0 left-0 z-(--zIndex) flex max-h-[95%] max-w-[95vw] grow flex-col rounded-lg border border-line-soft bg-elevated',
+      'shadow-popover',
     ].join(' '),
     overlay: 'fixed inset-0 z-(--zIndex) bg-transparent transition-[background-color] duration-(--transitionDuration) ease-out data-[state=open]:bg-scrim',
-    arrow: 'absolute -z-1 size-2 rotate-45 border-line bg-surface',
-    header: 'flex items-center gap-2 rounded-t-custom py-2 pr-1 pl-3 font-semibold',
+    arrow: 'absolute -z-1 size-2 rotate-45 border-line-soft bg-elevated',
+    header: 'flex shrink-0 items-center gap-2 rounded-t-lg border-b border-line-soft py-2 pr-1.5 pl-3 text-sm font-semibold text-ink',
     title: 'grow',
     close: 'self-start',
-    content: 'relative flex max-h-[inherit] grow flex-col gap-1 overflow-auto rounded-custom bg-inherit p-1',
+    content: 'relative flex min-h-0 max-h-[inherit] grow flex-col gap-1 overflow-auto rounded-custom bg-inherit p-1',
   },
   variants: {
     placement: {

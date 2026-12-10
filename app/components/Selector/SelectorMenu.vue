@@ -19,9 +19,7 @@ import { getElementSize } from '#layers/utilities/app/functions/get-element-size
 import { LIST_COMBOBOX_KEY } from '../List/composables/useListCombobox'
 import SelectorCombobox from './SelectorCombobox.vue'
 import { isListItemSelected } from '../List/functions/helpers/is-list-item-selected'
-
-// Constants
-import { $bp } from '../../constants/breakpoints'
+import { useOverlayPresentation } from '../../composables/useOverlayPresentation'
 
 // Store
 import { useSelectorStore } from './stores/selector.store'
@@ -74,14 +72,31 @@ const {
   options,
   isLoading,
 } = useSelectorStore()
+const uiStore = useUIStore()
 
 // Layout
 const contentHeight = ref<number>()
 const listEl = useTemplateRef('listEl')
 const contentEl = shallowRef<HTMLElement>()
 const placement = defineModel<PopupPlacement>('placement')
-const isMobile = $bp.smaller('sm')
+const { isSheet: useSheet } = useOverlayPresentation({
+  kind: 'combobox',
+  isOpen: isPickerActive,
+})
 const contentId = `${props.listId}-menu`
+const suppressSearchFocus = ref(false)
+let suppressFocusFrame = 0
+
+function clearSuppressSearchFocus() {
+  if (suppressFocusFrame) {
+    cancelAnimationFrame(suppressFocusFrame)
+    suppressFocusFrame = 0
+  }
+
+  suppressSearchFocus.value = false
+}
+
+onScopeDispose(clearSuppressSearchFocus)
 
 // Mounted on the first open, kept after
 const isMounted = ref(false)
@@ -300,11 +315,60 @@ function isFieldPart(target: EventTarget | null | undefined) {
       .some(selector => typeof selector === 'string' && !!target.closest(selector))
 }
 
+// Track viewport resize timestamps so a scroll-snap sheet's transient scroll clamp or
+// IntersectionObserver miss during an orientation or fold resize is never mistaken for a swipe-dismiss.
+let lastViewportResizeAt = 0
+
+function getSheetEl() {
+  return contentEl.value ?? document.getElementById(contentId)
+}
+
+if (import.meta.client) {
+  const markViewportResize = () => {
+    lastViewportResizeAt = performance.now()
+  }
+
+  useEventListener(window, 'resize', markViewportResize)
+  useEventListener(window.visualViewport, 'resize', markViewportResize)
+
+  // Growing the viewport height (e.g. phone-landscape -> phone-portrait) can transiently clamp the
+  // scroll-snap host's scrollTop to 0 before ResizeObserver runs relayout; block that synthetic scrollend
+  // so the sheet stays open and relayout repositions it cleanly.
+  useEventListener(
+    window,
+    'scrollend',
+    ev => {
+      const sheetEl = getSheetEl()
+
+      if (
+        isPickerActive.value
+        && useSheet.value
+        && sheetEl?.parentElement === ev.target
+        && performance.now() - lastViewportResizeAt < 350
+      ) {
+        ev.stopImmediatePropagation()
+      }
+    },
+    { capture: true },
+  )
+}
+
 function handleOpenChange(next: boolean, details: { reason: string, event?: Event, cancel: () => void }) {
   details.cancel()
 
   // A pick closes the single Selector through the List's `select:item`
   if (details.reason === 'item-press') {
+    return
+  }
+
+  // Ignore spurious scroll-snap swipe dismisses fired right after a viewport orientation/fold resize
+  if (!next && details.reason === 'swipe' && performance.now() - lastViewportResizeAt < 350) {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        getSheetEl()?.getAnimations().forEach(animation => animation.finish())
+      })
+    })
+
     return
   }
 
@@ -323,11 +387,85 @@ let isFocusLeaving = false
 // Open and close: the Selector's events
 watch(isPickerActive, isActive => {
   if (isActive) {
+    if (!shouldAutofocus(uiStore.lastPointerDownType)) {
+      clearSuppressSearchFocus()
+      suppressSearchFocus.value = true
+      suppressFocusFrame = requestAnimationFrame(() => {
+        suppressFocusFrame = requestAnimationFrame(() => {
+          suppressFocusFrame = 0
+          suppressSearchFocus.value = false
+        })
+      })
+    } else {
+      clearSuppressSearchFocus()
+    }
+
     emit('beforeShow')
   } else if (isMounted.value) {
+    clearSuppressSearchFocus()
     emit('beforeHide', { restoreFocus: !isFocusLeaving })
   }
 }, { flush: 'sync' })
+
+function expandSheetOnShortViewport() {
+  if (!useSheet.value || !import.meta.client) {
+    return
+  }
+
+  const viewportHeight = window.visualViewport?.height ?? window.innerHeight
+  if (viewportHeight > 560) {
+    return
+  }
+
+  const scrollToFull = (el: HTMLElement) => {
+    const host = el.parentElement
+    if (!isPickerActive.value || !el.isConnected || !host) {
+      return
+    }
+
+    if (host.scrollHeight > host.clientHeight) {
+      host.scrollTo({ top: host.scrollHeight, behavior: 'instant' })
+    }
+  }
+
+  // Wait until @ui-sdk attaches its sheet driver (`data-driver`) and finishes its opening spring
+  // animation (non-scroll timeline), then snap to the full snap point so list scrolling unlocks.
+  let attempts = 0
+  const waitForSheetOpen = () => {
+    if (!isPickerActive.value) {
+      return
+    }
+
+    const el = contentEl.value ?? document.getElementById(contentId) ?? undefined
+    if (!el) {
+      return
+    }
+
+    if (!el.dataset.driver && attempts < 20) {
+      attempts += 1
+      requestAnimationFrame(waitForSheetOpen)
+
+      return
+    }
+
+    requestAnimationFrame(() => {
+      if (!isPickerActive.value || !el.isConnected) {
+        return
+      }
+
+      const openingAnims = el.getAnimations().filter(anim => !(anim.timeline && 'source' in anim.timeline))
+      if (openingAnims.length) {
+        void Promise.allSettled(openingAnims.map(anim => anim.finished)).then(() => {
+          requestAnimationFrame(() => scrollToFull(el))
+        })
+      } else {
+        scrollToFull(el)
+      }
+    })
+  }
+
+  requestAnimationFrame(waitForSheetOpen)
+}
 
 function handleOpenChangeComplete(isOpen: boolean) {
   contentEl.value = (isOpen && document.getElementById(contentId)) || undefined
@@ -354,35 +492,92 @@ function handleItemSelection(item: any) {
 }
 
 // The side the popup took after collision handling: the field joins its border on that side
+function syncPlacementFromContent() {
+  if (!import.meta.client) {
+    return
+  }
 
-useMutationObserver(contentEl, () => {
-  const side = contentEl.value?.dataset.side
+  const el = contentEl.value ?? document.getElementById(contentId) ?? undefined
+  if (el && el !== contentEl.value) {
+    contentEl.value = el
+  }
+
+  const side = el?.dataset.side
 
   if (side && side !== placement.value?.split('-')[0]) {
     placement.value = `${side}-${requestedPlacement.value.align}` as PopupPlacement
   }
-}, { attributes: true, attributeFilter: ['data-side'] })
+}
+
+watch(isPickerActive, isActive => {
+  if (!isActive) {
+    return
+  }
+
+  nextTick(() => {
+    syncPlacementFromContent()
+    requestAnimationFrame(syncPlacementFromContent)
+    expandSheetOnShortViewport()
+  })
+}, { flush: 'post' })
+
+watch(contentEl, () => {
+  syncPlacementFromContent()
+}, { immediate: true, flush: 'post' })
+
+useMutationObserver(contentEl, syncPlacementFromContent, {
+  attributes: true,
+  attributeFilter: ['data-side'],
+})
 
 function handleHeightChange(height: number) {
   const listDom = listEl.value?.element
-  const contentDom = listDom?.querySelector<HTMLElement>('[data-slot="content"]')
-  // The scroller reports its inner content size without the viewport padding.
-  const contentPadding = contentDom ? getElementSize(contentDom).padding.vertical : 0
-  const nonContentEls = Array.from(listDom?.children ?? [])
-    .filter(el => el !== contentDom) as HTMLElement[]
+  const menuDom = listDom?.parentElement
 
-  const nonContentHeight = nonContentEls.reduce((agg, el) => {
+  // Skip measurement while the popover/sheet is hidden (display: none), when
+  // headers and search chrome report 0px and would produce a bogus initial height
+  // that jumps mid-animation once laid out.
+  if (!menuDom || menuDom.offsetWidth === 0) {
+    return
+  }
+
+  const contentDom = listDom?.querySelector<HTMLElement>('[data-slot="virtual-scroller"]')
+    ?? listDom?.querySelector<HTMLElement>('[data-slot="no-data"]')
+    ?? listDom?.querySelector<HTMLElement>('[data-slot="content"]')
+  const nonContentEls = Array.from(listDom?.children ?? [])
+    .filter(el =>
+      el !== contentDom
+      && !el.contains(contentDom ?? null)
+      && !el.classList.contains('sr-only')
+      && getComputedStyle(el).display !== 'none',
+    ) as HTMLElement[]
+
+  const extraMenuEls = Array.from(menuDom.children)
+    .filter(el =>
+      el !== listDom
+      && !el.classList.contains('sr-only')
+      && getComputedStyle(el).display !== 'none',
+    ) as HTMLElement[]
+
+  const nonContentHeight = [...nonContentEls, ...extraMenuEls].reduce((agg, el) => {
     const { total } = getElementSize(el)
 
     return agg + total.height
   }, 0)
 
-  contentHeight.value = Math.ceil(height + contentPadding + nonContentHeight + 2)
+  const listChrome = listDom
+    ? getElementSize(listDom, { includeMargin: false, includeBorder: true, includePadding: true }).extra.vertical
+    : 0
+  const menuChrome = menuDom
+    ? getElementSize(menuDom, { includeMargin: false, includeBorder: true, includePadding: true }).extra.vertical
+    : 2
+
+  contentHeight.value = Math.ceil(height + nonContentHeight + listChrome + menuChrome)
 }
 
 const contentStyle = computed(() => {
   return {
-    ...(contentHeight.value ? { height: `${contentHeight.value}px` } : {}),
+    ...(!useSheet.value && contentHeight.value ? { height: `${contentHeight.value}px` } : {}),
     ...(props.menuProps?.maxHeight ? { '--selector-menu-max-height': props.menuProps.maxHeight } : {}),
   }
 })
@@ -395,8 +590,12 @@ const contentProps = computed(() => ({
   'align': requestedPlacement.value.align,
   'sideOffset': props.menuProps?.offset ?? (isWidthMatched.value ? 0 : 8),
   'class': [
-    'selector-menu flex flex-col overflow-hidden rounded-custom border border-line bg-surface shadow-lg outline-none',
-    { 'is-menu-width-matched w-(--anchor-width)': isWidthMatched.value },
+    'selector-menu flex flex-col overflow-hidden rounded-custom border border-line-soft bg-elevated p-0 shadow-popover outline-none',
+    {
+      'is-menu-width-matched w-(--anchor-width)': isWidthMatched.value && !useSheet.value,
+      'is-no-search': props.noSearch,
+      'w-full sm:max-w-xl sm:mx-auto rounded-t-xl rounded-b-none': useSheet.value,
+    },
     props.menuProps?.class,
   ],
   'style': contentStyle.value,
@@ -429,7 +628,7 @@ menuEl.value = {
     :open="isPickerActive"
     :auto-highlight="search ? true : 'selected'"
     :dismissible="!menuProps?.persistent"
-    :presentation="isMobile ? 'sheet' : 'popover'"
+    :presentation="useSheet ? 'sheet' : 'popover'"
     loop
     keep-query
     @value-change="handleValueChange"
@@ -438,6 +637,31 @@ menuEl.value = {
     @open-change-complete="handleOpenChangeComplete"
     @highlight="handleHighlight"
   >
+    <!-- Sheet header: drag handle, field title, and explicit close button -->
+    <div
+      v-if="useSheet"
+      data-slot="sheet-header"
+      class="selector-sheet-header -order-1 shrink-0 border-b border-line-soft px-3 pt-2 pb-2"
+    >
+      <div
+        class="mx-auto mb-1.5 h-1 w-9 rounded-full bg-line"
+        aria-hidden="true"
+      />
+      <div class="flex items-center justify-between gap-2">
+        <span class="truncate text-sm font-semibold text-ink">
+          {{ typeof label === 'string' && label ? label : $t('general.select') }}
+        </span>
+        <Btn
+          size="sm"
+          icon="i-lucide:x"
+          round
+          data-cy="selector-sheet-close"
+          :aria-label="$t('general.close')"
+          @click="isPickerActive = false"
+        />
+      </div>
+    </div>
+
     <List
       ref="listEl"
       v-bind="listProps"
@@ -472,8 +696,10 @@ menuEl.value = {
       <template #search>
         <SelectorSearch
           :no-search
+          :suppress-auto-focus="suppressSearchFocus"
           :input-props="listProps.searchConfig?.inputProps?.inputProps"
           :class="{ 'order-last': isPlacedAbove }"
+          @allow-focus="clearSuppressSearchFocus"
           @keydown="handleSearchKeydown"
         />
       </template>
@@ -490,11 +716,12 @@ menuEl.value = {
             :dense="listProps.dense"
             @change:content-size="handleHeightChange($event.height)"
           >
-            <template #item="{ row, index, isAdded }">
+            <template #item="{ row, index, isNew, isAdded }">
               <slot
                 name="option"
                 :item="row"
                 :index
+                :is-new
                 :is-added
               />
             </template>
@@ -526,9 +753,80 @@ menuEl.value = {
   overscroll-behavior: contain;
 }
 
-@media (max-width: 639px) {
-  .selector-menu {
-    --selector-menu-max-height: min(70dvh, calc(var(--visual-viewport-height, 100dvh) - 1rem));
+.selector-menu:not([data-presentation='sheet']) {
+  max-width: min(
+    var(--available-width, calc(var(--visual-viewport-width, 100dvw) - 1rem)),
+    calc(var(--visual-viewport-width, 100dvw) - 1rem)
+  );
+}
+
+/* A Selector's popover as wide as its field joins it seamlessly: flatten the meeting edge */
+.selector-menu.is-menu-width-matched[data-side='top'] {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  border-bottom-width: 0;
+  border-color: color-mix(in srgb, var(--color-primary-ink) 50%, transparent);
+}
+
+.selector-menu.is-menu-width-matched[data-side='bottom'] {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+  border-top-width: 0;
+  border-color: color-mix(in srgb, var(--color-primary-ink) 50%, transparent);
+}
+
+.selector-menu[data-presentation='sheet'] {
+  // Let @ui-sdk resolve its native [0.5, 1] snap points against the sheet's natural content
+  // height capped to the visual viewport: short lists stay compact (single snap point at content
+  // height), while tall lists open at 50% and expand smoothly to full viewport height on drag-up
+  // without mutating `height` inside the scroll-snap container.
+  --selector-menu-max-height: calc(var(--visual-viewport-height, 100dvh) - 1rem);
+
+  border-bottom-width: 0;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+
+  // Once the sheet is expanded and the list scrolls natively, keep fast list scrolling from
+  // chaining out and accidentally collapsing/dismissing the sheet (the header/handle still
+  // collapses and closes the sheet cleanly).
+  .list-content {
+    overscroll-behavior-y: contain !important;
+  }
+
+  // @ui-sdk teleports ComboboxInput into [data-slot="combobox-header"] in sheet presentation,
+  // leaving the original List [data-slot="search"] shell empty.
+  [data-slot='search'] {
+    display: none;
+  }
+
+  &.is-no-search [data-slot='combobox-header'] {
+    display: none;
+  }
+
+  &:not(.is-no-search) [data-slot='combobox-header'] {
+    flex-shrink: 0;
+    padding: 0.5rem 0.75rem 0.25rem;
+  }
+
+  &:not(.is-no-search) [data-slot='combobox-header'] [data-slot='combobox-input'] {
+    width: 100%;
+    height: 2.25rem;
+    padding: 0 0.75rem;
+    border-radius: var(--radius-custom);
+    border: 1px solid var(--color-field-border);
+    background-color: var(--color-surface-muted);
+    font-size: 0.875rem;
+    color: var(--color-ink);
+    outline: none;
+    transition:
+      border-color 150ms ease,
+      box-shadow 150ms ease,
+      background-color 150ms ease;
+  }
+
+  &:not(.is-no-search) [data-slot='combobox-header'] [data-slot='combobox-input']:focus {
+    border-color: var(--color-primary);
+    background-color: var(--color-surface);
+    box-shadow: 0 0 0 3px var(--color-focus-halo);
   }
 }
 </style>

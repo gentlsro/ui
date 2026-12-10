@@ -9,7 +9,18 @@ const props = withDefaults(defineProps<IItemProps>(), {
   ...getComponentProps('item'),
 })
 
+const attrs = useAttrs()
 const mergedProps = computed(() => getComponentMergedProps('item', props))
+
+const rootAttrs = computed(() => {
+  const isButton = props.tag === 'button'
+
+  return {
+    'type': isButton && !('type' in attrs) ? 'button' : undefined,
+    'disabled': isButton && props.disabled ? true : undefined,
+    'aria-disabled': props.disabled ? true : undefined,
+  }
+})
 
 // Styles - container
 const containerClass = computed(() => {
@@ -37,6 +48,10 @@ const focusHelperStyle = computed(() => {
 <template>
   <Component
     :is="tag"
+    v-bind="rootAttrs"
+    data-slot="item"
+    :data-readonly="readonly || undefined"
+    :data-disabled="disabled || undefined"
     class="item group/item"
     :class="[
       { 'is-readonly': readonly, 'is-disabled': disabled },

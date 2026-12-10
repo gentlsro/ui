@@ -97,6 +97,12 @@ onMounted(() => {
   }
 })
 
+watch(breakpoint, () => {
+  if (queryBuilderEl.value) {
+    updateQueryBuilderLayout(queryBuilderEl.value.clientWidth)
+  }
+})
+
 useResizeObserver(queryBuilderEl, entries => {
   const { contentRect } = entries?.[0] ?? {}
 

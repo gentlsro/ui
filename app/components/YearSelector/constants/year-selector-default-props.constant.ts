@@ -10,7 +10,7 @@ export const YEAR_SELECTOR_DEFAULT_PROPS = {
     },
 
     previousBtnClass() {
-      const base = 'w-8 h-8 p-3 max-xm:hidden'
+      const base = 'w-8 h-8 p-3 max-xs:hidden'
 
       return {
         base,
@@ -19,7 +19,7 @@ export const YEAR_SELECTOR_DEFAULT_PROPS = {
     },
 
     nextBtnClass() {
-      const base = 'w-8 h-8 p-3 max-xm:hidden'
+      const base = 'w-8 h-8 p-3 max-xs:hidden'
 
       return {
         base,
@@ -47,4 +47,3 @@ export const YEAR_SELECTOR_DEFAULT_PROPS = {
     },
   },
 }
-

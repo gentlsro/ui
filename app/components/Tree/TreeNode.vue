@@ -140,6 +140,7 @@ onBeforeUnmount(() => {
     v-bind="{ ...$attrs, ...treeNodeAttrs }"
     :data-id="node.id"
     :data-path="nodeMeta?.path"
+    :data-draggable="isDraggable || undefined"
     :class="[classes.node, nodeClass]"
     :style="[treeNodeStyle, nodeStyle]"
     @click="handleClick"

@@ -7,6 +7,7 @@ const { columns, classes } = usePivotStore()
 
 <template>
   <div
+    v-if="columns.length"
     data-slot="column-filters"
     class="pivot-column-filters"
     :class="classes.columnFilters"

@@ -29,10 +29,37 @@ export function useListDragAndDrop(config: IConfig) {
   // Utils
   let lastY = 0
   let moveFrame = 0
+  let resetFrame = 0
+  let stopResetWatch: (() => void) | undefined
   let cancelActiveDrag: (() => void) | undefined
 
+  function cancelPendingTransformReset() {
+    cancelAnimationFrame(resetFrame)
+    resetFrame = 0
+    stopResetWatch?.()
+    stopResetWatch = undefined
+  }
+
+  function clearRowTransforms(listElDom?: HTMLElement | null) {
+    cancelPendingTransformReset()
+
+    const el = listElDom ?? listEl.value?.element
+
+    if (!el) {
+      return
+    }
+
+    el.querySelectorAll<HTMLElement>('.content-row').forEach(row => {
+      row.style.transition = ''
+      row.style.setProperty('--translate3D', '0, 0, 0')
+    })
+  }
+
   // The List owns the active session even while virtualization recycles its source row.
-  onBeforeUnmount(() => cancelActiveDrag?.())
+  onBeforeUnmount(() => {
+    cancelPendingTransformReset()
+    cancelActiveDrag?.()
+  })
   watch([listEl, listItems], ([scroller, rows], [previousScroller]) => {
     if (cancelActiveDrag && (scroller !== previousScroller
       || !rows.some(row => row.id === draggedItem.value?.id))) {
@@ -42,6 +69,7 @@ export function useListDragAndDrop(config: IConfig) {
 
   function handleDragStart(payload: { item: IListItem, el: HTMLElement }) {
     const listElDom = listEl.value?.element
+    cancelPendingTransformReset()
 
     draggedItem.value = payload.item
     dragMeta.value = {
@@ -50,7 +78,7 @@ export function useListDragAndDrop(config: IConfig) {
       sourceEl: payload.el,
     }
 
-    if (listElDom) {
+    if (listElDom && !dragMeta.value.isVirtualScroll) {
       const items = listElDom.querySelectorAll<HTMLElement>('.content-row')
 
       items.forEach(item => {
@@ -221,6 +249,9 @@ export function useListDragAndDrop(config: IConfig) {
       toIdx = toIdx - 1
     }
 
+    const didMove = !!(point && !isNil(targetId) && fromIdx >= 0 && toIdx >= 0 && fromIdx !== toIdx)
+    const wasVirtual = !!dragMeta.value.isVirtualScroll
+
     if (point && !isNil(targetId) && fromIdx >= 0 && toIdx >= 0) {
       items.value = moveItem(items.value, fromIdx, toIdx)
       onItemMoved(draggedItem.value!.ref, items.value)
@@ -238,14 +269,34 @@ export function useListDragAndDrop(config: IConfig) {
 
     const listElDom = listEl.value?.element
 
-    if (listElDom) {
-      const items = listElDom.querySelectorAll<HTMLElement>('.content-row')
-
-      items.forEach(item => {
-        item.style.transition = ''
-        item.style.setProperty('--translate3D', '0, 0, 0')
-      })
+    if (!listElDom) {
+      return
     }
+
+    if (!didMove || wasVirtual) {
+      clearRowTransforms(listElDom)
+
+      return
+    }
+
+    // Remove transitions right away, then clear `--translate3D` in the same DOM flush
+    // that commits the reordered `listItems` so rows never bounce back for a frame.
+    listElDom.querySelectorAll<HTMLElement>('.content-row').forEach(row => {
+      row.style.transition = ''
+    })
+
+    cancelPendingTransformReset()
+    stopResetWatch = watch(listItems, () => {
+      stopResetWatch = undefined
+      nextTick(() => clearRowTransforms(listElDom))
+    }, { once: true, flush: 'post' })
+
+    // Safety fallback if a consumer blocks or skips the `listItems` update.
+    resetFrame = requestAnimationFrame(() => {
+      resetFrame = requestAnimationFrame(() => {
+        clearRowTransforms(listElDom)
+      })
+    })
   }
 
   function createDraggable(payload: {

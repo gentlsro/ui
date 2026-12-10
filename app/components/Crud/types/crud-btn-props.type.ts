@@ -1,6 +1,7 @@
 import type { AllowedComponentProps } from 'vue'
 
 // Types
+import type { NavigationTarget } from '../../../types/navigation-target.type'
 import type { IBtnProps } from '../../Button/types/btn-props.type'
 import type { CrudAction } from './crud-action.type'
 
@@ -45,6 +46,12 @@ export type ICrudBtnsProps = {
    * Which actions to show
    */
   actions?: Partial<Record<CrudAction, boolean>> | true
+
+  /**
+   * Custom navigation target for the Add button. Pass `false` to render it as an
+   * action button that emits `add` instead of navigating to `${route.path}/create`.
+   */
+  addTo?: NavigationTarget | false
 
   /**
    * The props to pass to the button

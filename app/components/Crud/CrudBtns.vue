@@ -15,6 +15,7 @@ const props = withDefaults(defineProps<ICrudBtnsProps>(), {
 })
 
 defineEmits<{
+  (e: 'add'): void
   (e: 'save'): void
   (e: 'delete'): void
   (e: 'archive'): void
@@ -57,9 +58,18 @@ const loaderType = computed(() => {
 onMounted(() => isMounted.value = true)
 
 const crudBtnProps = computed<ICrudBtnProps>(() => ({
+  btnProps: mergedProps.value.btnProps,
   loading: props.loading,
   noLabel: !props.labels,
 }))
+
+const addTarget = computed(() => {
+  if (props.addTo === false) {
+    return undefined
+  }
+
+  return props.addTo ?? $p(`${route.path}/create`)
+})
 
 // Actions
 const actionsDefault = ref<Record<CrudAction, boolean>>({
@@ -109,7 +119,8 @@ defineExpose({
     <CrudBtnAdd
       v-if="availableActions.add && !availableActions.restore"
       v-bind="crudBtnProps"
-      :to="$p(`${route.path}/create`)"
+      :to="addTarget"
+      @click="$emit('add')"
     />
 
     <CrudBtnSave

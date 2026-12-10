@@ -50,7 +50,11 @@ const hasContent = computed(() => {
 const isPlaceholderShown = computed(() => !hasContent.value && !!props.placeholder)
 
 // Styles: Field's parts merge under the shell's `field` and `control`
-const theme = computed(() => fieldTheme({ size: props.size, placeholder: isPlaceholderShown.value }))
+const theme = computed(() => fieldTheme({
+  size: props.size,
+  placeholder: isPlaceholderShown.value,
+  filled: props.variant === 'filled',
+}))
 
 const ui = computed(() => {
   const own = mergedProps.value.ui
@@ -77,7 +81,7 @@ defineExpose({
     :ui
     error-visible
     :has-content
-    @click="$emit('click', $event)"
+    @click="!disabled && $emit('click', $event)"
   >
     <!-- Label -->
     <template
@@ -103,7 +107,9 @@ defineExpose({
         :id="inputId"
         ref="el"
         :class="cn(inputClass, theme.control())"
-        tabindex="0"
+        :tabindex="disabled ? undefined : 0"
+        :aria-disabled="disabled || undefined"
+        :aria-readonly="readonly || undefined"
         v-bind="{ ...ariaProps, ...controlAttrs }"
         :readonly
         :disabled
@@ -115,6 +121,14 @@ defineExpose({
       >
         <slot />
       </span>
+    </template>
+
+    <!-- Hint -->
+    <template
+      v-if="$slots.hint"
+      #hint
+    >
+      <slot name="hint" />
     </template>
 
     <!-- Append -->

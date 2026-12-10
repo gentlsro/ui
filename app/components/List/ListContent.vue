@@ -165,13 +165,14 @@ function isAddedRow(row?: IListItem | IGroupRow) {
             :move-handle-target
             :move-handle-takes-space
           >
-            <template #default="{ isDisabled, isSelected }">
+            <template #default="{ isDisabled, isSelected, isNew }">
               <slot
                 name="item"
                 :row="slotProps.row"
                 :index="slotProps.index"
                 :is-disabled
                 :is-selected
+                :is-new
                 :is-added="isAddedRow(slotProps.row)"
               />
             </template>

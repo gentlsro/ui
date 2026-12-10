@@ -5,6 +5,9 @@ import type { ITableFilterItem } from '../Table/types/table-filter-item.type'
 // Models
 import type { TableColumn } from '../Table/models/table-column.model'
 
+// Functions
+import { useQueryBuilderItemUtils } from '../QueryBuilder/functions/useQueryBuilderItemUtils'
+
 type IProps = {
   column: TableColumn<T>
   item: ITableFilterItem<T>
@@ -15,6 +18,8 @@ const props = defineProps<IProps>()
 defineEmits<{ (e: 'remove:item'): void }>()
 
 const valueInputEl = useTemplateRef('valueInputEl')
+const itemRef = toRef(props, 'item')
+const { isNonValueComparator } = useQueryBuilderItemUtils(itemRef as Ref<ITableFilterItem>)
 
 const debounceFilterTriggerMs = computed(() => {
   const isRelevantComparator = props.column.filterComponent?.comparators
@@ -29,27 +34,33 @@ defineExpose({ focus: () => valueInputEl.value?.focus() })
 </script>
 
 <template>
-  <div class="pivot-filter-menu-item flex flex-col gap-1 rounded-custom border border-dotted border-line bg-surface-alt p-1.5">
-    <div class="pivot-filter-menu-item__comparator flex gap-1">
+  <div class="pivot-filter-menu-item group/cond flex flex-col gap-0.5 rounded-custom border border-line-soft bg-surface-alt/60 p-1.5 transition-colors hover:border-line">
+    <div class="pivot-filter-menu-item__comparator flex items-center gap-1 px-[3px]">
       <PivotFilterMenuComparator
         :column
         :item
         editable
-        class="grow"
+        class="min-w-0 flex-1"
         @update:model-value="modifyFnc?.(item)"
       />
 
-      <Btn
-        preset="TRASH"
-        :aria-label="$t('general.remove')"
-        size="sm"
+      <button
+        type="button"
         tabindex="-1"
-        class="bg-surface outline-1 outline-line outline-solid dark:bg-darker"
+        class="grid size-6 shrink-0 place-items-center rounded-sm text-subtle/65 transition-colors group-hover/cond:text-subtle hover:bg-danger/12 hover:text-danger focus-visible:text-ink"
+        :aria-label="$t('general.remove')"
+        :title="$t('general.remove')"
         @click="$emit('remove:item')"
-      />
+      >
+        <div
+          class="i-material-symbols:close-rounded size-3.5"
+          aria-hidden="true"
+        />
+      </button>
     </div>
 
     <PivotFilterMenuValue
+      v-if="!isNonValueComparator"
       ref="valueInputEl"
       :column
       :item

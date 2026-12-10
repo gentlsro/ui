@@ -168,6 +168,7 @@ const dismissStyle = computed(() => {
       <Badge
         v-if="counter"
         ref="counterEl"
+        inline
         :counter
         :ui="badgeUi"
         :style="badgeStyle"

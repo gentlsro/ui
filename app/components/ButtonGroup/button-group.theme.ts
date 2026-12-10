@@ -14,16 +14,15 @@ export const buttonGroupTheme = tv({
   variants: {
     variant: {
       pill: {
-        base: 'inline-grid auto-cols-fr grid-flow-col gap-0.5 rounded-full border border-line p-0.5',
-        button: 'justify-center rounded-full!',
-        active: 'bg-primary text-on-primary',
+        base: 'inline-grid auto-cols-fr grid-flow-col gap-0.5 rounded-full border border-line-soft bg-surface-muted p-0.5',
+        button: 'justify-center rounded-full! font-medium text-muted hover:text-ink',
+        active: 'bg-primary text-on-primary! shadow-control',
       },
       segmented: {
-        base: 'inline-flex min-h-7 shrink-0 items-stretch gap-0.5 rounded-custom border border-line bg-hover p-0.5',
-        // (the outer radius less the border and the padding, so the corners are concentric)
-        button: 'rounded-[calc(var(--radius-custom)-3px)]! px-2 text-[0.75rem] leading-none font-medium tracking-normal text-muted transition-colors hover:text-ink',
-        // (raised above the track in both schemes: white on light, the raised grey on dark)
-        active: 'bg-raised text-ink! shadow-sm ring-1 ring-raised-ring',
+        base: 'inline-flex min-h-8 shrink-0 items-stretch gap-0.5 rounded-custom border border-line-soft bg-surface-muted p-0.5',
+        // Concentric inner radius & fixed font-medium across active/inactive so switching never shifts width
+        button: 'rounded-[calc(var(--radius-custom)-2px)]! px-2.5 text-[0.8125rem] leading-none font-medium tracking-normal text-muted transition-colors hover:text-ink',
+        active: 'bg-raised text-ink! shadow-control ring-1 ring-raised-ring',
       },
     },
   },

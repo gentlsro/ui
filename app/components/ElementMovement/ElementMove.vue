@@ -30,3 +30,10 @@ useElementMovement({
     <slot />
   </div>
 </template>
+
+<style scoped lang="scss">
+// `display: contents` drops box-level `touch-action` on the wrapper, so apply it to the slotted handle
+.element-movement > :deep(*) {
+  touch-action: none;
+}
+</style>

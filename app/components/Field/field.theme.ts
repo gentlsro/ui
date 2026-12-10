@@ -13,14 +13,19 @@ export const fieldTheme = tv({
     size: {
       xs: { field: 'min-h-7' },
       sm: { field: 'min-h-8' },
-      md: { field: 'min-h-10' },
-      lg: { field: 'min-h-12' },
+      md: { field: 'min-h-9' },
+      lg: { field: 'min-h-11' },
     },
     placeholder: {
       true: {
         control: 'relative after:pointer-events-none after:absolute after:inset-0 after:flex after:items-center after:p-[inherit] after:text-[length:inherit] after:leading-[inherit] after:text-faint after:content-[attr(data-placeholder)]',
       },
     },
+    filled: {
+      true: {
+        control: 'after:text-subtle',
+      },
+    },
   },
-  defaultVariants: { size: 'md', placeholder: false },
+  defaultVariants: { size: 'md', placeholder: false, filled: false },
 })

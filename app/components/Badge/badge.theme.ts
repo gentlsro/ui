@@ -7,12 +7,12 @@ import { tv } from '../../theme/tv'
  */
 export const badgeTheme = tv({
   slots: {
-    base: 'flex min-w-5 items-center justify-center rounded-lg border-2 border-inherit text-center font-mono text-xs leading-3 font-normal',
+    base: 'flex min-w-5 items-center justify-center rounded-full border border-transparent text-center font-mono text-[0.6875rem] leading-none font-medium',
   },
   variants: {
     inline: {
-      false: { base: 'absolute -top-1 -right-1' },
-      true: { base: 'px-1.5 py-[2px]' },
+      false: { base: 'absolute -top-1.5 -right-1.5 px-1 py-0.5' },
+      true: { base: 'px-2 py-1' },
     },
     color: {
       primary: { base: 'bg-primary text-on-primary' },

@@ -9,6 +9,9 @@ import type { IQueryBuilderEmits } from './types/query-builder-emits.type'
 // Functions
 import { queryBuilderInitializeItems } from './functions/query-builder-initialize-items'
 
+// Constants
+import { BREAKPOINTS } from '../../constants/breakpoints'
+
 // Store
 import { QUERY_BUILDER_ID_KEY, useQueryBuilderStore } from './query-builder.store'
 import { useQueryBuilderColumnFilters } from './functions/useQueryBuilderColumnFilters'
@@ -32,6 +35,8 @@ provideLocal(QUERY_BUILDER_ID_KEY, uuid)
 // Store
 const {
   queryBuilderEl,
+  breakpoint,
+  isSmallerScreen,
   items: storeItems,
   columns: storeColumns,
   getFilterComponentFnc: storeGetFilterComponentFnc,
@@ -39,6 +44,13 @@ const {
 } = useQueryBuilderStore({ queryBuilderProps: props })
 
 // Layout
+const { width: windowWidth } = useWindowSize()
+const inlineEditorBreakpoint = computed(() => Math.min(breakpoint.value, BREAKPOINTS.md))
+
+watchEffect(() => {
+  isSmallerScreen.value = windowWidth.value < inlineEditorBreakpoint.value
+})
+
 const level = 0
 const noItemOverlay = toRef(props, 'noItemOverlay')
 const items = defineModel<IQueryBuilderRow[]>('items', { required: true })

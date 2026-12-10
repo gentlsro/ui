@@ -106,10 +106,8 @@ export function useListItemsTransformer() {
             _isCreate: !!addedItemById[getListItemKey(item.item, itemKey)],
           }
         })
-      }
-
-      // Otherwise, we just return the items
-      else {
+      } else {
+        // Otherwise, we just return the items
         _items = itemsSearched.map((item, idx) => {
           const row = (isFuseResult ? item.item : item) as IItem
           const label = getListItemLabel(row, itemLabel)
@@ -121,7 +119,7 @@ export function useListItemsTransformer() {
             _highlighted: label,
             index: idx, // Just prepare for later
             path: '', // Just prepare for later
-            _isCreate: !!addedItemById[getListItemKey(item.item, itemKey)],
+            _isCreate: !!addedItemById[getListItemKey(row, itemKey)],
           }
         }) as IListItem[]
       }

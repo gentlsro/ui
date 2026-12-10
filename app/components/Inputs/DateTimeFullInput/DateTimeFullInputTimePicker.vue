@@ -35,7 +35,9 @@ const { lastPointerDownEvent } = storeToRefs(useUIStore())
 const is12h = toRef(props, 'is12h')
 
 const usedTouch = computed(() => {
-  return lastPointerDownEvent.value?.pointerType !== 'mouse'
+  const pointerType = lastPointerDownEvent.value?.pointerType
+
+  return !!pointerType && pointerType !== 'mouse'
 })
 
 // Options

@@ -2,10 +2,11 @@
 // Types
 import type { IDatePickerProps } from './types/datepicker-props.type'
 import type { DayEvent } from './types/DayEvent.type'
+import type { DayEnum } from '#layers/utilities/app/enums/day.enum'
 
 // Behavior
 import { getCalendarDateString, getShownDateString } from './functions/datepicker-calendar-date'
-import { useDatePickerView } from './functions/useDatePickerView'
+import { getTodayValue, useDatePickerView } from './functions/useDatePickerView'
 import { useDatePickerSelection } from './functions/useDatePickerSelection'
 
 // Views
@@ -141,7 +142,18 @@ function handlePick(date: string) {
   }
 }
 
+const isTodayDisabled = computed(() => {
+  const todayDate = getTodayValue({ utc: props.utc, timeZone: timeZone.value })
+  const isExcluded = excludedDays.value.includes((todayDate.dayOfWeek % 7) as DayEnum)
+
+  return isExcluded || isDateDisabled(todayDate.toString())
+})
+
 function handleSelectToday() {
+  if (isTodayDisabled.value) {
+    return
+  }
+
   const todayDate = getCalendarDateValue(undefined, { utc: props.utc })
 
   view.value = 'days'
@@ -280,6 +292,7 @@ defineExpose({
         data-onboarding="date-picker-today"
         size="sm"
         no-uppercase
+        :disabled="isTodayDisabled"
         :class="theme.today({ class: ui.today })"
         :label="$t('general.today')"
         @click="handleSelectToday"

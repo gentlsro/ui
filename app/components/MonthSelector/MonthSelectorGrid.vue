@@ -86,7 +86,6 @@ const monthBtnStyle = computed(() => {
       v-for="m in months"
       :key="m.idx"
       :label="formatDate(m.date, utc ? 'utcMonth' : 'month')"
-      tabindex="-1"
       size="sm"
       no-uppercase
       :class="[getMonthState(m.idx), monthBtnClass]"

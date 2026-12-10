@@ -11,6 +11,7 @@ const customFilters = computed(() => {
 
 <template>
   <div
+    v-if="customFilters.length"
     data-slot="filters"
     class="pivot-filters"
     :class="classes.filters"

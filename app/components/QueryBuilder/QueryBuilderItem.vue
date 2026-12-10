@@ -199,7 +199,7 @@ const { validation } = useArk({
     <!-- Same height as the first input, so the handle sits at its middle -->
     <QueryBuilderMoveHandler
       v-if="!noDraggable && !item.isNotDraggable && editable"
-      class="mt-1 h-8 self-start"
+      class="mt-[7px] h-8 self-start"
     />
 
     <div

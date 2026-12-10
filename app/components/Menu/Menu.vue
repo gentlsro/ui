@@ -181,13 +181,7 @@ useLayer({
       return
     }
 
-    if (props.persistent) {
-      bounce()
-
-      return
-    }
-
-    hide()
+    hide(false)
   },
 })
 

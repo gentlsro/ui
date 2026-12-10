@@ -85,15 +85,15 @@ const transitionClass = computed(() => {
 
   switch (props.position) {
     case 'top':
-      return 'opacity-0 origin-top -translate-y-10'
+      return 'opacity-0 origin-top -translate-y-4'
     case 'bottom':
-      return 'opacity-0 origin-bottom translate-y-10'
+      return 'opacity-0 origin-bottom translate-y-4'
     case 'left':
-      return 'opacity-0 origin-left -translate-x-10'
+      return 'opacity-0 origin-left -translate-x-4'
     case 'right':
-      return 'opacity-0 origin-right translate-x-10'
+      return 'opacity-0 origin-right translate-x-4'
     default:
-      return 'opacity-0 origin-center scale-60'
+      return 'opacity-0 origin-center scale-95'
   }
 })
 
@@ -469,6 +469,7 @@ const ui = computed(() => {
           :style="{
             ...uiThemeScope?.style,
             '--dialogMaxHeight': dialogMaxHeight,
+            '--transitionDuration': `${transitionDuration}ms`,
             '--zIndex': zIndex,
           }"
         >
@@ -570,8 +571,8 @@ const ui = computed(() => {
 .v-enter-active,
 .v-leave-active {
   pointer-events: none;
-  transition-property: all;
-  transition-timing-function: ease-out;
+  transition-property: opacity, transform, scale, translate;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
   transition-duration: var(--transitionDuration);
 }
 

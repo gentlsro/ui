@@ -64,12 +64,36 @@ const colorSelected = computed(() => {
   return getColor(model.value.replace(/-/g, '.'), undefined, true)
 })
 
+const previewStyle = computed(() => {
+  if (!model.value) {
+    return undefined
+  }
+
+  if (model.value === 'transparent') {
+    return {
+      backgroundImage:
+        'conic-gradient(#d1d5db 25%, #f8fafc 0 50%, #d1d5db 0 75%, #f8fafc 0)',
+      backgroundSize: '8px 8px',
+    }
+  }
+
+  if (isRgba(model.value)) {
+    return {
+      backgroundColor: model.value,
+      backgroundImage: `linear-gradient(${model.value}, ${model.value}), conic-gradient(#d1d5db 25%, #f8fafc 0 50%, #d1d5db 0 75%, #f8fafc 0)`,
+      backgroundSize: 'auto, 8px 8px',
+    }
+  }
+
+  return { backgroundColor: colorSelected.value }
+})
+
 const colorSelectedTw = computed(() => {
   if (!model.value) {
     return undefined
   }
 
-  return getTwNameFromHex(model.value)
+  return getTwNameFromHex(model.value.toLowerCase())
 })
 
 /** `palette-scale` as in Tailwind / Uno (e.g. `blue-600`, `purple.500`, `rose-DEFAULT`) */
@@ -180,7 +204,7 @@ defineExpose({
       <div
         class="rounded-custom border-1 border-ca"
         :class="size === 'xs' ? 'w-5 h-5 ml-1.5' : 'w-6 h-6 ml-2'"
-        :style="{ backgroundColor: colorSelected }"
+        :style="previewStyle"
         data-cy="color-picker-preview"
       />
     </template>
@@ -227,10 +251,12 @@ defineExpose({
         placement="bottom-start"
         :reference-target="referenceEl"
         :ignore-click-outside="ignoredEls"
+        :ui="{ base: 'h-auto w-auto' }"
         no-uplift
       >
         <ColorPicker
           v-model="model"
+          :auto-close
           :rgba
           :tw
           :disallowed-colors
@@ -241,19 +267,19 @@ defineExpose({
 
     <!-- Append -->
     <template
-      v-if="$slots.append || hasClearableBtn"
+      v-if="$slots.append || hasClearableBtn || colorSelectedTw"
       #append
     >
-      <span
-        v-if="colorSelectedTw"
-        class="text-[0.6875rem] text-sm tracking-wide text-ca"
-      >
-        {{ colorSelectedTw }}
-      </span>
-
       <div
         :class="appendClass"
       >
+        <span
+          v-if="colorSelectedTw"
+          class="shrink-0 text-[0.6875rem] tracking-wide text-ca"
+        >
+          {{ colorSelectedTw }}
+        </span>
+
         <slot
           name="append"
           :clear="clear"

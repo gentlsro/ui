@@ -52,7 +52,8 @@ const ui = computed(() => {
   const own = mergedProps.value?.ui
   const theme = chipTheme({
     removable: !!props.hasRemove,
-    interactive: !!props.to || !!props.ripple,
+    interactive: !props.disabled && (!!props.to || !!props.ripple),
+    disabled: !!props.disabled,
     copyable: !!props.hasCopy,
     center: !!props.center,
   })
@@ -75,9 +76,11 @@ const chipEl = useTemplateRef<HTMLElement>('chipEl')
 <template>
   <div
     ref="chipEl"
-    v-ripple="!to && ripple"
+    v-ripple="!to && !disabled && ripple"
     data-slot="chip"
     :data-removable="hasRemove || undefined"
+    :data-disabled="disabled || undefined"
+    :aria-disabled="disabled || undefined"
     :class="ui.base"
   >
     <IconRenderer
@@ -96,6 +99,7 @@ const chipEl = useTemplateRef<HTMLElement>('chipEl')
     <CopyBtn
       v-if="hasCopy"
       :model-value="label"
+      :disabled
       size="auto"
       class="mx-1 size-4 text-muted"
       position="bottom"
@@ -157,8 +161,9 @@ const chipEl = useTemplateRef<HTMLElement>('chipEl')
       v-if="hasRemove"
       :aria-label="removeBtnLabel"
       v-bind="mergedProps.removeBtn"
+      :disabled="disabled || mergedProps.removeBtn?.disabled"
       tabindex="-1"
-      @click.stop.prevent="$emit('remove')"
+      @click.stop.prevent="!disabled && $emit('remove')"
       @mousedown.stop.prevent
     />
   </div>

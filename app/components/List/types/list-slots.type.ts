@@ -24,6 +24,7 @@ export type IListSlots = {
     index: number
     isDisabled?: boolean
     isSelected?: boolean
+    isNew?: boolean
     isAdded?: boolean
   }) => any
 

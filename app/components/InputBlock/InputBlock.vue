@@ -1,7 +1,6 @@
 <script setup lang="ts" vapor>
 // Types
-import type { IMiniCardProps } from '../Card/types/mini-card-props.type'
-import type { IInputWrapperProps } from '../InputWrapper/types/input-wrapper-props.type'
+import type { IInputBlockProps } from './types/input-block-props.type'
 
 // Functions
 import { useMiniCardUtils } from '../Card/functions/useMiniCardUtils'
@@ -13,12 +12,6 @@ defineOptions({
 const props = withDefaults(defineProps<IInputBlockProps>(), {
   emptyValueString: '-',
 })
-
-type IInputBlockProps = IMiniCardProps & {
-  editable?: boolean
-  validation?: IInputWrapperProps['validation']
-  name?: string
-}
 
 // Utils
 const { getMiniCardProps } = useMiniCardUtils()
@@ -38,9 +31,12 @@ const path = computed(() => {
     v-if="!editable"
     :name="name || path"
     v-bind="{ ...miniCardProps, ...$attrs }"
-    class="input-block__readonly"
+    class="input-block__readonly min-h-14.5"
   >
-    <template #default="{ val }">
+    <template
+      v-if="$slots.readonly"
+      #default="{ val }"
+    >
       <slot
         name="readonly"
         :val="val"
@@ -50,27 +46,23 @@ const path = computed(() => {
 
   <div
     v-show="editable"
-    class="input-block flex items-center"
+    class="input-block flex min-h-14.5 items-start gap-3 rounded-custom px-2"
     :name="name || path"
-    v-bind="$attrs"
+    v-bind="editable ? $attrs : undefined"
   >
     <div
       v-if="miniCardProps.icon"
-      class="icon"
-      :class="miniCardProps.icon"
-    />
-    <div class="grow">
+      data-slot="icon-container"
+      class="mt-2 shrink-0"
+    >
+      <div
+        data-slot="icon"
+        class="icon mt-1 size-5"
+        :class="miniCardProps.icon"
+      />
+    </div>
+    <div class="min-w-0 grow">
       <slot />
     </div>
   </div>
 </template>
-
-<style scoped>
-.icon {
-  width: 1.5rem;
-  height: 1.5rem;
-  translate: 0 0.5rem;
-  margin-right: 0.75rem;
-  color: var(--Collapse-dropdown-icon-color);
-}
-</style>

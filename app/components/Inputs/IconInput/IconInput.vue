@@ -52,7 +52,7 @@ const {
   handleKeydown,
   handleClickWrapper,
   handleFocusOrClick,
-  handlePointerDown,
+  handleMouseDown,
   focus,
   select,
   blur,
@@ -63,6 +63,7 @@ const {
   props,
   maskRef: ref({ mask: /.*/ }),
   menuElRef: menuProxyEl,
+  preventFocusOnTouch: true,
 })
 
 const ignoredEls = computed(() => [
@@ -76,6 +77,15 @@ const wrapperClass = computed(() => {
 
 // Picker
 const isPickerActive = ref(false)
+const uiStore = useUIStore()
+const openedByTouch = ref(false)
+
+watch(isPickerActive, active => {
+  if (active) {
+    const type = uiStore.lastPointerDownType
+    openedByTouch.value = type === 'touch' || type === 'pen'
+  }
+})
 
 // A picked icon is the value, not a draft: it saves at once, even where typing saves on blur (`cell`)
 function handlePickIcon(icon?: string | null) {
@@ -159,7 +169,7 @@ defineExpose({
         :name="name || path || label || placeholder"
         :class="inputClass"
         v-bind="{ ...ariaProps, ...inputProps }"
-        @pointerdown="handlePointerDown"
+        @mousedown="handleMouseDown"
         @focus="handleFocusOrClick"
         @blur="handleBlur"
         @keydown="handleKeydown"
@@ -180,7 +190,8 @@ defineExpose({
         <IconPicker
           v-model="model"
           v-model:search="model"
-          no-search
+          :no-search="!openedByTouch"
+          :search-input-props="{ autofocus: false }"
           :min-search-length
           class="w-auto"
           :ui="mergedProps.ui"

@@ -57,6 +57,7 @@ const isEmptyOriginalValue = computed(() => {
 <template>
   <slot :val="formattedValue">
     <span
+      data-slot="value"
       v-bind="$attrs"
     >
       {{ isEmptyValue ? emptyValueString : formattedValue }}
@@ -69,6 +70,7 @@ const isEmptyOriginalValue = computed(() => {
   >
     <span
       v-if="previousValue !== undefined"
+      data-slot="previous-value"
       v-bind="$attrs"
     >
       {{ isEmptyOriginalValue ? emptyValueString : formattedOriginalValue }}

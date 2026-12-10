@@ -8,17 +8,17 @@ import { tv } from '../../theme/tv'
 export const collapseTheme = tv({
   slots: {
     base: 'relative flex flex-col',
-    header: 'flex cursor-pointer items-center gap-2 rounded-custom border border-line bg-surface p-2 outline-none [transition:border-radius_var(--transitionDuration)_var(--transitionTimingFunction)] focus-visible:focus-ring',
+    header: 'flex cursor-pointer items-center gap-2 rounded-custom border border-line-soft bg-surface px-3 py-2.5 outline-none transition-colors hover:bg-hover/50 [transition:border-radius_var(--transitionDuration)_var(--transitionTimingFunction),background-color_150ms] focus-visible:focus-ring',
     icon: 'shrink-0',
     text: 'flex grow flex-col',
-    title: 'text-[0.875rem] font-semibold text-ink',
-    subtitle: 'text-[0.75rem] leading-tight text-muted',
+    title: 'text-[0.875rem] font-medium text-ink',
+    subtitle: 'text-[0.75rem] leading-tight text-subtle',
     // (the loader and the expand icon)
     right: 'flex shrink-0 items-center gap-1 self-center',
-    expandIcon: 'i-majesticons:chevron-right transition-transform',
-    content: 'flex flex-col overflow-auto rounded-b-custom border-x border-b border-line bg-surface',
+    expandIcon: 'i-majesticons:chevron-right text-subtle transition-transform',
+    content: 'flex flex-col overflow-auto rounded-b-custom border-x border-b border-line-soft bg-surface',
     // (the padded box around the slot)
-    contentInner: 'flex shrink-0 flex-col p-2',
+    contentInner: 'flex shrink-0 flex-col p-3',
   },
   variants: {
     open: {

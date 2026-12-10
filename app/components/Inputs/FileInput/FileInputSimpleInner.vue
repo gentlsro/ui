@@ -10,8 +10,17 @@ const props = defineProps<IFileInputProps & {
 // Layout
 const model = toRef(props, 'modelValue')
 
+const CHIP_ROW_HEIGHT_PX = 26
+const CHIP_ROW_GAP_PX = 4
+
 const maxHeight = computed(() => {
-  return `${(props.maxChipsRows ?? 0) * 24}px`
+  const rows = props.maxChipsRows
+
+  if (!rows || rows <= 0) {
+    return undefined
+  }
+
+  return `${rows * CHIP_ROW_HEIGHT_PX + (rows - 1) * CHIP_ROW_GAP_PX}px`
 })
 
 const isEditable = computed(() => {
@@ -31,6 +40,7 @@ function handleClick() {
     :arrow-tabindex="-1"
     :class="ui?.innerClass"
     :style="ui?.innerStyle"
+    :ui="{ contentClass: ({ defaults }) => [defaults.all, 'items-center gap-1'] }"
     @click.stop="handleClick"
   >
     <FileChip

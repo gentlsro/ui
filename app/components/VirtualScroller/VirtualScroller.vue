@@ -261,16 +261,21 @@ watch(
 )
 // Consumers can resize an ancestor in response (for example a Selector menu).
 // Deliver outside ResizeObserver's loop and cancel pending work with the owner.
+// Report `totalHeight` (exact measured rows) rather than `contentSize.height`, because
+// the content element uses `h-full` and would otherwise ratchet upward or never shrink
+// when a parent sizes itself from this event.
 const contentSizeTask = useRafTask<void>(() => {
-  const height = contentSize.height.value
+  if (!virtualScrollEl.value) {
+    return
+  }
+
+  const height = totalHeight.value
   const width = contentSize.width.value
-  const { extra } = virtualScrollEl.value
-    ? getElementSize(virtualScrollEl.value, { includeBorder: true, includePadding: true, includeMargin: true })
-    : { extra: { vertical: 0, horizontal: 0 } }
+  const { extra } = getElementSize(virtualScrollEl.value, { includeBorder: true, includePadding: true, includeMargin: true })
 
   emits('change:contentSize', { height: height + extra.vertical, width: width + extra.horizontal })
 })
-watch([contentSize.height, contentSize.width], () => contentSizeTask.schedule())
+watch([totalHeight, contentSize.width], () => contentSizeTask.schedule())
 
 watch(rows, () => {
   cleared.value = false
@@ -406,6 +411,7 @@ defineExpose({
 onMounted(() => {
   isMounted.value = true
   scrollTask.schedule()
+  contentSizeTask.schedule()
 })
 
 // Styles: every part's classes, `ui` merged over the theme, resolved once for all rows

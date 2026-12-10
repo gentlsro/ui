@@ -9,12 +9,15 @@
 
 :root.dark {
   color-scheme: dark;
+  --shadow-control: 0 1px 2px rgb(0 0 0 / 0.45);
+  --shadow-popover: 0 12px 30px -6px rgb(0 0 0 / 0.65);
 }
 
 /* Each scope is a new custom-property computation site (a DynamicGrid's UI theme sets the colour variables on it). */
 :where([data-theme-scope]) {
   --color-primary-line: color-mix(in oklab, var(--color-primary-ink) 55%, var(--color-line));
   --color-focus: var(--color-primary-ink);
+  --color-focus-halo: color-mix(in srgb, var(--color-primary-ink) 20%, transparent);
 }
 
 :where([data-theme-scope~='primary']) {

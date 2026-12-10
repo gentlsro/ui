@@ -129,6 +129,7 @@ defineExpose({
     >
       <Btn
         name="scroll-left"
+        :disabled="arrivedState.left"
         :tabindex="arrowTabindex"
         :aria-label="$t('general.previous')"
         size="xs"
@@ -160,6 +161,7 @@ defineExpose({
     >
       <Btn
         name="scroll-right"
+        :disabled="arrivedState.right"
         :tabindex="arrowTabindex"
         :aria-label="$t('general.next')"
         size="xs"
@@ -254,6 +256,8 @@ defineExpose({
 
   .arrow {
     position: relative;
+    display: flex;
+    align-items: center;
   }
 
   .arrow:not(.is-active) {

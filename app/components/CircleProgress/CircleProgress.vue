@@ -19,7 +19,14 @@ const { formatNumber } = useNumber()
 // Layout
 const size = toRef(props, 'size')
 
-const strokeDasharray = computed(() => `${props.progress * 100 / 100}, 100`)
+const clampedProgress = computed(() => {
+  const value = Number(props.progress ?? 0)
+
+  return Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : 0
+})
+
+const formattedProgress = computed(() => `${formatNumber(clampedProgress.value)}%`)
+const strokeDasharray = computed(() => `${clampedProgress.value}, 100`)
 
 // Styles - container
 const containerClass = computed(() => {
@@ -79,6 +86,12 @@ const textStyle = computed(() => {
 
 <template>
   <div
+    role="progressbar"
+    aria-valuemin="0"
+    aria-valuemax="100"
+    :aria-valuenow="clampedProgress"
+    :aria-valuetext="formattedProgress"
+    data-slot="circle-progress"
     class="circle-progress"
     :class="containerClass"
     :style="[{ width: `${size}px`, height: `${size}px` }, containerStyle]"
@@ -87,6 +100,7 @@ const textStyle = computed(() => {
       :width="size"
       :height="size"
       viewBox="0 0 36 36"
+      aria-hidden="true"
       :class="svgClass"
       :style="svgStyle"
     >
@@ -103,7 +117,7 @@ const textStyle = computed(() => {
         :d="circlePath"
         fill="none"
         stroke-width="3.1"
-        :class="[color, circleClass]"
+        :class="[color, circleClass, { 'opacity-0': clampedProgress <= 0 }]"
         :style="circleStyle"
       />
     </svg>
@@ -112,10 +126,11 @@ const textStyle = computed(() => {
 
     <div
       v-if="!noProgressText"
+      data-slot="label"
       :class="textClass"
       :style="textStyle"
     >
-      {{ formatNumber(progress) }}%
+      {{ formattedProgress }}
     </div>
   </div>
 </template>

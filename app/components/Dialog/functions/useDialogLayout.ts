@@ -21,7 +21,11 @@ export function useDialogLayout(
   const contentEl = ref<HTMLElement>()
   const dialogWrapperEl = ref<HTMLElement>()
 
-  function toggle() {
+  function toggle(ev?: Event) {
+    if (ev?.type === 'contextmenu') {
+      ev.preventDefault()
+    }
+
     model.value = !model.value
   }
 

@@ -183,7 +183,7 @@ const {
   handleFocusOrClick,
   handleMouseDown,
   handleBlur,
-  handleKeydown,
+  handleKeydown: handleInputKeydown,
   isEmitOnBlur,
   commit,
 } = useInputUtils({
@@ -198,6 +198,37 @@ const ignoredEls = computed(() => [
   `#${inputId}-wrapper [data-focusable]`,
 ])
 
+function setAmPm(nextIsAm: boolean) {
+  if (!is12h.value || isAm.value === nextIsAm) {
+    return
+  }
+
+  preventNextIsAmChange.value = false
+  isAm.value = nextIsAm
+}
+
+function handleKeydown(ev: KeyboardEvent) {
+  if (is12h.value && !props.readonly && !props.disabled && !ev.altKey && !ev.ctrlKey && !ev.metaKey) {
+    const keyLowercase = ev.key.toLocaleLowerCase()
+
+    if (keyLowercase === 'a') {
+      ev.preventDefault()
+      setAmPm(true)
+
+      return
+    }
+
+    if (keyLowercase === 'p') {
+      ev.preventDefault()
+      setAmPm(false)
+
+      return
+    }
+  }
+
+  handleInputKeydown(ev)
+}
+
 function handleInput(ev: Event) {
   const { data } = ev as InputEvent
 
@@ -205,9 +236,9 @@ function handleInput(ev: Event) {
     const dataLowercase = data.toLocaleLowerCase()
 
     if (dataLowercase === 'a') {
-      isAm.value = true
+      setAmPm(true)
     } else if (dataLowercase === 'p') {
-      isAm.value = false
+      setAmPm(false)
     }
   }
 
@@ -247,11 +278,11 @@ watch(isAm, am => {
   const { hh, mm } = currentDisplayParts()
 
   preventNextIsAmChange.value = true
+  model.value = `${hh}:${mm}`
   emits('update:modelValue', `${toStoredHour(hh, am)}:${mm}`)
 })
 
 watch(model, () => {
-  preventNextIsAmChange.value = true
   timeInputPickerEl.value?.sync()
 })
 
@@ -370,7 +401,7 @@ defineExpose({
             tabindex="-1"
             class="shrink self-end text-ca"
             :class="{ 'mr-2': noIcon }"
-            @click.stop.prevent="isAm = !isAm"
+            @click.stop.prevent="setAmPm(!isAm)"
             @mousedown.stop.prevent=""
           />
 

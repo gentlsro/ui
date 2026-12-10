@@ -220,7 +220,7 @@ const currencyVisibility = computed(() => {
 
 // Spinbutton: Up and Down step the amount as the buttons do (not in a cell: its arrows move between cells), and
 // assistive tech reads the amount and its bounds
-const hasStep = computed(() => !!props.step && isEditable.value)
+const hasStep = computed(() => !!props.step && props.variant !== 'cell' && isEditable.value)
 
 const { handleStepKey } = useNumberStep(model, {
   step: () => props.step,
@@ -325,6 +325,14 @@ defineExpose({
         @keydown="handleInputKeydown"
         @beforeinput="handleBeforeInput"
       >
+    </template>
+
+    <!-- Hint -->
+    <template
+      v-if="$slots.hint"
+      #hint
+    >
+      <slot name="hint" />
     </template>
 
     <!-- Append -->

@@ -1,6 +1,7 @@
 import type { Ref } from 'vue'
 import type { IDatePickerProps } from '../types/datepicker-props.type'
 import type { Day } from '#layers/utilities/app/models/day.model'
+import type { DayEnum } from '#layers/utilities/app/enums/day.enum'
 
 // Functions
 import { getCalendarDateString, getShownDateString, getShownTimeZone } from './datepicker-calendar-date'
@@ -132,12 +133,20 @@ export function useDatePickerSelection(
 
   function selectToday() {
     const todayDate = getCalendarDateValue(undefined, { utc: props.utc })
+    const isExcluded = !!props.excludedDays?.includes((todayDate.dayOfWeek % 7) as DayEnum)
+
+    if (isExcluded || isDateDisabled(todayDate.toString())) {
+      return
+    }
 
     if (props.multi) {
-      model.value = [
-        ...(Array.isArray(model.value) ? model.value : model.value ? [model.value] : []),
-        todayDate,
-      ]
+      const existing = Array.isArray(model.value) ? model.value : model.value ? [model.value] : []
+
+      if (existing.some(date => date.equals(todayDate))) {
+        return
+      }
+
+      model.value = [...existing, todayDate]
 
       return
     }

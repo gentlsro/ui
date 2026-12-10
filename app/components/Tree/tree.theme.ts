@@ -13,13 +13,13 @@ import { tv } from '../../theme/tv'
 export const treeTheme = tv({
   slots: {
     // (the root: search, nodes, messages)
-    base: 'relative flex flex-col overflow-auto p-1',
+    base: 'relative flex max-h-full min-h-0 flex-col overflow-auto p-1',
     search: 'flex min-w-0 gap-1',
     // (beside the search, which gives way first: the buttons keep their size)
     actions: 'flex shrink-0 items-center gap-1',
     // (the tree itself: the scroller around the nodes; `data-dragging` while a node is dragged hides the scrollbar)
-    content: 'flex min-h-12 grow flex-col overflow-auto py-2.5 focus-visible:focus-ring-inset data-[dragging]:[scrollbar-width:none]',
-    node: 'group/node relative mb-px ml-[calc(var(--level)*var(--treePadding))] flex w-full max-w-[calc(100%-var(--level)*var(--treePadding))] items-center gap-1 overflow-auto rounded-custom px-1 hover:bg-hover data-[focused]:bg-hover data-[hovered]:bg-hover data-[selectable]:cursor-pointer aria-selected:not-[[data-multi]]:bg-selected aria-selected:not-[[data-multi]]:text-primary-ink data-[focused]:aria-selected:not-[[data-multi]]:outline-1 data-[focused]:aria-selected:not-[[data-multi]]:-outline-offset-1 data-[focused]:aria-selected:not-[[data-multi]]:outline-dashed data-[focused]:aria-selected:not-[[data-multi]]:outline-primary-ink',
+    content: 'flex min-h-12 grow flex-col overflow-auto py-2.5 focus-visible:focus-ring-inset data-[dragging]:cursor-grabbing data-[dragging]:[scrollbar-width:none] data-[dragging]:**:cursor-grabbing!',
+    node: 'group/node relative mb-0.5 ml-[calc(var(--level)*var(--treePadding))] flex w-full max-w-[calc(100%-var(--level)*var(--treePadding))] cursor-default items-center gap-1 overflow-auto rounded-custom pr-2 pl-2.5 text-muted transition-colors duration-100 before:pointer-events-none before:absolute before:top-1.5 before:bottom-1.5 before:left-1 before:w-[3px] before:rounded-full before:bg-transparent before:transition-colors before:content-[""] hover:bg-hover hover:text-ink data-[draggable]:select-none data-[focused]:bg-hover data-[focused]:text-ink data-[hovered]:bg-hover data-[selectable]:cursor-pointer aria-selected:not-[[data-multi]]:bg-selected aria-selected:not-[[data-multi]]:font-medium aria-selected:not-[[data-multi]]:text-primary-ink aria-selected:not-[[data-multi]]:before:bg-primary-ink',
     // (the collapse button: turned down while the node is open)
     collapseBtn: 'group-data-[state=open]/node:rotate-90',
     // (the default content, the collapse button and checkbox left out)

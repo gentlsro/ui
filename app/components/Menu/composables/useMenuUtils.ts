@@ -7,6 +7,7 @@ export function useMenuUtils() {
       'beforeHideFnc',
       'cover',
       'dense',
+      'fallbackPlacements',
       'fit',
       'ignoreClickOutside',
       'manual',

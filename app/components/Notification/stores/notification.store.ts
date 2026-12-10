@@ -7,6 +7,19 @@ import type { INotification } from '../types/notification.type'
 export const useNotificationStore = defineStore('notification', () => {
   const notifications = ref<INotification[]>([])
   const notificationsHistory = ref<INotification[]>([])
+  const hostIds = ref<symbol[]>([])
+
+  const activeHostId = computed(() => hostIds.value.at(-1))
+
+  function registerHost(id: symbol) {
+    if (!hostIds.value.includes(id)) {
+      hostIds.value = [...hostIds.value, id]
+    }
+  }
+
+  function unregisterHost(id: symbol) {
+    hostIds.value = hostIds.value.filter(hostId => hostId !== id)
+  }
 
   const notificationIdxById = computed(() => {
     return notifications.value.reduce((agg, notification, idx) => {
@@ -67,6 +80,9 @@ export const useNotificationStore = defineStore('notification', () => {
     notifications,
     notificationsHistory,
     notificationIdxById,
+    activeHostId,
+    registerHost,
+    unregisterHost,
     addNotification,
     removeNotification,
     removeAllNotifications,

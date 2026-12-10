@@ -1,5 +1,5 @@
 <script setup lang="ts" vapor>
-import { ComparatorEnum } from '$comparatorEnum'
+import type { ComparatorEnum } from '$comparatorEnum'
 
 // Types
 import type { ITableFilterItem } from '../../types/table-filter-item.type'
@@ -48,6 +48,17 @@ const interactiveFilters = computed(() => {
   return column.value.filters.filter(filter => !filter.nonInteractive)
 })
 
+const activeFilterCount = computed(() => {
+  const nonValueComparators = getNonValueComparators()
+
+  return interactiveFilters.value.filter(filter => {
+    const isEmptyValue = isNil(filter.value) || filter.value === ''
+    const isEmptyArray = Array.isArray(filter.value) && !filter.value.length
+
+    return (!isEmptyValue && !isEmptyArray) || nonValueComparators.includes(filter.comparator)
+  }).length
+})
+
 // Keyed refs avoid relying on ref-array order after adding/removing filters.
 watch(() => interactiveFilters.value.map(filter => filter.id), async (ids, previousIds) => {
   if (!isMounted.value) {
@@ -89,7 +100,7 @@ function handleAddFilter() {
   })
 
   const isDefaultComparatorUsed = column.value.filters.some(filter => {
-    return filter.comparator === ComparatorEnum.EQUAL
+    return filter.comparator === column.value.comparator
   })
 
   const firstUnusedComparator = comparators.find(comparator => {
@@ -132,47 +143,84 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="filtering flex flex-col gap-2 p-3 pt-2">
-    <!-- Title -->
-    <div class="flex min-h-6 items-center gap-2">
-      <span class="grow text-xs font-medium text-subtle">
-        {{ $t('general.filter', 2) }}
-      </span>
+  <div class="filtering flex flex-col">
+    <div class="flex flex-col gap-2 px-3 py-2.5">
+      <!-- Title -->
+      <div class="flex min-h-5 items-center gap-1.5">
+        <span class="text-[0.65rem] font-semibold tracking-wider text-subtle uppercase">
+          {{ $t('general.filter', 2) }}
+        </span>
 
-      <!-- Clear filter -->
+        <span
+          v-if="activeFilterCount > 0"
+          class="inline-grid h-4 min-w-4 place-items-center rounded-full bg-primary/14 px-1 text-[0.625rem] font-semibold tabular-nums text-primary-ink"
+        >
+          {{ activeFilterCount }}
+        </span>
+
+        <span class="flex-1" />
+
+        <!-- Clear filter -->
+        <Btn
+          v-if="interactiveFilters.length"
+          :label="$t('general.clearFilter')"
+          size="xs"
+          no-uppercase
+          class="filtering__clear h-5! min-h-5! rounded-sm px-1.5! text-[0.6875rem]! font-medium text-subtle hover:bg-danger/10 hover:text-danger-ink"
+          @click="handleClearFilter"
+        />
+      </div>
+
+      <!-- Content -->
+      <div class="filtering__content flex flex-col gap-1.5 empty:hidden">
+        <template
+          v-for="(item, index) in interactiveFilters"
+          :key="item.id"
+        >
+          <div
+            v-if="index > 0"
+            class="flex items-center gap-2 py-0.5"
+            aria-hidden="true"
+          >
+            <span class="h-px flex-1 bg-line-soft" />
+            <span class="text-[0.625rem] font-semibold tracking-wider text-subtle/80 uppercase">
+              {{ $t('queryBuilder.and') }}
+            </span>
+            <span class="h-px flex-1 bg-line-soft" />
+          </div>
+
+          <TableHeaderColumnFilteringItem
+            :ref="target => setFilteringItem(item.id, target)"
+            :item
+            :column
+            :modify-fnc
+            @remove:item="handleRemoveFilter(item)"
+          />
+        </template>
+      </div>
+    </div>
+
+    <!-- Footer: Add condition -->
+    <div
+      v-if="hasUnusedComparator"
+      class="sticky bottom-0 z-1 flex items-center justify-between gap-2 border-t border-line-soft bg-elevated px-2.5 py-1.5"
+    >
       <Btn
-        v-if="interactiveFilters.length"
-        :label="$t('general.clearFilter')"
         size="xs"
         no-uppercase
-        class="filtering__clear rounded-md font-medium text-subtle hover:bg-danger/8 hover:text-danger-ink"
-        @click="handleClearFilter"
+        no-dim
+        icon="i-material-symbols:add-rounded size-4!"
+        class="filtering__add h-6.5! min-h-6.5! rounded-sm px-2! text-xs! font-medium text-primary-ink hover:bg-primary/10"
+        :label="$t('table.addFilter')"
+        @click="handleAddFilter"
       />
-    </div>
 
-    <!-- Content -->
-    <div class="filtering__content flex flex-col gap-3 empty:hidden">
-      <TableHeaderColumnFilteringItem
-        v-for="item in interactiveFilters"
-        :ref="target => setFilteringItem(item.id, target)"
-        :key="item.id"
-        :item
-        :column
-        :modify-fnc
-        @remove:item="handleRemoveFilter(item)"
-      />
+      <kbd
+        aria-hidden="true"
+        class="rounded-sm border border-line bg-elevated px-1 font-mono text-[0.625rem] text-subtle"
+      >
+        ⌘↵
+      </kbd>
     </div>
-
-    <!-- Add condition -->
-    <Btn
-      v-if="hasUnusedComparator"
-      size="sm"
-      no-uppercase
-      no-dim
-      icon="i-lucide:plus"
-      class="filtering__add rounded-lg border border-dashed border-line font-medium text-muted hover:border-primary/60 hover:bg-primary/5 hover:text-primary-ink dark:hover:text-white"
-      :label="$t('table.addFilter')"
-      @click="handleAddFilter"
-    />
   </div>
 </template>

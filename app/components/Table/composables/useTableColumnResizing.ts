@@ -112,12 +112,12 @@ export function useTableColumnResizing() {
       ? Math.max(headerHeight, bodyRect.bottom - headerY)
       : headerHeight
 
-    pageX = ev.pageX
+    pageX = ev.clientX
 
     activeSplitter.value = {
       ...splitterCopy,
       left: pageX,
-      minLeft: ev.pageX - colWidth + minimumColumnWidth.value - 4, // 4px is the middle of the splitter
+      minLeft: ev.clientX - colWidth + minimumColumnWidth.value - 4, // 4px is the middle of the splitter
       top: headerY,
       height: guideHeight,
       column: col!,
@@ -145,7 +145,7 @@ export function useTableColumnResizing() {
   const resizeFrame = useRafTask(updateSplitterPosition)
 
   function handleSplitterPointerMove(ev: PointerEvent) {
-    resizeFrame.schedule(ev.pageX)
+    resizeFrame.schedule(ev.clientX)
   }
 
   function updateSplitterPosition(pointerX: number) {

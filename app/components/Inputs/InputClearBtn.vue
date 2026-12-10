@@ -43,7 +43,7 @@ const iconClass = computed(() => {
     :aria-label="$t('general.clear')"
     v-bind="$attrs"
     :icon="iconClass"
-    class="text-ca"
+    class="text-ca pointer-coarse:min-h-8 pointer-coarse:min-w-8"
     size="auto"
     tabindex="-1"
     data-slot="clear"

@@ -26,7 +26,10 @@ const canCountDown = !props.noClose && hasTimeout
 
 // Layout
 const notificationEl = useTemplateRef<HTMLDivElement>('notificationEl')
+const isHovered = ref(false)
+const isFocused = ref(false)
 const isPausedByForce = ref(false)
+const isPaused = computed(() => !canCountDown || isHovered.value || isFocused.value || isPausedByForce.value)
 
 const icon = computed(() => {
   switch (props.notification.type) {
@@ -48,15 +51,21 @@ const subtitleArr = computed(() => {
     return null
   }
 
-  return Array.isArray(props.notification.subtitle)
+  const lines = (Array.isArray(props.notification.subtitle)
     ? props.notification.subtitle
-    : [props.notification.subtitle]
+    : [props.notification.subtitle]).filter(Boolean)
+
+  return lines.length ? lines : null
 })
 
 const { reset, pause, resume, counter } = useInterval(STEP, {
   controls: true,
   immediate: canCountDown,
   callback(count) {
+    if (isPaused.value) {
+      return
+    }
+
     if (count >= TIMEOUT) {
       if (!notificationEl.value) {
         handleHide()
@@ -64,16 +73,24 @@ const { reset, pause, resume, counter } = useInterval(STEP, {
         return
       }
 
-      const { width } = notificationEl.value!.getBoundingClientRect()
-      notificationEl.value!.style.width = `${width}px`
+      const { width } = notificationEl.value.getBoundingClientRect()
+      notificationEl.value.style.width = `${width}px`
       handleHide()
     }
   },
 })
 
-function handleResume() {
-  if (canCountDown && !isPausedByForce.value) {
+watch(isPaused, paused => {
+  if (paused) {
+    pause()
+  } else {
     resume()
+  }
+})
+
+function handleFocusOut(ev: FocusEvent) {
+  if (!notificationEl.value?.contains(ev.relatedTarget as Node | null)) {
+    isFocused.value = false
   }
 }
 
@@ -104,6 +121,10 @@ const notificationCounter = toRef(props.notification, 'counter')
 watch(notificationCounter, async () => {
   if (hasTimeout) {
     reset()
+
+    if (isPaused.value) {
+      pause()
+    }
   }
 
   bounce()
@@ -118,7 +139,7 @@ const progress = computed(() => {
 // Styles
 const ui = computed(() => {
   const own = mergedProps.value?.ui
-  const theme = notificationRowTheme({ type: props.notification.type, hasSubtitle: !!props.notification.subtitle })
+  const theme = notificationRowTheme({ type: props.notification.type, hasSubtitle: !!subtitleArr.value })
 
   return {
     base: theme.base({ class: own?.base }),
@@ -129,6 +150,8 @@ const ui = computed(() => {
     close: theme.close({ class: own?.close }),
     subtitle: theme.subtitle({ class: own?.subtitle }),
     subtitleItem: theme.subtitleItem({ class: own?.subtitleItem }),
+    progress: theme.progress({ class: own?.progress }),
+    progressBar: theme.progressBar({ class: own?.progressBar }),
     counter: theme.counter({ class: own?.counter }),
   }
 })
@@ -142,14 +165,14 @@ const ui = computed(() => {
     :class="ui.base"
     :style="{ '--progress': progress }"
     data-cy="notification-row"
-    @mouseenter="canCountDown && pause()"
-    @mouseleave="handleResume()"
-    @focusin="canCountDown && pause()"
-    @focusout="!notificationEl?.contains($event.relatedTarget as Node) && handleResume()"
+    @mouseenter="isHovered = true"
+    @mouseleave="isHovered = false"
+    @focusin="isFocused = true"
+    @focusout="handleFocusOut"
   >
     <slot name="before" />
 
-    <!-- Title row -->
+    <!-- Header & content row -->
     <div
       data-slot="title-row"
       :class="ui.titleRow"
@@ -160,7 +183,7 @@ const ui = computed(() => {
         :class="ui.icon"
       />
 
-      <!-- Title -->
+      <!-- Title & subtitle -->
       <div
         data-slot="title"
         :class="ui.title"
@@ -171,6 +194,32 @@ const ui = computed(() => {
         >
           {{ notification.title }}
         </p>
+
+        <!-- Single-line subtitle (plain subheader aligned directly under title) -->
+        <p
+          v-if="subtitleArr && subtitleArr.length === 1"
+          data-slot="subtitle"
+          :class="ui.subtitle"
+        >
+          {{ subtitleArr[0] }}
+        </p>
+
+        <!-- Multi-line subtitle list -->
+        <ul
+          v-else-if="subtitleArr && subtitleArr.length > 1"
+          data-slot="subtitle"
+          class="mt-0.5 flex list-disc flex-col gap-0.5 pl-4"
+          :class="ui.subtitle"
+        >
+          <li
+            v-for="(subtitle, idx) in subtitleArr"
+            :key="idx"
+            data-slot="subtitle-item"
+            :class="ui.subtitleItem"
+          >
+            {{ subtitle }}
+          </li>
+        </ul>
       </div>
 
       <!-- Close button -->
@@ -180,34 +229,35 @@ const ui = computed(() => {
         :aria-label="$t('general.close')"
         data-slot="close"
         :class="ui.close"
-        size="sm"
+        size="xs"
+        round
         data-cy="close-notification"
         @click="handleHide"
       />
     </div>
 
-    <!-- Subtitle -->
-    <ul
-      v-if="subtitleArr"
-      data-slot="subtitle"
-      :class="ui.subtitle"
-    >
-      <li
-        v-for="(subtitle, idx) in subtitleArr"
-        :key="idx"
-        data-slot="subtitle-item"
-        :class="ui.subtitleItem"
-      >
-        {{ subtitle }}
-      </li>
-    </ul>
-
-    <Component
-      :is="notification.componentBelow.component"
+    <div
       v-if="notification.componentBelow"
-      :notification
-      v-bind="notification.componentBelow?.props"
-    />
+      class="pl-7.5"
+    >
+      <Component
+        :is="notification.componentBelow.component"
+        :notification
+        v-bind="notification.componentBelow?.props"
+      />
+    </div>
+
+    <!-- Bottom countdown bar -->
+    <div
+      v-if="canCountDown"
+      data-slot="progress"
+      :class="ui.progress"
+    >
+      <div
+        :class="ui.progressBar"
+        :style="{ width: progress }"
+      />
+    </div>
 
     <!-- Counter -->
     <span

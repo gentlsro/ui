@@ -10,15 +10,18 @@ const props = withDefaults(defineProps<ISeparatorProps>(), {
 })
 
 // Utils
+const slots = useSlots()
 const mergedProps = computed(() => getComponentMergedProps('separator', props))
 
 // Layout
 const orientation = computed(() => (props.vertical ? 'vertical' : 'horizontal'))
+const hasLabel = computed(() => !!slots.default)
 
 // Styles
 const ui = computed(() => {
   const theme = separatorTheme({
     vertical: !!props.vertical,
+    labeled: hasLabel.value,
     spaced: !!props.spaced,
     inset: !!props.inset,
   })

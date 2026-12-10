@@ -84,7 +84,9 @@ const preventNextIsAmChange = computed({
 })
 
 const usedTouch = computed(() => {
-  return lastPointerDownEvent.value?.pointerType !== 'mouse'
+  const pointerType = lastPointerDownEvent.value?.pointerType
+
+  return !!pointerType && pointerType !== 'mouse'
 })
 
 const storedTime = computed(() => {
@@ -143,6 +145,7 @@ function setValue(val: string | undefined | null, type: 'h' | 'm' | 'both') {
 function setPeriod(nextIsAm: boolean) {
   const { hh, mm } = localizedTimeParts.value
 
+  preventNextIsAmChange.value = false
   isAm.value = nextIsAm
   model.value = `${hh}:${mm}`
 }
@@ -196,7 +199,7 @@ defineExpose({
         <TextInput
           layout="regular"
           :model-value="localizedTimeParts.hh"
-          class="w-[calc(50%-8px)]"
+          class="min-w-0 flex-1"
           :mask="maskHours"
           :label="$t('general.hour', 1)"
           inputmode="decimal"
@@ -206,7 +209,7 @@ defineExpose({
         <TextInput
           layout="regular"
           :model-value="localizedTimeParts.mm"
-          class="w-[calc(50%-8px)]"
+          class="min-w-0 flex-1"
           :mask="maskMinutes"
           :label="$t('general.minute', 1)"
           inputmode="decimal"
@@ -283,10 +286,11 @@ defineExpose({
         :label="$t('general.shortcuts')"
         has-content
         class="pt-4"
+        :ui="{ control: 'px-1.5 py-1' }"
       >
         <HorizontalScroller
-          class="h-9 [[data-placement^=top]_&]:-order-1 [[data-placement^=top]_&]:pb-1"
-          :ui="{ contentClass: ({ defaults }) => `${defaults.base} gap-x-1 px-2` }"
+          class="h-9"
+          :ui="{ contentClass: ({ defaults }) => `${defaults.base} items-center gap-x-1 px-2` }"
           arrows="outside"
         >
           <Chip

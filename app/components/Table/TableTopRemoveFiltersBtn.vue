@@ -43,7 +43,10 @@ function handleClearFilters(filterType: 'queryBuilder' | 'columns' | 'all' = 'al
 }
 
 const hasAnyFilters = computed(() => {
-  return queryBuilder.value.length > 1 || internalColumns.value.some(col => col.filters.length > 0)
+  const hasQueryBuilderFilters = queryBuilder.value.length > 1
+    || queryBuilder.value.some(item => !('children' in item) || (item.children?.length ?? 0) > 0)
+
+  return hasQueryBuilderFilters || internalColumns.value.some(col => col.filters.length > 0)
 })
 
 // Keyboard shortcuts

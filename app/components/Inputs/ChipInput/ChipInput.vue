@@ -6,9 +6,16 @@ import type { IChipInputProps } from './types/chip-input-props.type'
 import { useInputWrapperUtils } from '../functions/useInputWrapperUtils'
 import { useInputValidationUtils } from '../functions/useInputValidationUtils'
 
+// Theme
+import { inputAddonClass } from '../../InputWrapper/input-wrapper.theme'
+
 const props = withDefaults(defineProps<IChipInputProps>(), {
   ...getComponentProps('field', ['size', 'errorTakesSpace', 'errorVisible', 'stackLabel', 'readonly', 'ui', 'inputProps']),
 })
+
+const emits = defineEmits<{
+  (e: 'clear'): void
+}>()
 
 const model = defineModel<Array<string | number>>()
 
@@ -28,6 +35,10 @@ const inputId = useId()
 const wrapperProps = getInputWrapperProps(props)
 const isNumber = computed(() => !!props.dataType && isNumberDataType(props.dataType))
 const isEditable = computed(() => !props.readonly && !props.disabled)
+const hasClearableBtn = computed(() => {
+  return isEditable.value && !!props.clearable && (!!model.value?.length || !!draft.value)
+})
+const addonClass = computed(() => inputAddonClass(mergedProps.value.ui))
 
 const hasContent = computed(() => {
   return !!model.value?.length || !!draft.value || !!props.placeholder
@@ -53,6 +64,10 @@ function parseValues(text: string) {
 }
 
 function addValues(text: string) {
+  if (!isEditable.value) {
+    return
+  }
+
   const values = parseValues(text)
 
   if (values.length) {
@@ -63,10 +78,28 @@ function addValues(text: string) {
 }
 
 function removeValue(idx: number) {
+  if (!isEditable.value) {
+    return
+  }
+
   model.value = model.value?.toSpliced(idx, 1)
 }
 
+function clear() {
+  if (!isEditable.value) {
+    return
+  }
+
+  draft.value = ''
+  model.value = []
+  emits('clear')
+}
+
 function handleKeydown(ev: KeyboardEvent) {
+  if (!isEditable.value) {
+    return
+  }
+
   // Enter with nothing typed is left to the form (submit)
   if (ev.key === 'Enter' && draft.value.trim()) {
     ev.preventDefault()
@@ -80,6 +113,10 @@ function handleKeydown(ev: KeyboardEvent) {
 }
 
 function handlePaste(ev: ClipboardEvent) {
+  if (!isEditable.value) {
+    return
+  }
+
   const text = ev.clipboardData?.getData('text') ?? ''
 
   if (/[\n\t;]/.test(text) || (!isNumber.value && text.includes(','))) {
@@ -91,6 +128,7 @@ function handlePaste(ev: ClipboardEvent) {
 defineExpose({
   focus: () => inputEl.value?.focus(),
   blur: () => inputEl.value?.blur(),
+  clear,
 })
 </script>
 
@@ -145,6 +183,25 @@ defineExpose({
           @paste="handlePaste"
           @blur="addValues(draft)"
         >
+      </div>
+    </template>
+
+    <template
+      v-if="$slots.append || hasClearableBtn"
+      #append
+    >
+      <div
+        data-slot="addon"
+        :class="addonClass"
+      >
+        <slot name="append" />
+
+        <InputClearBtn
+          v-if="hasClearableBtn"
+          :clear-confirmation
+          :size
+          @clear="clear()"
+        />
       </div>
     </template>
   </InputWrapper>

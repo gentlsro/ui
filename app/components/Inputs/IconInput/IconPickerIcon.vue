@@ -1,11 +1,15 @@
 <script setup lang="ts" vapor>
-withDefaults(defineProps<{ name: string, size?: number }>(), { size: 28 })
+const props = withDefaults(defineProps<{ name: string, size?: number }>(), { size: 28 })
+
+const sizeStyle = computed(() => ({
+  width: `${props.size}px`,
+  height: `${props.size}px`,
+}))
 </script>
 
 <template>
-  <span
-    :class="name"
-    :style="{ width: `${size}px`, height: `${size}px` }"
-    aria-hidden="true"
+  <IconRenderer
+    :name
+    :style="sizeStyle"
   />
 </template>

@@ -51,17 +51,21 @@ onMounted(() => {
       :is-measure-column="showMeasureColumn && row.field === PIVOT_MEASURE_ROW_FIELD"
     />
 
-    <span
+    <Teleport
       v-if="activeSplitter"
-      class="splitter splitter--active"
-      :class="classes.splitterActive"
-      aria-hidden="true"
-      :style="{
-        left: `${activeSplitter.left - 3}px`,
-        top: `${activeSplitter.top}px`,
-        height: `${activeSplitter.height}px`,
-      }"
-    />
+      to="body"
+    >
+      <span
+        class="splitter splitter--active"
+        :class="classes.splitterActive"
+        aria-hidden="true"
+        :style="{
+          left: `${activeSplitter.left - 3}px`,
+          top: `${activeSplitter.top}px`,
+          height: `${activeSplitter.height}px`,
+        }"
+      />
+    </Teleport>
 
     <template v-else>
       <div

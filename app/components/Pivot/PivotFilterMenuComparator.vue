@@ -15,7 +15,7 @@ type IProps = {
   column: TableColumn<T>
   editable?: boolean
   extraComparators?: ComparatorEnum[]
-  item: ITableFilterItem<T>
+  item: ITableFilterItem<T> & { id?: string | number }
 }
 
 const props = defineProps<IProps>()
@@ -60,7 +60,9 @@ const usedComparators = computed(() => {
     return []
   }
 
-  return column.value.filters.map(filter => filter.comparator)
+  return column.value.filters
+    .filter(filter => filter.id !== item.value.id)
+    .map(filter => filter.comparator)
 })
 
 function handleComparatorChange(comparator: ComparatorEnum) {
@@ -96,9 +98,13 @@ function handleComparatorChange(comparator: ComparatorEnum) {
     :model-value="item.comparator"
     :options="comparators"
     emit-key
-    size="sm"
+    size="xs"
+    variant="bare"
     :readonly="!editable"
     :list-props="{ hiddenItems: usedComparators }"
+    no-sort
+    class="rounded-sm transition-colors hover:bg-hover"
+    :ui="{ control: 'text-xs font-medium text-ink' }"
     data-cy="comparator"
     @update:model-value="handleComparatorChange"
   >

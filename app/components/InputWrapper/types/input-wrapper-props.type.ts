@@ -2,6 +2,8 @@
 import type { IInputLabelProps } from '../../InputLabel/types/input-label-props.type'
 import type { IInputWrapperUi } from '../input-wrapper.theme'
 
+export type IInputVariant = 'outlined' | 'filled' | 'cell' | 'bare'
+
 export type IInputWrapperProps = Omit<IInputLabelProps, 'ui'> & {
   /**
    * The cursor that will be shown when hovering over the input
@@ -104,13 +106,16 @@ export type IInputWrapperProps = Omit<IInputLabelProps, 'ui'> & {
   /**
    * The input's appearance
    *
-   * - `regular`: the bordered form field
+   * - `outlined`: the bordered form field
+   * - `filled`: a rounded tinted box without a visible border at rest; focus draws the primary border and halo,
+   *   and errors draw the danger border
    * - `cell`: a flat control for tables and dense rows. No border until hover, the primary border and a solid
    *   background on focus, errors float instead of taking space, read-only looks like plain text. Inputs commit their
    *   value on blur or Enter (`emitOnBlur`), Escape restores the stored value, and they leave out decorations such as
    *   the copy and step buttons. Pair it with `size="xs"` for the 28 px row height.
+   * - `bare`: a chromeless embedded control (search bars, inline editors) with no border, ring, or background
    */
-  variant?: 'regular' | 'cell'
+  variant?: IInputVariant
 
   /**
    * Validation object

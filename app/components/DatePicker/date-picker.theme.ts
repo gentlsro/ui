@@ -15,13 +15,13 @@ export const datePickerTheme = tv({
     navBtn: 'size-8 shrink-0 p-0',
     month: 'grow capitalize',
     year: 'h-8 w-16 rounded border-0 bg-transparent text-center text-[13px] text-inherit outline-none focus-visible:focus-ring-inset',
-    // (the days and the month or year choices, stacked in one cell)
-    body: 'grid *:[grid-area:1/1]',
-    calendar: 'touch-pan-y',
+    // (the days and the month or year choices, stacked in one cell; calendar sits inside a `contents` wrapper so it carries col/row-start directly)
+    body: 'grid *:col-start-1 *:row-start-1',
+    calendar: 'col-start-1 row-start-1 touch-pan-y',
     weekdays: 'grid grid-cols-[repeat(var(--days),minmax(0,1fr))] gap-0.5 px-2 text-subtle',
     weekday: 'pt-1 text-center text-xs font-semibold capitalize',
     // (the months slide in and out of this cell)
-    months: 'grid overflow-hidden *:[grid-area:1/1] *:min-w-0',
+    months: 'grid overflow-hidden *:col-start-1 *:row-start-1 *:min-w-0',
     grid: 'grid auto-rows-[minmax(40px,auto)] grid-cols-[repeat(var(--days),minmax(0,1fr))] gap-0.5 overflow-hidden px-2 pb-2',
     week: 'contents',
     day: [
@@ -38,8 +38,8 @@ export const datePickerTheme = tv({
     events: 'flex flex-1 items-center justify-center overflow-hidden px-1 py-0.5',
     eventsContainer: 'flex flex-1 flex-wrap items-center justify-center gap-px rounded-custom bg-surface/20',
     event: 'size-3 transition-transform duration-300 hover:scale-120',
-    period: 'flex min-w-0 data-[view=years]:touch-pan-y data-[view=years]:px-2',
-    pages: 'grid min-w-0 flex-1 overflow-hidden *:[grid-area:1/1]',
+    period: 'col-start-1 row-start-1 flex min-w-0 data-[view=years]:touch-pan-y data-[view=years]:px-2',
+    pages: 'grid min-w-0 flex-1 overflow-hidden *:col-start-1 *:row-start-1',
     choices: 'grid min-w-0 grid-cols-3 grid-rows-4 gap-1 p-2 data-[view=years]:grid-cols-4 data-[view=years]:grid-rows-6 data-[view=years]:px-0',
     choice: 'min-w-0 p-0 capitalize aria-[pressed=true]:bg-primary aria-[pressed=true]:text-on-primary',
     pageBtn: 'size-8 shrink-0 self-center p-0',

@@ -33,11 +33,17 @@ function getCachedIcon(cacheKey: string, app: NuxtApp) {
 }
 
 // @vapor-ready — public Nuxt data APIs own SSR payloads and request disposal.
-export function useRuntimeIcon(name: MaybeRefOrGetter<string>) {
+export function useRuntimeIcon(name: MaybeRefOrGetter<string | null | undefined>) {
   const options = useAppConfig().icon
   const baseURL = useRuntimeConfig().app.baseURL.replace(/\/$/, '')
   const request = useRequestFetch()
-  const canonical = computed(() => resolveRuntimeIconName(toValue(name), options))
+  const canonical = computed(() => {
+    const raw = toValue(name)
+
+    return typeof raw === 'string' && raw.trim()
+      ? resolveRuntimeIconName(raw, options)
+      : undefined
+  })
   const key = computed(() => `ui-icon:${canonical.value ?? 'class-only'}`)
   const requestState = { name: canonical.value, baseURL, request }
   watch(canonical, current => requestState.name = current, { flush: 'sync' })

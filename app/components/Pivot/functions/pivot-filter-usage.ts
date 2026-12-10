@@ -40,11 +40,11 @@ export function syncTableColumnFiltersToPivotItem<T extends IItem>(
 ) {
   const filters = column.filters.filter(filter => {
     const isNonValueComparator = getNonValueComparators().includes(filter.comparator)
-    const isUndefinedValue = filter.value === undefined
+    const isEmptyValue = isNil(filter.value) || filter.value === ''
     const isEmptyArray = Array.isArray(filter.value) && !filter.value.length
 
     return (
-      (!isUndefinedValue && !isEmptyArray)
+      (!isEmptyValue && !isEmptyArray)
       || isNonValueComparator
     )
   })

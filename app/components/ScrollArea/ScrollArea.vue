@@ -44,16 +44,58 @@ const contentEls = computedWithControl(
 )
 
 // Scrollbar initialization
+let lastOptions: PerfectScrollbar.Options | undefined
+
+function getOptions(): PerfectScrollbar.Options {
+  const options = {
+    wheelSpeed: 0.75,
+    scrollXMarginOffset: 1,
+    scrollYMarginOffset: 1,
+    ...(props.options || {}),
+  }
+
+  if (options.handlers) {
+    options.handlers = [...options.handlers]
+  }
+
+  return options
+}
+
 function init() {
   if (scrollArea.value && !ps.value) {
-    ps.value = new PerfectScrollbar(scrollArea.value, {
-      wheelSpeed: 0.75,
-      scrollXMarginOffset: 1,
-      scrollYMarginOffset: 1,
-      ...(props.options || {}),
-    })
+    const options = getOptions()
+    lastOptions = options
+    ps.value = new PerfectScrollbar(scrollArea.value, options)
   }
+
+  return ps.value
 }
+
+watch(
+  () => props.options,
+  () => {
+    if (!scrollArea.value || !ps.value) {
+      return
+    }
+
+    const nextOptions = getOptions()
+    if (isEqual(nextOptions, lastOptions)) {
+      return
+    }
+
+    const { scrollLeft, scrollTop } = scrollArea.value
+    ps.value.destroy()
+    ps.value = undefined
+    const nextPs = init()
+
+    if (scrollArea.value) {
+      scrollArea.value.scrollLeft = scrollLeft
+      scrollArea.value.scrollTop = scrollTop
+      nextPs?.update()
+    }
+  },
+  { deep: true, flush: 'post' },
+)
 
 // Lifecycle
 onMounted(() => {

@@ -31,7 +31,33 @@ function focusTab(tab: IProps['tabs'][number]) {
   focusedId.value = tab.id
   const element = listEl.value?.ownerDocument.getElementById(tab.tabId)
   element?.focus({ preventScroll: true })
-  element?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  scrollTabIntoView(element)
+}
+
+function scrollTabIntoView(element?: HTMLElement | null) {
+  const container = listEl.value?.parentElement
+  if (!container || !element || container.scrollWidth <= container.clientWidth) {
+    return
+  }
+
+  const containerRect = container.getBoundingClientRect()
+  const tabRect = element.getBoundingClientRect()
+  const edgePadding = 36
+
+  if (tabRect.left < containerRect.left + edgePadding) {
+    container.scrollLeft = Math.max(0, container.scrollLeft + tabRect.left - containerRect.left - edgePadding)
+  } else if (tabRect.right > containerRect.right - edgePadding) {
+    container.scrollLeft += tabRect.right - containerRect.right + edgePadding
+  }
+}
+
+function scrollActiveTabIntoView() {
+  const activeTab = props.tabs.find(tab => tab.name === model.value)
+  if (!activeTab) {
+    return
+  }
+
+  scrollTabIntoView(listEl.value?.ownerDocument.getElementById(activeTab.tabId))
 }
 
 function selectTab(tab: IProps['tabs'][number]) {
@@ -94,6 +120,12 @@ watch([() => model.value, enabledTabs], () => {
       })
     }
   }
+})
+watch(() => model.value, () => {
+  scrollActiveTabIntoView()
+}, { flush: 'post' })
+onMounted(() => {
+  nextTick(scrollActiveTabIntoView)
 })
 
 // Styles

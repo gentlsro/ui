@@ -19,7 +19,7 @@ export const CIRCLE_PROGRESS_DEFAULT_PROPS = {
     },
 
     circleBgClass() {
-      const base = 'stroke-[#eee] [stroke-linecap:round]'
+      const base = 'stroke-track [stroke-linecap:round]'
 
       return {
         base,

@@ -85,6 +85,7 @@ export const defaultComponentsConfig = {
       noDim: undefined,
       noHoverEffect: undefined,
       noTruncate: undefined,
+      noUppercase: true,
       outlined: undefined,
       preset: undefined,
       replace: undefined,
@@ -145,7 +146,7 @@ export const defaultComponentsConfig = {
   // CircleProgress
   circleProgress: {
     props: {
-      color: 'stroke-primary',
+      color: 'stroke-primary-ink',
       noProgressText: undefined,
       progress: undefined,
       size: 48,
@@ -218,7 +219,7 @@ export const defaultComponentsConfig = {
   crudBtns: {
     props: {
       actions: undefined,
-      btnProps: undefined,
+      btnProps: { size: 'xm' },
       labels: undefined,
       loading: undefined,
       btnConfirmationPosition: 'bottom',
@@ -232,7 +233,7 @@ export const defaultComponentsConfig = {
     props: {
       disabled: undefined,
       editing: undefined,
-      btnProps: {},
+      btnProps: { size: 'xm' },
       ui: {},
     },
     merge: ['ui', 'btnProps'],
@@ -458,9 +459,9 @@ export const defaultComponentsConfig = {
       reset: undefined,
       submitConfirmation: undefined,
       submitConfirmationText: undefined,
-      submitBtnProps: {},
-      cancelBtnProps: {},
-      editBtnProps: {},
+      submitBtnProps: { size: 'xm' },
+      cancelBtnProps: { size: 'xm' },
+      editBtnProps: { size: 'xm' },
       errorsSectionProps: {
         ui: { base: 'order-first gap-y-2' },
       },
@@ -532,7 +533,7 @@ export const defaultComponentsConfig = {
       originalValue: undefined,
       preferMargin: undefined,
       tooltip: undefined,
-      variant: 'regular',
+      variant: 'outlined',
       ui: {},
     },
     merge: ['ui'],
@@ -665,6 +666,7 @@ export const defaultComponentsConfig = {
   menuConfirmation: {
     props: {
       confirmationText: undefined,
+      confirmBtnProps: { size: 'xm' },
       focusConfirmButton: undefined,
       hasConfirmation: undefined,
       noConfirmBtn: undefined,
@@ -683,7 +685,7 @@ export const defaultComponentsConfig = {
       noBounce: undefined,
       noClose: undefined,
       noMove: undefined,
-      noOverlay: true,
+      noOverlay: undefined,
       noTransition: undefined,
       noUplift: undefined,
       offset: 8,
@@ -696,7 +698,7 @@ export const defaultComponentsConfig = {
       trigger: 'click',
       ui: {},
     },
-    merge: ['ui'],
+    merge: ['ui', 'confirmBtnProps'],
   },
 
   // Menu proxy
@@ -879,6 +881,7 @@ export const defaultComponentsConfig = {
   // ProgressBar
   progressBar: {
     props: {
+      color: 'primary',
       label: undefined,
       progress: undefined,
       ui: {},
@@ -1400,7 +1403,7 @@ export const defaultComponentsConfig = {
         },
         actionsConfig: {
           enabled: true,
-          btnProps: { size: 'sm' },
+          btnProps: { size: 'xs' },
           autoLoadChildrenOnExpandAll: false,
         },
       },

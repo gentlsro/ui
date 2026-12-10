@@ -22,8 +22,8 @@ export const radioTheme = tv({
     size: {
       xs: { base: 'min-h-6', control: 'mt-[5px] size-3.5', label: 'text-[0.8125rem]' },
       sm: { base: 'min-h-8', control: 'mt-2 size-4', label: 'py-0.5 text-sm' },
-      md: { base: 'min-h-10', control: 'mt-2.5 size-5', label: 'py-1' },
-      lg: { base: 'min-h-12', control: 'mt-3 size-6', label: 'py-1.5 text-lg' },
+      md: { base: 'min-h-9', control: 'mt-2 size-5', label: 'py-1 text-sm' },
+      lg: { base: 'min-h-11', control: 'mt-2.5 size-6', label: 'py-1.5 text-base' },
     },
     color: controlColors,
     checked: { true: { dot: 'scale-100 opacity-100' } },

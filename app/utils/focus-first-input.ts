@@ -1,16 +1,15 @@
 import { isElementInViewport } from './is-element-in-viewport'
+import { shouldAutofocus } from './should-autofocus'
 
 export function focusFirstInput(payload: {
   el?: HTMLElement
   lastPointerDownType?: PointerEvent['pointerType']
 }) {
   const { el, lastPointerDownType } = payload
-  const { isDesktop } = useDevice()
 
-  // We only focus the first input if the last pointer down type was a mouse
-  // because on touch devices, it would most likely open a virtual keyboard
-  // which might take unnecessary space on the screen
-  const shouldFocus = lastPointerDownType === 'mouse' || (isDesktop && !lastPointerDownType)
+  // Suppress autofocus on phones so the virtual keyboard does not obscure the form;
+  // desktops and larger touch devices (>= sm) keep autofocus enabled.
+  const shouldFocus = shouldAutofocus(lastPointerDownType)
 
   if (shouldFocus) {
     const inputElements = el?.querySelectorAll('.wrapper__body') || []

@@ -10,6 +10,8 @@ $baseFontSize: 16px;
 html {
   // height: 100%;
   font-size: $baseFontSize;
+  background-color: var(--color-surface-alt);
+  color: var(--color-ink);
   // overflow-x: visible;
 }
 
@@ -30,9 +32,6 @@ html.light {
 }
 
 html.dark {
-  background-color: var(--color-darker);
-  color: white;
-
   color-scheme: dark;
 }
 

@@ -8,8 +8,8 @@ import type { IVerticalScrollPickerProps } from './types/vertical-scroll-picker-
 const props = withDefaults(defineProps<IVerticalScrollPickerProps>(), {
   maxVisible: 5,
   itemHeight: 40,
-  optionKey: 'id',
-  optionLabel: 'label',
+  itemKey: 'id',
+  itemLabel: 'label',
 })
 
 const emits = defineEmits<{
@@ -25,7 +25,7 @@ const overscan = computed(() => Math.floor(props.maxVisible / 2))
 const containerStyle = computed<CSSProperties>(() => {
   return {
     '--item-height': `${props.itemHeight}px`,
-    'height': `${props.maxVisible * props.itemHeight}px`,
+    '--frame-height': `${props.maxVisible * props.itemHeight}px`,
   }
 })
 
@@ -53,6 +53,12 @@ function select(index: number) {
  * that scroll early when the frames come slowly, and the rest of it then reads as the user's: the options it passes
  * must not be emitted. A selection the scroll makes counts again once the scroll ends (or after a second)
  */
+function startFollowing(duration = 1000) {
+  clearTimeout(followTimer)
+  isFollowing = true
+  followTimer = setTimeout(stopFollowing, duration)
+}
+
 function stopFollowing() {
   clearTimeout(followTimer)
   isFollowing = false
@@ -63,9 +69,7 @@ watch(() => props.modelValue, value => {
     return
   }
 
-  clearTimeout(followTimer)
-  isFollowing = true
-  followTimer = setTimeout(stopFollowing, 1000)
+  startFollowing()
 })
 
 function handleSelect(index: number, { event }: { event?: Event }) {
@@ -93,6 +97,15 @@ function bind() {
   unbind?.()
   unbind = scrollEl.value ? bindScrollPicker(scrollEl.value, { onSelect: handleSelect }) : undefined
 }
+
+// Re-center without emitting a spurious selection when geometry props change at runtime
+watch([() => props.itemHeight, () => props.maxVisible], () => {
+  startFollowing(300)
+}, { flush: 'sync' })
+
+watch([() => props.itemHeight, () => props.maxVisible], () => {
+  bind()
+}, { flush: 'post' })
 
 onMounted(bind)
 onActivated(bind)
@@ -186,10 +199,11 @@ defineExpose({
 
   &__title {
     display: flex;
+    flex-shrink: 0;
     align-items: center;
     justify-content: center;
     height: 2rem;
-    padding-right: 0.5rem;
+    padding-inline: 0.5rem;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -197,6 +211,7 @@ defineExpose({
 
   &__frame {
     position: relative;
+    height: var(--frame-height);
     overflow: hidden;
     border: 1px solid light-dark(rgb(var(--color-border-rgb, 212 212 212)), rgb(var(--color-border-rgb, 82 82 82)));
     border-radius: var(--radius-custom);

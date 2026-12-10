@@ -10,6 +10,7 @@ import { useInputUtils } from '../functions/useInputUtils'
 import { useInputValidationUtils } from '../functions/useInputValidationUtils'
 
 // Theme
+import { cn } from '../../../theme/tv'
 import { inputAddonClass } from '../../InputWrapper/input-wrapper.theme'
 
 defineOptions({ inheritAttrs: false })
@@ -86,6 +87,10 @@ const textareaClass = computed(() => {
 
 // Styles - append
 const addonClass = computed(() => inputAddonClass(mergedProps.value.ui))
+const wrapperUi = computed(() => ({
+  ...mergedProps.value.ui,
+  append: cn('items-start', mergedProps.value.ui?.append),
+}))
 
 // Validation
 const { path } = useInputValidationUtils(props)
@@ -111,7 +116,7 @@ defineExpose({
     :id="inputId"
     :data-focused="!isBlurred || undefined"
     :has-content
-    :ui="mergedProps.ui"
+    :ui="wrapperUi"
     .focus="focus"
     @click="handleClickWrapper"
   >
@@ -166,6 +171,7 @@ defineExpose({
     >
       <div
         data-slot="addon"
+        class="mt-(--field-pt) h-(--lineHeight)"
         :class="addonClass"
       >
         <slot
@@ -178,7 +184,6 @@ defineExpose({
           v-if="hasClearableBtn"
           :clear-confirmation
           :size
-          class="mt-1.5 self-start"
           @clear="clear()"
         />
       </div>

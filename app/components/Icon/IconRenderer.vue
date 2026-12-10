@@ -1,11 +1,11 @@
 <script setup lang="ts" vapor>
 import { useRuntimeIcon } from './composables/useRuntimeIcon'
 
-const props = defineProps<{ name: string }>()
+const props = defineProps<{ name?: string | null }>()
 const { canonical, icon } = useRuntimeIcon(() => props.name)
 // Preserve icon class / custom class behavior, including build-time hashed assets.
 const iconClass = computed(() => {
-  return canonical.value ? `i-${canonical.value}` : props.name
+  return canonical.value ? `i-${canonical.value}` : (props.name || undefined)
 })
 const iconStyle = computed(() => icon.value?.status === 'ready'
   ? {
@@ -30,6 +30,7 @@ const iconStyle = computed(() => icon.value?.status === 'ready'
 @layer ui-runtime-icons {
   [data-icon-mode] {
     display: inline-block;
+    flex-shrink: 0;
     width: 1.2rem;
     height: 1.2rem;
     vertical-align: middle;

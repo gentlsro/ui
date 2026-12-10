@@ -2,6 +2,36 @@
 import type { IFileInputProps } from '../types/file-input-props.type'
 import type { IFileInputEmits } from '../types/file-input-emits.type'
 
+function matchesAccept(file: File, accept?: string): boolean {
+  const tokens = accept
+    ?.split(',')
+    .map(token => token.trim().toLowerCase())
+    .filter(Boolean)
+
+  if (!tokens?.length) {
+    return true
+  }
+
+  const fileName = file.name.toLowerCase()
+  const fileType = (file.type || '').toLowerCase()
+
+  return tokens.some(token => {
+    if (token === '*' || token === '*/*') {
+      return true
+    }
+
+    if (token.startsWith('.')) {
+      return fileName.endsWith(token)
+    }
+
+    if (token.endsWith('/*')) {
+      return fileType.startsWith(token.slice(0, -1))
+    }
+
+    return fileType === token
+  })
+}
+
 export function useFileInput(payload: {
   model: Ref<IFileInputProps['modelValue']>
   props: IFileInputProps
@@ -17,8 +47,8 @@ export function useFileInput(payload: {
 
   // File dialog
   const { open, onChange, reset } = useFileDialog({
-    accept: props.accept,
-    multiple: props.multi,
+    accept: props.accept || '*',
+    multiple: !!props.multi,
   })
 
   // A readonly or disabled input rejects drags, so neither the drop nor the
@@ -26,6 +56,17 @@ export function useFileInput(payload: {
   // from opening the rejected file instead. This `checkValidity` replaces
   // VueUse's own `dataTypes`/`multiple` checks, so those belong here too.
   const isEditable = () => !props.readonly && !props.disabled
+
+  function openFileDialog() {
+    if (!isEditable()) {
+      return
+    }
+
+    open({
+      accept: props.accept || '*',
+      multiple: !!props.multi,
+    })
+  }
 
   const dropZone = useDropZone(
     () => fileFieldEl.value?.element,
@@ -42,13 +83,21 @@ export function useFileInput(payload: {
   })
 
   function handleAddFile(files: FileList | File[] | null) {
-    if (!files) {
+    if (!files || !isEditable()) {
       return
     }
 
-    // A single-mode input keeps only the first file, also from a drop of
-    // several; the custom `checkValidity` bypasses VueUse's `multiple` check.
-    const accepted = props.multi ? Array.from(files) : Array.from(files).slice(0, 1)
+    // Filter against `accept` (for drag-and-drop as well as file picker) and keep
+    // only the first file in single-file mode.
+    const matching = Array.from(files).filter(file => matchesAccept(file, props.accept))
+    const accepted = props.multi ? matching : matching.slice(0, 1)
+
+    if (!accepted.length) {
+      reset()
+
+      return
+    }
+
     const filesArray = accepted.map(file => new FileModel({ file }))
 
     if (props.multi) {
@@ -79,6 +128,6 @@ export function useFileInput(payload: {
     isOverDropZone,
     handleAddFile,
     handleRemoveFile,
-    openFileDialog: open,
+    openFileDialog,
   }
 }

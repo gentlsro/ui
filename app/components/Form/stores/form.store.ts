@@ -68,10 +68,8 @@ function createStore(injectionKey?: string) {
           nextTick(() => confirmationEl.value?.focusConfirmButton?.())
 
           return
-        }
-
-        // Otherwise, we emit an event
-        else if (hasConfirmation.value) {
+        } else if (hasConfirmation.value) {
+          // Otherwise, we emit an event
           emits.value.confirmation()
 
           return
@@ -91,11 +89,12 @@ function createStore(injectionKey?: string) {
       isEditing.value = false
       confirmationEl.value?.hide()
       formProps?.reset?.()
+      emits.value.cancel()
     }
 
     // Emits
     const emits = ref({
-      submit: (payload: any) => {},
+      submit: (_payload: any) => {},
       cancel: () => {},
       confirmation: () => {},
     })

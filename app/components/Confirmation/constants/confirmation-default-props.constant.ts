@@ -1,7 +1,7 @@
 export const CONFIRMATION_DEFAULT_PROPS = {
   ui: {
     containerClass() {
-      const base = 'flex flex-col inset-0 absolute bg-white dark:bg-[#080808] rounded-custom z-(--zMax)'
+      const base = 'flex flex-col inset-0 absolute overflow-auto bg-white dark:bg-[#080808] rounded-custom z-(--zMax)'
 
       return {
         base,
@@ -10,7 +10,7 @@ export const CONFIRMATION_DEFAULT_PROPS = {
     },
 
     checkmarkClass() {
-      const base = 'flex flex-col items-center justify-center grow'
+      const base = 'flex flex-col items-center justify-center grow min-h-0 overflow-hidden gap-1 py-1'
 
       return {
         base,

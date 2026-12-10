@@ -7,6 +7,7 @@ import type { ITableFilterItem } from '../types/table-filter-item.type'
 import type { TableColumn } from '../models/table-column.model'
 
 // Functions
+import { getDataTypeMeta } from '../../../functions/data-type-meta'
 import { tableFilterValueChangeDebounce } from '../functions/table-filter-value-change-debounce'
 import { tableSetColumnSort } from '../functions/table-set-column-sort'
 
@@ -52,6 +53,8 @@ const btnClass = [
 const isMultiSort = computed(() => {
   return internalColumns.value.filter(col => col.sort).length > 1
 })
+
+const dataTypeMeta = computed(() => getDataTypeMeta(column.value.dataType))
 
 function handleClick(ev: MouseEvent) {
   const isShift = ev.shiftKey
@@ -161,7 +164,7 @@ onKeyStroke('Enter', ev => {
   <MenuProxy
     v-model="isMenuOpen"
     manual
-    :ui="{ base: 'h-auto max-h-2/3 w-90', content: 'gap-3' }"
+    :ui="{ base: 'h-auto max-h-2/3 w-82', content: 'gap-0 p-0' }"
     :no-arrow="false"
     no-transition
     dense
@@ -227,9 +230,27 @@ onKeyStroke('Enter', ev => {
       </Btn>
     </template>
 
+    <!-- Column header -->
+    <header class="sticky top-0 z-1 flex shrink-0 items-center gap-2 border-b border-line-soft bg-elevated px-3 py-2">
+      <span
+        class="grid size-5 shrink-0 place-items-center rounded-sm"
+        :class="dataTypeMeta.badgeClass"
+      >
+        <div
+          class="size-3.25"
+          :class="dataTypeMeta.icon"
+          aria-hidden="true"
+        />
+      </span>
+      <span class="min-w-0 flex-1 truncate text-xs font-semibold text-ink">
+        {{ column._label }}
+      </span>
+    </header>
+
     <TableHeaderColumnSorting
       v-if="column.sortable"
       :column
+      :class="{ 'border-b border-line-soft': column.filterable || column.filterDbQuery?.length }"
     />
 
     <div
@@ -250,7 +271,7 @@ onKeyStroke('Enter', ev => {
       outlined
       variant="info"
       icon-center
-      class="mx-2 mb-2"
+      class="m-3"
     />
   </MenuProxy>
 </template>

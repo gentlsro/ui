@@ -15,6 +15,7 @@ type IBtnContextMenuOption = IBtnProps
 // Store
 const {
   selection,
+  nodeById,
   idKey,
   labelKey,
   childrenKey,
@@ -62,31 +63,39 @@ async function createItem(type: string, parent?: ITreeNode) {
     { parent },
   )
 
+  isCurrentlyAddingItem.value = true
+
   requestAnimationFrame(() => {
     nodeEditing.value = addedNode
   })
   $hide()
 }
 
+const activeContextNode = computed(() => {
+  const node = nodeContextMenu.value
+
+  return node ? (nodeById.value[node.id] ?? node) : undefined
+})
+
 const menuItems = computed<Array<IBtnContextMenuOption>>(() => {
   const baseProps: IBtnProps = { size: 'sm', noUppercase: true, align: 'left' }
-  const item = nodeContextMenu.value?.ref
+  const item = activeContextNode.value?.ref
 
   const newFileOption: IBtnContextMenuOption = {
     ...baseProps,
     id: 'new-file',
-    icon: 'i-hugeicons:file-add',
+    icon: 'i-lucide:file-plus',
     label: $t('misc.createFile'),
-    onClick: () => createItem(fileKey.value, nodeContextMenu.value),
+    onClick: () => createItem(fileKey.value, activeContextNode.value),
     style: 'order: 10;',
   }
 
   const newFolderOption: IBtnContextMenuOption = {
     ...baseProps,
     id: 'new-folder',
-    icon: 'i-hugeicons:folder-add',
+    icon: 'i-lucide:folder-plus',
     label: $t('misc.createFolder'),
-    onClick: () => createItem(folderKey.value, nodeContextMenu.value),
+    onClick: () => createItem(folderKey.value, activeContextNode.value),
     style: 'order: 20;',
   }
 
@@ -96,7 +105,7 @@ const menuItems = computed<Array<IBtnContextMenuOption>>(() => {
     icon: 'i-fluent:rename-16-regular',
     label: $t('general.rename'),
     onClick: () => {
-      nodeEditing.value = nodeContextMenu.value
+      nodeEditing.value = activeContextNode.value
       $hide()
     },
     style: `order: ${order};`,
@@ -169,7 +178,7 @@ watch(nodeContextMenu, handleHide)
 
 async function handleDelete(confirmed?: boolean) {
   // Another right-click can change the menu's node while the delete is pending
-  const node = nodeContextMenu.value
+  const node = activeContextNode.value
   const asked = showing
 
   if (!node) {
@@ -204,7 +213,15 @@ async function handleDelete(confirmed?: boolean) {
   removeNode(node)
 
   if (isSelected) {
-    selection.value = undefined
+    if (Array.isArray(selection.value)) {
+      const isDeletedEntry = (entry: unknown) => entry === node.ref
+        || (typeof entry === 'object' && !isNil(entry) ? get(entry, idKey.value) : entry) === node.id
+
+      selection.value = selection.value
+        .filter(entry => !isDeletedEntry(entry)) as typeof selection.value
+    } else {
+      selection.value = undefined
+    }
   }
 
   // Leave the menu of a node opened in the meantime as it is
@@ -270,7 +287,7 @@ async function handleDelete(confirmed?: boolean) {
     <template v-else>
       <slot
         name="context-menu-item"
-        :node="nodeContextMenu?.ref"
+        :node="activeContextNode?.ref"
       />
 
       <Btn

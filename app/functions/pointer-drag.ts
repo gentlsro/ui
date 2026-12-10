@@ -71,8 +71,8 @@ function lockSelection(doc: Document) {
 }
 
 /**
- * A point past the scroller's top or bottom, within its width, moved onto its edge, where auto-scroll scrolls it
- * fastest.
+ * A point past a scroller's top/bottom (within its width) or left/right (within its height) moved onto its edge,
+ * where auto-scroll scrolls it fastest.
  */
 function toEdge(point: IDragPoint, scroller: HTMLElement | null | undefined): IDragPoint {
   if (!scroller) {
@@ -80,12 +80,18 @@ function toEdge(point: IDragPoint, scroller: HTMLElement | null | undefined): ID
   }
 
   const box = scroller.getBoundingClientRect()
+  const inX = point.x >= box.left && point.x <= box.right
+  const inY = point.y >= box.top && point.y <= box.bottom
 
-  if (point.x < box.left || point.x > box.right || (point.y >= box.top && point.y <= box.bottom)) {
-    return point
+  if (inX && !inY) {
+    return { x: point.x, y: point.y < box.top ? box.top + 1 : box.bottom - 1 }
   }
 
-  return { x: point.x, y: point.y < box.top ? box.top + 1 : box.bottom - 1 }
+  if (inY && !inX) {
+    return { x: point.x < box.left ? box.left + 1 : box.right - 1, y: point.y }
+  }
+
+  return point
 }
 
 /**

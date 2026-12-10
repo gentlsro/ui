@@ -25,6 +25,10 @@ const mergedProps = computed(() => {
   return getComponentMergedProps('durationInput', props)
 })
 
+const numberInputProps = computed(() => {
+  return omit(props, ['initialDurationUnit', 'allowedUnits'])
+})
+
 // Layout
 const numberInputEl = useTemplateRef('numberInputEl')
 const menuEl = useTemplateRef('menuEl')
@@ -95,6 +99,12 @@ const units = computed(() => {
   }))
 })
 
+const unitLabel = computed(() => {
+  const count = isNumeric(model.value) ? Math.round(Number(model.value)) : 2
+
+  return $t(`general.${durationUnit.value}`, count).toLowerCase()
+})
+
 // The shown value derives from the milliseconds, so a unit switch must not write
 // the model: converting there and back adds float noise and emits a change
 function handleDurationUnitChange(unit: DurationUnit) {
@@ -113,7 +123,7 @@ defineExpose({
 <template>
   <NumberInput
     ref="numberInputEl"
-    v-bind="mergeProps($props, $attrs)"
+    v-bind="mergeProps(numberInputProps, $attrs)"
     v-model="model"
     :ui="mergedProps.ui"
     @focus="$emit('focus')"
@@ -141,6 +151,14 @@ defineExpose({
       />
     </template>
 
+    <!-- Hint -->
+    <template
+      v-if="$slots.hint"
+      #hint
+    >
+      <slot name="hint" />
+    </template>
+
     <!-- Append -->
     <template #append="slotProps">
       <slot
@@ -161,7 +179,7 @@ defineExpose({
           <Btn
             data-slot="unit"
             class="shrink text-ca"
-            :label="$t(`general.${durationUnit}`, Math.round(model)).toLowerCase()"
+            :label="unitLabel"
             size="xs"
             no-uppercase
             no-bold
@@ -187,6 +205,14 @@ defineExpose({
           />
         </template>
       </Menu>
+
+      <span
+        v-else
+        data-slot="unit"
+        class="shrink px-1.5 text-xs text-muted"
+      >
+        {{ unitLabel }}
+      </span>
     </template>
   </NumberInput>
 </template>

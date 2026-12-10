@@ -87,7 +87,7 @@ const placedCells = computed(() => {
     :class="classes.valueHeader"
   >
     <div
-      class="pivot-value-header__grid shrink-0"
+      class="pivot-value-header__grid -mb-px shrink-0"
       :style="{
         display: 'grid',
         gridTemplateColumns,

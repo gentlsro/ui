@@ -59,7 +59,7 @@ export function useInputUtils(options: IInputUtilsOptions) {
         originalModel.value = val
       }
     }
-  }, props.debounce ?? 0)
+  }, () => props.debounce ?? 0)
 
   // Mask
   const lastValidValue = ref<any>()
@@ -417,9 +417,9 @@ export function useInputUtils(options: IInputUtilsOptions) {
     onFocus?.(isTouchEvent ? 'touch' : 'mouse', ev)
   }
 
-  // Autofocus on init
+  // Autofocus on init (suppressed on phones to avoid popping the virtual keyboard uninvited)
   defer(() => {
-    if (props.autofocus && import.meta.client) {
+    if (props.autofocus && shouldAutofocus(uiStore.lastPointerDownType)) {
       focus(undefined, true)
     }
   }, props.autofocusTimeout ?? 0)

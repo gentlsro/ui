@@ -36,6 +36,10 @@ export async function tableSelectRow(payload: {
     return
   }
 
+  if (selectionConfig.disabled?.(row) && !isForced) {
+    return
+  }
+
   if (selectionConfig.onSelect) {
     const shouldContinue = await selectionConfig.onSelect({ row, selection, isSet, isForced })
 
@@ -68,17 +72,17 @@ export async function tableSelectRow(payload: {
     } else {
       selection.value = undefined
     }
+
+    return
   }
 
   // Select
-  else {
-    if (isMulti) {
-      selection.value = [
-        ...model,
-        selectionConfig.emitKey ? itemKey : row,
-      ]
-    } else {
-      selection.value = selectionConfig.emitKey ? itemKey : row
-    }
+  if (isMulti) {
+    selection.value = [
+      ...model,
+      selectionConfig.emitKey ? itemKey : row,
+    ]
+  } else {
+    selection.value = selectionConfig.emitKey ? itemKey : row
   }
 }

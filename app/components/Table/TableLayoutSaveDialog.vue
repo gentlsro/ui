@@ -344,16 +344,13 @@ const headerClass = 'pb-1 text-xs font-medium text-subtle'
         <FormControls
           v-bind="controlsProps"
           :label="$t('general.save')"
-          :submit-btn-props="{ size: 'sm' }"
           class="pt-2"
         >
           <template
             v-if="layout.id"
             #prepend
           >
-            <!-- (a fragment: its button takes `size` through `btnProps`) -->
             <CrudBtnDelete
-              :btn-props="{ size: 'sm' }"
               :label="$t('table.layoutDelete')"
               @delete="handleDelete"
             />

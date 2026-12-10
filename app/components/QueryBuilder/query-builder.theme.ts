@@ -46,16 +46,16 @@ export const queryBuilderTheme = tv({
     // (a condition drawn as its own card in the tree; not inside the inline builder's editor)
     itemCard: 'mr-2 min-h-10 border border-line bg-surface pl-2 transition-colors data-[hovered]:z-1 data-[hovered]:border-faint data-[dragged]:bg-primary/8 dark:data-[dragged]:bg-primary/20',
     itemNested: 'ml-5',
-    itemContent: 'flex grow gap-1 py-1 data-[compact]:flex-col',
+    itemContent: 'flex min-w-0 grow items-start gap-1 py-1 data-[compact]:flex-col data-[compact]:items-stretch',
     itemField: 'max-w-80',
     itemComparator: 'max-w-80',
     // (side by side: fixed widths; narrower than the breakpoint, the inputs stack)
     itemFieldWide: 'w-60 shrink-0',
     itemComparatorWide: 'w-55 shrink-0',
-    itemValueWrapper: 'flex',
+    itemValueWrapper: 'flex min-w-0',
     itemValue: 'min-w-60',
-    itemValueCompact: 'min-w-80',
-    itemRemove: 'mt-1 mr-1 self-start rounded-md text-faint hover:bg-danger/10 hover:text-danger-ink',
+    itemValueCompact: 'w-full min-w-0 max-w-80',
+    itemRemove: 'mt-[7px] mr-1 self-start rounded-md text-faint hover:bg-danger/10 hover:text-danger-ink',
     moveHandler: 'flex shrink-0 touch-none items-center justify-center',
     moveHandlerIcon: 'i-lucide:grip-vertical size-4 cursor-move text-faint',
     dataTypeIcon: 'inline-flex size-5 text-xs uppercase',
@@ -67,9 +67,9 @@ export const queryBuilderTheme = tv({
     dragPreview: 'bg-surface! opacity-90 shadow-lg before:hidden after:hidden',
 
     // Inline builder
-    inline: 'flex flex-wrap items-center gap-x-1.5 gap-y-1 py-1',
+    inline: 'flex flex-wrap items-center gap-x-1.5 gap-y-1 py-[3px]',
     inlineSeparator: 'mx-1',
-    inlineAddFirst: 'min-h-7 rounded-lg border border-dashed border-line font-medium text-subtle hover:border-primary-ink/60 hover:bg-primary/5 hover:text-primary-ink',
+    inlineAddFirst: 'min-h-8 rounded-lg border border-dashed border-line font-medium text-subtle hover:border-primary-ink/60 hover:bg-primary/5 hover:text-primary-ink',
     inlineCondition: 'self-center text-primary-ink! data-[negated]:text-danger-ink!',
     inlineConditionRoot: 'self-center rounded-md text-[0.625rem]! font-semibold tracking-wider text-subtle uppercase hover:bg-hover data-[negated]:text-danger-ink',
     inlineConditionTooltip: 'w-70 max-w-70 text-center text-xs',
@@ -85,15 +85,15 @@ export const queryBuilderTheme = tv({
     inlineItemValue: 'max-w-70 min-w-5 self-center truncate rounded-md bg-primary/10 px-1.5 py-[2px] text-center text-xs leading-4 font-medium text-primary-ink dark:bg-primary/40 dark:text-white',
     inlineItemRemove: 'rounded-md text-faint hover:bg-danger/10 hover:text-danger-ink',
 
-    editor: 'flex min-w-70 flex-col gap-2 p-3',
+    editor: 'flex min-w-[min(17.5rem,calc(100vw-2rem))] max-w-full flex-col gap-2 p-3',
     editorHeader: 'flex items-center justify-between gap-4 text-xs font-medium text-subtle',
     editorHint: 'flex items-center gap-1 font-normal',
     editorKbd: 'inline-flex h-4.5 items-center rounded border border-line bg-surface-alt px-1 font-sans text-[10px] leading-none',
 
     // Inputs
-    booleanInput: 'flex gap-1 pr-2 pl-1',
-    booleanYes: 'grow border-l-4 border-positive text-positive-ink aria-pressed:border-green-800 aria-pressed:bg-positive! aria-pressed:text-slate-900',
-    booleanNo: 'grow border-r-4 border-danger text-danger-ink aria-pressed:border-red-800 aria-pressed:bg-danger! aria-pressed:text-slate-900',
+    booleanInput: 'flex items-center gap-1 p-[3px]',
+    booleanYes: 'grow rounded-custom border border-line bg-surface font-medium text-muted shadow-control hover:bg-hover hover:text-positive-ink aria-pressed:border-positive-ink/50 aria-pressed:bg-positive/12 aria-pressed:text-positive-ink dark:aria-pressed:border-positive dark:aria-pressed:bg-positive/25 dark:aria-pressed:text-positive-ink',
+    booleanNo: 'grow rounded-custom border border-line bg-surface font-medium text-muted shadow-control hover:bg-hover hover:text-danger-ink aria-pressed:border-danger/50 aria-pressed:bg-danger/12 aria-pressed:text-danger-ink dark:aria-pressed:border-danger dark:aria-pressed:bg-danger/25 dark:aria-pressed:text-danger-ink',
     booleanRemove: 'shrink-0',
     timeAgoActions: 'flex gap-1',
     timeAgoMenu: 'w-40',

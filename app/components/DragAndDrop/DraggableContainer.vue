@@ -41,13 +41,11 @@ const { arrivedState } = useScroll(scrollEl)
 useDragAndDrop(props, scrollEl)
 
 function handleWheel(ev: WheelEvent) {
-  // Scrolling down
   if (ev.deltaY > 0 && !arrivedState.bottom) {
+    // Scrolling down
     ev.stopPropagation()
-  }
-
-  // Scrolling up
-  else if (ev.deltaY < 0 && !arrivedState.top) {
+  } else if (ev.deltaY < 0 && !arrivedState.top) {
+    // Scrolling up
     ev.stopPropagation()
   }
 }
@@ -91,16 +89,6 @@ function enableDrop() {
   isNoDrop.value = false
 }
 
-type DraggableContainerElement = HTMLDivElement & {
-  getItems?: typeof getItems
-  removeItem?: typeof removeItem
-  insertItem?: typeof insertItem
-  moveItem?: typeof handleMoveItem
-  getParent?: typeof getParent
-  disableDrop?: typeof disableDrop
-  enableDrop?: typeof enableDrop
-}
-
 onMounted(() => {
   Object.assign(scrollEl.value ?? {}, {
     getItems,
@@ -120,6 +108,7 @@ onMounted(() => {
     data-slot="draggable-container"
     data-draggable-container="true"
     :data-orientation="direction"
+    :data-drag-group="group || undefined"
     :data-no-drop="isNoDrop || undefined"
     :class="ui.base"
     @dragstart.prevent

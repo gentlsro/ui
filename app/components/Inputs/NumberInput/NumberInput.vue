@@ -94,12 +94,14 @@ const {
   getInputElement,
   handleClickWrapper,
   handleFocusOrClick,
+  handleMouseDown,
   handleBlur,
   handleKeydown,
 } = useInputUtils({
   emit: emits,
   props,
   maskRef: mask,
+  preventFocusOnTouch: props.preventFocusOnTouch,
 })
 
 // Validation
@@ -216,6 +218,7 @@ defineExpose({
         class="flex-1"
         :class="inputClass"
         v-bind="{ ...ariaProps, ...spinbuttonProps, ...inputProps }"
+        @mousedown="handleMouseDown"
         @focus="handleFocusOrClick"
         @blur="handleBlur"
         @keydown="handleInputKeydown"

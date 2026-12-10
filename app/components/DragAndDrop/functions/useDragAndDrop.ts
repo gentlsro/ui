@@ -33,6 +33,29 @@ function getContainerAt(point: IDragPoint) {
     .find(el => el.getAttribute('data-draggable-container')) as IContainerEl | undefined
 }
 
+function canDropIntoContainer(
+  sourceEl: HTMLElement | null | undefined,
+  targetEl: HTMLElement | null | undefined,
+) {
+  if (!sourceEl || !targetEl) {
+    return false
+  }
+
+  if (sourceEl === targetEl) {
+    return true
+  }
+
+  const sourceGroup = sourceEl.getAttribute('data-drag-group')
+  const targetGroup = targetEl.getAttribute('data-drag-group')
+
+  // If either container declares a drag group, cross-container drops require an exact match
+  if (sourceGroup || targetGroup) {
+    return sourceGroup === targetGroup
+  }
+
+  return true
+}
+
 /**
  * Drag and drop between `DraggableContainer`s on ui-sdk's drag building blocks (`attachPointerDrag`). The pointer
  * engine (the 3 px threshold, the copy in the top layer, auto-scroll, Escape, the touch hold) is the one of List,
@@ -122,6 +145,7 @@ export function useDragAndDrop<T = IItem>(
         return true
       },
       preview: () => pressed?.itemEl ?? el,
+      scroller: () => dndState.targetContainerEl ?? el,
       onStart: point => handleDragStart(point),
       onMove: point => handleDragMove(point),
       decorate: copy => {
@@ -177,12 +201,29 @@ export function useDragAndDrop<T = IItem>(
     }
 
     _draggedItem.pos = point
-    dndState.targetContainerEl = getContainerAt(point) ?? dndState.targetContainerEl
+
+    const hitContainer = getContainerAt(point)
+    if (hitContainer) {
+      if (!canDropIntoContainer(dndState.draggedContainerEl, hitContainer)) {
+        return
+      }
+
+      dndState.targetContainerEl = hitContainer
+    }
+
     handleDragOverContainer(_draggedItem)
   }
 
   async function handleDragEnd() {
     if (!dndState.draggedEl || !dndState.draggedContainerEl || !hasMoved) {
+      return
+    }
+
+    // Releasing directly over an incompatible group container cancels the drag cleanly
+    const releaseContainer = draggedItem.value ? getContainerAt(draggedItem.value.pos) : undefined
+    if (releaseContainer && !canDropIntoContainer(dndState.draggedContainerEl, releaseContainer)) {
+      cancelDrag()
+
       return
     }
 
@@ -201,7 +242,7 @@ export function useDragAndDrop<T = IItem>(
     const isNoDrop = dndState.targetContainerEl.hasAttribute('data-no-drop')
 
     if (isNoDrop || isSamePosition) {
-      setTimeout(() => cancelDrag())
+      cancelDrag()
 
       return
     }
@@ -243,14 +284,16 @@ export function useDragAndDrop<T = IItem>(
   }
 
   function handleDragOverContainer(draggedItem: IDraggedItem<T>) {
-    const direction = options?.direction ?? 'vertical'
-
     if (
       !dndState.targetContainerEl
       || !dndState.draggedContainerEl
     ) {
       return
     }
+
+    const direction = dndState.targetContainerEl.getAttribute('data-orientation')
+      ?? options?.direction
+      ?? 'vertical'
 
     const isNoDrop = dndState.targetContainerEl?.hasAttribute('data-no-drop')
 
@@ -312,14 +355,11 @@ export function useDragAndDrop<T = IItem>(
       // the Vue internals
       rollbackToOriginalPosition()
 
-      // When moving within the same container, we need to `move` the item
+      // When moving within the same container, we need to `move` the item;
+      // otherwise remove it from the old container and insert into the new one
       if (isSameContainer) {
         targetContainerEl?.moveItem?.(dndState.draggedElInitialIdx!, dndState.toIdx!)
-      }
-
-      // When moving to a different container, we need to `remove` the item from the old container
-      // and `insert` it into the new container
-      else {
+      } else {
         targetContainerEl?.insertItem?.(dndState.toIdx!, draggedItem.value.ref)
         draggedContainerEl?.removeItem?.(draggedItem.value.ref)
       }

@@ -10,7 +10,9 @@ import { colors, useColors } from '../../../composables/useColors'
 // Constants
 import { GENERIC_COLORS, THEME_COLORS } from './constants/brand-colors'
 
-const props = defineProps<IColorPickerProps>()
+const props = withDefaults(defineProps<IColorPickerProps>(), {
+  autoClose: true,
+})
 const emits = defineEmits<{
   (e: 'update:opacity', value: number | undefined): void
   (e: 'update:color', value: string | undefined): void
@@ -49,8 +51,8 @@ const themeColors = computed(() => {
           },
         }]
       : []),
-    ...(hasWhite ? [{ tw: 'white', hex: '#FFFFFF', rgba: 'rgba(255, 255, 255, 1)', style: { border: '1px solid #000' } }] : []),
-    ...(hasBlack ? [{ tw: 'black', hex: '#000000', rgba: 'rgba(0, 0, 0, 1)' }] : []),
+    ...(hasWhite ? [{ tw: 'white', hex: '#FFFFFF', rgba: 'rgba(255, 255, 255, 1)', style: { boxShadow: 'inset 0 0 0 1px var(--color-line)' } }] : []),
+    ...(hasBlack ? [{ tw: 'black', hex: '#000000', rgba: 'rgba(0, 0, 0, 1)', style: { boxShadow: 'inset 0 0 0 1px var(--color-line)' } }] : []),
     ...THEME_COLORS.filter(color => !disallowedColors.value.has(color)).map(color => ({
       tw: color,
       hex: getColor(color, undefined, true),
@@ -135,57 +137,71 @@ watch(sRGBHex, value => {
 })
 
 // Methods
+function isThemeColorSelected(themeColor: { tw: string, hex?: string }) {
+  if (themeColor.tw === 'transparent') {
+    return model.value === 'transparent'
+  }
+
+  if (!colorSelected.value || !themeColor.hex) {
+    return false
+  }
+
+  return colorSelected.value.toLowerCase() === themeColor.hex.toLowerCase()
+}
+
+function isStandardColorSelected(columnColor: { hex: string }) {
+  if (!colorSelected.value) {
+    return false
+  }
+
+  return colorSelected.value.toLowerCase() === columnColor.hex.toLowerCase()
+}
+
+function clearColor() {
+  model.value = undefined
+  emits('update:color', undefined)
+
+  if (props.autoClose) {
+    $hide()
+  }
+}
+
 function setColor(color: { tw: string, hex: string, rgba: string }) {
   const { tw, hex, rgba } = color
 
   // Handle transparent color
   if (tw === 'transparent') {
     model.value = 'transparent'
-    emits('update:color', model.value)
-    $hide()
-
-    return
-  }
-
-  // RGBA
-  if (props.rgba) {
+  } else if (props.rgba) {
     model.value = rgba
-    emits('update:color', model.value)
-    $hide()
-
-    return
-  }
-
-  // TW
-  if (props.tw) {
+  } else if (props.tw) {
     model.value = tw
-    emits('update:color', model.value)
-    $hide()
-
-    return
+  } else {
+    model.value = hex
   }
 
-  // Hex
-  model.value = hex
   emits('update:color', model.value)
-  $hide()
+
+  if (props.autoClose) {
+    $hide()
+  }
 }
 </script>
 
 <template>
-  <div class="flex flex-col gap-y-3">
+  <div class="flex max-w-full flex-col gap-y-3">
     <!-- Theme colors -->
     <div class="flex flex-col flex-wrap gap-y-px">
       <div class="text-sm tracking-wide text-ca">
         {{ $t('color.theme') }}
       </div>
 
-      <div class="flex justify-between">
-        <div class="grid grid-flow-col gap-x-px">
+      <div class="flex justify-between gap-2 overflow-x-auto p-0.5">
+        <div class="grid w-max shrink-0 grid-flow-col gap-x-px">
           <button
             type="button"
             class="color-block color-block--auto"
-            @click="model = undefined"
+            @click="clearColor"
           >
             {{ $t('color.auto') }}
           </button>
@@ -195,11 +211,11 @@ function setColor(color: { tw: string, hex: string, rgba: string }) {
             :key="themeColor.tw"
             type="button"
             :aria-label="themeColor.tw"
-            :aria-pressed="themeColor.tw === 'transparent' ? model === 'transparent' : colorSelected?.toLowerCase() === themeColor.hex?.toLowerCase()"
+            :aria-pressed="isThemeColorSelected(themeColor)"
             :data-color="themeColor.tw"
             :style="{ backgroundColor: themeColor.hex, ...themeColor.style }"
             class="color-block"
-            :class="{ 'is-selected': colorSelected?.toLowerCase() === themeColor.hex?.toLowerCase() }"
+            :class="{ 'is-selected': isThemeColorSelected(themeColor) }"
             @click="setColor(themeColor)"
           />
         </div>
@@ -219,29 +235,31 @@ function setColor(color: { tw: string, hex: string, rgba: string }) {
     </div>
 
     <!-- Standard colors -->
-    <div class="flex flex-col">
+    <div class="flex max-w-full flex-col">
       <div class="w-full text-sm tracking-wide text-ca">
         {{ $t('color.standard') }}
       </div>
 
-      <div class="grid grid-flow-col gap-x-px">
-        <div
-          v-for="(columnColors, colorKey) in standardColorsByColumn"
-          :key="colorKey"
-          class="grid gap-y-px"
-        >
-          <button
-            v-for="columnColor in columnColors"
-            :key="columnColor.tw"
-            type="button"
-            :aria-label="columnColor.tw"
-            :aria-pressed="colorSelected === columnColor.hex"
-            :data-color="columnColor.tw"
-            :style="{ backgroundColor: columnColor.hex }"
-            :class="{ 'is-selected': colorSelected === columnColor.hex }"
-            class="color-block"
-            @click="setColor(columnColor)"
-          />
+      <div class="overflow-x-auto p-0.5">
+        <div class="grid w-max grid-flow-col gap-x-px">
+          <div
+            v-for="(columnColors, colorKey) in standardColorsByColumn"
+            :key="colorKey"
+            class="grid gap-y-px"
+          >
+            <button
+              v-for="columnColor in columnColors"
+              :key="columnColor.tw"
+              type="button"
+              :aria-label="columnColor.tw"
+              :aria-pressed="isStandardColorSelected(columnColor)"
+              :data-color="columnColor.tw"
+              :style="{ backgroundColor: columnColor.hex }"
+              :class="{ 'is-selected': isStandardColorSelected(columnColor) }"
+              class="color-block"
+              @click="setColor(columnColor)"
+            />
+          </div>
         </div>
       </div>
 
@@ -275,7 +293,15 @@ function setColor(color: { tw: string, hex: string, rgba: string }) {
 .color-block {
   width: 1.5rem;
   height: 1.5rem;
+  flex-shrink: 0;
   cursor: pointer;
+
+  @media (pointer: coarse) {
+    width: 2rem;
+    height: 2rem;
+    min-width: 2rem;
+    min-height: 2rem;
+  }
 
   &:hover {
     z-index: 1;
@@ -284,7 +310,7 @@ function setColor(color: { tw: string, hex: string, rgba: string }) {
 
   &.is-selected {
     z-index: 1;
-    outline: 1px solid;
+    outline: 2px solid var(--color-primary);
     outline-offset: 1px;
   }
 }

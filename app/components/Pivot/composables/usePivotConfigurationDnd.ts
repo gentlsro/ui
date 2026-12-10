@@ -36,16 +36,23 @@ function getEntryKey(el: HTMLElement) {
 export function usePivotConfigurationDnd(options: {
   lists: () => Array<HTMLElement | null | undefined>
   onDrop: (source: IPivotConfigurationDragSource, drop: IPivotConfigurationDrop) => void
+  onRemove?: (source: IPivotConfigurationDragSource) => void
 }) {
   const dragged = ref<IPivotConfigurationDragSource>()
   const dropTarget = ref<IPivotConfigurationDrop>()
+  const isOverRemoveZone = ref(false)
+
+  function findListAtPoint(point: { x: number, y: number }) {
+    const lists = options.lists()
+
+    return document
+      .elementsFromPoint(point.x, point.y)
+      .find((el): el is HTMLElement => el instanceof HTMLElement && lists.includes(el))
+  }
 
   function findDrop(point: { x: number, y: number }): IPivotConfigurationDrop | undefined {
     const source = dragged.value
-    const lists = options.lists()
-    const list = document
-      .elementsFromPoint(point.x, point.y)
-      .find((el): el is HTMLElement => el instanceof HTMLElement && lists.includes(el))
+    const list = findListAtPoint(point)
     const role = list?.dataset.role
 
     if (!list || !source || !role || role === 'all') {
@@ -117,6 +124,10 @@ export function usePivotConfigurationDnd(options: {
         onMove: point => {
           const next = findDrop(point)
           const current = dropTarget.value
+          const source = dragged.value
+          const hoveredRole = findListAtPoint(point)?.dataset.role
+
+          isOverRemoveZone.value = !!source && source.list !== 'all' && hoveredRole === 'all'
 
           if (next?.list !== current?.list || next?.index !== current?.index || next?.line !== current?.line) {
             dropTarget.value = next
@@ -126,11 +137,15 @@ export function usePivotConfigurationDnd(options: {
           // The release can come before the last move was handled: resolve the target at the release point.
           const drop = canceled ? undefined : findDrop(point)
           const source = dragged.value
+          const hoveredRole = canceled ? undefined : findListAtPoint(point)?.dataset.role
           dragged.value = undefined
           dropTarget.value = undefined
+          isOverRemoveZone.value = false
 
           if (source && drop) {
             options.onDrop(source, drop)
+          } else if (source && source.list !== 'all' && hoveredRole === 'all') {
+            options.onRemove?.(source)
           }
         },
       })
@@ -152,5 +167,5 @@ export function usePivotConfigurationDnd(options: {
     return !!source && source.list === list && (source.measureId ?? source.field) === key
   }
 
-  return { dragged, dropTarget, attach, detach, isDragged }
+  return { dragged, dropTarget, isOverRemoveZone, attach, detach, isDragged }
 }

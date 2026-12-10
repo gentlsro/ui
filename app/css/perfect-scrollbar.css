@@ -25,6 +25,8 @@
     background-color 0.2s linear,
     opacity 0.2s linear;
   height: 15px;
+  max-width: 100%;
+  overflow: hidden;
   /* there must be 'bottom' or 'top' for ps__rail-x */
   bottom: 0px;
   /* please don't change 'position' */
@@ -41,6 +43,8 @@
     background-color 0.2s linear,
     opacity 0.2s linear;
   width: 15px;
+  max-height: 100%;
+  overflow: hidden;
   /* there must be 'right' or 'left' for ps__rail-y */
   right: 0;
   /* please don't change 'position' */

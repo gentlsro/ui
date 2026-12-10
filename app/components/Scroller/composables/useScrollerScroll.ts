@@ -61,8 +61,12 @@ export function useScrollerScroll(onScrolled: (position: number) => void, axis: 
   }
 
   // Via buttons
+  let isHoldingBtn = false
+  let didRafScroll = false
+
   const { pause, resume } = useRafFn(({ delta }) => {
     // Preserve the old acceleration (4→16 px per 5 ms) independently of refresh rate.
+    didRafScroll = true
     const elapsed = Math.min(delta, 64)
     handleScroll(btnScrollSpeed * elapsed / 5, btnScrollDirection)
     btnScrollSpeed = Math.max(-16, Math.min(16, btnScrollSpeed * 1.02 ** (elapsed / 5)))
@@ -113,13 +117,27 @@ export function useScrollerScroll(onScrolled: (position: number) => void, axis: 
     window.addEventListener('click', swallowClick, true)
     window.addEventListener('pointerdown', disarmClickSwallow, true)
 
+    isHoldingBtn = true
+    didRafScroll = false
     btnScrollSpeed = increment ? 4 : -4
     btnScrollDirection = direction
     resume()
   }
 
+  function stopHold() {
+    pause()
+    if (isHoldingBtn) {
+      isHoldingBtn = false
+      if (!didRafScroll) {
+        handleScroll(btnScrollSpeed > 0 ? 80 : -80, btnScrollDirection)
+      }
+    }
+  }
+
   // No click follows a cancelled pointer (a touch the browser takes over)
   function cancelHold() {
+    isHoldingBtn = false
+    didRafScroll = false
     pause()
     disarmClickSwallow()
   }
@@ -132,9 +150,9 @@ export function useScrollerScroll(onScrolled: (position: number) => void, axis: 
     }
   }
 
-  useEventListener('pointerup', pause)
+  useEventListener('pointerup', stopHold)
   useEventListener('pointercancel', cancelHold)
-  useEventListener('blur', pause)
+  useEventListener('blur', cancelHold)
   onScopeDispose(cancelHold)
 
   watch(axis === 'x' ? x : y, onScrolled)

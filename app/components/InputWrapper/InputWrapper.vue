@@ -69,7 +69,7 @@ const theme = computed(() => {
   return inputWrapperTheme({
     layout: props.layout,
     size: props.size,
-    cell: isCell.value,
+    variant: props.variant,
     readonly: !!props.readonly,
     disabled: !!props.disabled,
     invalid: hasIssues.value,
@@ -340,10 +340,10 @@ defineExpose({ element: wrapperEl })
    that space from padding to margin (scrolling chip rows). The theme's `control` slot reads `--fontSize`,
    `--lineHeight`, `--padding` and `--margin`; a table row's edited cell zeroes the last two */
 [data-slot='input-wrapper'] {
-  --field-h: 2.5rem;
-  --field-px: 0.75rem;
-  --fontSize: 1rem;
-  --lineHeight: 1.625rem;
+  --field-h: 2.25rem;
+  --field-px: 0.6875rem;
+  --fontSize: 0.875rem;
+  --lineHeight: 1.375rem;
   --field-pt: calc((var(--field-h) - var(--lineHeight)) / 2);
   --field-pb: var(--field-pt);
   --padding: var(--field-pt) var(--field-px) var(--field-pb);
@@ -360,14 +360,14 @@ defineExpose({ element: wrapperEl })
 
 [data-slot='input-wrapper'][data-size='sm'] {
   --field-h: 2rem;
-  --fontSize: 0.875rem;
-  --lineHeight: 1.5rem;
+  --fontSize: 0.8125rem;
+  --lineHeight: 1.25rem;
 }
 
 [data-slot='input-wrapper'][data-size='lg'] {
-  --field-h: 3rem;
-  --fontSize: 1.125rem;
-  --lineHeight: 1.75rem;
+  --field-h: 2.75rem;
+  --fontSize: 0.9375rem;
+  --lineHeight: 1.5rem;
 }
 
 /* Label inside: a taller box; with a label the value sits under it */
@@ -412,6 +412,11 @@ defineExpose({ element: wrapperEl })
 [data-slot='input-wrapper'][data-prefer-margin] {
   --padding: 0 var(--field-px);
   --margin: var(--field-pt) 0 var(--field-pb);
+}
+
+/* `margin` sits outside `min-height`; subtract the moved padding so total height stays `--field-h`. */
+[data-slot='input-wrapper'][data-prefer-margin] [data-slot='control'] {
+  min-height: calc(var(--field-h) - var(--field-pt) - var(--field-pb));
 }
 </style>
 
@@ -518,11 +523,17 @@ defineExpose({ element: wrapperEl })
 /* (the label lets a tap through to the input; its hint takes pointer events of its own, InputLabel) */
 [data-layout='label-inside'] > .input-wrapper__body > .input-wrapper__label {
   position: relative;
+  z-index: 2;
   order: 2;
   grid-area: input;
   width: 100%;
   height: 100%;
   pointer-events: none;
+}
+
+[data-layout='label-inside'] > .input-wrapper__body > .input-wrapper__border {
+  position: relative;
+  z-index: 2;
 }
 
 [data-layout='label-inside'] > .input-wrapper__body > .input-wrapper__below {
@@ -531,11 +542,15 @@ defineExpose({ element: wrapperEl })
 
 .input-wrapper__filler {
   position: absolute;
+  z-index: 1;
+  top: 1px;
+  right: 0;
+  left: 0;
   order: 1;
   grid-column: input;
   grid-row: 1 / 2;
   width: 100%;
-  height: 100%;
+  height: calc(100% - 1px);
   pointer-events: none;
   border-top-left-radius: var(--input-radius);
   border-top-right-radius: var(--input-radius);

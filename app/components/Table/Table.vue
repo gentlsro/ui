@@ -308,10 +308,13 @@ onMounted(() => {
         v-if="hasToolbar"
         :features
       >
-        <template #selection-menu="{ selection: selectionValue }">
+        <template
+          v-if="slots['selection-menu']"
+          #selection-menu="selectionMenuProps"
+        >
           <slot
             name="selection-menu"
-            :selection="selectionValue"
+            v-bind="selectionMenuProps"
           />
         </template>
       </TableToolbar>

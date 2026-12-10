@@ -5,6 +5,7 @@ import type { IFileInputProps } from './types/file-input-props.type'
 const props = defineProps<IFileInputProps & {
   fileRemoveFnc: (idx: number | string) => void
   openFileDialog: () => void
+  isOverDropZone?: boolean
 }>()
 
 // Layout
@@ -28,7 +29,15 @@ function handleClick() {
 <template>
   <div
     class="file-input__inner"
-    :class="[ui?.innerClass, { 'is-editable': isEditable, 'is-multi': multi }]"
+    :class="[
+      ui?.innerClass,
+      {
+        'is-editable': isEditable,
+        'is-multi': multi,
+        'is-dragged-over': isOverDropZone,
+        'is-disabled': disabled,
+      },
+    ]"
     :style="ui?.innerStyle"
     @click="handleClick"
   >
@@ -58,41 +67,38 @@ function handleClick() {
 .file-input__inner {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 0.5rem;
-  min-height: 12.5rem;
-  padding: 0.5rem;
-  border-color: rgb(212 212 212 / 0.8);
-  border-radius: 0.75rem;
-  background-color: white;
+  grid-template-columns: repeat(auto-fill, minmax(216px, 1fr));
+  align-content: start;
+  gap: 0.625rem;
+  min-height: 11.5rem;
+  padding: 0.625rem;
+  border: 1px solid var(--color-field-border);
+  border-radius: var(--radius-custom);
+  background-color: var(--color-surface-alt);
   overflow: auto;
   cursor: default;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease,
+    box-shadow 150ms ease;
 
-  &.is-dragger-over,
-  &:hover {
-    border-color: #d4d4d4;
+  &.is-editable:hover {
+    border-color: var(--color-field-border-hover);
+  }
 
-    .file-input-wrapper-hint {
-      color: var(--color-darker);
-    }
+  &.is-dragged-over {
+    border-style: dashed;
+    border-color: var(--color-primary-ink);
+    background-color: color-mix(in srgb, var(--color-selected) 70%, var(--color-surface-alt));
+    box-shadow: 0 0 0 3px var(--color-focus-halo);
   }
 
   &.is-editable:not(.is-multi) {
     cursor: pointer;
   }
-}
 
-.dark .file-input__inner {
-  border-color: rgb(82 82 82 / 0.5);
-  background-color: #080808;
-
-  &.is-dragger-over,
-  &:hover {
-    border-color: #525252;
-
-    .file-input-wrapper-hint {
-      color: #dee2e6;
-    }
+  &.is-disabled {
+    opacity: 0.6;
   }
 }
 </style>

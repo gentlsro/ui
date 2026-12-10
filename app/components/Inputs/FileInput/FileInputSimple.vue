@@ -59,7 +59,6 @@ function handleOpenDialog(ev?: PointerEvent | FocusEvent) {
 
 // Styles - append
 const appendClass = computed(() => inputAddonClass(mergedProps.value.ui))
-
 </script>
 
 <template>
@@ -106,5 +105,11 @@ const appendClass = computed(() => inputAddonClass(mergedProps.value.ui))
 <style lang="scss" scoped>
 .file-input-simple {
   min-width: 12.5rem;
+
+  &.dragged-over :deep(.input-wrapper-border) {
+    border-style: dashed;
+    border-color: var(--color-primary);
+    background-color: color-mix(in srgb, var(--color-primary) 8%, transparent);
+  }
 }
 </style>

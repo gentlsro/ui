@@ -91,7 +91,7 @@ function handleClose() {
         <slot name="checkmark">
           <Checkmark
             :delay="delay"
-            class="!size-35"
+            class="confirmation-icon"
           />
         </slot>
 
@@ -117,6 +117,7 @@ function handleClose() {
       >
         <slot name="actions" />
         <Btn
+          size="xm"
           :label="$t('general.close')"
           no-uppercase
           no-dim
@@ -130,23 +131,28 @@ function handleClose() {
 </template>
 
 <style scoped>
+.confirmation-icon {
+  flex: 0 1 auto;
+  width: auto !important;
+  height: clamp(2.5rem, 48%, 7rem) !important;
+  aspect-ratio: 1;
+}
+
 .confirmation--enter {
-  animation: confirmation-fade-in-up 350ms linear 1;
+  animation: confirmation-fade-in-up 200ms ease-out 1;
 }
 
 .confirmation--leave {
-  animation: confirmation-fade-out 350ms linear 1;
+  animation: confirmation-fade-out 200ms ease-out 1;
 }
 
 @keyframes confirmation-fade-in-up {
   from {
     opacity: 0;
-    transform: translate3d(0, 100%, 0);
   }
 
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
   }
 }
 

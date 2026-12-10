@@ -23,6 +23,7 @@ type ResizeStart = {
   corner: Corner
   startMouse: { x: number, y: number }
   original: { x: number, y: number, w: number, h: number }
+  pageOrigin: { left: number, top: number, right: number, bottom: number }
 }
 
 type IDimensions = {
@@ -32,25 +33,25 @@ type IDimensions = {
   h?: number | null
 }
 
+type IElementLimits = {
+  minW?: number
+  minH?: number
+  maxW?: number
+  maxH?: number
+}
+
 export function useElementMovement(payload: {
-  constrainToPage?: boolean
+  constrainToPage?: MaybeRefOrGetter<boolean | undefined>
   dimensions?: Ref<IDimensions>
   referenceEl?: MaybeRefOrGetter<HTMLElement | null | undefined>
   moveHandle?: MaybeRefOrGetter<HTMLElement | null | undefined>
   resizeHandles?: MaybeRefOrGetter<HTMLElement | null | undefined>
   canMove?: () => boolean
-  limits?: {
-    minW?: number
-    minH?: number
-    maxW?: number
-    maxH?: number
-  }
+  limits?: MaybeRefOrGetter<IElementLimits | undefined>
 }) {
   const {
     dimensions = ref({ x: 0, y: 0, w: 0, h: 0 }),
     referenceEl,
-    limits,
-    constrainToPage = true,
   } = payload
 
   const isMoving = ref(false)
@@ -119,15 +120,27 @@ export function useElementMovement(payload: {
       // inside any border) only fills values the model does not set yet,
       // such as a Menu's size before its first measurement (0 or unset).
       const rect = toValue(referenceEl)?.getBoundingClientRect()
+      const original = {
+        x: dimensions.value.x ?? rect?.x ?? 0,
+        y: dimensions.value.y ?? rect?.y ?? 0,
+        w: dimensions.value.w || rect?.width || 0,
+        h: dimensions.value.h || rect?.height || 0,
+      }
+      const hasMeasuredRect = !!rect && (rect.width > 0 || rect.height > 0)
+      const pageOrigin = hasMeasuredRect
+        ? { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom }
+        : {
+            left: original.x,
+            top: original.y,
+            right: original.x + original.w,
+            bottom: original.y + original.h,
+          }
+
       resizeStart.value = {
         corner,
         startMouse: pos,
-        original: {
-          x: dimensions.value.x ?? rect?.x ?? 0,
-          y: dimensions.value.y ?? rect?.y ?? 0,
-          w: dimensions.value.w || rect?.width || 0,
-          h: dimensions.value.h || rect?.height || 0,
-        },
+        original,
+        pageOrigin,
       }
       isResizing.value = true
       activeCorner.value = corner
@@ -224,7 +237,7 @@ export function useElementMovement(payload: {
       return
     }
 
-    const { original, startMouse, corner } = resizeStart.value
+    const { original, pageOrigin, startMouse, corner } = resizeStart.value
 
     const dx = pos.x - startMouse.x
     const dy = pos.y - startMouse.y
@@ -273,10 +286,11 @@ export function useElementMovement(payload: {
     }
 
     // Clamp by limits
-    const minW = limits?.minW ?? 0
-    const minH = limits?.minH ?? 0
-    const maxW = limits?.maxW ?? Number.POSITIVE_INFINITY
-    const maxH = limits?.maxH ?? Number.POSITIVE_INFINITY
+    const currentLimits = toValue(payload.limits)
+    const minW = currentLimits?.minW ?? 0
+    const minH = currentLimits?.minH ?? 0
+    const maxW = currentLimits?.maxW ?? Number.POSITIVE_INFINITY
+    const maxH = currentLimits?.maxH ?? Number.POSITIVE_INFINITY
 
     const isWest = corner === 'w' || corner === 'nw' || corner === 'sw'
     const isNorth = corner === 'n' || corner === 'nw' || corner === 'ne'
@@ -309,23 +323,24 @@ export function useElementMovement(payload: {
 
     // Then keep the box inside the page (viewport) on both axes; the opposite
     // edge stays anchored and a box that starts off screen gets a size of 0
-    if (constrainToPage) {
+    const shouldConstrainToPage = toValue(payload.constrainToPage) ?? true
+    if (shouldConstrainToPage) {
       const page = getPageBox()
       const right = original.x + original.w
       const bottom = original.y + original.h
 
       if (corner === 'e' || corner === 'ne' || corner === 'se') {
-        newWidth = Math.min(newWidth, Math.max(0, page.width - original.x))
+        newWidth = Math.min(newWidth, Math.max(0, page.width - pageOrigin.left))
       }
       if (isWest) {
-        newWidth = Math.min(newWidth, Math.max(0, right))
+        newWidth = Math.min(newWidth, Math.max(0, pageOrigin.right))
         newX = right - newWidth
       }
       if (corner === 's' || corner === 'sw' || corner === 'se') {
-        newHeight = Math.min(newHeight, Math.max(0, page.height - original.y))
+        newHeight = Math.min(newHeight, Math.max(0, page.height - pageOrigin.top))
       }
       if (isNorth) {
-        newHeight = Math.min(newHeight, Math.max(0, bottom))
+        newHeight = Math.min(newHeight, Math.max(0, pageOrigin.bottom))
         newY = bottom - newHeight
       }
     }

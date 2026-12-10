@@ -151,7 +151,6 @@ const filterComponentProps = computed(() => {
     :placeholder="`${$t('table.filterValue')}...`"
     data-cy="qb-item__content-value"
   />
-  <!-- Values for `Comparator.IN` and `Comparator.NOT_IN` without distinct data, one chip each -->
   <ChipInput
     v-else-if="isInValueSimple"
     ref="valueInputEl"

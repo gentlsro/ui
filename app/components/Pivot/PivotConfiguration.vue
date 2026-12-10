@@ -28,6 +28,14 @@ import type {
   IPivotConfigurationRole,
   IPivotConfigurationValueEntry,
 } from './functions/pivot-configuration-draft'
+import {
+  getPivotConfigurationChangeCount,
+  getPivotDataTypeCategory,
+  getPresentPivotDataTypeFilters,
+  PIVOT_DATA_TYPE_META,
+  splitPivotHighlight,
+} from './functions/pivot-configuration-meta'
+import type { IPivotDataTypeCategory } from './functions/pivot-configuration-meta'
 
 // Composables
 import { usePivotConfigurationDnd } from './composables/usePivotConfigurationDnd'
@@ -45,6 +53,13 @@ type IProps = {
 
 type IEmits = {
   submit: []
+  close: []
+}
+
+type IUndoSnapshot<TItem extends IItem> = {
+  message: string
+  items: PivotItem<TItem>[]
+  valuesOnRows: boolean
 }
 
 const props = defineProps<IProps>()
@@ -58,30 +73,95 @@ const SUMMARY_OPTIONS = [
 ] as const
 
 const {
+  title,
   items,
   config,
   applyConfiguration,
   cancelTransform,
   transformError,
+  performanceWarning,
 } = usePivotStore<T>()
 
-const allFieldsEl = useTemplateRef('allFieldsEl')
-const rowFieldsEl = useTemplateRef('rowFieldsEl')
-const columnFieldsEl = useTemplateRef('columnFieldsEl')
-const filterFieldsEl = useTemplateRef('filterFieldsEl')
-const dataFieldsEl = useTemplateRef('dataFieldsEl')
+const rootEl = useTemplateRef<HTMLElement>('rootEl')
+const searchInputEl = useTemplateRef<HTMLInputElement>('searchInputEl')
+const allFieldsEl = useTemplateRef<HTMLElement>('allFieldsEl')
+const rowFieldsEl = useTemplateRef<HTMLElement>('rowFieldsEl')
+const columnFieldsEl = useTemplateRef<HTMLElement>('columnFieldsEl')
+const filterFieldsEl = useTemplateRef<HTMLElement>('filterFieldsEl')
+const dataFieldsEl = useTemplateRef<HTMLElement>('dataFieldsEl')
 
 const draftItems = ref([]) as Ref<PivotItem<T>[]>
 const draftValuesOnRows = ref(false)
+const appliedItemsSnapshot = ref([]) as Ref<PivotItem<T>[]>
+const appliedValuesOnRowsSnapshot = ref(false)
+
+const searchQuery = ref('')
+const selectedDataType = ref<IPivotDataTypeCategory | 'all'>('all')
+const activeTab = ref<'fields' | 'layout'>('layout')
+const pickingRole = ref<IPivotConfigurationRole | null>(null)
+const expandedMeasureId = ref<string | null>(null)
+const undoState = shallowRef<IUndoSnapshot<T> | null>(null)
+
+const { start: startUndoTimer, stop: stopUndoTimer } = useTimeoutFn(() => {
+  undoState.value = null
+}, 4500, { immediate: false })
 
 const draftRows = computed(() => getPivotItemsBySingleUsage(draftItems.value, 'row'))
 const draftColumns = computed(() => getPivotItemsBySingleUsage(draftItems.value, 'column'))
 const draftValues = computed(() => getPivotItemsByMultiUsage(draftItems.value, 'value'))
 const draftFilters = computed(() => getPivotFilterItems(draftItems.value))
-
 const draftValueEntries = computed(() => getPivotConfigurationValueEntries(draftItems.value))
 
-const { dropTarget, attach: attachDnd, isDragged } = usePivotConfigurationDnd({
+const appliedRowFields = computed(() => new Set(getPivotItemsBySingleUsage(appliedItemsSnapshot.value, 'row').map(item => String(item.field))))
+const appliedColumnFields = computed(() => new Set(getPivotItemsBySingleUsage(appliedItemsSnapshot.value, 'column').map(item => String(item.field))))
+const appliedFilterFields = computed(() => new Set(getPivotFilterItems(appliedItemsSnapshot.value).map(item => String(item.field))))
+const appliedValueIds = computed(() => new Set(getPivotConfigurationValueEntries(appliedItemsSnapshot.value).map(entry => entry.id)))
+
+const presentTypeFilters = computed(() => getPresentPivotDataTypeFilters(draftItems.value))
+
+const filteredDraftItems = computed(() => {
+  const query = searchQuery.value.trim().toLowerCase()
+
+  return draftItems.value.filter(item => {
+    const matchesType = selectedDataType.value === 'all'
+      || getPivotDataTypeCategory(item.dataType) === selectedDataType.value
+
+    if (!matchesType) {
+      return false
+    }
+
+    if (!query) {
+      return true
+    }
+
+    return item._label.toLowerCase().includes(query)
+  })
+})
+
+const usedDraftItems = computed(() => filteredDraftItems.value.filter(item => isPivotConfigurationItemUsed(item)))
+const availableDraftItems = computed(() => filteredDraftItems.value.filter(item => !isPivotConfigurationItemUsed(item)))
+
+const totalAssignedCount = computed(() => {
+  return draftRows.value.length
+    + draftColumns.value.length
+    + draftValueEntries.value.length
+    + draftFilters.value.length
+})
+
+const hasMultiMeasure = computed(() => {
+  const uniqueFields = new Set(draftValueEntries.value.map(entry => String(entry.item.field)))
+
+  return draftValueEntries.value.length > uniqueFields.size
+})
+
+const changeCount = computed(() => getPivotConfigurationChangeCount({
+  appliedItems: appliedItemsSnapshot.value,
+  draftItems: draftItems.value,
+  appliedValuesOnRows: appliedValuesOnRowsSnapshot.value,
+  draftValuesOnRows: draftValuesOnRows.value,
+}))
+
+const { dragged, dropTarget, isOverRemoveZone, attach: attachDnd, isDragged } = usePivotConfigurationDnd({
   lists: () => [
     allFieldsEl.value,
     rowFieldsEl.value,
@@ -90,6 +170,7 @@ const { dropTarget, attach: attachDnd, isDragged } = usePivotConfigurationDnd({
     dataFieldsEl.value,
   ],
   onDrop: handleDrop,
+  onRemove: handleDragRemove,
 })
 
 function clonePivotItem(item: PivotItem<T>) {
@@ -128,11 +209,61 @@ function clonePivotItem(item: PivotItem<T>) {
   return clone
 }
 
-function resetDraftItems() {
-  draftItems.value = items.value.map(clonePivotItem)
-  normalizePivotMeasureIds(draftItems.value)
-  draftValuesOnRows.value = !!config.value?.valuesOnRows
+function captureSnapshot() {
+  return {
+    items: draftItems.value.map(clonePivotItem),
+    valuesOnRows: draftValuesOnRows.value,
+  }
+}
+
+function pushUndo(message: string, mutate: () => void) {
+  const before = captureSnapshot()
+  mutate()
+  expandedMeasureId.value = null
+  undoState.value = { message, ...before }
+  stopUndoTimer()
+  startUndoTimer()
+}
+
+function handleUndo() {
+  const snapshot = undoState.value
+
+  if (!snapshot) {
+    return
+  }
+
+  draftItems.value = snapshot.items.map(clonePivotItem)
+  draftValuesOnRows.value = snapshot.valuesOnRows
   normalizeDraftUsage()
+  undoState.value = null
+  stopUndoTimer()
+}
+
+function resetDraftItems() {
+  const seeded = items.value.map(clonePivotItem)
+  normalizePivotMeasureIds(seeded)
+  normalizePivotConfigurationUsage(seeded)
+
+  draftItems.value = seeded
+  draftValuesOnRows.value = !!config.value?.valuesOnRows
+  appliedItemsSnapshot.value = seeded.map(clonePivotItem)
+  appliedValuesOnRowsSnapshot.value = !!config.value?.valuesOnRows
+  pickingRole.value = null
+  expandedMeasureId.value = null
+  undoState.value = null
+  stopUndoTimer()
+}
+
+function handleResetDraft() {
+  if (!changeCount.value) {
+    return
+  }
+
+  pushUndo($t('pivot.draftReset'), () => {
+    draftItems.value = appliedItemsSnapshot.value.map(clonePivotItem)
+    draftValuesOnRows.value = appliedValuesOnRowsSnapshot.value
+    normalizeDraftUsage()
+  })
 }
 
 function setRoleOrder(role: IPivotConfigurationRole, ordered: PivotItem<T>[]) {
@@ -143,24 +274,81 @@ function normalizeDraftUsage() {
   normalizePivotConfigurationUsage(draftItems.value)
 }
 
+function getRoleLabel(role: IPivotConfigurationRole) {
+  switch (role) {
+    case 'row':
+      return $t('pivot.rowFields')
+    case 'column':
+      return $t('pivot.columnFields')
+    case 'value':
+      return $t('pivot.dataFields')
+    case 'filter':
+      return $t('pivot.filterFields')
+  }
+}
+
+function getRoleIcon(role: IPivotConfigurationRole) {
+  switch (role) {
+    case 'row':
+      return 'i-material-symbols:view-list'
+    case 'column':
+      return 'i-material-symbols:view-column'
+    case 'value':
+      return 'i-material-symbols:functions'
+    case 'filter':
+      return 'i-ic:round-filter-alt'
+  }
+}
+
+function getFieldValueCount(item: PivotItem<T>) {
+  return item.usage.value?.length ?? 0
+}
+
+function getFieldTypeMeta(item: PivotItem<T>) {
+  return PIVOT_DATA_TYPE_META[getPivotDataTypeCategory(item.dataType)]
+}
+
+function isRoleEntryNew(role: IPivotConfigurationRole, key: string) {
+  switch (role) {
+    case 'row':
+      return !appliedRowFields.value.has(key)
+    case 'column':
+      return !appliedColumnFields.value.has(key)
+    case 'filter':
+      return !appliedFilterFields.value.has(key)
+    case 'value':
+      return !appliedValueIds.value.has(key)
+  }
+}
+
 function addItemToRole(
   item: PivotItem<T>,
   role: IPivotConfigurationRole,
-  index: number,
+  index?: number,
 ) {
-  addPivotConfigurationRole({ items: draftItems.value, item, role, index })
+  const targetIndex = index ?? (
+    role === 'value'
+      ? draftValueEntries.value.length
+      : getRoleEntries(role).length
+  )
+
+  addPivotConfigurationRole({ items: draftItems.value, item, role, index: targetIndex })
 }
 
-function removeItemFromRole(item: PivotItem<T>, role: IPivotConfigurationRole) {
-  removePivotConfigurationRole({ items: draftItems.value, item, role })
+function removeItemFromRole(item: PivotItem<T>, role: Exclude<IPivotConfigurationRole, 'value'>) {
+  pushUndo($t('pivot.removedFromRole', { field: item._label, role: getRoleLabel(role) }), () => {
+    removePivotConfigurationRole({ items: draftItems.value, item, role })
+  })
 }
 
 function removeValueEntry(entry: IPivotConfigurationValueEntry<T>) {
-  removePivotConfigurationRole({
-    items: draftItems.value,
-    item: entry.item,
-    role: 'value',
-    measureId: entry.id,
+  pushUndo($t('pivot.removedFromRole', { field: entry.item._label, role: getRoleLabel('value') }), () => {
+    removePivotConfigurationRole({
+      items: draftItems.value,
+      item: entry.item,
+      role: 'value',
+      measureId: entry.id,
+    })
   })
 }
 
@@ -173,7 +361,63 @@ function removeRoleEntry(
 }
 
 function toggleItem(item: PivotItem<T>) {
+  if (isPivotConfigurationItemUsed(item)) {
+    pushUndo($t('pivot.removedFromLayout', { field: item._label }), () => {
+      togglePivotConfigurationItem({ items: draftItems.value, item })
+    })
+
+    return
+  }
+
   togglePivotConfigurationItem({ items: draftItems.value, item })
+}
+
+function quickToggleRole(item: PivotItem<T>, role: IPivotConfigurationRole) {
+  if (role === 'value') {
+    addItemToRole(item, 'value')
+
+    return
+  }
+
+  const isInRole = role === 'row'
+    ? !!item.usage.row
+    : role === 'column'
+      ? !!item.usage.column
+      : item.usage.filter !== undefined
+
+  if (isInRole) {
+    removeItemFromRole(item, role)
+
+    return
+  }
+
+  addItemToRole(item, role)
+}
+
+function handleFieldRowClick(item: PivotItem<T>) {
+  if (!pickingRole.value) {
+    return
+  }
+
+  addItemToRole(item, pickingRole.value)
+}
+
+function togglePickRole(role: IPivotConfigurationRole) {
+  if (pickingRole.value === role) {
+    pickingRole.value = null
+
+    return
+  }
+
+  pickingRole.value = role
+  activeTab.value = 'fields'
+  nextTick(() => searchInputEl.value?.focus())
+}
+
+function toggleDataTypeFilter(category: IPivotDataTypeCategory | 'all') {
+  selectedDataType.value = selectedDataType.value === category && category !== 'all'
+    ? 'all'
+    : category
 }
 
 function getRoleEntries(role: Exclude<IPivotConfigurationRole, 'value'>) {
@@ -189,7 +433,7 @@ function getRoleEntries(role: Exclude<IPivotConfigurationRole, 'value'>) {
  * (it stays there), an entry from another list moves, an entry in its own list is reordered.
  */
 function handleDrop(source: IPivotConfigurationDragSource, drop: IPivotConfigurationDrop) {
-  const item = draftItems.value.find(item => String(item.field) === source.field)
+  const item = draftItems.value.find(candidate => String(candidate.field) === source.field)
 
   if (!item) {
     return
@@ -217,38 +461,154 @@ function handleDrop(source: IPivotConfigurationDragSource, drop: IPivotConfigura
   normalizeDraftUsage()
 }
 
+function handleDragRemove(source: IPivotConfigurationDragSource) {
+  if (source.list === 'all') {
+    return
+  }
+
+  const item = draftItems.value.find(candidate => String(candidate.field) === source.field)
+
+  if (!item) {
+    return
+  }
+
+  const role = source.list
+
+  pushUndo($t('pivot.removedFromRole', { field: item._label, role: getRoleLabel(role) }), () => {
+    removeRoleEntry(item, role, source.measureId)
+    normalizeDraftUsage()
+  })
+}
+
+function handleFieldKeydown(event: KeyboardEvent, item: PivotItem<T>) {
+  const key = event.key.toLowerCase()
+
+  if (key === 'enter' || key === ' ') {
+    event.preventDefault()
+
+    if (pickingRole.value) {
+      addItemToRole(item, pickingRole.value)
+    } else {
+      toggleItem(item)
+    }
+
+    return
+  }
+
+  if (key === 'arrowdown' || key === 'arrowup') {
+    event.preventDefault()
+    const rows = [...(allFieldsEl.value?.querySelectorAll<HTMLElement>('.pivot-configuration__row') ?? [])]
+    const current = event.currentTarget as HTMLElement
+    const nextIndex = rows.indexOf(current) + (key === 'arrowdown' ? 1 : -1)
+
+    if (rows[nextIndex]) {
+      rows[nextIndex].focus()
+    } else if (nextIndex < 0) {
+      searchInputEl.value?.focus()
+    }
+
+    return
+  }
+
+  if (!event.altKey && !event.metaKey && !event.ctrlKey) {
+    const roleMap: Record<string, IPivotConfigurationRole> = {
+      r: 'row',
+      c: 'column',
+      v: 'value',
+      f: 'filter',
+    }
+    const targetRole = roleMap[key]
+
+    if (targetRole) {
+      event.preventDefault()
+      quickToggleRole(item, targetRole)
+    }
+  }
+}
+
+function handleSearchKeydown(event: KeyboardEvent) {
+  if (event.key === 'ArrowDown') {
+    const firstRow = allFieldsEl.value?.querySelector<HTMLElement>('.pivot-configuration__row')
+
+    if (firstRow) {
+      event.preventDefault()
+      firstRow.focus()
+    }
+  } else if (event.key === 'Enter') {
+    const firstItem = usedDraftItems.value[0] ?? availableDraftItems.value[0]
+
+    if (firstItem) {
+      event.preventDefault()
+
+      if (pickingRole.value) {
+        addItemToRole(firstItem, pickingRole.value)
+      } else {
+        toggleItem(firstItem)
+      }
+    }
+  }
+}
+
 function handleEntryKeydown(
   event: KeyboardEvent,
   role: IPivotConfigurationRole,
   item: PivotItem<T>,
   measureId?: string,
 ) {
-  if (!event.altKey || !['ArrowUp', 'ArrowDown'].includes(event.key)) {
+  if (event.target !== event.currentTarget) {
     return
   }
 
-  event.preventDefault()
+  if (event.altKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
+    event.preventDefault()
+    const direction = event.key === 'ArrowUp' ? -1 : 1
 
-  const direction = event.key === 'ArrowUp' ? -1 : 1
+    if (role === 'value') {
+      const entries = draftValueEntries.value
+      const currentIndex = entries.findIndex(entry => entry.id === measureId)
+      const targetIndex = Math.max(0, Math.min(currentIndex + direction, entries.length - 1))
 
-  if (role === 'value') {
-    const entries = draftValueEntries.value
-    const currentIndex = entries.findIndex(entry => entry.id === measureId)
+      setPivotConfigurationValueOrder(
+        draftItems.value,
+        movePivotConfigurationEntry(entries, currentIndex, targetIndex),
+      )
+
+      return
+    }
+
+    const entries = getRoleEntries(role)
+    const currentIndex = entries.indexOf(item)
     const targetIndex = Math.max(0, Math.min(currentIndex + direction, entries.length - 1))
 
-    setPivotConfigurationValueOrder(
-      draftItems.value,
-      movePivotConfigurationEntry(entries, currentIndex, targetIndex),
-    )
+    setRoleOrder(role, movePivotConfigurationEntry(entries, currentIndex, targetIndex))
 
     return
   }
 
-  const entries = getRoleEntries(role)
-  const currentIndex = entries.indexOf(item)
-  const targetIndex = Math.max(0, Math.min(currentIndex + direction, entries.length - 1))
+  if (event.key === 'Delete' || event.key === 'Backspace') {
+    event.preventDefault()
 
-  setRoleOrder(role, movePivotConfigurationEntry(entries, currentIndex, targetIndex))
+    if (role === 'value') {
+      const entry = draftValueEntries.value.find(candidate => candidate.id === measureId)
+
+      if (entry) {
+        removeValueEntry(entry)
+      }
+    } else {
+      removeItemFromRole(item, role)
+    }
+
+    return
+  }
+
+  if (event.key === 'Enter' && role === 'value' && measureId) {
+    event.preventDefault()
+    toggleMeasureSummary(measureId)
+  }
+}
+
+function toggleMeasureSummary(measureId: string) {
+  expandedMeasureId.value = expandedMeasureId.value === measureId ? null : measureId
 }
 
 function handleSummaryTypeChange(
@@ -256,12 +616,23 @@ function handleSummaryTypeChange(
   summaryType: SummaryEnum,
 ) {
   entry.slot.summaryType = summaryType
-
-  $hide()
+  expandedMeasureId.value = null
 }
 
 function getSummaryType(entry: IPivotConfigurationValueEntry<T>) {
   return entry.slot.summaryType ?? SummaryEnum.SUM
+}
+
+function handleToggleValuesOnRowsLabel() {
+  if (draftValues.value.length < 2) {
+    return
+  }
+
+  draftValuesOnRows.value = !draftValuesOnRows.value
+}
+
+function handleClose() {
+  emit('close')
 }
 
 async function handleSubmit() {
@@ -284,14 +655,70 @@ async function handleSubmit() {
   }
 }
 
+function handleGlobalKeydown(event: KeyboardEvent) {
+  if (!props.isOpen || performanceWarning.value) {
+    return
+  }
+
+  if (event.key === 'Escape') {
+    if (dragged.value) {
+      return
+    }
+
+    if (expandedMeasureId.value) {
+      event.preventDefault()
+      event.stopPropagation()
+      expandedMeasureId.value = null
+
+      return
+    }
+
+    if (pickingRole.value) {
+      event.preventDefault()
+      event.stopPropagation()
+      pickingRole.value = null
+
+      return
+    }
+
+    event.preventDefault()
+    emit('close')
+
+    return
+  }
+
+  if (event.key === '/' && document.activeElement !== searchInputEl.value) {
+    const tag = (document.activeElement as HTMLElement | null)?.tagName
+
+    if (tag !== 'INPUT' && tag !== 'TEXTAREA') {
+      event.preventDefault()
+      activeTab.value = 'fields'
+      nextTick(() => searchInputEl.value?.focus())
+    }
+
+    return
+  }
+
+  if ((event.metaKey || event.ctrlKey) && event.key === 'Enter' && (changeCount.value > 0 || transformError.value)) {
+    event.preventDefault()
+    void handleSubmit()
+  }
+}
+
+useEventListener(typeof window !== 'undefined' ? window : undefined, 'keydown', handleGlobalKeydown)
+
 watch(() => props.isOpen, async isOpen => {
   if (!isOpen) {
     cancelTransform()
+    pickingRole.value = null
+    expandedMeasureId.value = null
 
     return
   }
 
   resetDraftItems()
+  searchQuery.value = ''
+  selectedDataType.value = 'all'
   await nextTick()
   attachDnd()
 })
@@ -302,51 +729,245 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  stopUndoTimer()
   cancelTransform()
 })
 </script>
 
 <template>
-  <Form
-    :label="$t('general.apply')"
-    :icon="false"
-    :ui="{
-      content: 'static p-0',
-      controls: 'border-t-0 bg-transparent p-0',
-    }"
-    :submit-btn-props="{ size: 'sm', noUppercase: true }"
-    @submit="handleSubmit"
+  <div
+    ref="rootEl"
+    data-slot="pivot-configuration"
+    class="pivot-configuration relative flex h-full min-h-0 flex-1 flex-col bg-elevated text-sm font-normal text-ink"
   >
-    <Banner
+    <!-- Header -->
+    <header
+      data-slot="configuration-header"
+      class="flex shrink-0 items-center gap-2.5 border-b border-line-soft px-4 py-2.5 pr-3"
+    >
+      <div class="min-w-0">
+        <h3 class="truncate text-sm font-semibold leading-tight text-ink">
+          {{ $t('pivot.configurePivot') }}
+        </h3>
+        <p class="mt-0.5 truncate text-[0.6875rem] text-subtle">
+          <template v-if="title">
+            {{ title }} ·
+          </template>
+          {{ $t('pivot.fieldsCount', { count: draftItems.length }) }}
+        </p>
+      </div>
+
+      <span class="flex-1" />
+
+      <span
+        data-slot="draft-status"
+        class="inline-flex h-5.5 shrink-0 items-center gap-1.5 rounded-full px-2 text-[0.6875rem] font-medium"
+        :class="changeCount > 0 ? 'bg-warning/14 text-warning' : 'bg-surface-muted text-subtle'"
+      >
+        <span
+          class="size-1.5 rounded-full"
+          :class="changeCount > 0 ? 'bg-warning' : 'bg-positive'"
+          aria-hidden="true"
+        />
+        {{ changeCount > 0 ? $t('pivot.unsavedChanges', { count: changeCount }) : $t('pivot.upToDate') }}
+      </span>
+
+      <Btn
+        size="xs"
+        icon="i-material-symbols:close-rounded size-4.5!"
+        class="shrink-0 text-subtle hover:text-ink"
+        :aria-label="$t('general.close')"
+        :tooltip="{ label: $t('general.close') }"
+        @click="handleClose"
+      />
+    </header>
+
+    <!-- Error banner -->
+    <div
       v-if="transformError"
-      variant="error"
-      outlined
-      :label="transformError.message"
-    />
+      class="shrink-0 px-3 pt-2.5"
+    >
+      <Banner
+        variant="error"
+        outlined
+        :label="transformError.message"
+      />
+    </div>
 
-    <div class="flex-1 grid grid-cols-2 gap-3 overflow-auto">
-      <!-- Left column -->
-      <div class="flex flex-col gap-3 overflow-auto">
-        <!-- All fields -->
-        <section class="flex grow flex-col gap-1 overflow-auto">
-          <header class="section-header flex shrink-0 items-center gap-1.5 pl-1 text-[0.6875rem] font-bold tracking-wide text-subtle uppercase">
-            <div
-              class="i-material-symbols:apps size-4"
-              aria-hidden="true"
-            />
-            <span>{{ $t('pivot.allFields') }}</span>
-          </header>
+    <!-- Responsive tabs (shown automatically below 560px container width) -->
+    <div
+      role="tablist"
+      class="pivot-configuration__tabs mx-3 mt-2.5 shrink-0 gap-1 rounded-custom bg-surface-muted p-0.5"
+    >
+      <button
+        type="button"
+        role="tab"
+        :aria-selected="activeTab === 'fields'"
+        class="h-7 flex-1 rounded-sm text-xs font-medium transition-colors"
+        :class="activeTab === 'fields' ? 'bg-elevated text-ink shadow-xs' : 'text-subtle hover:text-ink'"
+        @click="activeTab = 'fields'"
+      >
+        {{ $t('pivot.fieldsTab') }}
+      </button>
 
+      <button
+        type="button"
+        role="tab"
+        :aria-selected="activeTab === 'layout'"
+        class="h-7 flex-1 rounded-sm text-xs font-medium transition-colors"
+        :class="activeTab === 'layout' ? 'bg-elevated text-ink shadow-xs' : 'text-subtle hover:text-ink'"
+        @click="activeTab = 'layout'"
+      >
+        {{ $t('pivot.layoutTab') }}
+        <span class="ml-0.5 text-[0.6875rem] opacity-70">· {{ totalAssignedCount }}</span>
+      </button>
+    </div>
+
+    <!-- Body: Two-pane layout -->
+    <div
+      data-slot="configuration-body"
+      class="pivot-configuration__body min-h-0 flex-1"
+      :data-tab="activeTab"
+    >
+      <!-- Left Pane: Fields -->
+      <section
+        class="pivot-configuration__fields flex min-h-0 flex-col border-r border-line-soft"
+        :aria-label="$t('pivot.allFields')"
+      >
+        <!-- Search -->
+        <div class="relative mx-3 mt-2.5 mb-2 shrink-0">
           <div
-            ref="allFieldsEl"
-            class="section-content relative flex grow flex-col gap-1 overflow-auto overflow-x-hidden rounded-custom bg-surface-alt p-1"
-            data-role="all"
+            class="i-carbon:search pointer-events-none absolute top-2 left-2.5 size-3.5 text-subtle"
+            aria-hidden="true"
+          />
+
+          <input
+            ref="searchInputEl"
+            v-model="searchQuery"
+            type="text"
+            autocomplete="off"
+            data-slot="fields-search"
+            :placeholder="$t('pivot.searchFields')"
+            :aria-label="$t('pivot.searchFields')"
+            class="h-7.5 w-full rounded-custom border border-line bg-surface pr-7 pl-7.5 text-xs text-ink outline-none placeholder:text-subtle focus:border-primary focus:ring-2 focus:ring-primary/20"
+            @keydown="handleSearchKeydown"
+          >
+
+          <button
+            v-if="searchQuery"
+            type="button"
+            class="absolute top-1.25 right-1.25 grid size-5 place-items-center rounded-sm text-subtle hover:bg-hover hover:text-ink"
+            :aria-label="$t('general.clear')"
+            @click="searchQuery = ''; searchInputEl?.focus()"
           >
             <div
-              v-for="item in draftItems"
-              :key="String(item.field)"
-              class="pivot-configuration__item flex cursor-grab items-center gap-2 rounded-custom p-2 py-0!"
+              class="i-material-symbols:close-rounded size-3.5"
+              aria-hidden="true"
+            />
+          </button>
+
+          <kbd
+            v-else
+            aria-hidden="true"
+            class="pointer-events-none absolute top-1.5 right-1.5 rounded-sm border border-line px-1 font-mono text-[0.625rem] leading-4 text-subtle"
+          >
+            /
+          </kbd>
+        </div>
+
+        <!-- Single-row icon data-type filter bar -->
+        <div
+          v-if="presentTypeFilters.length > 1"
+          class="mx-3 mb-2 shrink-0"
+        >
+          <div
+            role="group"
+            data-slot="data-type-filters"
+            :aria-label="$t('pivot.allFields')"
+            class="flex flex-nowrap items-center gap-0.5 rounded-custom border border-line-soft bg-surface-muted p-0.5"
+          >
+            <button
+              type="button"
+              data-type="all"
+              :aria-pressed="selectedDataType === 'all'"
+              :title="`${$t('pivot.allTypes')} (${draftItems.length})`"
+              class="inline-flex h-6 shrink-0 items-center justify-center rounded-sm px-2 text-[0.6875rem] font-medium transition-colors"
+              :class="selectedDataType === 'all' ? 'bg-elevated text-ink shadow-xs' : 'text-subtle hover:bg-hover hover:text-ink'"
+              @click="toggleDataTypeFilter('all')"
+            >
+              {{ $t('pivot.allTypes') }}
+            </button>
+
+            <button
+              v-for="filter in presentTypeFilters"
+              :key="filter.category"
+              type="button"
+              :data-type="filter.category"
+              :aria-pressed="selectedDataType === filter.category"
+              :title="`${$t(filter.i18nKey)} (${filter.count})`"
+              :aria-label="`${$t(filter.i18nKey)} (${filter.count})`"
+              class="inline-flex h-6 min-w-0 flex-1 items-center justify-center gap-0.5 rounded-sm px-1 text-[0.6875rem] font-medium transition-colors"
+              :class="selectedDataType === filter.category ? 'bg-elevated text-ink shadow-xs' : 'text-subtle hover:bg-hover hover:text-ink'"
+              @click="toggleDataTypeFilter(filter.category)"
+            >
+              <div
+                class="size-3.25 shrink-0"
+                :class="[filter.icon, selectedDataType === filter.category ? filter.activeIconClass : undefined]"
+                aria-hidden="true"
+              />
+              <span class="text-[0.625rem] tabular-nums opacity-75">
+                {{ filter.count }}
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Pick-mode banner -->
+        <div
+          v-if="pickingRole"
+          data-slot="pick-banner"
+          class="mx-3 mb-2 flex shrink-0 items-center gap-1.5 rounded-custom bg-primary/12 px-2 py-1.5 text-[0.6875rem] font-medium text-primary-ink"
+        >
+          <div
+            class="size-3.5 shrink-0"
+            :class="getRoleIcon(pickingRole)"
+            aria-hidden="true"
+          />
+          <span class="min-w-0 flex-1 truncate">
+            {{ $t('pivot.pickFieldHint', { role: getRoleLabel(pickingRole) }) }}
+          </span>
+          <button
+            type="button"
+            class="shrink-0 underline hover:opacity-80"
+            @click="pickingRole = null"
+          >
+            {{ $t('pivot.done') }}
+          </button>
+        </div>
+
+        <!-- Field list -->
+        <div
+          ref="allFieldsEl"
+          data-role="all"
+          class="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-1.5 pb-2.5 transition-colors"
+          :class="{ 'bg-danger/5 ring-1 ring-danger/30 ring-inset': isOverRemoveZone }"
+        >
+          <!-- In use -->
+          <template v-if="usedDraftItems.length">
+            <div class="flex items-center justify-between px-2 pt-2 pb-1 text-[0.65rem] font-semibold tracking-wider text-subtle uppercase">
+              <span>{{ $t('pivot.inUse') }}</span>
+              <span class="tabular-nums">{{ usedDraftItems.length }}</span>
+            </div>
+
+            <div
+              v-for="item in usedDraftItems"
+              :key="`used-${String(item.field)}`"
+              tabindex="0"
+              class="pivot-configuration__item pivot-configuration__row group/row relative flex h-7.5 items-center gap-1.75 rounded-custom px-1.5 pl-2 select-none hover:bg-hover focus-visible:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-primary"
+              :class="pickingRole ? 'cursor-copy' : 'cursor-grab'"
               :data-field="String(item.field)"
+              @click="handleFieldRowClick(item)"
+              @keydown="handleFieldKeydown($event, item)"
             >
               <Checkbox
                 :model-value="isPivotConfigurationItemUsed(item)"
@@ -355,267 +976,796 @@ onBeforeUnmount(() => {
                 size="sm"
                 no-hover-effect
                 class="pivot-configuration__no-drag shrink-0"
+                @click.stop
                 @update:model-value="toggleItem(item)"
               />
 
-              <QueryBuilderItemDataTypeShortcut
-                :data-type="item.dataType"
-                class="shrink-0"
-              />
+              <span
+                class="grid h-[19px] w-5 shrink-0 place-items-center rounded-sm"
+                :class="getFieldTypeMeta(item).badgeClass"
+                :title="$t(getFieldTypeMeta(item).i18nKey)"
+              >
+                <div
+                  class="size-3.25"
+                  :class="getFieldTypeMeta(item).icon"
+                  aria-hidden="true"
+                />
+              </span>
 
-              <span class="grow truncate text-xs">
-                {{ item._label }}
+              <span class="min-w-0 flex-1 truncate text-xs text-ink">
+                <template
+                  v-for="(seg, idx) in splitPivotHighlight(item._label, searchQuery)"
+                  :key="idx"
+                >
+                  <mark
+                    v-if="seg.matched"
+                    class="rounded-xs bg-warning/28 text-inherit"
+                  >{{ seg.text }}</mark>
+                  <template v-else>{{ seg.text }}</template>
+                </template>
+              </span>
+
+              <!-- Compact active role badges at rest -->
+              <span class="pivot-configuration__badges flex shrink-0 items-center gap-0.5">
+                <span
+                  v-if="item.usage.row"
+                  class="inline-grid h-4.5 min-w-4.5 place-items-center rounded-sm bg-primary/12 px-1 text-[0.625rem] font-bold text-primary-ink"
+                  :title="$t('pivot.rowFields')"
+                >R</span>
+                <span
+                  v-if="item.usage.column"
+                  class="inline-grid h-4.5 min-w-4.5 place-items-center rounded-sm bg-primary/12 px-1 text-[0.625rem] font-bold text-primary-ink"
+                  :title="$t('pivot.columnFields')"
+                >C</span>
+                <span
+                  v-if="getFieldValueCount(item) > 0"
+                  class="inline-grid h-4.5 min-w-4.5 place-items-center rounded-sm bg-primary/12 px-1 text-[0.625rem] font-bold text-primary-ink"
+                  :title="$t('pivot.dataFields')"
+                >Σ{{ getFieldValueCount(item) > 1 ? getFieldValueCount(item) : '' }}</span>
+                <span
+                  v-if="item.usage.filter !== undefined"
+                  class="inline-grid h-4.5 min-w-4.5 place-items-center rounded-sm bg-primary/12 px-1 text-[0.625rem] font-bold text-primary-ink"
+                  :title="$t('pivot.filterFields')"
+                >F</span>
+              </span>
+
+              <!-- Floating quick-assign pill group on hover / focus -->
+              <span
+                class="pivot-configuration__quick pivot-configuration__no-drag absolute top-1/2 right-1 -translate-y-1/2 items-center pl-3"
+                @click.stop
+              >
+                <span class="flex items-center gap-0.5 rounded-custom border border-line bg-elevated p-0.5 shadow-xs">
+                  <button
+                    type="button"
+                    tabindex="-1"
+                    class="grid h-5 w-5.5 place-items-center rounded-sm text-[0.65rem] font-bold transition-colors"
+                    :class="item.usage.row ? 'bg-primary/14 text-primary-ink' : 'text-subtle hover:bg-hover hover:text-ink'"
+                    :title="$t('pivot.toggleInRows')"
+                    :aria-label="`${$t('pivot.toggleInRows')}: ${item._label}`"
+                    @click="quickToggleRole(item, 'row')"
+                  >R</button>
+                  <button
+                    type="button"
+                    tabindex="-1"
+                    class="grid h-5 w-5.5 place-items-center rounded-sm text-[0.65rem] font-bold transition-colors"
+                    :class="item.usage.column ? 'bg-primary/14 text-primary-ink' : 'text-subtle hover:bg-hover hover:text-ink'"
+                    :title="$t('pivot.toggleInColumns')"
+                    :aria-label="`${$t('pivot.toggleInColumns')}: ${item._label}`"
+                    @click="quickToggleRole(item, 'column')"
+                  >C</button>
+                  <button
+                    type="button"
+                    tabindex="-1"
+                    class="grid h-5 w-5.5 place-items-center rounded-sm text-[0.65rem] font-bold transition-colors"
+                    :class="getFieldValueCount(item) > 0 ? 'bg-primary/14 text-primary-ink' : 'text-subtle hover:bg-hover hover:text-ink'"
+                    :title="$t('pivot.addAsValue')"
+                    :aria-label="`${$t('pivot.addAsValue')}: ${item._label}`"
+                    @click="quickToggleRole(item, 'value')"
+                  >Σ</button>
+                  <button
+                    type="button"
+                    tabindex="-1"
+                    class="grid h-5 w-5.5 place-items-center rounded-sm text-[0.65rem] font-bold transition-colors"
+                    :class="item.usage.filter !== undefined ? 'bg-primary/14 text-primary-ink' : 'text-subtle hover:bg-hover hover:text-ink'"
+                    :title="$t('pivot.toggleInFilters')"
+                    :aria-label="`${$t('pivot.toggleInFilters')}: ${item._label}`"
+                    @click="quickToggleRole(item, 'filter')"
+                  >F</button>
+                </span>
               </span>
             </div>
-          </div>
-        </section>
+          </template>
 
-        <!-- Filter fields -->
-        <section class="flex grow flex-col gap-1 min-h-40">
-          <header class="section-header flex shrink-0 items-center gap-1.5 pl-1 text-[0.6875rem] font-bold tracking-wide text-subtle uppercase">
-            <div
-              class="i-ic:round-filter-alt size-4"
-              aria-hidden="true"
-            />
-            <span>{{ $t('pivot.filterFields') }}</span>
-          </header>
-
-          <div
-            ref="filterFieldsEl"
-            class="section-content relative flex grow flex-col gap-1 overflow-auto overflow-x-hidden rounded-custom bg-surface-alt p-1"
-            data-role="filter"
-          >
-            <div
-              v-if="dropTarget?.list === 'filter'"
-              class="pivot-configuration__drop-line pointer-events-none absolute inset-x-1 z-1 h-0.5 rounded-full bg-primary"
-              :style="{ top: `${dropTarget.line}px` }"
-            />
+          <!-- Available -->
+          <template v-if="availableDraftItems.length">
+            <div class="flex items-center justify-between px-2 pt-2.5 pb-1 text-[0.65rem] font-semibold tracking-wider text-subtle uppercase">
+              <span>{{ $t('pivot.available') }}</span>
+              <span class="tabular-nums">{{ availableDraftItems.length }}</span>
+            </div>
 
             <div
-              v-for="item in draftFilters"
-              :key="`filter-${String(item.field)}`"
-              class="pivot-configuration__item flex items-center gap-2 min-h-7 p-2 rounded-custom bg-surface dark:bg-darker cursor-grab"
-              :data-field="String(item.field)"
-              :class="{ 'opacity-50': isDragged('filter', String(item.field)) }"
-              data-role="filter"
+              v-for="item in availableDraftItems"
+              :key="`avail-${String(item.field)}`"
               tabindex="0"
-              @keydown="handleEntryKeydown($event, 'filter', item)"
+              class="pivot-configuration__item pivot-configuration__row group/row relative flex h-7.5 items-center gap-1.75 rounded-custom px-1.5 pl-2 select-none hover:bg-hover focus-visible:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-primary"
+              :class="pickingRole ? 'cursor-copy' : 'cursor-grab'"
+              :data-field="String(item.field)"
+              @click="handleFieldRowClick(item)"
+              @keydown="handleFieldKeydown($event, item)"
             >
-              <span class="grow truncate text-xs">
-                {{ item._label }}
+              <Checkbox
+                :model-value="isPivotConfigurationItemUsed(item)"
+                :check-value="true"
+                :uncheck-value="false"
+                size="sm"
+                no-hover-effect
+                class="pivot-configuration__no-drag shrink-0"
+                @click.stop
+                @update:model-value="toggleItem(item)"
+              />
+
+              <span
+                class="grid h-[19px] w-5 shrink-0 place-items-center rounded-sm"
+                :class="getFieldTypeMeta(item).badgeClass"
+                :title="$t(getFieldTypeMeta(item).i18nKey)"
+              >
+                <div
+                  class="size-3.25"
+                  :class="getFieldTypeMeta(item).icon"
+                  aria-hidden="true"
+                />
               </span>
 
-              <Btn
-                preset="TRASH"
-                size="auto"
-                :aria-label="$t('pivot.removeField', { field: item._label })"
-                class="pivot-configuration__no-drag"
-                @click="removeItemFromRole(item, 'filter')"
-              />
+              <span class="min-w-0 flex-1 truncate text-xs text-ink">
+                <template
+                  v-for="(seg, idx) in splitPivotHighlight(item._label, searchQuery)"
+                  :key="idx"
+                >
+                  <mark
+                    v-if="seg.matched"
+                    class="rounded-xs bg-warning/28 text-inherit"
+                  >{{ seg.text }}</mark>
+                  <template v-else>{{ seg.text }}</template>
+                </template>
+              </span>
+
+              <span
+                class="pivot-configuration__quick pivot-configuration__no-drag absolute top-1/2 right-1 -translate-y-1/2 items-center pl-3"
+                @click.stop
+              >
+                <span class="flex items-center gap-0.5 rounded-custom border border-line bg-elevated p-0.5 shadow-xs">
+                  <button
+                    type="button"
+                    tabindex="-1"
+                    class="grid h-5 w-5.5 place-items-center rounded-sm text-[0.65rem] font-bold text-subtle transition-colors hover:bg-hover hover:text-ink"
+                    :title="$t('pivot.toggleInRows')"
+                    :aria-label="`${$t('pivot.toggleInRows')}: ${item._label}`"
+                    @click="quickToggleRole(item, 'row')"
+                  >R</button>
+                  <button
+                    type="button"
+                    tabindex="-1"
+                    class="grid h-5 w-5.5 place-items-center rounded-sm text-[0.65rem] font-bold text-subtle transition-colors hover:bg-hover hover:text-ink"
+                    :title="$t('pivot.toggleInColumns')"
+                    :aria-label="`${$t('pivot.toggleInColumns')}: ${item._label}`"
+                    @click="quickToggleRole(item, 'column')"
+                  >C</button>
+                  <button
+                    type="button"
+                    tabindex="-1"
+                    class="grid h-5 w-5.5 place-items-center rounded-sm text-[0.65rem] font-bold text-subtle transition-colors hover:bg-hover hover:text-ink"
+                    :title="$t('pivot.addAsValue')"
+                    :aria-label="`${$t('pivot.addAsValue')}: ${item._label}`"
+                    @click="quickToggleRole(item, 'value')"
+                  >Σ</button>
+                  <button
+                    type="button"
+                    tabindex="-1"
+                    class="grid h-5 w-5.5 place-items-center rounded-sm text-[0.65rem] font-bold text-subtle transition-colors hover:bg-hover hover:text-ink"
+                    :title="$t('pivot.toggleInFilters')"
+                    :aria-label="`${$t('pivot.toggleInFilters')}: ${item._label}`"
+                    @click="quickToggleRole(item, 'filter')"
+                  >F</button>
+                </span>
+              </span>
             </div>
-          </div>
-        </section>
-      </div>
+          </template>
 
-      <!-- Right column -->
-      <div class="flex flex-col gap-3 h-full">
-        <!-- Layout -->
-        <div class="flex flex-col gap-2">
-          <header class="section-header flex shrink-0 items-center gap-1.5 pl-1 text-[0.6875rem] font-bold tracking-wide text-subtle uppercase">
-            <div
-              class="i-material-symbols:view-agenda size-4"
-              aria-hidden="true"
-            />
-            <span>{{ $t('pivot.layout') }}</span>
-          </header>
-
-          <div class="rounded-custom bg-surface-alt p-1">
-            <Checkbox
-              v-model="draftValuesOnRows"
-              size="sm"
-              no-hover-effect
-              class="pivot-configuration__no-drag"
-              :label="$t('pivot.valuesOnRows')"
-              :disabled="draftValues.length < 2"
-            />
+          <!-- Empty filter match -->
+          <div
+            v-if="!filteredDraftItems.length"
+            class="mx-1.5 mt-3 grid h-10 place-items-center rounded-custom border border-dashed border-line text-xs text-subtle"
+          >
+            {{ $t('pivot.noMatchingFields') }}
           </div>
         </div>
+      </section>
 
-        <!-- Row fields -->
-        <section class="flex grow flex-col gap-1 min-h-40">
-          <header class="section-header flex shrink-0 items-center gap-1.5 pl-1 text-[0.6875rem] font-bold tracking-wide text-subtle uppercase">
+      <!-- Right Pane: Role Zones -->
+      <section
+        class="pivot-configuration__roles flex min-h-0 flex-col gap-2.5 overflow-y-auto p-3"
+        :aria-label="$t('pivot.layout')"
+      >
+        <!-- Rows zone -->
+        <div
+          data-zone="row"
+          class="rounded-custom border bg-surface-alt/70 transition-colors"
+          :class="dropTarget?.list === 'row' || pickingRole === 'row' ? 'border-primary/60 bg-primary/4 ring-2 ring-primary/15' : 'border-line-soft'"
+        >
+          <header class="flex h-8.5 items-center gap-1.75 px-2.5 pr-1.5">
             <div
-              class="i-material-symbols:view-list size-4"
+              class="i-material-symbols:view-list size-3.75 shrink-0 text-subtle"
               aria-hidden="true"
             />
-            <span>{{ $t('pivot.rowFields') }}</span>
+            <span class="text-xs font-semibold text-ink">{{ $t('pivot.rowFields') }}</span>
+            <span class="text-[0.6875rem] tabular-nums text-subtle">{{ draftRows.length }}</span>
+            <span class="flex-1" />
+            <Btn
+              size="xs"
+              icon="i-material-symbols:add-rounded size-4!"
+              class="size-6! p-0! text-subtle hover:text-ink"
+              :class="{ 'bg-primary/14 text-primary-ink!': pickingRole === 'row' }"
+              :aria-label="$t('pivot.addFieldToRole', { role: $t('pivot.rowFields') })"
+              :tooltip="{ label: $t('pivot.addFieldToRole', { role: $t('pivot.rowFields') }) }"
+              @click="togglePickRole('row')"
+            />
           </header>
 
           <div
             ref="rowFieldsEl"
-            class="section-content relative flex grow flex-col gap-1 overflow-auto overflow-x-hidden rounded-custom bg-surface-alt p-1"
             data-role="row"
+            class="relative flex min-h-10 max-h-44 flex-col gap-1 overflow-x-hidden overflow-y-auto px-1.5 pb-1.5"
           >
             <div
               v-if="dropTarget?.list === 'row'"
-              class="pivot-configuration__drop-line pointer-events-none absolute inset-x-1 z-1 h-0.5 rounded-full bg-primary"
+              class="pivot-configuration__drop-line pointer-events-none absolute inset-x-2 z-2 h-0.5 rounded-full bg-primary"
               :style="{ top: `${dropTarget.line}px` }"
             />
 
             <div
               v-for="item in draftRows"
               :key="`row-${String(item.field)}`"
-              class="pivot-configuration__item flex items-center gap-2 min-h-7 p-2 rounded-custom bg-surface dark:bg-darker cursor-grab"
-              :data-field="String(item.field)"
-              :class="{ 'opacity-50': isDragged('row', String(item.field)) }"
-              data-role="row"
               tabindex="0"
+              data-role="row"
+              :data-field="String(item.field)"
+              class="pivot-configuration__item group/item relative flex min-h-7.5 shrink-0 cursor-grab items-center gap-1.5 rounded-custom border border-line-soft bg-elevated px-1 py-0.5 pl-0.5 shadow-2xs transition-colors select-none hover:border-line focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-primary"
+              :class="{ 'opacity-40': isDragged('row', String(item.field)) }"
               @keydown="handleEntryKeydown($event, 'row', item)"
             >
-              <span class="grow truncate text-xs">
+              <span
+                v-if="isRoleEntryNew('row', String(item.field))"
+                class="absolute top-1.5 bottom-1.5 -left-px w-0.5 rounded-full bg-warning"
+                aria-hidden="true"
+              />
+
+              <div
+                class="i-material-symbols:drag-indicator size-3.5 shrink-0 text-subtle/60"
+                aria-hidden="true"
+              />
+
+              <span
+                class="grid h-4.5 w-4.5 shrink-0 place-items-center rounded-sm"
+                :class="getFieldTypeMeta(item).badgeClass"
+              >
+                <div
+                  class="size-3"
+                  :class="getFieldTypeMeta(item).icon"
+                  aria-hidden="true"
+                />
+              </span>
+
+              <span class="min-w-0 flex-1 truncate text-xs text-ink">
                 {{ item._label }}
               </span>
 
-              <Btn
-                preset="TRASH"
-                size="auto"
+              <button
+                type="button"
+                class="pivot-configuration__no-drag grid size-5.5 shrink-0 place-items-center rounded-sm text-subtle/60 transition-colors group-hover/item:text-subtle hover:bg-danger/12 hover:text-danger focus-visible:text-ink"
                 :aria-label="$t('pivot.removeField', { field: item._label })"
-                class="pivot-configuration__no-drag"
+                :title="$t('pivot.removeField', { field: item._label })"
                 @click="removeItemFromRole(item, 'row')"
-              />
+              >
+                <div
+                  class="i-material-symbols:close-rounded size-3.5"
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
+
+            <div
+              v-if="!draftRows.length"
+              class="grid h-8.5 place-items-center rounded-custom border border-dashed border-line text-[0.6875rem] text-subtle"
+            >
+              {{ $t('pivot.emptyRows') }}
             </div>
           </div>
-        </section>
+        </div>
 
-        <!-- Column fields -->
-        <section class="flex grow flex-col gap-1 min-h-40">
-          <header class="section-header flex shrink-0 items-center gap-1.5 pl-1 text-[0.6875rem] font-bold tracking-wide text-subtle uppercase">
+        <!-- Columns zone -->
+        <div
+          data-zone="column"
+          class="rounded-custom border bg-surface-alt/70 transition-colors"
+          :class="dropTarget?.list === 'column' || pickingRole === 'column' ? 'border-primary/60 bg-primary/4 ring-2 ring-primary/15' : 'border-line-soft'"
+        >
+          <header class="flex h-8.5 items-center gap-1.75 px-2.5 pr-1.5">
             <div
-              class="i-material-symbols:view-column size-4"
+              class="i-material-symbols:view-column size-3.75 shrink-0 text-subtle"
               aria-hidden="true"
             />
-            <span>{{ $t('pivot.columnFields') }}</span>
+            <span class="text-xs font-semibold text-ink">{{ $t('pivot.columnFields') }}</span>
+            <span class="text-[0.6875rem] tabular-nums text-subtle">{{ draftColumns.length }}</span>
+            <span class="flex-1" />
+            <Btn
+              size="xs"
+              icon="i-material-symbols:add-rounded size-4!"
+              class="size-6! p-0! text-subtle hover:text-ink"
+              :class="{ 'bg-primary/14 text-primary-ink!': pickingRole === 'column' }"
+              :aria-label="$t('pivot.addFieldToRole', { role: $t('pivot.columnFields') })"
+              :tooltip="{ label: $t('pivot.addFieldToRole', { role: $t('pivot.columnFields') }) }"
+              @click="togglePickRole('column')"
+            />
           </header>
 
           <div
             ref="columnFieldsEl"
-            class="section-content relative flex grow flex-col gap-1 overflow-auto overflow-x-hidden rounded-custom bg-surface-alt p-1"
             data-role="column"
+            class="relative flex min-h-10 max-h-44 flex-col gap-1 overflow-x-hidden overflow-y-auto px-1.5 pb-1.5"
           >
             <div
               v-if="dropTarget?.list === 'column'"
-              class="pivot-configuration__drop-line pointer-events-none absolute inset-x-1 z-1 h-0.5 rounded-full bg-primary"
+              class="pivot-configuration__drop-line pointer-events-none absolute inset-x-2 z-2 h-0.5 rounded-full bg-primary"
               :style="{ top: `${dropTarget.line}px` }"
             />
 
             <div
               v-for="item in draftColumns"
               :key="`column-${String(item.field)}`"
-              class="pivot-configuration__item flex items-center gap-2 min-h-7 p-2 rounded-custom bg-surface dark:bg-darker cursor-grab"
-              :data-field="String(item.field)"
-              :class="{ 'opacity-50': isDragged('column', String(item.field)) }"
-              data-role="column"
               tabindex="0"
+              data-role="column"
+              :data-field="String(item.field)"
+              class="pivot-configuration__item group/item relative flex min-h-7.5 shrink-0 cursor-grab items-center gap-1.5 rounded-custom border border-line-soft bg-elevated px-1 py-0.5 pl-0.5 shadow-2xs transition-colors select-none hover:border-line focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-primary"
+              :class="{ 'opacity-40': isDragged('column', String(item.field)) }"
               @keydown="handleEntryKeydown($event, 'column', item)"
             >
-              <span class="grow truncate text-xs">
+              <span
+                v-if="isRoleEntryNew('column', String(item.field))"
+                class="absolute top-1.5 bottom-1.5 -left-px w-0.5 rounded-full bg-warning"
+                aria-hidden="true"
+              />
+
+              <div
+                class="i-material-symbols:drag-indicator size-3.5 shrink-0 text-subtle/60"
+                aria-hidden="true"
+              />
+
+              <span
+                class="grid h-4.5 w-4.5 shrink-0 place-items-center rounded-sm"
+                :class="getFieldTypeMeta(item).badgeClass"
+              >
+                <div
+                  class="size-3"
+                  :class="getFieldTypeMeta(item).icon"
+                  aria-hidden="true"
+                />
+              </span>
+
+              <span class="min-w-0 flex-1 truncate text-xs text-ink">
                 {{ item._label }}
               </span>
 
-              <Btn
-                preset="TRASH"
-                size="auto"
+              <button
+                type="button"
+                class="pivot-configuration__no-drag grid size-5.5 shrink-0 place-items-center rounded-sm text-subtle/60 transition-colors group-hover/item:text-subtle hover:bg-danger/12 hover:text-danger focus-visible:text-ink"
                 :aria-label="$t('pivot.removeField', { field: item._label })"
-                class="pivot-configuration__no-drag"
+                :title="$t('pivot.removeField', { field: item._label })"
                 @click="removeItemFromRole(item, 'column')"
-              />
+              >
+                <div
+                  class="i-material-symbols:close-rounded size-3.5"
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
+
+            <div
+              v-if="!draftColumns.length"
+              class="grid h-8.5 place-items-center rounded-custom border border-dashed border-line text-[0.6875rem] text-subtle"
+            >
+              {{ $t('pivot.emptyColumns') }}
             </div>
           </div>
-        </section>
+        </div>
 
-        <!-- Data fields -->
-        <section class="flex grow flex-col gap-1 min-h-40">
-          <header class="section-header flex shrink-0 items-center gap-1.5 pl-1 text-[0.6875rem] font-bold tracking-wide text-subtle uppercase">
+        <!-- Values zone -->
+        <div
+          data-zone="value"
+          class="rounded-custom border bg-surface-alt/70 transition-colors"
+          :class="dropTarget?.list === 'value' || pickingRole === 'value' ? 'border-primary/60 bg-primary/4 ring-2 ring-primary/15' : 'border-line-soft'"
+        >
+          <header class="flex h-8.5 items-center gap-1.75 px-2.5 pr-1.5">
             <div
-              class="i-material-symbols:functions size-4"
+              class="i-material-symbols:functions size-3.75 shrink-0 text-subtle"
               aria-hidden="true"
             />
-            <span>{{ $t('pivot.dataFields') }}</span>
+            <span class="text-xs font-semibold text-ink">{{ $t('pivot.dataFields') }}</span>
+            <span class="text-[0.6875rem] tabular-nums text-subtle">{{ draftValueEntries.length }}</span>
+            <span class="flex-1" />
+            <span
+              v-if="hasMultiMeasure"
+              class="mr-1 text-[0.6875rem] text-subtle"
+            >
+              {{ $t('pivot.multiMeasure') }}
+            </span>
+            <Btn
+              size="xs"
+              icon="i-material-symbols:add-rounded size-4!"
+              class="size-6! p-0! text-subtle hover:text-ink"
+              :class="{ 'bg-primary/14 text-primary-ink!': pickingRole === 'value' }"
+              :aria-label="$t('pivot.addFieldToRole', { role: $t('pivot.dataFields') })"
+              :tooltip="{ label: $t('pivot.addFieldToRole', { role: $t('pivot.dataFields') }) }"
+              @click="togglePickRole('value')"
+            />
           </header>
 
           <div
             ref="dataFieldsEl"
-            class="section-content relative flex grow flex-col gap-1 overflow-auto overflow-x-hidden rounded-custom bg-surface-alt p-1"
             data-role="value"
+            class="relative flex min-h-10 max-h-52 flex-col gap-1 overflow-x-hidden overflow-y-auto px-1.5 pb-1.5"
           >
             <div
               v-if="dropTarget?.list === 'value'"
-              class="pivot-configuration__drop-line pointer-events-none absolute inset-x-1 z-1 h-0.5 rounded-full bg-primary"
+              class="pivot-configuration__drop-line pointer-events-none absolute inset-x-2 z-2 h-0.5 rounded-full bg-primary"
+              :style="{ top: `${dropTarget.line}px` }"
+            />
+
+            <template
+              v-for="entry in draftValueEntries"
+              :key="entry.id"
+            >
+              <div
+                tabindex="0"
+                data-role="value"
+                :data-field="String(entry.item.field)"
+                :data-measure-id="entry.id"
+                class="pivot-configuration__item group/item relative flex min-h-7.5 shrink-0 cursor-grab items-center gap-1.5 rounded-custom border border-line-soft bg-elevated px-1 py-0.5 pl-0.5 shadow-2xs transition-colors select-none hover:border-line focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-primary"
+                :class="{ 'opacity-40': isDragged('value', entry.id) }"
+                @keydown="handleEntryKeydown($event, 'value', entry.item, entry.id)"
+              >
+                <span
+                  v-if="isRoleEntryNew('value', entry.id)"
+                  class="absolute top-1.5 bottom-1.5 -left-px w-0.5 rounded-full bg-warning"
+                  aria-hidden="true"
+                />
+
+                <div
+                  class="i-material-symbols:drag-indicator size-3.5 shrink-0 text-subtle/60"
+                  aria-hidden="true"
+                />
+
+                <span
+                  class="grid h-4.5 w-4.5 shrink-0 place-items-center rounded-sm"
+                  :class="getFieldTypeMeta(entry.item).badgeClass"
+                >
+                  <div
+                    class="size-3"
+                    :class="getFieldTypeMeta(entry.item).icon"
+                    aria-hidden="true"
+                  />
+                </span>
+
+                <span class="min-w-0 flex-1 truncate text-xs text-ink">
+                  {{ entry.item._label }}
+                </span>
+
+                <button
+                  type="button"
+                  data-slot="measure-summary-trigger"
+                  :aria-expanded="expandedMeasureId === entry.id"
+                  :aria-label="`${$t('pivot.aggregationFor', { field: entry.item._label })}: ${$t(`summary.${getSummaryType(entry)}`)}`"
+                  class="pivot-configuration__no-drag inline-flex h-5.5 shrink-0 items-center gap-0.5 rounded-sm bg-primary/12 px-1.5 pr-1 text-[0.6875rem] font-semibold text-primary-ink transition-colors hover:bg-primary/20"
+                  @click="toggleMeasureSummary(entry.id)"
+                >
+                  <span>{{ $t(`summary.${getSummaryType(entry)}`) }}</span>
+                  <div
+                    class="i-flowbite:chevron-down-outline size-3 transition-transform"
+                    :class="{ 'rotate-180': expandedMeasureId === entry.id }"
+                    aria-hidden="true"
+                  />
+                </button>
+
+                <button
+                  type="button"
+                  class="pivot-configuration__no-drag grid size-5.5 shrink-0 place-items-center rounded-sm text-subtle/60 transition-colors group-hover/item:text-subtle hover:bg-danger/12 hover:text-danger focus-visible:text-ink"
+                  :aria-label="$t('pivot.removeMeasure', { field: entry.item._label })"
+                  :title="$t('pivot.removeMeasure', { field: entry.item._label })"
+                  @click="removeValueEntry(entry)"
+                >
+                  <div
+                    class="i-material-symbols:close-rounded size-3.5"
+                    aria-hidden="true"
+                  />
+                </button>
+              </div>
+
+              <!-- Inline segmented aggregation picker -->
+              <div
+                v-if="expandedMeasureId === entry.id"
+                role="radiogroup"
+                data-slot="measure-summary-options"
+                :aria-label="$t('pivot.aggregationFor', { field: entry.item._label })"
+                class="pivot-configuration__no-drag ml-5 flex shrink-0 gap-0.5 rounded-custom bg-surface-muted p-0.5"
+              >
+                <button
+                  v-for="summaryType in SUMMARY_OPTIONS"
+                  :key="summaryType"
+                  type="button"
+                  role="radio"
+                  :aria-checked="getSummaryType(entry) === summaryType"
+                  class="h-6 flex-1 rounded-sm px-1 text-[0.6875rem] font-medium transition-colors"
+                  :class="getSummaryType(entry) === summaryType ? 'bg-elevated text-ink shadow-xs' : 'text-subtle hover:text-ink'"
+                  @click="handleSummaryTypeChange(entry, summaryType)"
+                >
+                  {{ $t(`summary.${summaryType}`) }}
+                </button>
+              </div>
+            </template>
+
+            <div
+              v-if="!draftValueEntries.length"
+              class="grid h-8.5 place-items-center rounded-custom border border-dashed border-line text-[0.6875rem] text-subtle"
+            >
+              {{ $t('pivot.emptyValues') }}
+            </div>
+          </div>
+
+          <!-- Show values on rows -->
+          <div class="flex items-center gap-2.5 border-t border-line-soft px-2.5 py-2">
+            <div
+              class="min-w-0 flex-1 select-none"
+              :class="draftValues.length >= 2 ? 'cursor-pointer' : 'opacity-60'"
+              @click="handleToggleValuesOnRowsLabel"
+            >
+              <div class="text-xs font-medium text-ink">
+                {{ $t('pivot.valuesOnRows') }}
+              </div>
+              <div class="text-[0.6875rem] leading-snug text-subtle">
+                {{ draftValues.length < 2 ? $t('pivot.valuesOnRowsNeedsTwo') : $t('pivot.valuesOnRowsHint') }}
+              </div>
+            </div>
+
+            <Toggle
+              v-model="draftValuesOnRows"
+              size="sm"
+              no-hover-effect
+              :disabled="draftValues.length < 2"
+              :aria-label="$t('pivot.valuesOnRows')"
+              class="pivot-configuration__no-drag shrink-0"
+            />
+          </div>
+        </div>
+
+        <!-- Filters zone -->
+        <div
+          data-zone="filter"
+          class="rounded-custom border bg-surface-alt/70 transition-colors"
+          :class="dropTarget?.list === 'filter' || pickingRole === 'filter' ? 'border-primary/60 bg-primary/4 ring-2 ring-primary/15' : 'border-line-soft'"
+        >
+          <header class="flex h-8.5 items-center gap-1.75 px-2.5 pr-1.5">
+            <div
+              class="i-ic:round-filter-alt size-3.75 shrink-0 text-subtle"
+              aria-hidden="true"
+            />
+            <span class="text-xs font-semibold text-ink">{{ $t('pivot.filterFields') }}</span>
+            <span class="text-[0.6875rem] tabular-nums text-subtle">{{ draftFilters.length }}</span>
+            <span class="flex-1" />
+            <Btn
+              size="xs"
+              icon="i-material-symbols:add-rounded size-4!"
+              class="size-6! p-0! text-subtle hover:text-ink"
+              :class="{ 'bg-primary/14 text-primary-ink!': pickingRole === 'filter' }"
+              :aria-label="$t('pivot.addFieldToRole', { role: $t('pivot.filterFields') })"
+              :tooltip="{ label: $t('pivot.addFieldToRole', { role: $t('pivot.filterFields') }) }"
+              @click="togglePickRole('filter')"
+            />
+          </header>
+
+          <div
+            ref="filterFieldsEl"
+            data-role="filter"
+            class="relative flex min-h-10 max-h-44 flex-col gap-1 overflow-x-hidden overflow-y-auto px-1.5 pb-1.5"
+          >
+            <div
+              v-if="dropTarget?.list === 'filter'"
+              class="pivot-configuration__drop-line pointer-events-none absolute inset-x-2 z-2 h-0.5 rounded-full bg-primary"
               :style="{ top: `${dropTarget.line}px` }"
             />
 
             <div
-              v-for="entry in draftValueEntries"
-              :key="entry.id"
-              class="pivot-configuration__item flex items-center gap-1 min-h-7 p-2 rounded-custom bg-surface dark:bg-darker cursor-grab"
-              :data-field="String(entry.item.field)"
-              :data-measure-id="entry.id"
-              :class="{ 'opacity-50': isDragged('value', entry.id) }"
-              data-role="value"
+              v-for="item in draftFilters"
+              :key="`filter-${String(item.field)}`"
               tabindex="0"
-              @keydown="handleEntryKeydown($event, 'value', entry.item, entry.id)"
+              data-role="filter"
+              :data-field="String(item.field)"
+              class="pivot-configuration__item group/item relative flex min-h-7.5 shrink-0 cursor-grab items-center gap-1.5 rounded-custom border border-line-soft bg-elevated px-1 py-0.5 pl-0.5 shadow-2xs transition-colors select-none hover:border-line focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-primary"
+              :class="{ 'opacity-40': isDragged('filter', String(item.field)) }"
+              @keydown="handleEntryKeydown($event, 'filter', item)"
             >
-              <span class="grow truncate text-xs">
-                {{ entry.item._label }}
+              <span
+                v-if="isRoleEntryNew('filter', String(item.field))"
+                class="absolute top-1.5 bottom-1.5 -left-px w-0.5 rounded-full bg-warning"
+                aria-hidden="true"
+              />
+
+              <div
+                class="i-material-symbols:drag-indicator size-3.5 shrink-0 text-subtle/60"
+                aria-hidden="true"
+              />
+
+              <span
+                class="grid h-4.5 w-4.5 shrink-0 place-items-center rounded-sm"
+                :class="getFieldTypeMeta(item).badgeClass"
+              >
+                <div
+                  class="size-3"
+                  :class="getFieldTypeMeta(item).icon"
+                  aria-hidden="true"
+                />
               </span>
 
-              <Menu
-                :ui="{ base: 'h-auto w-36' }"
-                dense
-                no-uplift
+              <span class="min-w-0 flex-1 truncate text-xs text-ink">
+                {{ item._label }}
+              </span>
+
+              <button
+                type="button"
+                class="pivot-configuration__no-drag grid size-5.5 shrink-0 place-items-center rounded-sm text-subtle/60 transition-colors group-hover/item:text-subtle hover:bg-danger/12 hover:text-danger focus-visible:text-ink"
+                :aria-label="$t('pivot.removeField', { field: item._label })"
+                :title="$t('pivot.removeField', { field: item._label })"
+                @click="removeItemFromRole(item, 'filter')"
               >
-                <template #trigger="{ props: triggerProps }">
-                  <Btn
-                    size="auto"
-                    no-uppercase
-                    no-hover-effect
-                    :ripple="false"
-                    align="left"
-                    icon="i-flowbite:chevron-right-outline order-last rotate-90"
-                    class="pivot-configuration__no-drag shrink-0 py-[1.5px]!"
-                    :label="$t(`summary.${getSummaryType(entry)}`)"
-                    :ui="{
-                      labelClass: () => 'px-2 text-[0.6875rem]',
-                    }"
-                    v-bind="triggerProps"
-                  />
-                </template>
+                <div
+                  class="i-material-symbols:close-rounded size-3.5"
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
 
-                <div class="flex flex-col gap-0.5 p-1">
-                  <Btn
-                    v-for="summaryType in SUMMARY_OPTIONS"
-                    :key="summaryType"
-                    size="sm"
-                    no-uppercase
-                    class="pivot-configuration__no-drag w-full"
-                    :class="getSummaryType(entry) === summaryType ? 'text-primary' : 'text-ca'"
-                    :label="$t(`summary.${summaryType}`)"
-                    @click="handleSummaryTypeChange(entry, summaryType)"
-                  />
-                </div>
-              </Menu>
-
-              <Btn
-                preset="TRASH"
-                size="auto"
-                :aria-label="$t('pivot.removeMeasure', { field: entry.item._label })"
-                class="pivot-configuration__no-drag"
-                @click="removeValueEntry(entry)"
-              />
+            <div
+              v-if="!draftFilters.length"
+              class="grid h-8.5 place-items-center rounded-custom border border-dashed border-line text-[0.6875rem] text-subtle"
+            >
+              {{ $t('pivot.emptyFilters') }}
             </div>
           </div>
-        </section>
-      </div>
+        </div>
+      </section>
     </div>
-  </Form>
+
+    <!-- Inline undo toast -->
+    <div
+      v-if="undoState"
+      role="status"
+      aria-live="polite"
+      data-slot="configuration-undo"
+      class="absolute bottom-14 left-1/2 z-10 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-2.5 rounded-custom bg-ink px-3 py-1.5 pr-2 text-xs text-surface shadow-lg"
+    >
+      <span class="truncate">{{ undoState.message }}</span>
+      <button
+        type="button"
+        class="shrink-0 rounded-sm bg-surface/15 px-2 py-0.5 font-semibold text-surface hover:bg-surface/25"
+        @click="handleUndo"
+      >
+        {{ $t('general.undo') }}
+      </button>
+    </div>
+
+    <!-- Footer -->
+    <footer
+      data-slot="configuration-footer"
+      class="flex shrink-0 items-center gap-2 border-t border-line-soft bg-surface-alt/70 px-3 py-2.5"
+    >
+      <div class="pivot-configuration__hints mr-auto flex flex-wrap items-center gap-2.5 text-[0.6875rem] text-subtle">
+        <span class="inline-flex items-center gap-1">
+          <kbd class="rounded-sm border border-line bg-elevated px-1 font-mono text-[0.625rem]">Alt+↑↓</kbd>
+          {{ $t('pivot.reorderHint') }}
+        </span>
+        <span class="inline-flex items-center gap-1">
+          <kbd class="rounded-sm border border-line bg-elevated px-1 font-mono text-[0.625rem]">⌫</kbd>
+          {{ $t('pivot.removeHint') }}
+        </span>
+      </div>
+
+      <Btn
+        size="xm"
+        no-uppercase
+        class="pivot-configuration__reset text-subtle"
+        :disabled="changeCount === 0"
+        :label="$t('general.reset')"
+        @click="handleResetDraft"
+      />
+
+      <Btn
+        size="xm"
+        outlined
+        no-uppercase
+        :label="$t('general.cancel')"
+        @click="handleClose"
+      />
+
+      <Btn
+        size="xm"
+        no-uppercase
+        class="bg-primary text-on-primary"
+        :disabled="changeCount === 0 && !transformError"
+        :label="$t('general.apply')"
+        @click="handleSubmit"
+      >
+        <span
+          v-if="changeCount > 0"
+          class="ml-0.5 inline-grid h-4.25 min-w-4.25 place-items-center rounded-full bg-on-primary/20 px-1 text-[0.625rem] font-semibold tabular-nums"
+        >
+          {{ changeCount }}
+        </span>
+      </Btn>
+    </footer>
+  </div>
 </template>
+
+<style scoped lang="scss">
+.pivot-configuration {
+  container-type: inline-size;
+}
+
+.pivot-configuration__tabs {
+  display: none;
+}
+
+.pivot-configuration__body {
+  display: grid;
+  grid-template-columns: 262px minmax(0, 1fr);
+}
+
+.pivot-configuration__quick {
+  display: none;
+  background: linear-gradient(to right, transparent, var(--color-surface-elevated, var(--color-elevated)) 12px);
+}
+
+.pivot-configuration__row:hover .pivot-configuration__quick,
+.pivot-configuration__row:focus-within .pivot-configuration__quick,
+.pivot-configuration__row:focus-visible .pivot-configuration__quick {
+  display: flex;
+}
+
+.pivot-configuration__row:hover .pivot-configuration__badges,
+.pivot-configuration__row:focus-within .pivot-configuration__badges,
+.pivot-configuration__row:focus-visible .pivot-configuration__badges {
+  visibility: hidden;
+}
+
+@container (max-width: 560px) {
+  .pivot-configuration__tabs {
+    display: flex;
+  }
+
+  .pivot-configuration__body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pivot-configuration__fields {
+    border-right: 0;
+  }
+
+  .pivot-configuration__body[data-tab='fields'] .pivot-configuration__roles,
+  .pivot-configuration__body[data-tab='layout'] .pivot-configuration__fields {
+    display: none;
+  }
+
+  .pivot-configuration__hints {
+    display: none;
+  }
+
+  .pivot-configuration__reset {
+    margin-right: auto;
+  }
+}
+</style>

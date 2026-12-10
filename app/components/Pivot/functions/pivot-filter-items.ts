@@ -24,7 +24,7 @@ export function isPivotFilterSlotActive(slot: IPivotFilterSlot) {
     return slot.filterValue.length > 0
   }
 
-  return !isNil(slot.filterValue)
+  return !isNil(slot.filterValue) && slot.filterValue !== ''
 }
 
 export function hasPivotItemActiveFilters<T extends IItem>(item: PivotItem<T>) {

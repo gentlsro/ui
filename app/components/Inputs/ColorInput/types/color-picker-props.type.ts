@@ -1,5 +1,12 @@
 export type IColorPickerProps = {
   /**
+   * Whether selecting or clearing a color closes an enclosing floating menu
+   *
+   * @default true
+   */
+  autoClose?: boolean
+
+  /**
    * The model value (= color)
    */
   modelValue?: string

@@ -99,16 +99,11 @@ const { start: scheduleFocus } = useTimeoutFn(handleFocusFirstInput, 0, { immedi
 // When triggering the edit mode, we want to focus the first input
 watch(isEditing, isEditing => {
   // Potentially focus the first input
-  if (isEditing) {
+  if (isEditing && props.focusFirstInput) {
     // We need a timeout to
-  // 1. Wait for the form to be rendered
-  // 2. Potentially prevent the `e` key being inputted into the input
-
-    if (props.focusFirstInput) {
-      scheduleFocus()
-    }
-  } else {
-    emits('cancel')
+    // 1. Wait for the form to be rendered
+    // 2. Potentially prevent the `e` key being inputted into the input
+    scheduleFocus()
   }
 })
 

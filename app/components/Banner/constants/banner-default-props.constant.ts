@@ -7,10 +7,10 @@ export const BANNER_DEFAULT_PROPS = {
     }) {
       const { variant: variantProp } = payload
 
-      const base = 'flex h-5 min-w-5 items-center justify-center rounded-custom px-1.5 shadow-sm'
-      const ring = 'ring-2 ring-white dark:ring-darker'
-      const font = 'font-mono text-[0.625rem] leading-none font-semibold text-white tabular-nums'
-      const position = 'absolute -top-2 -right-1.5'
+      const base = 'flex h-5 min-w-5 items-center justify-center rounded-full px-1.5'
+      const ring = ''
+      const font = 'font-mono text-[0.6875rem] leading-none font-semibold text-white tabular-nums'
+      const position = 'shrink-0 self-center'
 
       // Variants
       let variant = ''
@@ -47,9 +47,9 @@ export const BANNER_DEFAULT_PROPS = {
     }) {
       const { variant: variantProp, outlined: outlinedProp } = payload
 
-      const base = 'relative flex gap-x-2.5 items-start rounded-lg px-3 py-2.5 text-sm'
-      const font = 'text-neutral-800 dark:text-neutral-100'
-      const outlined = '[&.is-outlined]:border-1 [&.is-outlined]:border-solid [&.is-outlined]:bg-white [&.is-outlined]:dark:bg-darker [&.is-outlined]:shadow-sm'
+      const base = 'relative flex gap-x-2.5 items-start rounded-custom px-3 py-2.5 text-sm'
+      const font = 'text-ink'
+      const outlined = '[&.is-outlined]:border-1 [&.is-outlined]:border-solid [&.is-outlined]:bg-surface [&.is-outlined]:shadow-control'
       const dismissable = '[&.is-dismissable]:cursor-pointer [&.is-dismissable]:pr-9 [&.is-dismissable]:transition-colors'
 
       // Variants

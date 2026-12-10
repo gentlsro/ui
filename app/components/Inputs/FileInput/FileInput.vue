@@ -57,6 +57,7 @@ const fieldProps = getFieldProps(props)
         v-bind="$props"
         :ui="mergedProps.ui"
         :model-value="model"
+        :is-over-drop-zone
         :file-remove-fnc="handleRemoveFile"
         :open-file-dialog
       />

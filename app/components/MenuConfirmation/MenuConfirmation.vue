@@ -3,6 +3,7 @@
 import type { IMenuConfirmationProps } from './types/menu-confirmation-props.type'
 
 // Theme
+import { cn } from '../../theme/tv'
 import { menuConfirmationTheme } from './menu-confirmation.theme'
 
 // Functions
@@ -14,6 +15,9 @@ const props = withDefaults(defineProps<IMenuConfirmationProps>(), {
 const emits = defineEmits<{
   (e: 'ok'): void
   (e: 'hide'): void
+  (e: 'show'): void
+  (e: 'beforeHide'): void
+  (e: 'beforeShow'): void
 }>()
 
 // Utils
@@ -54,6 +58,8 @@ function handleMenuShow() {
   if (props.focusConfirmButton) {
     nextTick(focusConfirmButton)
   }
+
+  emits('show')
 }
 
 function focusConfirmButton() {
@@ -63,7 +69,7 @@ function focusConfirmButton() {
 defineExpose({
   focusConfirmButton,
   recomputeMenuPosition: () => menuEl.value?.recomputePosition(),
-  hide: () => menuEl.value?.hide(),
+  hide: (force?: boolean) => menuEl.value?.hide(force),
   show: () => menuEl.value?.show(),
 })
 
@@ -75,8 +81,13 @@ const ui = computed(() => {
   return {
     confirmationText: theme.confirmationText({ class: confirmationText }),
     confirmBtn: theme.confirmBtn({ class: confirmBtn }),
-    // (the panel's parts go on to the MenuProxy, the confirmation is at least 15rem wide)
-    panel: { ...panel, base: `min-w-60 ${panel.base ?? ''}` },
+    // (the panel's parts go on to the MenuProxy, the confirmation is at least 16rem wide and aligns header & body)
+    panel: {
+      ...panel,
+      base: cn('h-auto w-auto min-w-64', panel.base),
+      header: cn('py-2.5 pr-1.5 pl-3', panel.header),
+      content: cn('gap-3 p-3', panel.content),
+    },
   }
 })
 </script>
@@ -89,6 +100,8 @@ const ui = computed(() => {
     :title="menuProps.title ?? $t('general.confirmAction')"
     @show="handleMenuShow"
     @hide="handleMenuHide"
+    @before-show="emits('beforeShow')"
+    @before-hide="emits('beforeHide')"
   >
     <template
       v-if="$slots.trigger"
@@ -123,7 +136,7 @@ const ui = computed(() => {
       data-cy="confirm-delete"
       data-slot="confirm-btn"
       :class="ui.confirmBtn"
-      v-bind="confirmBtnProps"
+      v-bind="mergedProps.confirmBtnProps"
       @click="handleConfirm"
     />
   </MenuProxy>

@@ -35,34 +35,45 @@ const icons = ref<string[]>([])
 
 // Data fetching
 /** The search without its collection prefix, `mdi:arrow` → `arrow` */
-function getSearchQuery() {
-  const searchStr = search.value ?? ''
+const searchQuery = computed(() => {
+  const searchStr = search.value?.trim() ?? ''
 
   return searchStr.includes(':')
-    ? searchStr.split(':').slice(1).join(':')
+    ? searchStr.split(':').slice(1).join(':').trim()
     : searchStr
-}
+})
+
+const hasMinimumSearch = computed(() => {
+  return searchQuery.value.length >= props.minSearchLength
+})
 
 function getIcons() {
   // `$fetch` encodes the query itself
   return $fetch<{ icons: string[] }>('https://api.iconify.design/search', {
-    query: { query: getSearchQuery() },
+    query: { query: searchQuery.value },
   })
 }
 
 async function fetchAndSetIcons() {
   // A bare prefix such as `mdi:` has nothing to search for
-  if (!search.value || search.value.length < props.minSearchLength || !getSearchQuery()) {
+  if (!hasMinimumSearch.value) {
     icons.value = []
 
     return
   }
 
   const requestedSearch = search.value
-  const res = await fn(getIcons)
 
-  if (search.value === requestedSearch) {
-    icons.value = res.icons
+  try {
+    const res = await fn(getIcons)
+
+    if (search.value === requestedSearch) {
+      icons.value = res?.icons ?? []
+    }
+  } catch {
+    if (search.value === requestedSearch) {
+      icons.value = []
+    }
   }
 }
 
@@ -107,20 +118,36 @@ watchThrottled(search, fetchAndSetIcons, {
         :style="ui?.contentStyle"
         immediate
       >
-        <div
+        <button
           v-for="icon in icons"
           :key="icon"
+          type="button"
           class="icon-picker__content-item"
           :class="{ 'is-readonly': readonly, 'is-selected': model === icon }"
+          :title="icon"
+          :aria-label="icon"
+          :aria-pressed="model === icon"
+          :disabled="readonly"
           @click="selectIcon(icon)"
         >
-          <IconPickerIcon :name="icon" />
-        </div>
+          <IconPickerIcon
+            :name="icon"
+            :size="20"
+          />
+        </button>
       </ScrollArea>
+
+      <!-- Loading -->
+      <div
+        v-else-if="isLoading"
+        class="flex items-center justify-center px-3 py-4"
+      >
+        <LoaderBlock size="h-5 w-5" />
+      </div>
 
       <!-- Search not long -->
       <div
-        v-else-if="!search || search.length < minSearchLength"
+        v-else-if="!hasMinimumSearch"
         class="px-3 py-2 text-ca text-[0.875rem]"
       >
         {{ $t('general.atLeastCharactersToSearch', { count: minSearchLength }) }}
@@ -142,16 +169,13 @@ watchThrottled(search, fetchAndSetIcons, {
   display: flex;
   flex-direction: column;
   border-radius: var(--radius-custom);
-  background-color: white;
+  background-color: var(--color-surface);
+  color: var(--color-ink);
   overflow: auto;
 }
 
-.dark .icon-picker {
-  background-color: #080808;
-}
-
 .icon-picker__search {
-  padding: 0.25rem 0.25rem 0;
+  padding: 0.375rem 0.375rem 0;
 }
 
 .icon-picker__content {
@@ -159,11 +183,11 @@ watchThrottled(search, fetchAndSetIcons, {
   flex-grow: 1;
   gap: 0.25rem;
   max-height: 17.5rem;
-  padding: 0.25rem;
+  padding: 0.375rem;
   border-radius: var(--radius-custom);
   overflow: auto;
 
-  grid-template-columns: repeat(auto-fill, minmax(28px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(2rem, 1fr));
 }
 
 .icon-picker__content-item {
@@ -171,24 +195,33 @@ watchThrottled(search, fetchAndSetIcons, {
   align-items: center;
   justify-content: center;
   height: 2rem;
+  padding: 0;
+  border: 0;
   border-radius: var(--radius-custom);
+  background-color: transparent;
+  color: var(--color-ink);
   cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+
+  &:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: -2px;
+  }
 
   &.is-readonly {
     cursor: default;
   }
 
-  > svg {
-    padding: 0.25rem;
+  &:not(.is-readonly):hover {
+    background-color: var(--color-hover);
   }
 
-  &:hover > svg {
-    outline: 1px dashed light-dark(rgb(var(--color-border-rgb, 212 212 212)), rgb(var(--color-border-rgb, 82 82 82)));
-  }
-
-  &.is-selected > svg {
-    outline: 1px solid;
-    outline-color: var(--color-primary) !important;
+  &.is-selected {
+    background-color: var(--color-selected);
+    color: var(--color-primary-ink);
+    box-shadow: inset 0 0 0 1px var(--color-primary-line);
   }
 }
 </style>

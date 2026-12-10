@@ -54,7 +54,14 @@ const tabindex = computed(() => {
     return -1
   }
 
-  return !group || group.tabStop.value === props.val ? 0 : -1
+  if (!group) {
+    return 0
+  }
+
+  const comparatorFn = props.comparatorFn ?? group.comparatorFn.value
+  const isTabStop = comparatorFn?.(group.tabStop.value, props.val) ?? group.tabStop.value === props.val
+
+  return isTabStop ? 0 : -1
 })
 
 function select() {

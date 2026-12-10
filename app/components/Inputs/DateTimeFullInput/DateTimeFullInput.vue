@@ -9,9 +9,9 @@ import { useInputUtils } from '../functions/useInputUtils'
 import { useInputValidationUtils } from '../functions/useInputValidationUtils'
 import { createDateTimeMask } from './functions/masked-datetime'
 import { focusWithoutOpening, PICKER_ICON_CLASS, usePickerKeyboard } from '../functions/picker-focus'
+import { useOverlayPresentation } from '../../../composables/useOverlayPresentation'
 
 // Constants
-import { $bp } from '../../../constants/breakpoints'
 import { inputAddonClass } from '../../InputWrapper/input-wrapper.theme'
 
 const props = withDefaults(defineProps<IDateTimeFullInputProps>(), {
@@ -42,11 +42,7 @@ const mergedProps = computed(() => {
 
 // Layout
 const readonly = toRef(props, 'readonly')
-
-// The picker is a dialog below this breakpoint – the same one `MenuProxy` uses
 const menuBreakpoint = getComponentProps('menuProxy').breakpoint ?? 'sm'
-const menuViewport = $bp[menuBreakpoint]
-const isCompact = computed(() => !menuViewport.value)
 
 const is12h = computed(() => !localeUses24HourTime())
 const datePattern = computed(() => getCurrentLocaleDateFormat())
@@ -113,6 +109,12 @@ const mask = computed<FactoryOpts>(() => {
 const menuProxyEl = useTemplateRef('menuProxyEl')
 const pickerEl = useTemplateRef('pickerEl')
 const isPickerActive = ref(false)
+// The picker switches to compact tabs whenever MenuProxy switches to Dialog
+const { isCompact } = useOverlayPresentation({
+  kind: 'picker',
+  minPopoverWidth: menuBreakpoint,
+  isOpen: isPickerActive,
+})
 
 // Closing the picker commits only a value picked in it, not the draft the
 // mask normalized from the bound value
@@ -404,9 +406,11 @@ defineExpose({
     </template>
 
     <!-- Append -->
-    <template #append>
+    <template
+      v-if="$slots.append || hasClearableBtn || (!readonly && !disabled)"
+      #append
+    >
       <div
-        v-if="$slots.append || (!readonly && !disabled)"
         data-slot="addon"
         :class="appendClass"
       >

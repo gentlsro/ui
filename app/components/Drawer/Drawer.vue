@@ -75,7 +75,7 @@ const classes = computed(() => {
 const styles = computed(() => {
   return {
     '--drawerWidth': `${width.value}px`,
-    'width': isCollapsed.value ? '0px' : `${width.value}px`,
+    'width': isCollapsed.value ? '0px' : `min(${width.value}px, var(--visual-viewport-width, 100dvw))`,
   }
 })
 
@@ -214,7 +214,7 @@ useDrawerLayer({
   }
 
   &:not(.is-full-height):not(.is-absolute):not(.is-relative) {
-    height: calc(100% - var(--navHeight, 0px));
+    height: calc(var(--visual-viewport-height, 100dvh) - var(--navHeight, 0px));
   }
 }
 </style>

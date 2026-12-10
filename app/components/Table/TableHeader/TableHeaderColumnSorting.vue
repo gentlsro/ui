@@ -21,14 +21,16 @@ const { internalColumns } = useTableStore()
 const column = toRef(props, 'column')
 
 function handleSort(sort?: 'asc' | 'desc', ev?: MouseEvent) {
+  const nextSort = sort !== undefined && column.value.sort === sort ? undefined : sort
+
   // With shift, the column joins (or leaves) the multi-sort
   if (ev?.shiftKey) {
-    tableSetColumnSort(internalColumns.value, column.value, sort)
+    tableSetColumnSort(internalColumns.value, column.value, nextSort)
   } else {
-    column.value.sort = sort
+    column.value.sort = nextSort
 
     internalColumns.value.forEach(col => {
-      if (col !== column.value || sort === undefined) {
+      if (col !== column.value || nextSort === undefined) {
         col.sort = undefined
         col.sortOrder = undefined
       } else {
@@ -39,14 +41,18 @@ function handleSort(sort?: 'asc' | 'desc', ev?: MouseEvent) {
 }
 
 // Styles
-const optionClass = 'sorting__option rounded-md border border-line/60 font-medium text-muted hover:bg-hover aria-pressed:bg-primary/10 aria-pressed:text-primary-ink dark:aria-pressed:bg-primary/40 dark:aria-pressed:text-white'
+const optionClass = [
+  'sorting__option h-7 min-h-7! rounded-sm text-xs font-medium text-subtle transition-colors',
+  'hover:text-ink aria-pressed:bg-elevated aria-pressed:text-primary-ink aria-pressed:shadow-xs',
+  'dark:aria-pressed:bg-primary/25 dark:aria-pressed:text-white',
+]
 </script>
 
 <template>
-  <div class="sorting flex flex-col gap-2 p-3 pb-2">
+  <div class="sorting flex flex-col gap-1.5 px-3 py-2.5">
     <!-- Title -->
-    <div class="flex min-h-6 items-center gap-2">
-      <span class="grow text-xs font-medium text-subtle">
+    <div class="flex min-h-5 items-center gap-2">
+      <span class="grow text-[0.65rem] font-semibold tracking-wider text-subtle uppercase">
         {{ $t('general.sorting.self') }}
       </span>
 
@@ -55,19 +61,20 @@ const optionClass = 'sorting__option rounded-md border border-line/60 font-mediu
         :label="$t('general.sorting.clear')"
         size="xs"
         no-uppercase
-        class="sorting__clear rounded-md font-medium text-subtle hover:bg-danger/8 hover:text-danger-ink"
+        class="sorting__clear h-5! min-h-5! rounded-sm px-1.5! text-[0.6875rem]! font-medium text-subtle hover:bg-danger/10 hover:text-danger-ink"
         @click="handleSort(undefined, $event)"
       />
     </div>
 
-    <!-- Content: the two directions side by side, the active one tinted -->
-    <div class="grid grid-cols-2 gap-1">
+    <!-- Segmented sort direction control -->
+    <div class="grid grid-cols-2 gap-0.5 rounded-custom border border-line-soft bg-surface-muted p-0.5">
       <!-- Ascending -->
       <Btn
         :label="$t('general.sorting.asc')"
-        size="sm"
+        size="xs"
         no-uppercase
-        icon="i-lucide:arrow-up-narrow-wide"
+        no-hover-effect
+        icon="i-lucide:arrow-up-narrow-wide size-3.5!"
         :class="optionClass"
         :aria-pressed="column.sort === 'asc'"
         data-cy="sort-asc"
@@ -77,10 +84,11 @@ const optionClass = 'sorting__option rounded-md border border-line/60 font-mediu
       <!-- Descending -->
       <Btn
         :label="$t('general.sorting.desc')"
-        size="sm"
+        size="xs"
         no-uppercase
+        no-hover-effect
+        icon="i-lucide:arrow-down-wide-narrow size-3.5!"
         :class="optionClass"
-        icon="i-lucide:arrow-down-wide-narrow"
         :aria-pressed="column.sort === 'desc'"
         data-cy="sort-desc"
         @click="handleSort('desc', $event)"

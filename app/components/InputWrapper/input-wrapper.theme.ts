@@ -19,23 +19,23 @@ export const inputWrapperTheme = tv({
   slots: {
     // (the root: label, frame, hint and errors)
     // (with the frame's default colours and radius: a class here or a `style` on the input replaces one)
-    base: 'group/wrapper relative flex flex-col [--input-border:var(--color-field-border)] [--input-border-hover:var(--input-border)] [--input-border-focus:var(--color-primary-ink)] [--input-radius:var(--radius-custom)]',
+    base: 'group/wrapper relative flex flex-col p-[3px] [--input-border:var(--color-field-border)] [--input-border-hover:var(--color-field-border-hover)] [--input-border-focus:var(--color-primary-ink)] [--input-radius:var(--radius-custom)]',
     // (the layout's grid; its hover and focus reach the border and the label)
     body: 'group/field relative rounded-(--input-radius)',
     label: '',
     // (the background behind the control; the same element as `border` except in the label-inside layout)
-    box: 'bg-surface',
-    border: 'pointer-events-none size-full rounded-(--input-radius) border border-(--input-border) transition-[border-color] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] group-hover/field:border-(--input-border-hover) group-focus-within/field:border-(--input-border-focus)',
+    box: 'bg-surface shadow-control transition-[background-color] duration-150 ease-out',
+    border: 'pointer-events-none size-full rounded-(--input-radius) border border-(--input-border) transition-[border-color,box-shadow] duration-150 ease-out group-not-focus-within/field:group-hover/field:border-(--input-border-hover) group-focus-within/field:border-(--input-border-focus) group-focus-within/field:ring-3 group-focus-within/field:ring-focus-halo',
     prepend: 'flex size-full items-center justify-center',
     // (around the control)
     field: 'relative flex',
     // (the input tag: the input component renders it with this class)
-    control: 'm-(--margin) min-h-[inherit] cursor-[inherit] rounded-(--input-radius) bg-inherit p-(--padding) text-(length:--fontSize) leading-(--lineHeight) outline-none',
+    control: 'm-(--margin) min-h-[inherit] cursor-[inherit] rounded-(--input-radius) bg-inherit p-(--padding) text-(length:--fontSize) leading-(--lineHeight) text-ink outline-none placeholder:text-faint',
     loading: '',
     append: 'flex size-full items-center justify-center',
     // (the row of buttons and text an input puts in the append: clear, copy, step, a unit)
     addon: 'flex shrink-0 items-center justify-center gap-1 px-2',
-    hint: 'inline-block px-2 py-0.5 text-[0.75rem] leading-tight text-muted',
+    hint: 'inline-block px-1 py-0.5 text-[0.75rem] leading-tight text-subtle',
     error: 'inline-block pb-1 text-[0.75rem] text-danger-ink',
     marker: 'absolute top-1 right-2 z-15 size-2 cursor-help rounded-full bg-primary-ink',
   },
@@ -54,17 +54,32 @@ export const inputWrapperTheme = tv({
       md: {},
       lg: {},
     },
-    cell: {
-      true: { border: 'border-transparent bg-transparent' },
+    variant: {
+      outlined: {},
+      filled: {
+        box: 'bg-surface-muted shadow-none',
+        border: 'border-transparent group-not-focus-within/field:group-hover/field:border-transparent group-focus-within/field:border-(--input-border-focus) group-focus-within/field:ring-3 group-focus-within/field:ring-focus-halo',
+        control: 'placeholder:text-subtle',
+      },
+      cell: {
+        base: 'p-0',
+        box: 'bg-transparent shadow-none',
+        border: 'border-transparent group-not-focus-within/field:group-hover/field:border-transparent group-focus-within/field:border-transparent group-focus-within/field:ring-0',
+      },
+      bare: {
+        base: 'p-0 [--input-radius:0px]',
+        box: 'bg-transparent shadow-none',
+        border: 'border-0 border-transparent group-not-focus-within/field:group-hover/field:border-transparent group-focus-within/field:border-transparent group-focus-within/field:ring-0',
+      },
     },
     readonly: {
-      true: { border: 'border-dashed', control: 'cursor-default' },
+      true: { control: 'cursor-default' },
     },
     disabled: {
       true: { body: 'cursor-not-allowed opacity-80', control: 'cursor-not-allowed' },
     },
     invalid: {
-      true: { border: 'border-danger group-hover/field:border-danger group-focus-within/field:border-danger' },
+      true: { border: 'border-danger group-not-focus-within/field:group-hover/field:border-danger group-focus-within/field:border-danger group-focus-within/field:ring-danger/25' },
     },
     noBorder: {
       true: { border: 'border-0' },
@@ -77,21 +92,39 @@ export const inputWrapperTheme = tv({
     { layout: 'label-inside', size: 'md', class: { body: 'min-h-11', field: 'min-h-11' } },
     { layout: 'label-inside', size: 'lg', class: { body: 'min-h-13', field: 'min-h-12' } },
 
+    // Outlined: dashed border on read-only
+    { variant: 'outlined', readonly: true, class: { border: 'border-dashed' } },
+
+    // Filled: lifts to solid surface on focus while editable; dashed hairline on read-only
+    { variant: 'filled', readonly: false, disabled: false, class: { box: 'focus-within:bg-surface group-focus-within/field:bg-surface' } },
+    { variant: 'filled', readonly: true, class: { border: 'border-dashed border-line group-not-focus-within/field:group-hover/field:border-line' } },
+
     // Cell: flat until hovered, the focus border and a solid background when focused, read-only reads as plain text
-    { cell: true, readonly: false, disabled: false, class: { border: 'group-focus-within/field:bg-surface' } },
+    { variant: 'cell', readonly: false, disabled: false, class: { box: 'focus-within:bg-surface group-focus-within/field:bg-surface' } },
     {
-      cell: true,
+      variant: 'cell',
       readonly: false,
       disabled: false,
       invalid: false,
-      class: { border: 'group-hover/field:border-line group-focus-within/field:border-(--input-border-focus)' },
+      class: { border: 'group-not-focus-within/field:group-hover/field:border-line group-focus-within/field:border-(--input-border-focus)' },
     },
-    { cell: true, invalid: true, class: { border: 'border-danger' } },
+    {
+      variant: 'cell',
+      invalid: true,
+      class: { border: 'border-danger group-not-focus-within/field:group-hover/field:border-danger group-focus-within/field:border-danger group-focus-within/field:ring-0' },
+    },
+
+    // Bare: stays chromeless even when invalid (errors still render below)
+    {
+      variant: 'bare',
+      invalid: true,
+      class: { border: 'border-0 border-transparent group-not-focus-within/field:group-hover/field:border-transparent group-focus-within/field:border-transparent group-focus-within/field:ring-0' },
+    },
   ],
   defaultVariants: {
     layout: 'regular',
     size: 'md',
-    cell: false,
+    variant: 'outlined',
     readonly: false,
     disabled: false,
     invalid: false,

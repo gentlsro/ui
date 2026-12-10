@@ -94,14 +94,16 @@ defineExpose({
   >
     <!-- The picker is a dialog on a narrow viewport, so the panes become tabs -->
     <!-- The dialog is closed explicitly – unlike on a desktop the picking continues in the other pane -->
-    <Btn
-      class="datetime-full-picker__apply absolute top-2 right-2 z-1 bg-primary text-on-primary"
-      :label="$t('general.apply')"
-      size="sm"
-      no-uppercase
-      no-dim
-      @click="emits('apply')"
-    />
+    <div class="absolute top-2 right-2 z-1">
+      <Btn
+        class="datetime-full-picker__apply bg-primary text-on-primary"
+        :label="$t('general.apply')"
+        size="sm"
+        no-uppercase
+        no-dim
+        @click="emits('apply')"
+      />
+    </div>
 
     <Tabs
       v-model="activePane"

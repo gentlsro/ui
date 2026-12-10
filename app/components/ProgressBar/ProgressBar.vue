@@ -29,18 +29,19 @@ const label = computed(() => {
   return typeof props.label === 'function' ? props.label(props.progress) : props.label
 })
 
-// Styles
-const theme = progressBarTheme()
+const clipInsetRight = computed(() => `${100 - value.value}%`)
 
+// Styles
 const ui = computed(() => {
   const own = mergedProps.value?.ui
+  const theme = progressBarTheme({ color: props.color ?? 'primary' })
 
   return {
     base: theme.base({ class: own?.base }),
     track: theme.track({ class: own?.track }),
     bar: theme.bar({ class: own?.bar }),
-    tint: theme.tint({ class: own?.tint }),
     label: theme.label({ class: own?.label }),
+    labelFill: theme.labelFill({ class: [own?.label, own?.labelFill] }),
   }
 })
 </script>
@@ -64,17 +65,22 @@ const ui = computed(() => {
     <div
       data-slot="bar"
       :class="ui.bar"
-      :style="{ width: 'calc(var(--progress) * 1%)' }"
-    />
-    <div
-      data-slot="tint"
-      :class="ui.tint"
+      :style="{ width: `calc(var(--progress) * 1%)` }"
     />
 
     <span
       v-if="props.label !== false"
       data-slot="label"
       :class="ui.label"
+    >
+      {{ label }}
+    </span>
+    <span
+      v-if="props.label !== false"
+      data-slot="label-fill"
+      aria-hidden="true"
+      :class="ui.labelFill"
+      :style="{ clipPath: `inset(0 ${clipInsetRight} 0 0)` }"
     >
       {{ label }}
     </span>

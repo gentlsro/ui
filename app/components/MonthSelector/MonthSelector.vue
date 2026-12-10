@@ -188,7 +188,6 @@ const monthBtnStyle = computed(() => {
             :key="m.idx"
             :label="formatDate(m.date, utc ? 'utcMonth' : 'month')"
             no-uppercase
-            tabindex="-1"
             size="sm"
             :class="[getMonthState(m.idx), monthBtnClass]"
             :style="monthBtnStyle"

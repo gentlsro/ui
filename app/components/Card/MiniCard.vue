@@ -146,58 +146,62 @@ const ui = computed(() => {
               </span>
             </span>
 
-            <UILink
+            <span
               v-else
-              :to="typeof to === 'function'
-                ? to({ value, parsedValue: val, label: getShownValue(val) })
-                : to"
-              data-slot="value"
-              :data-modified="isModified || undefined"
-              class="mini-card__link link"
-              :navigate-to-options="navigateToOptions"
-              :class="ui.value"
+              class="inline-flex flex-wrap items-center gap-1"
             >
-              <span class="mini-card__link-label">
-                <span class="i-ph:link absolute top-[0.1rem] left-0 size-4 min-h-4 min-w-4" />
-                <span class="pl-1">{{ getShownValue(val) }}</span>
-
-                <span
-                  v-if="isModified"
-                  data-slot="history"
-                  class="inline-block rounded-full bg-purple-500 dark:bg-purple-600"
-                >
-                  <Menu
-                    no-uplift
-                    class="w-80"
-                  >
-                    <template #trigger="{ props: triggerProps }">
-                      <Btn
-                        size="xs"
-                        round
-                        icon="i-solar:history-outline h-5! w-5!"
-                        :aria-label="$t('general.currentValue')"
-                        class="text-white"
-                        no-dim
-                        v-bind="triggerProps"
-                      />
-                    </template>
-
-                    <span class="text-sm font-bold tracking-wide text-muted">
-                      {{ $t('general.currentValue') }}
-                    </span>
-
-                    <ValueFormatter
-                      v-bind="valueFormatterProps"
-                      :value="originalValue"
-                    >
-                      <template #default="{ val: originalVal }">
-                        {{ getShownValue(originalVal) }}
-                      </template>
-                    </ValueFormatter>
-                  </Menu>
+              <UILink
+                :to="typeof to === 'function'
+                  ? to({ value, parsedValue: val, label: getShownValue(val) })
+                  : to"
+                data-slot="value"
+                :data-modified="isModified || undefined"
+                class="mini-card__link link"
+                :navigate-to-options="navigateToOptions"
+                :class="ui.value"
+              >
+                <span class="mini-card__link-label">
+                  <span class="i-ph:link absolute top-[0.1rem] left-0 size-4 min-h-4 min-w-4" />
+                  <span class="pl-1">{{ getShownValue(val) }}</span>
                 </span>
+              </UILink>
+
+              <span
+                v-if="isModified"
+                data-slot="history"
+                class="inline-block rounded-full bg-purple-500 dark:bg-purple-600"
+              >
+                <Menu
+                  no-uplift
+                  class="w-80"
+                >
+                  <template #trigger="{ props: triggerProps }">
+                    <Btn
+                      size="xs"
+                      round
+                      icon="i-solar:history-outline h-5! w-5!"
+                      :aria-label="$t('general.currentValue')"
+                      class="text-white"
+                      no-dim
+                      v-bind="triggerProps"
+                    />
+                  </template>
+
+                  <span class="text-sm font-bold tracking-wide text-muted">
+                    {{ $t('general.currentValue') }}
+                  </span>
+
+                  <ValueFormatter
+                    v-bind="valueFormatterProps"
+                    :value="originalValue"
+                  >
+                    <template #default="{ val: originalVal }">
+                      {{ getShownValue(originalVal) }}
+                    </template>
+                  </ValueFormatter>
+                </Menu>
               </span>
-            </UILink>
+            </span>
 
             <slot name="value-append" />
           </slot>

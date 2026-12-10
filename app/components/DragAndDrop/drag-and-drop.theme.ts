@@ -7,13 +7,13 @@ import { tv } from '../../theme/tv'
  */
 export const dragAndDropTheme = tv({
   slots: {
-    base: 'relative flex touch-auto overflow-x-hidden overflow-y-auto [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] data-[no-drop]:opacity-25',
+    base: 'relative flex touch-auto [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] data-[no-drop]:opacity-25',
     item: 'data-[dragged]:relative data-[dragged]:after:absolute data-[dragged]:after:inset-0 data-[dragged]:after:rounded-custom data-[dragged]:after:bg-primary',
   },
   variants: {
     direction: {
-      vertical: { base: 'flex-col' },
-      horizontal: { base: 'flex-row' },
+      vertical: { base: 'flex-col overflow-x-hidden overflow-y-auto' },
+      horizontal: { base: 'flex-row overflow-x-auto overflow-y-hidden' },
     },
   },
   defaultVariants: { direction: 'vertical' },

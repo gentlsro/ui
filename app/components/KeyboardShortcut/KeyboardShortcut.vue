@@ -39,7 +39,8 @@ const parsed = computed(() => {
   const key = keys.filter(name => !MODIFIERS.has(name)).at(-1)
 
   return {
-    ctrl: keys.includes(isApple ? 'Meta' : 'Control'),
+    meta: keys.includes('Meta'),
+    ctrl: keys.includes('Control'),
     alt: keys.includes('Alt'),
     shift: keys.includes('Shift'),
 
@@ -48,20 +49,25 @@ const parsed = computed(() => {
   }
 })
 
-const withCtrl = computed(() => !!(props.withCtrl || parsed.value?.ctrl))
+const withMeta = computed(() => !!(parsed.value?.meta || (isApple && props.withCtrl)))
+const withCtrl = computed(() => !!(parsed.value?.ctrl || (!isApple && props.withCtrl)))
 const withAlt = computed(() => !!(props.withAlt || parsed.value?.alt))
 const withShift = computed(() => !!(props.withShift || parsed.value?.shift))
 const char = computed(() => props.char || parsed.value?.key)
 
 const hasPlus = computed(() => {
-  return !props.noPlus && (withCtrl.value || withAlt.value || withShift.value) && !!(char.value || props.icon)
+  const hasModifier = withMeta.value || withCtrl.value || withAlt.value || withShift.value
+
+  return !props.noPlus && hasModifier && !!(char.value || props.icon)
 })
 
-// Hints are for mouse users who turned them on in the UI state
+// Hints are for mouse users who turned them on in the UI state, unless `forceVisibility` is set
 const isVisible = computed(() => {
-  const isEnabled = props.forceVisibility || uiState.value.general?.keyboardShortcuts
+  if (props.forceVisibility) {
+    return true
+  }
 
-  return lastPointerDownType.value === 'mouse' && !!isEnabled
+  return lastPointerDownType.value === 'mouse' && !!uiState.value.general?.keyboardShortcuts
 })
 
 // Styles
@@ -85,15 +91,30 @@ const ui = computed(() => {
     :class="ui.base"
   >
     <kbd
-      v-if="withCtrl"
+      v-if="withMeta"
       data-slot="key"
-      data-key="ctrl"
-      :title="isApple ? 'Command' : 'Ctrl'"
+      data-key="meta"
+      :title="isApple ? 'Command' : 'Meta'"
       :class="ui.key"
     >
       <span
         data-slot="icon"
-        :class="[ui.icon, isApple ? 'i-ph:command' : 'i-fluent:control-button-20-regular']"
+        class="i-ph:command"
+        :class="ui.icon"
+      />
+    </kbd>
+
+    <kbd
+      v-if="withCtrl"
+      data-slot="key"
+      data-key="ctrl"
+      title="Ctrl"
+      :class="ui.key"
+    >
+      <span
+        data-slot="icon"
+        class="i-fluent:control-button-20-regular"
+        :class="ui.icon"
       />
     </kbd>
 
@@ -119,7 +140,7 @@ const ui = computed(() => {
     >
       <span
         data-slot="icon"
-        class="size-3 i-fluent:keyboard-shift-uppercase-16-filled"
+        class="i-fluent:keyboard-shift-uppercase-16-filled"
         :class="ui.icon"
       />
     </kbd>

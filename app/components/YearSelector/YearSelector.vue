@@ -201,6 +201,7 @@ const yearBtnStyle = computed(() => {
       :model-value="internalValue"
       no-grouping
       :step="null"
+      prevent-focus-on-touch
       size="sm"
       class="w-16 grow"
       no-border

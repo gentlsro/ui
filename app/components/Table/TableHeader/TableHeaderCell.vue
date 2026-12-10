@@ -79,8 +79,16 @@ const headerStyle = computed(() => {
 const headerCellInnerClass = computed(() => [classes.value.headerCellInner, isCardView.value && 'px-2'])
 
 // Selection
-const rowKeys = computed(() => {
-  return rows.value.map(row => getListItemKey(row, rowKey.value))
+const selectionKey = computed(() => {
+  return selectionConfig.value?.selectionKey ?? rowKey.value
+})
+
+const selectableRows = computed(() => {
+  return rows.value.filter(row => !selectionConfig.value?.disabled?.(row))
+})
+
+const selectableRowKeys = computed(() => {
+  return selectableRows.value.map(row => getListItemKey(row, selectionKey.value))
 })
 
 const selectionState = computed(() => {
@@ -88,39 +96,37 @@ const selectionState = computed(() => {
     return false
   }
 
-  const isAllSelected = rowKeys.value.every(rowKey => {
-    return selectionByKey.value[rowKey]
+  if (!selectableRowKeys.value.length) {
+    return null
+  }
+
+  const isAllSelected = selectableRowKeys.value.every(key => {
+    return selectionByKey.value[key]
   })
 
   return isAllSelected ? true : null
 })
 
 function handleSelect() {
-  // Some rows selected (indeterminate) → select all
-  if (selectionState.value === null) {
-    const toSelect = rowKeys.value.map((rowKey, idx) => {
-      return selectionConfig.value?.emitKey ? rowKey : rows.value[idx]
-    })
-
-    selectionConfig.value?.onSelectAll?.(toSelect)
-    selection.value = toSelect
+  if (!selectableRowKeys.value.length) {
+    return
   }
 
-  // All rows selected → deselect all
-  else if (selectionState.value === true) {
+  // All selectable rows selected → deselect all
+  if (selectionState.value === true) {
     selectionConfig.value?.onSelectAll?.([])
     selection.value = selectionConfig.value?.multi ? [] : undefined
+
+    return
   }
 
-  // No rows selected → select all
-  else {
-    const toSelect = rowKeys.value.map((rowKey, idx) => {
-      return selectionConfig.value?.emitKey ? rowKey : rows.value[idx]
-    })
+  // No rows or some rows selected (indeterminate) → select all selectable rows
+  const toSelect = selectableRowKeys.value.map((key, idx) => {
+    return selectionConfig.value?.emitKey ? key : selectableRows.value[idx]
+  })
 
-    selectionConfig.value?.onSelectAll?.(toSelect)
-    selection.value = toSelect
-  }
+  selectionConfig.value?.onSelectAll?.(toSelect)
+  selection.value = toSelect
 }
 </script>
 

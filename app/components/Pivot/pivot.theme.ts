@@ -16,20 +16,20 @@ export const pivotTheme = tv({
     base: 'relative flex grow flex-col overflow-auto border-t border-l border-line/60',
 
     // Top: configuration, title, filters, export
-    top: 'flex shrink-0 items-center px-2 py-1',
-    title: 'flex min-w-70 items-center gap-2 px-2 py-1 text-lg font-bold',
-    columnFilters: 'flex items-center gap-2 border-r border-line/60 pr-2',
-    filters: 'flex items-center gap-2',
+    top: 'flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-line/60 px-2 py-1.5',
+    title: 'flex min-w-0 max-w-full items-center gap-2 pr-2 text-base font-semibold',
+    columnFilters: 'flex items-center gap-1.5 [&:has(+.pivot-filters)]:border-r [&:has(+.pivot-filters)]:border-line/60 [&:has(+.pivot-filters)]:pr-2',
+    filters: 'flex items-center gap-1.5',
 
     // Header: the row fields, then the column headers
-    header: 'relative flex shrink-0',
+    header: 'relative flex shrink-0 bg-surface-alt',
     rowHeader: 'hide-scrollbar relative flex shrink-0 overflow-auto border-b border-line/60',
-    rowHeaderCell: 'flex min-h-9 min-w-10 shrink-0 items-center border-r border-line/60 px-2 py-1 text-xs leading-tight font-medium',
+    rowHeaderCell: 'flex min-h-9 min-w-10 shrink-0 items-end border-r border-line/60 px-2 text-xs leading-tight font-medium text-subtle',
     // (a row field's resize handle, and the line that follows the pointer while resizing)
     splitter: 'absolute top-0 bottom-0 z-5 w-[7px] hover:cursor-col-resize hover:border-x-2 hover:border-transparent hover:bg-primary-ink hover:bg-clip-padding',
     splitterActive: 'fixed z-(--zMax) w-[7px] cursor-col-resize border-x-2 border-transparent bg-primary-ink bg-clip-padding',
-    valueHeader: 'flex min-w-0 grow overflow-hidden pr-(--scrollbarWidth)',
-    valueHeaderCell: 'flex min-h-9 min-w-10 shrink-0 items-center justify-end gap-2 border-r border-b border-line/60 px-2 py-1 text-right text-xs leading-tight font-medium data-[collapsible]:pl-1',
+    valueHeader: 'flex min-w-0 grow overflow-hidden border-b border-line/60 pr-(--scrollbarWidth)',
+    valueHeaderCell: 'flex min-h-9 min-w-10 shrink-0 items-center justify-end gap-2 border-r border-b border-line/60 px-2 py-1 text-right text-xs leading-tight font-medium text-subtle data-[collapsible]:pl-1',
 
     // Content: the row labels and the values, each in its own scroller
     content: 'flex grow overflow-auto',

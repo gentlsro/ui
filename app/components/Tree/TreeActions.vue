@@ -28,8 +28,9 @@ const { classes } = store
 
     <!-- Collapse all -->
     <Btn
-      icon="i-codicon:collapse-all"
+      icon="i-lucide:chevrons-down-up size-3.75!"
       size="xs"
+      class="text-subtle hover:text-ink"
       :aria-label="$t('general.collapseAll')"
       :tooltip="{ label: $t('general.collapseAll') }"
       v-bind="actionsConfig?.btnProps"
@@ -38,8 +39,9 @@ const { classes } = store
 
     <!-- Expand all -->
     <Btn
-      icon="i-codicon:expand-all"
+      icon="i-lucide:chevrons-up-down size-3.75!"
       size="xs"
+      class="text-subtle hover:text-ink"
       :aria-label="$t('general.expandAll')"
       :tooltip="{ label: $t('general.expandAll') }"
       v-bind="actionsConfig?.btnProps"

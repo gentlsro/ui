@@ -36,15 +36,17 @@ const width = computed(() => props.width ?? props.row.widthResolved)
     :data-pivot-row="String(row.field)"
     :title="headerLabel"
   >
-    <span class="grow truncate">
-      {{ headerLabel }}
-    </span>
+    <div class="flex min-h-9 w-full items-center gap-1 py-1">
+      <span class="grow truncate">
+        {{ headerLabel }}
+      </span>
 
-    <!-- Filter -->
-    <PivotFilterBtn
-      v-if="!isMeasureColumn"
-      :item="row"
-      size="auto"
-    />
+      <!-- Filter -->
+      <PivotFilterBtn
+        v-if="!isMeasureColumn"
+        :item="row"
+        size="auto"
+      />
+    </div>
   </div>
 </template>

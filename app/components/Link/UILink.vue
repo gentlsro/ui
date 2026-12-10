@@ -25,6 +25,12 @@ const state = computed(() => {
 })
 
 function handleClick(event: MouseEvent) {
+  if (props.disabled) {
+    event.preventDefault()
+
+    return
+  }
+
   // Parent preventDefault handlers (for example Table row actions) run before
   // navigation. Descendant links/buttons retain their own browser behavior.
   emits('click', event)

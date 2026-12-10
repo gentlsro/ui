@@ -36,8 +36,10 @@
   --text-3xl--line-height: 2.25rem;
   --text-4xl--line-height: 2.5rem;
 
-  --radius-custom: 0.5rem;
+  --radius-custom: 0.4375rem;
   --shadow-consistent: 0px 0px 12px 8px rgba(0, 0, 0, 0.05);
+  --shadow-control: 0 1px 2px rgb(15 23 42 / 0.04);
+  --shadow-popover: 0 8px 24px -6px rgb(15 23 42 / 0.12), 0 2px 6px -2px rgb(15 23 42 / 0.06);
 }
 
 /*
@@ -45,10 +47,10 @@
  * utility, so a scope that sets only the channels still repaints `bg-surface`, `bg-surface-muted/50`, …
  */
 @theme static inline {
-  --color-surface: light-dark(rgb(var(--color-surface-rgb, 255 255 255)), rgb(var(--color-surface-rgb, 0 0 0)));
+  --color-surface: light-dark(rgb(var(--color-surface-rgb, 255 255 255)), rgb(var(--color-surface-rgb, 12 14 18)));
   --color-surface-muted: light-dark(
-    rgb(var(--color-surface-muted-rgb, 245 245 245)),
-    rgb(var(--color-surface-muted-rgb, 38 38 38))
+    rgb(var(--color-surface-muted-rgb, 243 245 248)),
+    rgb(var(--color-surface-muted-rgb, 20 23 30))
   );
   --color-on-primary: rgb(var(--color-on-primary-rgb, 255 255 255));
   --color-on-secondary: rgb(var(--color-on-secondary-rgb, 255 255 255));
@@ -69,40 +71,45 @@
  * emitted (`static`), as scopes and component styles read them as variables. The scope overrides are in `theme.css`.
  */
 @theme static {
-  /* Surfaces and text that switch with the color scheme. */
-  --color-surface-alt: light-dark(#fafafa, #0a0a0a);
-  --color-hover: light-dark(#f5f5f5, rgb(255 255 255 / 0.08));
-  --color-selected: light-dark(#e2e8f0, #1e293b);
-  /* A surface raised above a recessed track (the picked segment of a segmented ButtonGroup): lighter than the page in
-     both schemes, so it stands out of a dark track too. */
-  --color-raised: light-dark(#ffffff, #404040);
-  /* Its ring: at least 3:1 against the track in both schemes, so the pick shows without relying on the fill. */
-  --color-raised-ring: light-dark(#8a8a8a, #737373);
-  --color-ink: light-dark(#171717, #f5f5f5);
-  --color-muted: light-dark(#525252, #d4d4d4);
-  --color-subtle: light-dark(#737373, #a3a3a3);
-  --color-faint: light-dark(#a3a3a3, #787878);
-  --color-fainter: light-dark(#d4d4d4, #525252);
-  --color-line: light-dark(#d4d4d4, #525252);
-  --color-line-soft: light-dark(#f1f5f9, #1b1b1b);
+  /* Surfaces and text that switch with the color scheme (lighter light, deeper dark, 3-tier elevation). */
+  --color-surface-alt: light-dark(#fafbfc, #060709);
+  --color-elevated: light-dark(#ffffff, #14171e);
+  --color-hover: light-dark(#eef1f5, rgb(255 255 255 / 0.06));
+  --color-selected: light-dark(
+    color-mix(in srgb, var(--color-primary, #075985) 10%, #ffffff),
+    color-mix(in srgb, var(--color-primary, #075985) 22%, #0c0e12)
+  );
+  /* A surface raised above a recessed track (the picked segment of a segmented ButtonGroup). */
+  --color-raised: light-dark(#ffffff, #1d212b);
+  --color-raised-ring: light-dark(rgb(15 23 42 / 0.1), rgb(255 255 255 / 0.14));
+  --color-ink: light-dark(#0f172a, #f3f5f8);
+  --color-muted: light-dark(#475569, #9ba3b2);
+  --color-subtle: light-dark(#64748b, #6f7787);
+  --color-faint: light-dark(#94a3b8, #525968);
+  --color-fainter: light-dark(#e2e8f0, #232834);
+  --color-line: light-dark(#d8dee6, #262b36);
+  --color-line-soft: light-dark(#e9edf2, #1b1f28);
+  --color-track: light-dark(#d5dbe4, #252a35);
   --color-info-soft: light-dark(#eff6ff, #172554);
   /* Primary as text (labels, picked options, outline buttons); lighter on dark backgrounds. */
-  --color-primary-ink: light-dark(#075985, #60a5fa);
-  /* A mark on a primary-ink fill (the checked Checkbox's tick): dark on the light dark-mode ink (7:1). */
-  --color-on-primary-ink: light-dark(white, #171717);
-  /* The focus indicator of every control: the accent as drawn on the surface (7.6:1 on white, 8.3:1 on black). */
+  --color-primary-ink: light-dark(#075985, #38bdf8);
+  /* A mark on a primary-ink fill (the checked Checkbox's tick): dark on the light dark-mode ink. */
+  --color-on-primary-ink: light-dark(white, #0c0e12);
+  /* The focus indicator of every control. */
   --color-focus: var(--color-primary-ink);
+  --color-focus-halo: color-mix(in srgb, var(--color-primary-ink) 20%, transparent);
   --color-secondary-hover: #8f0054;
   /* Secondary as text or a mark on the surface: #b6006b is 3:1 on black. */
   --color-secondary-ink: light-dark(#b6006b, #f472b6);
-  /* Neutral: a grey fill under white text (Button, ChipArchived, the Banner counter), and its ink on the surface
+  /* Neutral: a grey fill under white text (Button, the Banner counter), and its ink on the surface
      (a neutral Checkbox). Badge `neutral` is the lighter `selected` tint with ink text. `bg-neutral-<shade>` is still
      Tailwind's grey scale. */
-  --color-neutral: #404040;
-  --color-neutral-hover: #262626;
-  --color-neutral-ink: light-dark(#404040, #d4d4d4);
-  /* The input boundary (Field box, OTP slot): 4.7:1 on white and 4.4:1 on black, above WCAG 1.4.11's 3:1. */
-  --color-field-border: #737373;
+  --color-neutral: #334155;
+  --color-neutral-hover: #1e293b;
+  --color-neutral-ink: light-dark(#475569, #cbd5e1);
+  /* The input boundary (Field box, OTP slot): crisp hairline in both schemes. */
+  --color-field-border: light-dark(#cbd5e1, #2e3442);
+  --color-field-border-hover: light-dark(#94a3b8, #464e61);
   /* The page dimmed behind a modal (Dialog, a Menu with an overlay, the cropper's mask). */
   --color-scrim: rgb(10 10 10 / 0.5);
   --color-primary-hover: #0c4a6e;

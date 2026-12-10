@@ -24,6 +24,7 @@ const {
 } = useTableStore()
 
 // Layout
+const selectionBtnEl = useTemplateRef('selectionBtnEl')
 const featuresEnabledByName = computed<Record<TableFeature, boolean>>(() => {
   return props.features?.reduce((agg, feature) => {
     agg[feature] = true
@@ -79,6 +80,7 @@ function handleRemoveSort(field: string) {
       >
         <Btn
           v-if="selectionConfig?.enabled"
+          ref="selectionBtnEl"
           size="sm"
           icon="i-lucide:list-checks"
           class="table-toolbar-btn"
@@ -87,11 +89,16 @@ function handleRemoveSort(field: string) {
           :label="`${$t('general.selected')}: ${selectionCount}`"
           :ui="{ labelClass: ({ defaults }) => `${defaults.all} hidden md:flex` }"
         >
-          <div class="i-lucide:chevron-down size-3.5 shrink-0 opacity-60" />
+          <div
+            v-if="$slots['selection-menu']"
+            class="i-lucide:chevron-down size-3.5 shrink-0 opacity-60"
+          />
 
           <slot
             name="selection-menu"
             :selection
+            :target="selectionBtnEl"
+            :reference-target="selectionBtnEl"
           />
         </Btn>
       </slot>

@@ -41,7 +41,7 @@ const ui = computed(() => {
   }
 
   &[data-variant='pulse'] {
-    animation: skeleton-pulse var(--animation-speed) linear 0.5s infinite;
+    animation: skeleton-pulse var(--animation-speed) ease-in-out infinite;
   }
 
   &[data-variant='wave']::after,
@@ -53,15 +53,17 @@ const ui = computed(() => {
   }
 
   &[data-variant='blink']::after {
+    opacity: 0;
     background-color: light-dark(rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.2));
-    animation: skeleton-fade var(--animation-speed) linear 0.5s infinite alternate;
+    animation: skeleton-fade var(--animation-speed) ease-in-out infinite alternate;
   }
 
   &[data-variant='wave']::after {
     --skeleton-shine: light-dark(rgb(255 255 255 / 0.75), rgb(255 255 255 / 0.25));
 
+    transform: translateX(-100%);
     background: linear-gradient(90deg, transparent, var(--skeleton-shine), transparent);
-    animation: skeleton-wave var(--animation-speed) linear 0.5s infinite;
+    animation: skeleton-wave var(--animation-speed) linear infinite;
   }
 
   @media (prefers-reduced-motion: reduce) {

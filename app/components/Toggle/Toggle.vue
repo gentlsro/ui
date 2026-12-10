@@ -96,6 +96,10 @@ const isEditable = computed(() => !props.readonly && !props.disabled)
 
 // Keyboard: Space and Enter flip it (Enter too, as before: a switch is often used like a button)
 function handleKeyDown(e: KeyboardEvent) {
+  if (!isEditable.value) {
+    return
+  }
+
   if (e.key === 'Enter' || e.key === ' ') {
     e.preventDefault?.()
     e.stopPropagation?.()

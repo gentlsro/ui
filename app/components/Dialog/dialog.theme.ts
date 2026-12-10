@@ -7,18 +7,18 @@ import { tv } from '../../theme/tv'
  */
 export const dialogTheme = tv({
   slots: {
-    overlay: 'fixed inset-0 z-(--zIndex) bg-transparent transition-[background-color] duration-(--transitionDuration) ease-out data-[state=open]:bg-scrim',
+    overlay: 'fixed inset-0 z-(--zIndex) bg-transparent transition-[background-color] duration-(--transitionDuration) ease-out data-[state=open]:bg-scrim starting:data-[state=open]:bg-transparent',
     wrapper: [
       'pointer-events-none fixed z-(--zIndex) flex',
       'top-(--visual-viewport-offset-top,0px) left-(--visual-viewport-offset-left,0px)',
       'h-(--visual-viewport-height,100dvh) w-(--visual-viewport-width,100dvw)',
     ].join(' '),
     base: [
-      'pointer-events-auto flex h-120 max-h-[min(95%,var(--dialogMaxHeight))] w-100 max-w-[95vw] flex-col overflow-auto rounded-custom',
-      'bg-surface backdrop-blur-[2px] dark:bg-surface/95',
+      'pointer-events-auto flex h-120 max-h-[min(95%,var(--dialogMaxHeight))] w-100 max-w-[95vw] flex-col overflow-auto rounded-xl border border-line-soft',
+      'bg-elevated shadow-popover',
     ].join(' '),
-    header: 'flex items-center gap-2 border-b border-line bg-surface px-4 py-3',
-    title: 'm-0 grow text-lg font-semibold',
+    header: 'flex items-center gap-2 border-b border-line-soft bg-elevated px-4 py-3',
+    title: 'm-0 grow text-base font-semibold tracking-tight text-ink',
     close: 'self-start',
     content: 'flex grow flex-col overflow-auto p-4',
   },

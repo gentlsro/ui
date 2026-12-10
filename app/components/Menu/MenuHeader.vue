@@ -51,7 +51,7 @@ const { title } = useMenuStore()
       size="sm"
       data-slot="close"
       :class="ui.close"
-      @click="hide(true)"
+      @click="hide()"
     />
   </div>
 </template>

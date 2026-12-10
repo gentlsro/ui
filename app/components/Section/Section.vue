@@ -27,9 +27,20 @@ const hasTitle = computed(() => !isBlank(props.title))
 const hasSubtitle = computed(() => !isBlank(props.subtitle))
 
 const titleElement = computed(() => {
-  return props?.titleElement
-    ? { component: props.titleElement, props: { 'data-slot': 'title' } }
-    : { component: markRaw(Heading), props: props.headingProps }
+  if (props.titleElement) {
+    return { component: props.titleElement, props: { 'data-slot': 'title' } }
+  }
+
+  return {
+    component: markRaw(Heading),
+    props: {
+      ...props.headingProps,
+      ui: {
+        ...(!props.headingProps?.filled ? { base: 'px-0' } : {}),
+        ...props.headingProps?.ui,
+      },
+    },
+  }
 })
 
 // Styles

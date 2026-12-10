@@ -117,14 +117,14 @@ export function useMenu(payload: {
   // Escape returns the focus to the trigger once the menu has left
   let isFocusReturnPending = false
 
-  // Modle handling
+  // Model handling
   const modelHandler = computed({
     get: () => model.value,
     set: async val => {
       let shouldContinue = true
 
       if (!val && !isChangeForced.value) {
-        shouldContinue = (await menuProps.beforeHideFnc?.()) ?? !menuProps.persistent
+        shouldContinue = (await menuProps.beforeHideFnc?.()) ?? true
       }
 
       if (shouldContinue) {
@@ -145,22 +145,33 @@ export function useMenu(payload: {
       ev?.preventDefault()
     }
 
+    if (model.value && menuProps.persistent) {
+      bounce()
+
+      return
+    }
+
     // Through the guarded setter: closing from the trigger runs `beforeHideFnc` and respects `persistent`
     modelHandler.value = !model.value
   }
 
-  function hide(force?: boolean) {
-    isChangeForced.value = !!force
+  function hide(ignorePersistent = true) {
+    if (menuProps.persistent && !ignorePersistent) {
+      isFocusReturnPending = false
+      bounce()
+
+      return
+    }
+
     modelHandler.value = false
   }
 
   /**
-   * Escape forces the close only for a persistent menu; any other menu still runs `beforeHideFnc`.
-   * `hide(force)` keeps its meaning for `$hide({ force })`.
+   * Escape closes a persistent menu (unless focus is in an input) while still running `beforeHideFnc`.
    */
-  function hideOnEscape(force?: boolean) {
+  function hideOnEscape(ignorePersistent = true) {
     isFocusReturnPending = true
-    hide(!!force && !!menuProps.persistent)
+    hide(ignorePersistent)
   }
 
   /**
@@ -210,7 +221,7 @@ export function useMenu(payload: {
    * A virtual menu with `virtualDimensions` (a movable window) sits at its `x` / `y`, kept inside the
    * viewport. It's not placed against anything, so it never flips the way an anchored menu does
    */
-  const isPlacedByDimensions = isVirtual.value && !!virtualDimensions.value
+  const isPlacedByDimensions = computed(() => isVirtual.value && !!virtualDimensions.value)
 
   function clampToViewport(dimensions: { x?: number | null, y?: number | null, w?: number | null, h?: number | null }) {
     const maxX = window.innerWidth - (dimensions.w ?? 0)
@@ -252,7 +263,7 @@ export function useMenu(payload: {
       return
     }
 
-    if (isPlacedByDimensions) {
+    if (isPlacedByDimensions.value) {
       const hasX = !isNil(virtualDimensions.value?.x)
       const hasY = !isNil(virtualDimensions.value?.y)
 
@@ -281,7 +292,7 @@ export function useMenu(payload: {
   }
 
   const dimensionsStyles = computed((): CSSProperties => {
-    if (!isPlacedByDimensions || !virtualDimensions.value) {
+    if (!isPlacedByDimensions.value || !virtualDimensions.value) {
       return {}
     }
 
@@ -374,7 +385,7 @@ export function useMenu(payload: {
 
   const { placement: landedPlacement, place } = usePopupPosition({
     anchor: () => {
-      if (isPlacedByDimensions) {
+      if (isPlacedByDimensions.value) {
         return null
       }
 
@@ -398,7 +409,7 @@ export function useMenu(payload: {
   })
 
   function update() {
-    if (isPlacedByDimensions) {
+    if (isPlacedByDimensions.value) {
       syncVirtualDimensions()
 
       return
@@ -461,7 +472,7 @@ export function useMenu(payload: {
    * The size limits that follow the reference and the room around it (`position` sets the variables)
    */
   function getSizeStyles(): Record<string, string> {
-    if (isPlacedByDimensions) {
+    if (isPlacedByDimensions.value) {
       return {}
     }
 
@@ -485,19 +496,19 @@ export function useMenu(payload: {
       return styles
     }
 
-    // A `maxHeight` prop caps the room below or above the reference; it never gets under 320px
+    // A `maxHeight` prop caps the room below or above the reference without overflowing the viewport
     const { maxHeight } = menuProps
     let cap: string | undefined
 
     if (typeof maxHeight === 'number') {
       cap = `${maxHeight}px`
     } else if (typeof maxHeight === 'string' && (maxHeight.endsWith('%') || maxHeight.endsWith('vh'))) {
-      cap = `${Number.parseFloat(maxHeight)}vh`
+      cap = `${Number.parseFloat(maxHeight)}dvh`
     }
 
     styles.maxHeight = cap
-      ? `max(min(var(--available-height), ${cap}), 320px)`
-      : 'max(var(--available-height), 320px)'
+      ? `min(var(--available-height, 95dvh), ${cap})`
+      : 'var(--available-height, 95dvh)'
 
     return styles
   }
