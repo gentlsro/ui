@@ -16,10 +16,12 @@ const AND_CONDITION = 'AND'
 const OR_CONDITION = 'OR'
 const NOT_AND_CONDITION = 'NOT_AND'
 const NOT_OR_CONDITION = 'NOT_OR'
+const TOKEN_END_REGEX = /\](?=\.\[|\)*(?:,(?:\[|(?:not_)?(?:and|or)\()|$))/g
 
 // Temporary variables
 let columnsByField: Record<string, TableColumn<any>> = {}
 let columnsByFilterField: Record<string, TableColumn<any>> = {}
+let isLegacyRead = false
 
 /**
  * Will generate the appropriate path for the current row
@@ -29,18 +31,31 @@ function generatePath(parentPath: string, idx: number): string {
   return parentPath ? `${parentPath}.children.${idx}` : `${idx}`
 }
 
-function extractBracketContents(input: string): string[] {
-  const pattern = /\[([^\]]+)\]/g
-  const results: string[] = []
-  let match: RegExpExecArray | null
+/**
+ * A `]` ends a token where the format lets one end ~ before `.[`, the next row, a group's end
+ * or the string's end. Any other `]` is a part of the token, and so is a comma or a parenthesis
+ * in front of the ending one. Without such a `]`, the first one ends the token
+ */
+function getBracketEndIdx(input: string, idx: number): number {
+  TOKEN_END_REGEX.lastIndex = idx
+  const endIdx = (isLegacyRead ? undefined : TOKEN_END_REGEX.exec(input)?.index) ?? input.indexOf(']', idx)
 
-  // Using a separate assignment and check loop
-  match = pattern.exec(input)
-  while (match !== null) {
-    if (match[1]) {
-      results.push(match[1])
+  return endIdx === -1 ? idx : endIdx
+}
+
+function extractBracketContents(input: string): string[] {
+  const results: string[] = []
+  let startIdx = input.indexOf('[')
+
+  while (startIdx !== -1) {
+    const endIdx = getBracketEndIdx(input, startIdx)
+    const content = input.slice(startIdx + 1, endIdx)
+
+    if (content) {
+      results.push(content)
     }
-    match = pattern.exec(input) // Re-assign in the body of the loop
+
+    startIdx = input.indexOf('[', endIdx + 1)
   }
 
   return results
@@ -92,14 +107,20 @@ function parseGroupSegment(
   let openBrackets = 1
   let closeIdx = conditionEndIdx + 1
 
-  while (openBrackets !== 0) {
-    if (filterStr[closeIdx] === '(') {
+  while (openBrackets !== 0 && closeIdx < filterStr.length) {
+    if (!isLegacyRead && filterStr[closeIdx] === '[') {
+      closeIdx = getBracketEndIdx(filterStr, closeIdx)
+    } else if (filterStr[closeIdx] === '(') {
       openBrackets++
     } else if (filterStr[closeIdx] === ')') {
       openBrackets--
     }
 
     closeIdx++
+  }
+
+  if (openBrackets !== 0) {
+    throw new Error(`Unclosed group: ${filterStr}`)
   }
 
   const groupContent = filterStr.slice(conditionEndIdx + 1, closeIdx - 1)
@@ -150,7 +171,9 @@ function parseItemSegment(
   let endIdx = -1
 
   for (let i = idx; i < filterStr.length; i++) {
-    if (filterStr[i] === '(') {
+    if (!isLegacyRead && filterStr[i] === '[') {
+      i = getBracketEndIdx(filterStr, i)
+    } else if (filterStr[i] === '(') {
       parenthesesDepth++
     } else if (filterStr[i] === ')') {
       parenthesesDepth--
@@ -162,11 +185,18 @@ function parseItemSegment(
 
   const segment = endIdx === -1 ? filterStr.slice(idx) : filterStr.slice(idx, endIdx)
 
+  const tokens = extractBracketContents(segment)
+
+  // More than a field, a comparator and a value ~ a `]` that ended a token was read as its part
+  if (!isLegacyRead && tokens.length > 3) {
+    throw new Error(`Invalid filter: ${segment}`)
+  }
+
   const [
     field,
     comparator,
     value,
-  ] = extractBracketContents(segment) as [ string, ComparatorEnum, string | undefined ]
+  ] = tokens as [ string, ComparatorEnum, string | undefined ]
 
   const col = columnsByFilterField[field] ?? columnsByField[field]
   const isComparator = Object.values(ComparatorEnum).includes(comparator)
@@ -288,7 +318,22 @@ function extractFilterPartFromUrl(payload: {
     modifyFnc,
   )
 
-  return filterQuery ? parseFilterString(filterQuery) : []
+  if (!filterQuery) {
+    return []
+  }
+
+  // A string the bracket-aware read rejects gets the plain one ~ every token ends at its first `]`
+  try {
+    return parseFilterString(filterQuery)
+  } catch {
+    isLegacyRead = true
+
+    try {
+      return parseFilterString(filterQuery)
+    } finally {
+      isLegacyRead = false
+    }
+  }
 }
 
 export function tableExtractFiltersFromUrl(payload: {
