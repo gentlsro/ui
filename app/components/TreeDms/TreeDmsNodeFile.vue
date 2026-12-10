@@ -185,7 +185,7 @@ defineExpose({ focus, select })
       class="cancel-btn"
       :class="classes.cancelBtn"
       :label="$t('general.cancel')"
-      :ui="{ labelClass: ({ defaults }) => `${defaults.base} ${classes.cancelBtnLabel}` }"
+      :ui="{ label: `${classes.cancelBtnLabel}` }"
       @mousedown.stop.prevent="handleCancel"
     />
 

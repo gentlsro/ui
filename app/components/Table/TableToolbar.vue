@@ -87,7 +87,7 @@ function handleRemoveSort(field: string) {
           :class="classes.toolbarBtn"
           no-uppercase
           :label="`${$t('general.selected')}: ${selectionCount}`"
-          :ui="{ labelClass: ({ defaults }) => `${defaults.all} hidden md:flex` }"
+          :ui="{ label: 'hidden md:flex' }"
         >
           <div
             v-if="$slots['selection-menu']"
