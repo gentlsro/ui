@@ -91,6 +91,8 @@ async function handleCreateItem(type: string) {
           v-bind="actionsConfig?.btnProps"
           @click="handleCreateItem(folderKey)"
         />
+
+        <slot name="actions" />
       </template>
     </TreeActions>
   </div>
