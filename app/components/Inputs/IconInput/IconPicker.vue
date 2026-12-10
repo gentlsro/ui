@@ -116,7 +116,7 @@ watchThrottled(search, fetchAndSetIcons, {
         class="icon-picker__content"
         :class="ui?.contentClass"
         :style="ui?.contentStyle"
-        immediate
+        :ui="{ content: 'icon-picker__grid grid grid-cols-[repeat(auto-fill,minmax(2rem,1fr))] gap-1 p-1.5' }"
       >
         <button
           v-for="icon in icons"
@@ -179,15 +179,9 @@ watchThrottled(search, fetchAndSetIcons, {
 }
 
 .icon-picker__content {
-  display: grid;
   flex-grow: 1;
-  gap: 0.25rem;
   max-height: 17.5rem;
-  padding: 0.375rem;
   border-radius: var(--radius-custom);
-  overflow: auto;
-
-  grid-template-columns: repeat(auto-fill, minmax(2rem, 1fr));
 }
 
 .icon-picker__content-item {
