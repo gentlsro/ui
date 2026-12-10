@@ -16,6 +16,12 @@ const AND_CONDITION = 'AND'
 const OR_CONDITION = 'OR'
 const NOT_AND_CONDITION = 'NOT_AND'
 const NOT_OR_CONDITION = 'NOT_OR'
+const GROUP_CONDITIONS = [
+  NOT_AND_CONDITION,
+  NOT_OR_CONDITION,
+  AND_CONDITION,
+  OR_CONDITION,
+] as const
 const TOKEN_END_RE = /(?<!\])(?:\]\])*\](?!\])/g
 
 // Temporary variables
@@ -37,7 +43,7 @@ function generatePath(parentPath: string, idx: number): string {
 function getBracketEndIdx(input: string, idx: number): number {
   TOKEN_END_RE.lastIndex = idx
 
-  return TOKEN_END_RE.exec(input) ? TOKEN_END_RE.lastIndex - 1 : input.length
+  return TOKEN_END_RE.test(input) ? TOKEN_END_RE.lastIndex - 1 : input.length
 }
 
 function extractBracketContents(input: string): string[] {
@@ -78,15 +84,16 @@ function extractFilterFromSearchParams(
 }
 
 /**
- * Check if the filter string at the curr\ent index represents a group condition.
+ * The group condition (`not_and(`, `not_or(`, `and(`, `or(`) that starts at the
+ * given index. The `NOT_` ones are checked first, as `not_and` ends with `and`
  */
-function isGroupCondition(filterStr: string, idx: number): boolean {
-  return (
-    filterStr.startsWith(NOT_AND_CONDITION.toLowerCase(), idx)
-    || filterStr.startsWith(NOT_OR_CONDITION.toLowerCase(), idx)
-    || filterStr.startsWith(AND_CONDITION.toLowerCase(), idx)
-    || filterStr.startsWith(OR_CONDITION.toLowerCase(), idx)
-  )
+function getGroupCondition(
+  filterStr: string,
+  idx: number,
+): IQueryBuilderGroup['condition'] | undefined {
+  return GROUP_CONDITIONS.find(condition => {
+    return filterStr.startsWith(`${condition.toLowerCase()}(`, idx)
+  })
 }
 
 /**
@@ -98,12 +105,13 @@ function parseGroupSegment(
   results: IQueryBuilderRow[],
   parentPath = '',
 ): number {
-  const condition = filterStr[idx] === 'a' ? AND_CONDITION : OR_CONDITION
-  const conditionEndIdx = idx + condition.length
+  const condition = getGroupCondition(filterStr, idx) ?? AND_CONDITION
+  const contentStartIdx = idx + condition.length + 1
 
   let openBrackets = 1
-  let closeIdx = conditionEndIdx + 1
+  let closeIdx = contentStartIdx
 
+  // An unclosed group ends with the string and takes the rest as its content
   while (openBrackets !== 0 && closeIdx < filterStr.length) {
     if (filterStr[closeIdx] === '[') {
       closeIdx = getBracketEndIdx(filterStr, closeIdx)
@@ -116,11 +124,8 @@ function parseGroupSegment(
     closeIdx++
   }
 
-  if (openBrackets !== 0) {
-    throw new Error(`Unclosed group: ${filterStr}`)
-  }
-
-  const groupContent = filterStr.slice(conditionEndIdx + 1, closeIdx - 1)
+  const contentEndIdx = openBrackets ? closeIdx : closeIdx - 1
+  const groupContent = filterStr.slice(contentStartIdx, contentEndIdx)
   const path = generatePath(parentPath, results.length)
   const group: IQueryBuilderGroup = {
     id: generateUUID(),
@@ -191,9 +196,12 @@ function parseItemSegment(
   const col = columnsByFilterField[field] ?? columnsByField[field]
   const isComparator = Object.values(ComparatorEnum).includes(comparator)
   const isSelectorComparator = SELECTOR_COMPARATORS.includes(comparator)
+  const nextIdx = endIdx === -1 ? filterStr.length : endIdx + 1
 
+  // A segment without a known comparator (a hand-edited URL, a stale saved
+  // layout) is skipped, so the filters around it still apply
   if (!isComparator) {
-    throw new Error(`Invalid comparator: ${comparator}`)
+    return nextIdx
   }
 
   const path = generatePath(parentPath, results.length)
@@ -219,7 +227,7 @@ function parseItemSegment(
 
   results.push(item)
 
-  return endIdx === -1 ? filterStr.length : endIdx + 1
+  return nextIdx
 }
 
 /**
@@ -233,7 +241,7 @@ function parseFilterString(
   let idx = 0
 
   while (idx < filterStr.length) {
-    if (isGroupCondition(filterStr, idx)) {
+    if (getGroupCondition(filterStr, idx)) {
       idx = parseGroupSegment(filterStr, idx, results, parentPath)
       // If next character is not '(' or end of string, assume it's a new segment.
       if (
