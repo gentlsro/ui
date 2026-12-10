@@ -1,5 +1,4 @@
 // Types
-import type { ComponentExposed } from 'vue-component-type-helpers'
 import type { IFormProps } from '../types/form-props.type'
 
 // Functions

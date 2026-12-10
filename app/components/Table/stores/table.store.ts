@@ -1,6 +1,5 @@
 // Types
 import { announce } from '@ui-sdk/core'
-import type { ComponentExposed } from 'vue-component-type-helpers'
 import type { ITableProps } from '../types/table-props.type'
 import type { ITableTotal } from '../types/table-total.type'
 import type { ITableLayout } from '../types/table-layout.type'

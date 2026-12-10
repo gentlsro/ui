@@ -1,5 +1,4 @@
 // Types
-import type { ComponentExposed } from 'vue-component-type-helpers'
 import type VirtualScroller from '../../VirtualScroller/VirtualScroller.vue'
 import type { ITreeNode } from '../types/tree-node.type'
 import type { ITreeProps } from '../types/tree-props.type'
