@@ -1,0 +1,75 @@
+import { controlColors } from '../../theme/control'
+import { tv } from '../../theme/tv'
+
+/**
+ * The EventCalendar look. The `ui` prop merges over these slots: a class that conflicts with a default replaces it
+ * (`:ui="{ body: 'max-h-none' }"` drops the default height), the rest stays.
+ *
+ * State is on the parts as data attributes (`data-today` on a day and its header, `data-dragging` / `data-resizing` /
+ * `data-drawing` / `data-disabled` / `data-variant` on an event), so the classes read them and selectors outside the
+ * component can too. An event's colour is `--control`, from the Checkbox presets (`app/theme/control.ts`)
+ */
+export const eventCalendarTheme = tv({
+  slots: {
+    base: 'flex w-full min-w-0 flex-col overflow-hidden rounded-custom border border-line bg-surface text-ink tabular-nums',
+    header: 'flex items-center gap-2 border-b border-line px-3 py-2',
+    title: 'grow truncate text-sm font-semibold capitalize',
+    nav: 'flex shrink-0 items-center gap-1',
+    navBtn: 'size-8 shrink-0 p-0',
+    // (the scroller: the day headers stick to its top, the hour labels to its start)
+    body: 'relative max-h-[600px] overflow-auto overscroll-contain',
+    grid: 'grid min-w-fit grid-cols-[3.5rem_repeat(var(--days),minmax(7rem,1fr))]',
+    corner: 'sticky top-0 left-0 z-30 border-b border-line bg-surface',
+    dayHeader: [
+      'sticky top-0 z-20 flex items-baseline gap-1.5 border-b border-l border-line bg-surface px-2 py-2 text-xs',
+      'font-semibold tracking-wide text-subtle uppercase data-[today]:text-primary-ink',
+    ].join(' '),
+    dayHeaderNumber: 'text-sm text-ink',
+    times: 'sticky left-0 z-10 bg-surface',
+    time: 'relative h-(--hour-height) pr-2 text-right font-mono text-[11px] leading-none text-subtle *:-translate-y-1/2 first:*:translate-y-1',
+    // (a track: the whole visible range, from the first to the last hour; the hour lines are its background)
+    day: [
+      'relative h-[calc(var(--hours)*var(--hour-height))] touch-pan-x touch-pan-y border-l border-line select-none',
+      'bg-[linear-gradient(to_bottom,var(--color-line-soft)_1px,transparent_1px)] bg-size-[100%_var(--hour-height)]',
+      'data-[today]:bg-primary-ink/[0.03] data-[editable]:cursor-crosshair',
+    ].join(' '),
+    // (each event sits in its lane; the inner padding keeps lanes and stacked events apart)
+    eventWrap: 'z-[1] p-px data-[dragging]:z-10 data-[resizing]:z-10 data-[drawing]:z-10',
+    event: [
+      'group/event relative flex size-full cursor-pointer flex-col overflow-hidden rounded-md border px-2 py-1 text-left',
+      'text-xs outline-none transition-[box-shadow,opacity] focus-visible:focus-ring',
+      'group-data-[dragging]:cursor-grabbing group-data-[dragging]:opacity-90 group-data-[dragging]:shadow-consistent-md',
+      'group-data-[resizing]:shadow-consistent-md group-data-[drawing]:opacity-80',
+      'data-[disabled]:cursor-default',
+      // (too short for two lines: title and time side by side)
+      'data-[compact]:flex-row data-[compact]:items-center data-[compact]:gap-1.5 data-[compact]:py-0',
+    ].join(' '),
+    eventTitle: 'min-w-0 shrink-0 truncate leading-4 font-medium',
+    eventTime: 'truncate font-mono text-[11px] leading-4 opacity-75',
+    // (the bottom strip that pulls the end; the top one pulls the start)
+    edge: 'absolute inset-x-0 z-[2] h-1.5 cursor-ns-resize',
+    now: 'pointer-events-none absolute inset-x-0 z-[5] h-0.5 -translate-y-1/2 bg-danger before:absolute before:top-1/2 before:-left-1 before:size-2 before:-translate-y-1/2 before:rounded-full before:bg-danger',
+    footer: 'flex flex-wrap items-center gap-3 border-t border-line px-3 py-2 text-xs text-subtle',
+  },
+  variants: {
+    color: Object.fromEntries(Object.entries(controlColors).map(([key, value]) => [key, { event: value }])) as Record<
+      keyof typeof controlColors,
+      { event: string }
+    >,
+    variant: {
+      soft: { event: 'border-transparent border-l-[3px] border-l-(--control) bg-[color-mix(in_srgb,var(--control)_14%,var(--color-surface))] text-ink' },
+      solid: { event: 'border-(--control) bg-(--control) text-[color:var(--control-on,white)]' },
+      outline: { event: 'border-(--control) bg-surface text-ink' },
+      striped: {
+        event: [
+          'border-(--control) text-ink',
+          'bg-[repeating-linear-gradient(135deg,color-mix(in_srgb,var(--control)_22%,transparent)_0_1px,var(--color-surface)_1px_8px)]',
+        ].join(' '),
+      },
+    },
+  },
+  defaultVariants: { color: 'primary', variant: 'soft' },
+})
+
+/** Classes for the EventCalendar's parts, merged over `eventCalendarTheme` */
+export type IEventCalendarUi = Partial<Record<keyof typeof eventCalendarTheme.slots, string>>

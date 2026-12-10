@@ -307,6 +307,38 @@ export const defaultComponentsConfig = {
     merge: ['ui'],
   },
 
+  // EventCalendar
+  eventCalendar: {
+    props: {
+      creatable: undefined,
+      createEvent: undefined,
+      date: undefined,
+      days: 7,
+      defaultDuration: 60,
+      deletable: undefined,
+      endHour: 24,
+      excludedDays: [],
+      hourFormat: undefined,
+      hourHeight: 48,
+      label: undefined,
+      maxDuration: undefined,
+      minDuration: undefined,
+      modelValue: undefined,
+      noHeader: undefined,
+      noNowIndicator: undefined,
+      overlap: true,
+      readonly: undefined,
+      scrollToHour: undefined,
+      startHour: 0,
+      step: 15,
+      timeZone: undefined,
+      utc: undefined,
+      weekStartsOn: 1,
+      ui: {},
+    },
+    merge: ['ui'],
+  },
+
   // Dialog
   dialog: {
     props: {

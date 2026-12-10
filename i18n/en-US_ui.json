@@ -216,6 +216,16 @@
     "home": "Home",
     "language": "Language"
   },
+  "eventCalendar": {
+    "previous": "Previous days",
+    "next": "Next days",
+    "newEvent": "New event",
+    "added": "Added {label}.",
+    "deleted": "Deleted {label}.",
+    "putBack": "Put back {label}.",
+    "keyboardHint": "Up and Down move the event, Shift with Up or Down changes its end, Left and Right move it to another day.",
+    "deleteHint": "Delete removes it."
+  },
   "dateSelectors": {
     "year": "Year",
     "previousYear": "Previous year",

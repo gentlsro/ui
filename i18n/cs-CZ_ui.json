@@ -216,6 +216,16 @@
     "home": "Domů",
     "language": "Jazyk"
   },
+  "eventCalendar": {
+    "previous": "Předchozí dny",
+    "next": "Další dny",
+    "newEvent": "Nová událost",
+    "added": "Přidáno: {label}.",
+    "deleted": "Smazáno: {label}.",
+    "putBack": "Vráceno zpět: {label}.",
+    "keyboardHint": "Šipky nahoru a dolů posunou událost, Shift se šipkou změní její konec, šipky doleva a doprava ji přesunou na jiný den.",
+    "deleteHint": "Delete ji smaže."
+  },
   "dateSelectors": {
     "year": "Rok",
     "previousYear": "Předchozí rok",
