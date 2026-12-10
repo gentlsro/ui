@@ -25,6 +25,7 @@ const model = defineModel<IFileInputProps['modelValue']>({ default: () => [] })
 
 const {
   fileFieldEl,
+  fileInputEl,
   isOverDropZone,
   handleRemoveFile,
   openFileDialog,
@@ -70,6 +71,14 @@ const fieldProps = getFieldProps(props)
     >
       <FileInputEmpty v-if="!multi && !model?.length" />
     </slot>
+
+    <input
+      ref="fileInputEl"
+      type="file"
+      class="hidden"
+      tabindex="-1"
+      @click.stop
+    >
   </Field>
 </template>
 

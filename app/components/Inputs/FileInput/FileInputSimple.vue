@@ -39,6 +39,7 @@ const model = defineModel<IFileInputProps['modelValue']>({ default: () => [] })
 
 const {
   fileFieldEl,
+  fileInputEl,
   isOverDropZone,
   handleRemoveFile,
   openFileDialog,
@@ -84,6 +85,14 @@ const appendClass = computed(() => inputAddonClass(mergedProps.value.ui))
       :open-file-dialog
       :no-download-button
     />
+
+    <input
+      ref="fileInputEl"
+      type="file"
+      class="hidden"
+      tabindex="-1"
+      @click.stop
+    >
 
     <template #append>
       <div
