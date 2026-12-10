@@ -271,9 +271,11 @@ function setColor(color: { tw: string, hex: string, rgba: string }) {
         <div class="i-ic:sharp-opacity self-center text-ca ml-1" />
 
         <RangeInput
-          v-model.number="opacity"
+          v-model="opacity"
+          :aria-label="$t('color.opacity')"
           :step="5"
-          class="h-10 grow"
+          size="sm"
+          class="grow"
         />
 
         <NumberInput

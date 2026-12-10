@@ -401,6 +401,18 @@ and `#layers/utilities/shared/utils/merge`.
 - **Errors render as text**, not HTML.
 - **DatePicker `multi`.** Every click, Enter or Space toggles a day. A plain click no longer replaces the selection,
   and Ctrl and Shift do nothing special. `DatePickerDay` and its prop types are gone.
+- **RangeInput** is a styled slider (ui-sdk's slider), not a bare `<input type="range">`:
+  - The root is a `<div data-slot="range-input">` (`role="group"`). `class` and `style` go to it; `id`, `aria-*`,
+    `data-*` and listeners go to the first thumb's `<input type="range">`, so `<label for>` and
+    `getByRole('slider')` still find it. Style it through `ui` (`track`, `indicator`, `thumb`, …) or
+    `[data-slot="range-input"][data-disabled]`, not `input:disabled` or `accent-color`.
+  - An array `v-model` (`[20, 80]`) makes an interval with one thumb per value; name the thumbs with `thumbLabels`.
+  - `null` or `undefined` shows the thumb at the midpoint, and a value off the step grid is snapped to it. Only a
+    user's move emits `update:modelValue`. The new `commit` event fires once a drag or a key press ends.
+  - `step="any"` and `list` (a datalist) are not supported. Use a small `step` and `marks` instead.
+  - New props: `label`, `showValue`, `bubble`, `marks`, `markLabels`, `format`, `orientation`, `size`, `readonly`,
+    `largeStep`, `minStepsBetweenThumbs`, `name`, `form`, `required` and `ui`. Defaults are in the app config
+    (`rangeInput`).
 
 ### Other components
 

@@ -929,6 +929,25 @@ export const defaultComponentsConfig = {
     merge: ['ui'],
   },
 
+  // RangeInput
+  rangeInput: {
+    props: {
+      bubble: 'active',
+      disabled: undefined,
+      markLabels: undefined,
+      max: 100,
+      min: 0,
+      orientation: 'horizontal',
+      readonly: undefined,
+      required: undefined,
+      showValue: undefined,
+      size: 'md',
+      step: 1,
+      ui: {},
+    },
+    merge: ['ui'],
+  },
+
   // HorizontalScroller
   horizontalScroller: {
     props: {
