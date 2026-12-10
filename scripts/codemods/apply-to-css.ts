@@ -27,7 +27,7 @@ import { readFileSync, statSync, writeFileSync } from 'node:fs'
 import { glob } from 'node:fs/promises'
 import { relative, resolve } from 'node:path'
 import process from 'node:process'
-import { compileTailwind, createBuilds, splitVariants, tailwindEntry, toTailwind } from './tailwind-spelling.lib.ts'
+import { compileTailwind, createBuilds, expandGroups, splitVariants, tailwindEntry, toTailwind } from './tailwind-spelling.lib.ts'
 
 // SECTION Arguments
 const args = process.argv.slice(2)
@@ -47,45 +47,6 @@ if (!targets.length) {
 const builds = await createBuilds(cssFiles)
 
 // SECTION Spelling
-/** Splits at whitespace outside `[]` and `()` */
-function splitTopLevel(list: string) {
-  const tokens: string[] = []
-  let depth = 0
-  let token = ''
-
-  for (const char of list) {
-    depth += '[('.includes(char) ? 1 : ')]'.includes(char) ? -1 : 0
-
-    if (/\s/.test(char) && depth === 0) {
-      tokens.push(token)
-      token = ''
-    } else {
-      token += char
-    }
-  }
-
-  return [...tokens, token].filter(Boolean)
-}
-
-/** `hover:(a b) light:(c hover:(d))` → `hover:a hover:b light:c light:hover:d` */
-function expandGroups(list: string, prefix = ''): string[] {
-  return splitTopLevel(list).flatMap(token => {
-    let depth = 0
-
-    for (let index = 0; index < token.length; index++) {
-      const char = token[index]!
-
-      if (char === '(' && depth === 0 && token[index - 1] === ':' && token.endsWith(')')) {
-        return expandGroups(token.slice(index + 1, -1), `${prefix}${token.slice(0, index)}`)
-      }
-
-      depth += char === '[' ? 1 : char === ']' ? -1 : 0
-    }
-
-    return [`${prefix}${token}`]
-  })
-}
-
 /** The Tailwind 4 classes for an `@apply` list, or the classes that build nothing */
 function spell(list: string): { classes: string[] } | { missing: string[] } {
   const classes: string[] = []
