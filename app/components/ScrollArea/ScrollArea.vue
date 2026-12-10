@@ -155,6 +155,7 @@ const ui = computed(() => ({
 
 // Public API
 defineExpose({
+  element: scrollArea,
   update: () => ps.value?.update(),
   scrollToBottom: () => {
     if (scrollArea.value) {

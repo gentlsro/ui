@@ -19,3 +19,5 @@ export function treeGetExposed() {
     store: () => treeStore,
   }
 }
+
+export type ITreeExposed = ReturnType<typeof treeGetExposed>

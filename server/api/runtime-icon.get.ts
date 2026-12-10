@@ -1,7 +1,9 @@
 import { defaultIconProps, getIconData } from '@iconify/utils'
-import type { IconifyJSON } from '@iconify/types'
 import { generateItemCSSRules } from '@iconify/utils/lib/css/common'
 import type { IconAsset, RuntimeIcon } from '../../app/types/runtime-icon.type'
+
+// (`@iconify/types` comes only through `@iconify/utils`)
+type IconifyJSON = Parameters<typeof getIconData>[0]
 
 const loadRuntimeIcon = defineCachedFunction(async (name: string, options: {
   baseURL: string

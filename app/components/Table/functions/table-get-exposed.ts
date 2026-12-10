@@ -64,3 +64,5 @@ export function tableGetExposed() {
 }
 
 export type TableExpose = ReturnType<typeof tableGetExposed>
+
+export type ITableExposed = ReturnType<typeof tableGetExposed>

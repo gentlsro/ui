@@ -141,7 +141,8 @@ export default defineNuxtModule<ModuleOptions>({
     // `useColors()` reads the palette in hex (`app/constants/colors.json`, not committed)
     writeFileSync(resolve('../../app/constants/colors.json'), `${JSON.stringify(paletteJson(options.colors), null, 2)}\n`)
 
-    addVitePlugin(tailwindcss())
+    // (two copies of Vite+'s core types compare too deep to check)
+    addVitePlugin(tailwindcss() as unknown as Parameters<typeof addVitePlugin>[0])
 
     const icons = createIconCssGenerator({ processor: iconAssetProcessor })
     const ICONS_ID = 'virtual:gentl-ui-icons.css'

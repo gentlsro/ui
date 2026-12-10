@@ -146,17 +146,17 @@ export type IFormProps = {
   /**
    * Props for the submit button
    */
-  submitBtnProps?: IBtnProps & AllowedComponentProps
+  submitBtnProps?: IBtnProps & AllowedComponentProps & Record<`data-${string}`, unknown>
 
   /**
    * Props for the cancel button
    */
-  cancelBtnProps?: IBtnProps & AllowedComponentProps
+  cancelBtnProps?: IBtnProps & AllowedComponentProps & Record<`data-${string}`, unknown>
 
   /**
    * Props for the edit button
    */
-  editBtnProps?: IBtnProps & AllowedComponentProps
+  editBtnProps?: IBtnProps & AllowedComponentProps & Record<`data-${string}`, unknown>
 
   /**
    * Props for the errors section

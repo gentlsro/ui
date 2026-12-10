@@ -23,7 +23,6 @@ const mergedProps = computed(() => getComponentMergedProps('notifications', prop
 
 // Store
 const notificationStore = useNotificationStore()
-const { notifications, activeHostId } = storeToRefs(notificationStore)
 
 // When a page mounts its own `<Notifications>` on top of the module's auto-mounted host,
 // only the most recently mounted host renders rows so toasts are never duplicated.
@@ -34,7 +33,7 @@ if (import.meta.client) {
 }
 
 const activeNotifications = computed(() => {
-  return activeHostId.value === hostId ? notifications.value : []
+  return notificationStore.activeHostId === hostId ? notificationStore.notifications : []
 })
 
 // Layout

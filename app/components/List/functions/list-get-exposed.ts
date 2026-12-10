@@ -37,3 +37,5 @@ export function listGetExposed(onSubmit: () => void) {
     store: () => store,
   }
 }
+
+export type IListExposed = ReturnType<typeof listGetExposed>
