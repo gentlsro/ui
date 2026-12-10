@@ -224,7 +224,16 @@ useEventListener(globalThis.window, 'blur', () => spans.api.cancel())
           :data-outside="day.year !== month.year || day.month !== month.month ? '' : undefined"
           :class="theme.monthDay({ class: ui?.monthDay })"
         >
+          <span
+            v-if="!context.canOpenDay.value"
+            data-slot="month-day-number"
+            :data-today="day.toString() === context.todayKey.value ? '' : undefined"
+            :class="theme.monthDayNumber({ class: ui?.monthDayNumber })"
+          >
+            {{ day.day }}
+          </span>
           <button
+            v-else
             type="button"
             data-slot="month-day-number"
             :aria-label="context.dayLabel(day)"
@@ -262,8 +271,8 @@ useEventListener(globalThis.window, 'blur', () => spans.api.cancel())
                 :end="span.item?.end ?? (week[span.end - 1] ?? week[span.start]!).add({ days: 1 }).toZonedDateTime(context.timeZone.value)"
                 axis="x"
                 compact
-                :start-edge="span.startsHere"
-                :end-edge="span.endsHere"
+                :start-edge="span.startsHere && span.item?.allDay !== false"
+                :end-edge="span.endsHere && span.item?.allDay !== false"
                 :locked="!!span.item?.locked || !context.isEditable.value"
                 :action="spans.api.action(spans.state.value, span.id)"
                 :bind="el => bind(`span:${span.id}`, el, element => spans.api.bindSpan(element, span.id))"
@@ -289,8 +298,17 @@ useEventListener(globalThis.window, 'blur', () => spans.api.cancel())
             v-for="(count, column) in hiddenCounts(weekKeys[weekIndex]!)"
             :key="`more-${column}`"
           >
+            <span
+              v-if="count && !context.canOpenDay.value"
+              data-slot="month-more"
+              :data-day="week[column]!.toString()"
+              :class="theme.monthMore({ class: ui?.monthMore })"
+              :style="{ left: `${(column / columns) * 100}%`, width: `${100 / columns}%` }"
+            >
+              {{ $t('eventCalendar.more', { count }) }}
+            </span>
             <button
-              v-if="count"
+              v-else-if="count"
               type="button"
               data-slot="month-more"
               :data-day="week[column]!.toString()"

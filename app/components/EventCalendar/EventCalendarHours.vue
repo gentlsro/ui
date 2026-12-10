@@ -350,8 +350,8 @@ onBeforeUnmount(() => clearInterval(nowTimer))
               :end="span.item?.end ?? days[span.end - 1]!.add({ days: 1 }).toZonedDateTime(context.timeZone.value)"
               axis="x"
               compact
-              :start-edge="span.startsHere"
-              :end-edge="span.endsHere"
+              :start-edge="span.startsHere && span.item?.allDay !== false"
+              :end-edge="span.endsHere && span.item?.allDay !== false"
               :locked="!!span.item?.locked || !context.isEditable.value"
               :action="barSpansApi.api.action(barSpansApi.state.value, span.id)"
               :bind="el => bind(`bar:${span.id}`, el, element => barSpansApi.api.bindSpan(element, span.id))"

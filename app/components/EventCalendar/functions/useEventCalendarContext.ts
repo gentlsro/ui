@@ -375,7 +375,14 @@ export function createEventCalendarContext(options: ContextOptions) {
     return true
   }
 
+  /** Day numbers and "+N more" open the day, when the day view is offered */
+  const canOpenDay = computed(() => !props.views || props.views.includes('day'))
+
   function openDay(day: Temporal.PlainDate) {
+    if (!canOpenDay.value) {
+      return
+    }
+
     dateModel.value = day
     view.value = 'day'
   }
@@ -426,6 +433,7 @@ export function createEventCalendarContext(options: ContextOptions) {
     pointerdown,
     click,
     keydown,
+    canOpenDay,
     openDay,
     eventClass,
     eventStyle,

@@ -116,6 +116,11 @@ export function createBarCommit(options: BarCommitOptions) {
       }, change)
     }
 
+    // A timed event keeps its length: in the bars it moves by days, its times change in the hours
+    if (!item.allDay) {
+      return false
+    }
+
     return context.setDays(item, {
       firstDay: span.start === previous.start ? item.firstDay : firstDay,
       lastDay: span.end === previous.end ? item.lastDay : lastDay,

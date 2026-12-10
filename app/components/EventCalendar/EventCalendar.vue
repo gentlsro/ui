@@ -109,8 +109,11 @@ const days = computed(() => {
   switch (view.value) {
     case 'day':
       return [anchor.value]
-    case 'days':
-      return daysFrom(anchor.value, stepDays.value).filter(isShownDay)
+    case 'days': {
+      const shown = daysFrom(anchor.value, stepDays.value).filter(isShownDay)
+
+      return shown.length ? shown : [anchor.value]
+    }
     case 'timeline':
       return daysFrom(anchor.value, stepDays.value)
     default: {

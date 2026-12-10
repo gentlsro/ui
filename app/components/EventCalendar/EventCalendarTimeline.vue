@@ -284,7 +284,8 @@ onBeforeUnmount(() => clearInterval(nowTimer))
           :class="theme.timelineHour({ class: ui?.timelineHour })"
         >
           <template v-if="column.dayStart || (!isSingleDay && column.key === 0)">
-            {{ formatDay(column.day, { weekday: 'short', day: 'numeric' }) }}
+            <!-- (two parts: the server's and the browser's ICU order the combined format differently) -->
+            {{ formatDay(column.day, { weekday: 'short' }) }} {{ column.day.day }}
           </template>
           <template v-else>
             {{ column.label }}

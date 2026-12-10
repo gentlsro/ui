@@ -65,14 +65,15 @@ page that handles Archive in `CrudBtns` or `MainBar`: check those before upgradi
   picks the range, `weekStartsOn` and `excludedDays` shape it, `startHour` / `endHour` / `step` / `hourHeight` /
   `hourFormat` the hours. In the hour views, drag an event to move it (also to another day), pull its top or bottom
   edge to resize it, and with `creatable` drag or click empty time to draw one (`createEvent` builds it). All-day and
-  multi-day events are bars in an all-day lane over the days, and in the month, where they move and stretch by whole
-  days (also to another week) and `monthEventLimit` caps the bars a day shows before "+N more" opens it. The
-  `timeline` view lays the events of `timelineDays` days on rows of `resources` (`hourWidth` wide hours): drag along
-  a row to change the times, to another row to change `resourceId`. From the keyboard, the arrows along an event's
-  track move it a step, Shift with them changes its end, the arrows across move it to another day, week or row,
-  Enter or Space emits `eventClick`, and with `deletable` Delete removes it; every change is announced. `disabled`
-  events, `readonly`, and events that run past the shown hours stay locked. `change` reports each edit with its
-  action and reason; `#header`, `#event` and `#footer` slots and the `ui` slot classes restyle it.
+  multi-day events (also a timed one past midnight) are bars in an all-day lane over the days, and in the month, where
+  they move by whole days (also to another week) and all-day ones stretch; `monthEventLimit` caps the bars a day
+  shows before "+N more" opens it (when `views` offers `day`). The `timeline` view lays the events of `timelineDays`
+  days on rows of `resources` (`hourWidth` wide hours): drag along a row to change the times, to another row to
+  change `resourceId`. From the keyboard, the arrows along an event's track move it a step, Shift with them changes
+  its end, the arrows across move it to another day, week or row, Enter or Space emits `eventClick`, and with
+  `deletable` Delete removes it; every change is announced. `disabled` events, `readonly`, and timed events cut by
+  the shown hours or range stay locked. `change` reports each edit with its action and reason; `#header`, `#event`
+  and `#footer` slots and the `ui` slot classes restyle it.
 - **`ChipInput`**: free values as chips inside the field. Enter or leaving the field adds what was typed,
   Backspace in an empty field removes the last chip, and a pasted list splits on new lines, tabs and `;` (texts also
   on `,`). With a number `dataType`, each value is parsed by the locale and a comma never splits. The Table filter
