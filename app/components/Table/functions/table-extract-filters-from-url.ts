@@ -16,6 +16,13 @@ const AND_CONDITION = 'AND'
 const OR_CONDITION = 'OR'
 const NOT_AND_CONDITION = 'NOT_AND'
 const NOT_OR_CONDITION = 'NOT_OR'
+const GROUP_CONDITIONS = [
+  NOT_AND_CONDITION,
+  NOT_OR_CONDITION,
+  AND_CONDITION,
+  OR_CONDITION,
+] as const
+const TOKEN_END_RE = /(?<!\])(?:\]\])*\](?!\])/g
 
 // Temporary variables
 let columnsByField: Record<string, TableColumn<any>> = {}
@@ -29,18 +36,35 @@ function generatePath(parentPath: string, idx: number): string {
   return parentPath ? `${parentPath}.children.${idx}` : `${idx}`
 }
 
-function extractBracketContents(input: string): string[] {
-  const pattern = /\[([^\]]+)\]/g
-  const results: string[] = []
-  let match: RegExpExecArray | null
+/**
+ * A token ends at its first `]` that is not doubled ~ a `]` inside a value is written as `]]`.
+ * A comma or a parenthesis inside a token is a part of it
+ */
+function getBracketEndIdx(input: string, idx: number): number {
+  TOKEN_END_RE.lastIndex = idx
 
-  // Using a separate assignment and check loop
-  match = pattern.exec(input)
-  while (match !== null) {
-    if (match[1]) {
-      results.push(match[1])
+  return TOKEN_END_RE.test(input) ? TOKEN_END_RE.lastIndex - 1 : input.length
+}
+
+function extractBracketContents(input: string): string[] {
+  const results: string[] = []
+  let startIdx = input.indexOf('[')
+
+  while (startIdx !== -1) {
+    const endIdx = getBracketEndIdx(input, startIdx)
+
+    // A token cut off by the end of the string (a truncated URL) is no value
+    if (endIdx === input.length) {
+      break
     }
-    match = pattern.exec(input) // Re-assign in the body of the loop
+
+    const content = input.slice(startIdx + 1, endIdx)
+
+    if (content) {
+      results.push(content.replaceAll(']]', ']'))
+    }
+
+    startIdx = input.indexOf('[', endIdx + 1)
   }
 
   return results
@@ -66,15 +90,16 @@ function extractFilterFromSearchParams(
 }
 
 /**
- * Check if the filter string at the curr\ent index represents a group condition.
+ * The group condition (`not_and(`, `not_or(`, `and(`, `or(`) that starts at the
+ * given index
  */
-function isGroupCondition(filterStr: string, idx: number): boolean {
-  return (
-    filterStr.startsWith(NOT_AND_CONDITION.toLowerCase(), idx)
-    || filterStr.startsWith(NOT_OR_CONDITION.toLowerCase(), idx)
-    || filterStr.startsWith(AND_CONDITION.toLowerCase(), idx)
-    || filterStr.startsWith(OR_CONDITION.toLowerCase(), idx)
-  )
+function getGroupCondition(
+  filterStr: string,
+  idx: number,
+): IQueryBuilderGroup['condition'] | undefined {
+  return GROUP_CONDITIONS.find(condition => {
+    return filterStr.startsWith(`${condition.toLowerCase()}(`, idx)
+  })
 }
 
 /**
@@ -86,14 +111,17 @@ function parseGroupSegment(
   results: IQueryBuilderRow[],
   parentPath = '',
 ): number {
-  const condition = filterStr[idx] === 'a' ? AND_CONDITION : OR_CONDITION
-  const conditionEndIdx = idx + condition.length
+  const condition = getGroupCondition(filterStr, idx) ?? AND_CONDITION
+  const contentStartIdx = idx + condition.length + 1
 
   let openBrackets = 1
-  let closeIdx = conditionEndIdx + 1
+  let closeIdx = contentStartIdx
 
-  while (openBrackets !== 0) {
-    if (filterStr[closeIdx] === '(') {
+  // An unclosed group ends with the string and takes the rest as its content
+  while (openBrackets !== 0 && closeIdx < filterStr.length) {
+    if (filterStr[closeIdx] === '[') {
+      closeIdx = getBracketEndIdx(filterStr, closeIdx)
+    } else if (filterStr[closeIdx] === '(') {
       openBrackets++
     } else if (filterStr[closeIdx] === ')') {
       openBrackets--
@@ -102,7 +130,8 @@ function parseGroupSegment(
     closeIdx++
   }
 
-  const groupContent = filterStr.slice(conditionEndIdx + 1, closeIdx - 1)
+  const contentEndIdx = openBrackets ? closeIdx : closeIdx - 1
+  const groupContent = filterStr.slice(contentStartIdx, contentEndIdx)
   const path = generatePath(parentPath, results.length)
   const group: IQueryBuilderGroup = {
     id: generateUUID(),
@@ -144,17 +173,14 @@ function parseItemSegment(
   results: IQueryBuilderRow[],
   parentPath = '',
 ): number {
-  // Arrays are inserted into parentheses, therefore, we need to be aware
-  // of the parentheses depth to know when the segment ends
-  let parenthesesDepth = 0
+  // Values, lists included, sit in brackets, so the first comma outside
+  // a bracket ends the segment
   let endIdx = -1
 
   for (let i = idx; i < filterStr.length; i++) {
-    if (filterStr[i] === '(') {
-      parenthesesDepth++
-    } else if (filterStr[i] === ')') {
-      parenthesesDepth--
-    } else if (filterStr[i] === ',' && parenthesesDepth === 0) {
+    if (filterStr[i] === '[') {
+      i = getBracketEndIdx(filterStr, i)
+    } else if (filterStr[i] === ',') {
       endIdx = i
       break
     }
@@ -171,9 +197,12 @@ function parseItemSegment(
   const col = columnsByFilterField[field] ?? columnsByField[field]
   const isComparator = Object.values(ComparatorEnum).includes(comparator)
   const isSelectorComparator = SELECTOR_COMPARATORS.includes(comparator)
+  const nextIdx = endIdx === -1 ? filterStr.length : endIdx + 1
 
+  // A segment without a known comparator (a hand-edited URL, a stale saved
+  // layout) is skipped, so the filters around it still apply
   if (!isComparator) {
-    throw new Error(`Invalid comparator: ${comparator}`)
+    return nextIdx
   }
 
   const path = generatePath(parentPath, results.length)
@@ -199,7 +228,7 @@ function parseItemSegment(
 
   results.push(item)
 
-  return endIdx === -1 ? filterStr.length : endIdx + 1
+  return nextIdx
 }
 
 /**
@@ -213,7 +242,7 @@ function parseFilterString(
   let idx = 0
 
   while (idx < filterStr.length) {
-    if (isGroupCondition(filterStr, idx)) {
+    if (getGroupCondition(filterStr, idx)) {
       idx = parseGroupSegment(filterStr, idx, results, parentPath)
       // If next character is not '(' or end of string, assume it's a new segment.
       if (
@@ -288,7 +317,18 @@ function extractFilterPartFromUrl(payload: {
     modifyFnc,
   )
 
-  return filterQuery ? parseFilterString(filterQuery) : []
+  if (!filterQuery) {
+    return []
+  }
+
+  // A string that can't be read is ignored, so the table still loads
+  try {
+    return parseFilterString(filterQuery)
+  } catch (error) {
+    console.warn(`[UI] Table: \`${key}\` "${filterQuery}" could not be read and was ignored`, error)
+
+    return []
+  }
 }
 
 export function tableExtractFiltersFromUrl(payload: {
