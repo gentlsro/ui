@@ -71,6 +71,11 @@ export function useTreeKeyboard() {
       return
     }
 
+    // A focused button or link outside the nodes (the header's actions) answers Enter and Space itself
+    if ((ev.key === 'Enter' || ev.key === ' ') && activeElement.value?.closest('button, a[href]') && !activeElement.value.closest('.tree-node')) {
+      return
+    }
+
     const nodeMeta = nodeMetaById.value[nodeFocused.value?.id ?? '__empty__']
     const focusedNodeIdx = nodesVisible.value.findIndex(n => n.id === nodeFocused.value?.id)
     let nextIdx = focusedNodeIdx
