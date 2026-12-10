@@ -99,6 +99,7 @@ function handleComparatorChange(comparator: ComparatorEnum) {
     size="sm"
     :readonly="!editable"
     :list-props="{ hiddenItems: usedComparators }"
+    :clearable="false"
     data-cy="comparator"
     @update:model-value="handleComparatorChange"
   >
