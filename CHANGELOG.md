@@ -64,7 +64,8 @@ page that handles Archive in `CrudBtns` or `MainBar`: check those before upgradi
   `Temporal.ZonedDateTime` in `timeZone` / `utc`, or as `Temporal.PlainDate` for all-day events); `v-model:date`
   picks the range, `weekStartsOn` and `excludedDays` shape it, `startHour` / `endHour` / `step` / `hourHeight` /
   `hourFormat` the hours. A dragged event follows the pointer while a dashed ghost shows the snapped place it lands
-  on. In the hour views, drag an event to move it (also to another day), pull its top or bottom edge to resize it, and with `creatable` drag or click empty time to draw one (`createEvent` builds it). All-day and
+  on. In the hour views, drag an event to move it (also to another day), pull its top or bottom edge to resize it,
+  and with `creatable` drag or click empty time to draw one (`createEvent` builds it). All-day and
   multi-day events (also a timed one past midnight) are bars in an all-day lane over the days, and in the month, where
   they move by whole days (also to another week) and all-day ones stretch; `monthEventLimit` caps the bars a day
   shows before "+N more" opens it (when `views` offers `day`). The `timeline` view lays the events of `timelineDays`
