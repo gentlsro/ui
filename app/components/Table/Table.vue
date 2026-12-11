@@ -1,10 +1,18 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts" vapor generic="T extends IItem = IItem">
 // Utils
 
 // Types
 import type { ITableGroupLevel } from './types/table-group.type'
 import type { ITableProps } from './types/table-props.type'
 import type { ITableEmits } from './types/table-emits.type'
+import type {
+  ITableCellSlotProps,
+  ITableRowActionsSlotProps,
+  ITableRowDetailErrorSlotProps,
+  ITableRowDetailLoadingSlotProps,
+  ITableRowDetailSlotProps,
+  ITableRowInsideSlotProps,
+} from './types/table-slots.type'
 
 // Provide / Inject
 import { tableMeasurementsKey, tableSlotsKey } from './provide/table.provide'
@@ -23,11 +31,11 @@ import { useTableStore } from './stores/table.store'
 import { useRenderTemporaryTableCell } from './composables/useRenderTemporaryTableCell'
 import TableMeasurement from './TableMeasurement.vue'
 
-const props = withDefaults(defineProps<ITableProps>(), {
+const props = withDefaults(defineProps<ITableProps<T>>(), {
   ...getComponentProps('table'),
 })
 
-const emits = defineEmits<ITableEmits>()
+const emits = defineEmits<ITableEmits<T>>()
 
 const slots = useSlots()
 
@@ -61,9 +69,9 @@ const mergedProps = computed(() => {
 
 // Layout
 const search = defineModel<string>('search', { default: '' })
-const rows = defineModel<IItem[]>('rows', { default: () => [] })
+const rows = defineModel<T[]>('rows', { default: () => [] })
 const queryBuilder = defineModel<IQueryBuilderRow[]>('queryBuilder', { default: () => [] })
-const selection = defineModel<ITableProps['selection']>('selection')
+const selection = defineModel<ITableProps<T>['selection']>('selection')
 const isLoading = defineModel<boolean>('isLoading', { default: false })
 const expandedKeys = defineModel<Array<string | number>>('expandedKeys', { default: () => [] })
 const groupBy = defineModel<ITableGroupLevel[]>('groupBy', { default: () => [] })
@@ -360,7 +368,7 @@ onMounted(() => {
         >
           <slot
             name="row-actions"
-            v-bind="actions"
+            v-bind="actions as ITableRowActionsSlotProps<T>"
           />
         </template>
 
@@ -372,7 +380,7 @@ onMounted(() => {
         >
           <slot
             :name="col.field"
-            v-bind="cellProps"
+            v-bind="cellProps as ITableCellSlotProps<T>"
           />
         </template>
 
@@ -383,7 +391,7 @@ onMounted(() => {
         >
           <slot
             name="row"
-            :row
+            :row="row as T"
             :index
             :custom-data
           />
@@ -396,7 +404,7 @@ onMounted(() => {
         >
           <slot
             name="row-inside"
-            v-bind="rowInsideProps"
+            v-bind="rowInsideProps as ITableRowInsideSlotProps<T>"
             :custom-data
           />
         </template>
@@ -408,7 +416,7 @@ onMounted(() => {
         >
           <slot
             name="row-detail"
-            v-bind="detailProps"
+            v-bind="detailProps as ITableRowDetailSlotProps<T>"
           />
         </template>
 
@@ -418,7 +426,7 @@ onMounted(() => {
         >
           <slot
             name="row-detail-loading"
-            v-bind="detailProps"
+            v-bind="detailProps as ITableRowDetailLoadingSlotProps<T>"
           />
         </template>
 
@@ -428,7 +436,7 @@ onMounted(() => {
         >
           <slot
             name="row-detail-error"
-            v-bind="detailProps"
+            v-bind="detailProps as ITableRowDetailErrorSlotProps<T>"
           />
         </template>
       </TableContent>
@@ -504,7 +512,7 @@ onMounted(() => {
       >
         <slot
           :name="request.col.field"
-          v-bind="cellProps"
+          v-bind="cellProps as ITableCellSlotProps<T>"
         />
       </template>
     </TableMeasurement>

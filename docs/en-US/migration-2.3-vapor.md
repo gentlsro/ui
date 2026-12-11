@@ -384,6 +384,15 @@ and `#layers/utilities/shared/utils/merge`.
   (defaults `columns`, `layouts`, `defaultLayout`). When they change the query, or the answer has no rows, the table
   calls `fnc` once more with `initial: false`. `loadMetaData.onFetch` / `onError` are `loadData.onFetch` / `onError`,
   `state.metaRaw` and `_preventFetchData` are gone, and the store's `fetchAndSetMetaData()` is `applyMetaData(res?)`.
+- **Typed rows.** `Table` is generic over its row type, taken from `rows`. The cell slots (`#<field>`, also with a
+  dynamic name), `row`, `row-inside`, `row-actions`, `row-detail`, `row-detail-loading` and `row-detail-error` give
+  `row` that type instead of `IItem`, and so do `to`, `rowClass`, `rowStyle`, `rowDetailConfig`,
+  `selectionConfig.disabled` / `onSelect` and the `click:row` event. Remove the casts added for the old `IItem` row.
+  A callback that declares its own row type must match the rows (`to: (row: ITask) => ...` with `ITask[]` rows). A
+  table without `rows` (only `loadData`) keeps the loose `IItem` row. `columns` is not tied to the row type: column
+  fields are often dotted paths or computed, and tables that only load data have no row type to check them against.
+  The slot prop types are exported from `Table/types/table-slots.type.ts`. `ITableProps` takes the row type first:
+  `ITableProps<TRow, K>` (was `ITableProps<K>`).
 - **Table roles.** The header, rows and totals sit in a new `.table-grid` element (`data-slot="grid"`) with
   `role="table"` or `role="grid"`. CSS and tests that took them as direct children of the Table root select through
   `.table-grid`. A custom `empty` slot renders inside the table: give it `role="row"` and a cell.

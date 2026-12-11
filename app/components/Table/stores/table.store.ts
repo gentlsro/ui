@@ -58,7 +58,8 @@ import { useTableCellEditing } from '../composables/useTableCellEditing'
 import type HorizontalScroller from '../../Scroller/HorizontalScroller.vue'
 
 type IConfig = {
-  tableProps?: ITableProps
+  // The store handles rows of any type; `Table` types its slots and callbacks with the row type
+  tableProps?: ITableProps<any>
   storageKey?: MaybeRefOrGetter<string | null>
 
   /** The `row-detail` slot is given: rows can open a detail panel */

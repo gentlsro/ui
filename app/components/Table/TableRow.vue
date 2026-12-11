@@ -29,7 +29,7 @@ import { useTableStore } from './stores/table.store'
 import TableDetailToggle from './TableDetailToggle.vue'
 import TableDetailPanel from './TableDetailPanel.vue'
 
-type IProps = Pick<ITableProps, 'editable' | 'freeze' | 'to' | 'showCopyBtn' | 'toLinkProps'> & {
+type IProps = Pick<ITableProps<any>, 'editable' | 'freeze' | 'to' | 'showCopyBtn' | 'toLinkProps'> & {
   row: any | any[]
   index: number
   visibleColumns: TableColumn[]

@@ -15,7 +15,7 @@ import TableRowDetail from './TableRowDetail.vue'
 import TableGroupRow from './TableGroupRow.vue'
 import TableGroupMoreRow from './TableGroupMoreRow.vue'
 
-type IProps = Pick<ITableProps, 'editable' | 'freeze' | 'to' | 'scrollerConfig' | 'showCopyBtn' | 'toLinkProps'>
+type IProps = Pick<ITableProps<any>, 'editable' | 'freeze' | 'to' | 'scrollerConfig' | 'showCopyBtn' | 'toLinkProps'>
 
 const props = defineProps<IProps>()
 const scrollerConfig = toRef(props, 'scrollerConfig')

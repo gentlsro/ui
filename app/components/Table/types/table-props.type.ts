@@ -47,6 +47,7 @@ import type { ITableUi } from '../table.theme'
 import type { useTableStore } from '../stores/table.store'
 
 export type ITableProps<
+  T extends IItem = IItem,
   K extends typeof tableBuildFetchPayload = typeof tableBuildFetchPayload,
 > = {
   /**
@@ -138,9 +139,9 @@ export type ITableProps<
   rowKey?: string
 
   /**
-   * The data (rows) of the table
+   * The data (rows) of the table. Their type is the row type of the slots and row callbacks
    */
-  rows?: IItem[]
+  rows?: T[]
 
   /**
    * Autofit configuration
@@ -505,7 +506,7 @@ export type ITableProps<
    * turns it on; the config adds async loading, which rows can open, the trigger and the veto. The open rows are
    * `v-model:expanded-keys`
    */
-  rowDetailConfig?: ITableRowDetailConfig
+  rowDetailConfig?: ITableRowDetailConfig<NoInfer<T>, any>
 
   /**
    * Grouping: how the rows group (`v-model:group-by` holds the levels, `v-model:collapsed-groups` the closed groups)
@@ -532,7 +533,7 @@ export type ITableProps<
      * selection from happening
      */
     onSelect?: (payload: {
-      row: any
+      row: NoInfer<T>
       selection: MaybeRefOrGetter<ISelection>
 
       /**
@@ -555,7 +556,7 @@ export type ITableProps<
     /**
      * Whether given table row have the selection disabled
      */
-    disabled?: ((row: any) => boolean)
+    disabled?: ((row: NoInfer<T>) => boolean)
 
     /**
      * Function that gets called when all rows are selected/deselected via the
@@ -607,7 +608,7 @@ export type ITableProps<
   /**
    * Link to the detail from page
    */
-  to?: (row: any, options?: { rowKey?: string }) => NavigationTarget | undefined
+  to?: (row: NoInfer<T>, options?: { rowKey?: string }) => NavigationTarget | undefined
 
   /**
    * Native row link props and anchor attributes
@@ -638,10 +639,10 @@ export type ITableProps<
   /**
    * Class for one row (a row, or a card in card view), added to `ui.row` / `ui.rowCard`
    */
-  rowClass?: (row: IItem) => ClassType
+  rowClass?: (row: NoInfer<T>) => ClassType
 
   /**
    * Style for one row (a row, or a card in card view)
    */
-  rowStyle?: (row: IItem) => CSSProperties
+  rowStyle?: (row: NoInfer<T>) => CSSProperties
 }

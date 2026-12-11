@@ -1,5 +1,5 @@
-export type ITableEmits = {
-  (e: 'click:row', payload: { ev?: MouseEvent, row: any }): void
+export type ITableEmits<T extends IItem = any> = {
+  (e: 'click:row', payload: { ev?: MouseEvent, row: T }): void
   (
     e: 'resize:column',
     payload: {
