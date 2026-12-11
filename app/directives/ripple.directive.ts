@@ -18,16 +18,21 @@ function playRipple(el: HTMLElement, ev: MouseEvent) {
 
   // The `::after` covers the element (`ripple.scss`) and grows from the click. Only `opacity` and `transform` animate,
   // so the compositor plays it: animating its shape (`clip-path`) or box repainted the page on every frame
-  const x = (ev.clientX - rect.left) / zoom
-  const y = (ev.clientY - rect.top) / zoom
+  // (from its padding box, where `inset: 0` places it: inside the border)
+  const x = (ev.clientX - rect.left) / zoom - el.clientLeft
+  const y = (ev.clientY - rect.top) / zoom - el.clientTop
 
   stopRipple(el)
 
+  // Both transforms list the same functions, so only the scale interpolates and the growth stays centred on the click:
+  // a list that differs (`none`) interpolates the whole matrix, which slides the centre away from it
+  const grow = (scale: number) => `translate(${x}px, ${y}px) scale(${scale}) translate(${-x}px, ${-y}px)`
+
   // (eased per keyframe interval: the opacity over the first 70 %, the growth over the whole run)
   const animation = el.animate([
-    { opacity: 0.3, transform: `translate(${x}px, ${y}px) scale(0) translate(${-x}px, ${-y}px)`, easing: 'ease-out' },
+    { opacity: 0.3, transform: grow(0), easing: 'ease-out' },
     { opacity: 0, offset: 0.7, easing: 'ease-out' },
-    { opacity: 0, transform: 'none' },
+    { opacity: 0, transform: grow(1) },
   ], { id: 'ripple', pseudoElement: '::after', duration: 800 })
   animations.set(el, animation)
 }
