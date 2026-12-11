@@ -1,7 +1,7 @@
 /** gentl's brand and status colours, the default of the `tailwind` module's `uiTheme.colors` */
 export const BRAND_COLORS: Record<string, string> = {
   primary: '#075985',
-  secondary: '#B6006B',
+  secondary: '#4F46E5',
   tertiary: '#6BB600',
   darker: '#121212',
   positive: '#95CD41',

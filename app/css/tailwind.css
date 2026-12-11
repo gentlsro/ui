@@ -105,9 +105,9 @@
   /* The focus indicator of every control. */
   --color-focus: var(--color-primary-ink);
   --color-focus-halo: color-mix(in srgb, var(--color-primary-ink) 20%, transparent);
-  --color-secondary-hover: #8f0054;
-  /* Secondary as text or a mark on the surface: #b6006b is 3:1 on black. */
-  --color-secondary-ink: light-dark(#b6006b, #f472b6);
+  --color-secondary-hover: #4338ca;
+  /* Secondary as text or a mark on the surface: #4338ca is 7.9:1 on white, #a5b4fc 9.7:1 on the dark surface. */
+  --color-secondary-ink: light-dark(#4338ca, #a5b4fc);
   /* Neutral: a grey fill under white text (Button, the Banner counter), and its ink on the surface
      (a neutral Checkbox). Badge `neutral` is the lighter `selected` tint with ink text. `bg-neutral-<shade>` is still
      Tailwind's grey scale. */

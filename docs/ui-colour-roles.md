@@ -15,7 +15,7 @@ in dark mode, 14 spellings of focus, a lime/red Toggle and three grey families; 
 - **Toggle:** the accent when on, grey (`subtle`) when off and indeterminate. Green/red stays available through
   `colors={{ checked: 'positive', unchecked: 'negative' }}`. gentl's lime (#95cd41, 1.89:1 on white) is gone
   everywhere: Checkmark, the positive Checkbox and the Copied state use `positive` / `positive-ink`.
-- **`secondary` is the brand magenta** (#b6006b) in every component. For grey use `neutral`: the Notification
+- **`secondary` is the brand indigo** (#4f46e5) in every component. For grey use `neutral`: the Notification
   `neutral` type is the former grey `secondary`, the Checkbox `neutral` preset is grey, and Badge `neutral` is the
   light `selected` tint with ink text (the slate-500 Badge fill is gone).
 - **Greys are neutral** (pure grey): ink #171717 / #f5f5f5, hover #f5f5f5, surface-alt #fafafa. `selected`
@@ -29,7 +29,7 @@ in dark mode, 14 spellings of focus, a lime/red Toggle and three grey families; 
 | Accent drawn on the surface (text, links, icons, strokes, progress, drop and resize lines)      | `primary-ink`                                                                        | #075985 / #60a5fa                   |
 | Checked control (Checkbox, Radio, Toggle on, Range)                                             | `primary-ink`, its mark `on-primary-ink`                                             | #075985 + white / #60a5fa + #171717 |
 | Focus indicator                                                                                 | `focus-ring` (outside) / `focus-ring-inset` (grids, lists)                           | 2px solid `--color-focus`           |
-| Secondary brand                                                                                 | `secondary` (fill), `secondary-ink` (on the surface)                                 | #b6006b / #b6006b, #f472b6          |
+| Secondary brand                                                                                 | `secondary` (fill), `secondary-ink` (on the surface)                                 | #4f46e5 / #4338ca, #a5b4fc          |
 | Neutral grey control                                                                            | `neutral` (fill under white), `neutral-ink`                                          | #404040; ink #404040 / #d4d4d4      |
 | Input boundary (Field box, OTP slot)                                                            | `field-border`                                                                       | #737373 (4.7:1 / 4.4:1)             |
 | Success / warning / info / error                                                                | `positive` … fill, `positive-ink` … on the surface; danger fills use `danger-strong` | see `theme.css`                     |
