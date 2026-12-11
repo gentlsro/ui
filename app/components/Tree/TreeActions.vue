@@ -28,7 +28,7 @@ const { classes } = store
 
     <!-- Collapse all -->
     <Btn
-      icon="i-lucide:chevrons-down-up size-3.75!"
+      icon="i-codicon:collapse-all size-3.75!"
       size="xs"
       class="text-subtle hover:text-ink"
       :aria-label="$t('general.collapseAll')"
@@ -39,7 +39,7 @@ const { classes } = store
 
     <!-- Expand all -->
     <Btn
-      icon="i-lucide:chevrons-up-down size-3.75!"
+      icon="i-codicon:expand-all size-3.75!"
       size="xs"
       class="text-subtle hover:text-ink"
       :aria-label="$t('general.expandAll')"
