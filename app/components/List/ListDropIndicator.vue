@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 // Store
 import { useListStore } from './stores/list.store'
 

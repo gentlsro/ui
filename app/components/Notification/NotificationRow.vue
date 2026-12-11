@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 // Types
 import type { INotificationRowProps } from './types/notification-row-props.type'
 

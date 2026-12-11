@@ -4,7 +4,7 @@ All notable changes to `@gentl/ui` are documented here.
 
 ## Unreleased
 
-The Vapor release (3.0): the layers run on Vue 3.6 Vapor and Nuxt 4.7, dates are native `Temporal`, every
+The 3.0 release: the layers run on Vue 3.6 and Nuxt 4.7 (components compile as VDOM for now, written to switch to Vapor later), dates are native `Temporal`, every
 themed component takes a `ui` class map, popups open from a `#trigger` slot, and lodash, dayjs, Floating UI and
 TanStack Virtual are gone. It also carries the 2.3 Table and QueryBuilder refresh.
 
@@ -15,7 +15,7 @@ steps and the order to do them in; the table below is the summary.
 
 | Change | Who is affected | Migration |
 | --- | --- | --- |
-| Vue 3.6 (Vapor) and Nuxt 4.7 are required; refs to UI components no longer have `$el` and the other instance properties | Every app; code using `componentRef.$el` | Upgrade the runtime; use the exposed `element` / `focus()`. See [Runtime](docs/en-US/migration-3.0.md#runtime). |
+| Vue 3.6 and Nuxt 4.7 are required; use what UI components expose (`element`, `focus()`) instead of `$el` and the other instance properties, which go away once they switch to Vapor | Every app; code using `componentRef.$el` | Upgrade the runtime; use the exposed `element` / `focus()`. See [Runtime](docs/en-US/migration-3.0.md#runtime). |
 | A Dialog is a native modal `<dialog>`: content appended to `document.body` is inert while one is open | Code appending popups or ghosts to the body | Append to `getLayerHostEl()`. |
 | `Notifications` is mounted by the UI layer, like `TooltipHost` | Apps rendering `<Notifications />` themselves | Remove it. |
 | Tailwind 4 spelling and role tokens; the themed components no longer use attributify | Classes passed to UI components, CSS using gentl's old colour names | Write Tailwind 4 names and role tokens. See [Tailwind 4](docs/en-US/migration-3.0.md#tailwind-4-spelling-and-role-tokens). |

@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 import type { AllowedComponentProps } from 'vue'
 import type { IBtnProps } from '../Button/types/btn-props.type'
 import type { ITreeNode } from '../Tree/types/tree-node.type'

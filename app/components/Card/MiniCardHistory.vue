@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 // Types
 import type { IValueFormatterProps } from '../ValueFormatter/types/value-formatter-props.type'
 

@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor generic="T, C extends IVirtualScrollerColumn = TableColumn<T>">
+<script setup lang="ts" generic="T, C extends IVirtualScrollerColumn = TableColumn<T>">
 import type { CSSProperties } from 'vue'
 import type { IVirtualScrollEvent } from './types/virtual-scroll-event.type'
 import type { IVirtualScrollerColumn, IVirtualScrollerProps } from './types/virtual-scroller-props.type'

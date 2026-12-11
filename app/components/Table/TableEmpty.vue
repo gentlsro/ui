@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 // Store
 import { useTableStore } from './stores/table.store'
 

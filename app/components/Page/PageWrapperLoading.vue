@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 // Theme
 import { cn } from '../../theme/tv'
 import { pageWrapperTheme } from './page-wrapper.theme'

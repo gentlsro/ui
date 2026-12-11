@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 // Types
 import type { IPivotValueHeaderCell } from './types/pivot-value-column-item.type'
 

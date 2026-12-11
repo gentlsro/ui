@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 import { getElementSize } from '#layers/utilities/app/functions/get-element-size'
 
 // Store

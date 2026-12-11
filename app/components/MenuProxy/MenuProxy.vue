@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 import { mergeProps } from 'vue'
 import type { PopupPlacement } from '../../composables/usePopupPosition'
 

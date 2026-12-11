@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor generic="T extends IItem">
+<script setup lang="ts" generic="T extends IItem">
 // Types
 import type { IDragAndDropProps } from './types/drag-and-drop-props.type'
 

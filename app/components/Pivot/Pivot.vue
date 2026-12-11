@@ -1,4 +1,4 @@
-<script setup lang="ts" generic="T extends IItem = IItem" vapor>
+<script setup lang="ts" generic="T extends IItem = IItem">
 // Types
 import type { IPivotProps } from './types/pivot-props.type'
 import type { IPivotEmits } from './types/pivot-emits.type'

@@ -10,6 +10,7 @@ type NamedOwner = { type: { name?: string, __name?: string } }
  */
 export function tableGetStorageOwner() {
   const runtime = Vue as typeof Vue & { readonly currentInstance?: { parent: NamedOwner | null } | null }
+  // eslint-disable-next-line vapor/renderer-independent -- reads only the parent's name; currentInstance covers Vapor first
   const parent = (runtime.currentInstance ?? Vue.getCurrentInstance())?.parent
   const type = parent?.type
 

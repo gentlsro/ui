@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 import type { ITableProps } from './types/table-props.type'
 import type { TableMeasurementRequest } from './composables/useRenderTemporaryTableCell'
 import { getTableClasses } from './table.theme'

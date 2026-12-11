@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 import { useTooltipHost } from './composables/useTooltipHost'
 import { tooltipTheme } from './tooltip.theme'
 

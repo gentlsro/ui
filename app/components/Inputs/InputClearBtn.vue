@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 type IProps = {
   clearConfirmation?: string
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'auto'

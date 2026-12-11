@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 // Types
 import type { IMenuConfirmationProps } from './types/menu-confirmation-props.type'
 

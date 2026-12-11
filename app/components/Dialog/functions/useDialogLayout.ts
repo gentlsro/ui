@@ -12,8 +12,10 @@ export function useDialogLayout(
   // Utils
   const { getElement } = useDialogUtils()
   // Older VDOM callers derive the trigger from the mounted dialog's parent.
+  /* eslint-disable vapor/renderer-independent -- fallback for older VDOM callers that pass no getHost; Vapor callers pass it */
   const legacyOwner = getHost ? null : getCurrentInstance()
   const resolveHost = getHost ?? (() => legacyOwner?.proxy?.$el?.parentElement)
+  /* eslint-enable vapor/renderer-independent */
 
   // Layout
   const floatingEl = ref<HTMLDivElement>()

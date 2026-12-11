@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 // Theme
 import { queryBuilderTheme } from './query-builder.theme'
 

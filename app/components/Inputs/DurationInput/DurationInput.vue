@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 import { mergeProps } from 'vue'
 import { MODIFIER_BY_UNIT } from '#layers/utilities/app/composables/useDuration'
 import type { DurationUnit } from '#layers/utilities/app/composables/useDuration'

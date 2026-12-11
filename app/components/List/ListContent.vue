@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 // Types
 import type { IListItem } from './types/list-item.type'
 import type { IListProps } from './types/list-props.type'

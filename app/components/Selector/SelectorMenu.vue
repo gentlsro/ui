@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 // The Selector's menu: ui-sdk's Combobox (popup, keyboard, highlight, ARIA) around the List, which keeps the data
 // (loading, search, groups, sorting, adding), the rows' content and the slots. The combobox mounts on the first open,
 // so a closed Selector renders no VDOM
@@ -614,6 +614,20 @@ const contentProps = computed(() => ({
   'data-cy': 'drop-down-list',
 }))
 
+// Stable between renders: a VDOM parent re-render would otherwise pass new objects, and the List's watchers on them
+// would run (and write back) on every render
+const searchConfig = computed(() => ({ ...listProps.value.searchConfig, enabled: !props.noSearch }))
+const selectionConfig = computed(() => ({
+  ...listProps.value.selectionConfig,
+  enabled: true,
+  emitKey: props.emitKey,
+  multi: props.multi,
+}))
+
+function itemToLabel(value: string) {
+  return rowById.value[value]?.label ?? ''
+}
+
 // The Selector reads the menu's state through the MenuProxy's shape
 menuEl.value = {
   isOpen: computed(() => isPickerActive.value),
@@ -634,7 +648,7 @@ menuEl.value = {
     :filter="false"
     :multiple="!!multi"
     :value="comboValue"
-    :item-to-label="(value: string) => rowById[value]?.label ?? ''"
+    :item-to-label
     :query="noSearch ? '' : (search ?? '')"
     :open="isPickerActive"
     :auto-highlight="search ? true : 'selected'"
@@ -686,8 +700,8 @@ menuEl.value = {
       :load-data
       :item-key="optionKey"
       :item-label="optionLabel"
-      :search-config="{ ...listProps.searchConfig, enabled: !noSearch }"
-      :selection-config="{ ...listProps.selectionConfig, enabled: true, emitKey, multi }"
+      :search-config
+      :selection-config
       :no-filter
       :no-sort
       :clearable

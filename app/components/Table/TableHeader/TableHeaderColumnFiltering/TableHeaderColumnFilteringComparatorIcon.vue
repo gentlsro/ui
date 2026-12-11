@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 // The comparator icons (from gentl-solid): maths signs where there is one (=, >, ≥, ∈, ∅, ≈); the text matches draw
 // the matched part against the text's brackets; a "not" comparator is its sign struck through, as ≠
 type IProps = {

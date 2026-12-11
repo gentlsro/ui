@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 // Store
 import { useTreeStore } from './stores/tree.store'
 

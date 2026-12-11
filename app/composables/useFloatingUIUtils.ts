@@ -48,9 +48,11 @@ export function useFloatingUIUtils() {
       }
 
       // Compatibility for existing VDOM callers; never inspect private instances.
+      /* eslint-disable vapor/renderer-independent -- fallback for VDOM refs without an exposed element; `element` is checked first */
       if ('$el' in el && el.$el instanceof Element) {
         return el.$el
       }
+      /* eslint-enable vapor/renderer-independent */
     }
 
     return null

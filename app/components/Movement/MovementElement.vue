@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 const delay = ref(0)
 
 onMounted(() => {

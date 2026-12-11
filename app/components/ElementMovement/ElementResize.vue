@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 import type { NonUndefined } from 'utility-types'
 import { useElementMovement } from './composables/useElementMovement'
 

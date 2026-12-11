@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 import { klona } from 'klona/full'
 // Types
 import type { ITableFilterItem } from '../types/table-filter-item.type'

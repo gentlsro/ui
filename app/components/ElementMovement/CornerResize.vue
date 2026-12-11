@@ -1,5 +1,5 @@
 <!-- eslint-disable antfu/consistent-list-newline -->
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 // Types
 import type { Corner } from './types/corner.type'
 import type { ICornerResizeProps } from './types/corner-resize-props.type'

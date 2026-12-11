@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 // Types
 import type { IYearMonthSelectorProps } from './types/year-month-selector-props.type'
 

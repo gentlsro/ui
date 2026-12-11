@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 import { bindPanel } from '@ui-sdk/core'
 
 import type { ICollapseProps } from './types/collapse-props.type'

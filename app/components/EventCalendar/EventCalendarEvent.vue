@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 import type { SpanAction } from '@ui-sdk/core'
 
 // Types

@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 // Types
 import type { ITabsProps } from '../../Tabs/types/tabs-props.type'
 import type { IDateTimeFullInputProps } from './types/date-time-full-input-props.type'

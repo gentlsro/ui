@@ -70,6 +70,7 @@ export function $hide(options?: {
   }
 
   if (options && ('target' in options || 'instance' in options)) {
+    // eslint-disable-next-line vapor/renderer-independent -- legacy `instance` option for VDOM callers; Vapor callers pass `target`
     const root = 'target' in options ? target : options.instance?.vnode.el
     const element = root instanceof Element ? root : root?.parentElement
 

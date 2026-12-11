@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 // The toolbar's grouping, ported from gentl-solid's `TableGroupingChips`: one chip per level, outermost first, joined
 // by a chevron. A press removes that level (the later ones move up); Alt+← / Alt+→ on a chip moves its level
 import type { ITableGroupLevel } from './types/table-group.type'

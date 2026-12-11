@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 type IProps = {
   hasSelect?: boolean
   hasFilters?: boolean

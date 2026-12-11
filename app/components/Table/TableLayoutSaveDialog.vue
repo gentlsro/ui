@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 // Types
 import type { ITableLayout } from './types/table-layout.type'
 import type { ITableSortItem } from './types/table-sort-item.type'

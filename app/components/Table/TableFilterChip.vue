@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 import { type } from 'arktype'
 import type { ComparatorEnum } from '$comparatorEnum'
 

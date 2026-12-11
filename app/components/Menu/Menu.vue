@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 // Types
 import type { IMenuProps } from './types/menu-props.type'
 import type { IMenuEmits } from './types/menu-emits.type'

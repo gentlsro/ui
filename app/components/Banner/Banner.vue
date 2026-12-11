@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 // Parent component should handle `dismiss` event and remove Banner from the DOM
 
 // Types

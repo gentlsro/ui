@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 // "Group by" and its menu, ported from gentl-solid's `TableGroupByButton` / `TableGroupByMenu`: the levels (open one
 // to edit its grouping, order and direction; Alt+↑ / Alt+↓ reorders; remove), the columns to add a level from, the
 // groupings of a column with the number of groups each makes of the loaded rows, and Expand all / Collapse all

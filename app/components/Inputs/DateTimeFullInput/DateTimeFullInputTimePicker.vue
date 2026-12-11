@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 import { MaskedRange } from 'imask'
 import type { FactoryOpts } from 'imask'
 

@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor generic="T extends IItem">
+<script setup lang="ts" generic="T extends IItem">
 type IProps = {
   item: T
   tag?: string

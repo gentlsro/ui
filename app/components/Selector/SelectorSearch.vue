@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 // The search of a Selector's menu: ui-sdk's combobox input over the List's search; with `noSearch` it stays as the
 // keyboard's target (moves, picks, typeahead) but shows nothing
 import { ComboboxInput } from '@ui-sdk/vue/combobox'

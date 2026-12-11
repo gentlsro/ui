@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 // Theme
 import { datePickerTheme } from './date-picker.theme'
 import type { IDatePickerUi } from './date-picker.theme'

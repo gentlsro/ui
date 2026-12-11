@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 type IProps = {
   delay?: number
   strokeColor?: string

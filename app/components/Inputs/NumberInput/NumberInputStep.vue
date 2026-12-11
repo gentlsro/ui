@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 import { bindRepeat } from '@ui-sdk/core'
 
 // Types

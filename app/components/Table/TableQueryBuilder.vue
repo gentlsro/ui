@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 // Types
 import type { ITableProps } from './types/table-props.type'
 import type { IQueryBuilderRow } from '../QueryBuilder/types/query-builder-row-props.type'

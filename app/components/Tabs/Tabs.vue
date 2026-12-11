@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 // Types
 import type { ITabsProps } from './types/tabs-props.type'
 
@@ -36,6 +36,7 @@ provide(tabsContextKey, {
   size: computed(() => props.size),
 })
 
+// The navigation renders through TabsDeferredSlot, so its tabs and model are read after the declarations register.
 // Keyed Vapor slot moves can happen without updating this owner. Follow the
 // declarations' DOM order so the navigation also handles moves through wrappers.
 useMutationObserver(panelsEl, syncOrder, { childList: true, subtree: true })
@@ -67,22 +68,24 @@ onMounted(() => {
       data-slot="header"
       :class="ui.header"
     >
-      <slot
-        name="navigation"
-        :ui="mergedProps.ui"
-        :tabs="navigation"
-      >
-        <TabsNavigation
-          v-if="!noNav"
-          v-model="model"
-          :tabs="navigation"
-          :label="navigationLabel"
-          :activation-mode="activationMode"
-          :variant
-          :size
+      <TabsDeferredSlot>
+        <slot
+          name="navigation"
           :ui="mergedProps.ui"
-        />
-      </slot>
+          :tabs="navigation"
+        >
+          <TabsNavigation
+            v-if="!noNav"
+            v-model="model"
+            :tabs="navigation"
+            :label="navigationLabel"
+            :activation-mode="activationMode"
+            :variant
+            :size
+            :ui="mergedProps.ui"
+          />
+        </slot>
+      </TabsDeferredSlot>
     </div>
   </div>
 </template>

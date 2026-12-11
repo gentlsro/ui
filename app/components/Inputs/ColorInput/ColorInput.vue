@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 import { mergeProps } from 'vue'
 // Types
 import type { IColorInputExpose } from './types/color-input-expose.type'

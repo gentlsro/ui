@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 // Types
 import type { ISelectorProps } from './types/selector-props.type'
 import type { INavigation } from '../Button/types/btn-props.type'

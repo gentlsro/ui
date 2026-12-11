@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 type IProps = {
   /**
    * The side the drawer sits on ~ the resizer hugs the opposite (inner) edge

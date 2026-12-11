@@ -3,6 +3,10 @@
 The layer runs on Tailwind 4 (`@tailwindcss/vite`, set up by `modules/tailwind`). UnoCSS and attributify are gone
 since the 2.3-vapor switch. Breaking changes are fine in the Vapor release.
 
+Components compile as VDOM for now (no `vapor` marker on `<script setup>`), but every component, composable and
+helper must stay usable by Vapor: follow the app's `.agents/skills/code-standards/vapor.md`. Use template refs and
+attribute bindings, not renderer-specific directives or instance internals.
+
 ## Component pattern (reference: `app/components/Checkbox`)
 
 Every component a family pass touches ends up like Checkbox:

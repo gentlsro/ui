@@ -1,6 +1,6 @@
-<script setup lang="ts" vapor generic="T extends CustomPresets = Record<string, never>">
+<script setup lang="ts" generic="T extends CustomPresets = Record<string, never>">
 // Types
-import type { CSSProperties, VaporDirective } from 'vue'
+import type { CSSProperties } from 'vue'
 import type { CustomPresets, IBtnProps } from './types/btn-props.type'
 
 // Constants
@@ -12,9 +12,6 @@ import { cn } from '../../theme/tv'
 
 import IconRenderer from '../Icon/IconRenderer.vue'
 import { useUILink } from '../Link/composables/useUILink'
-
-// Directives
-import { vRippleVapor as vRipple } from '../../directives/ripple.directive'
 
 const props = withDefaults(defineProps<IBtnProps<T>>(), {
   prefetch: undefined,
@@ -28,18 +25,9 @@ const mergedProps = computed(() => {
 
 // Layout
 const slots = useSlots()
-const element = shallowRef<HTMLButtonElement | HTMLAnchorElement>()
 
-// Both explicit roots expose the actual DOM node through the same public contract.
-const vRoot: VaporDirective<HTMLButtonElement | HTMLAnchorElement> = el => {
-  element.value = el
-
-  return () => {
-    if (element.value === el) {
-      element.value = undefined
-    }
-  }
-}
+// Both explicit roots bind the same template ref, so `element` is the actual DOM node in either mode.
+const element = useTemplateRef<HTMLButtonElement | HTMLAnchorElement>('element')
 
 // Navigation belongs to the root; the content and styling are shared by both modes.
 const isLink = computed(() => !!props.to && !props.disabled)
@@ -227,8 +215,8 @@ const rootLabel = computed(() => {
 <template>
   <a
     v-if="isLink"
-    v-root
-    v-ripple="!disabled && ripple"
+    ref="element"
+    :data-ripple="!disabled && ripple ? '' : undefined"
     v-bind="rootProps"
     :name="rootName"
     :aria-label="rootLabel"
@@ -348,8 +336,8 @@ const rootLabel = computed(() => {
 
   <button
     v-else
-    v-root
-    v-ripple="!disabled && ripple"
+    ref="element"
+    :data-ripple="!disabled && ripple ? '' : undefined"
     v-bind="rootProps"
     :name="rootName"
     :aria-label="rootLabel"

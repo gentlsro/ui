@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 import { useRuntimeIcon } from './composables/useRuntimeIcon'
 
 const props = defineProps<{ name?: string | null }>()

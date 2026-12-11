@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 // Types
 import type { IQueryBuilderProps } from './types/query-builder-props.type'
 import type { IQueryBuilderEmits } from './types/query-builder-emits.type'

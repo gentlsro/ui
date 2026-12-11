@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 // NOTE: This is intentionally done in a single component to prevent spamming
 // unnecessary creation of vue components for each cell and to keep consistency
 // between card and regular views

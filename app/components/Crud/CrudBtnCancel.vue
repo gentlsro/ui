@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 // Store
 import { useFormStore } from '../Form/stores/form.store'
 

@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 // Types
 import type { ICircleProgressProps } from './types/circle-progress-props.type'
 

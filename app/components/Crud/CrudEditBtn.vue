@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 // Types
 import type { ICrudEditBtnProps } from './types/crud-btn-props.type'
 

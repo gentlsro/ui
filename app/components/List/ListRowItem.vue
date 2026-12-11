@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 // Types
 import type { FloatingTarget } from '../../composables/useFloatingUIUtils'
 import type { IListItem } from './types/list-item.type'

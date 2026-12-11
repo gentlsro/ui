@@ -8,7 +8,7 @@ order: 3
 
 # Upgrading to 3.0
 
-This page lists every breaking change between `2.3` and `3.0` (the Vapor release) of `@gentl/ui` and `@gentl/utilities`, with
+This page lists every breaking change between `2.3` and `3.0` of `@gentl/ui` and `@gentl/utilities`, with
 the steps to migrate. Changes that already landed on `2.3` are in the [CHANGELOG](../../CHANGELOG.md); check those
 too if you come from an older 2.x.
 
@@ -20,7 +20,7 @@ layer's `docs/date-migration.md`; the link works in a checkout that holds both l
 
 Do these in order. Each step links to its section.
 
-1. Move the app to the [runtime](#runtime) the layers need: Nuxt 4.7 and Vue 3.6 (Vapor).
+1. Move the app to the [runtime](#runtime) the layers need: Nuxt 4.7 and Vue 3.6.
 2. Replace [UnoCSS with Tailwind 4](#unocss-is-replaced-by-tailwind-4): remove UnoCSS, move attributify into
    `class` and the theme into `app/css/tailwind.css`.
 3. Run the two codemods, then fix by hand what they report:
@@ -37,20 +37,18 @@ Do these in order. Each step links to its section.
 ## Runtime
 
 - **Nuxt 4.7 and Vue 3.6.** The layers need `vue` `^3.6.0-rc.17` (runtime, compiler and every override on the same
-  version) and Nuxt 4.7. UI components compile in Vapor mode. Your own components can stay VDOM: UI components work
-  inside them through Vue's interop.
-- **Component refs.** A ref to a Vapor component holds only what it exposes, so `$el`, `$props` and the other
-  instance properties are gone. UI components expose what you need instead: `element`, `focus()`, `blur()` and their
-  scroll methods. A custom `scrollerComponent` (Table, Pivot) must expose `element` next to its scroll API.
-- **Template helpers in Vapor components.** Nuxt's template auto-import does not see the prop lookups the Vapor
-  compiler emits, so an auto-imported helper used only in a `<script setup vapor>` template (`isNil`, `get`) can
-  be undefined. Compute the value in `<script>`, or import the helper there.
+  version) and Nuxt 4.7. UI components compile as VDOM for now, written so they can switch to Vapor later; the app
+  needs no `vue.vapor` setting.
+- **Component refs.** Use what UI components expose: `element`, `focus()`, `blur()` and their scroll methods. Do not
+  rely on `$el`, `$props` or the other instance properties: a ref to a Vapor component holds only what it exposes,
+  so code using them breaks once the components switch to Vapor. A custom `scrollerComponent` (Table, Pivot) must
+  expose `element` next to its scroll API.
 - **Modal dialogs make the page inert.** A Dialog is a native modal `<dialog>`, so content appended to
   `document.body` cannot be clicked or focused while one is open. Append temporary nodes (a drag ghost, a popup of
   your own) to `getLayerHostEl()` instead. It returns the topmost open dialog, or the body.
 - **Notifications are mounted by the UI layer**, next to the app and the error page, like the shared tooltip
-  bubble. Remove your own `<Notifications />`, or it renders twice. Only a standalone `createVaporApp` consumer
-  renders `<TooltipHost />` and `<Notifications />` itself.
+  bubble. Remove your own `<Notifications />`, or it renders twice. Only an app created outside Nuxt renders
+  `<TooltipHost />` and `<Notifications />` itself.
 
 ## Styling
 

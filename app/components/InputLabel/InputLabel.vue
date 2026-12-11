@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 // Types
 import type { IInputLabelProps } from './types/input-label-props.type'
 import type { ITooltipProps } from '../Tooltip/types/tooltip-props.type'

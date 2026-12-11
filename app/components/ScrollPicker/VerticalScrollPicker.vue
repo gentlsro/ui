@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 import { bindScrollPicker } from '@ui-sdk/core'
 import type { CSSProperties } from 'vue'
 

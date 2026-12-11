@@ -1,13 +1,10 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 // Types
 import type { IChipProps } from './types/chip-props.type'
 
 // Functions
 // Explicit: Vapor templates do not see Nuxt auto-imports
 import { isNil } from '#layers/utilities/shared/utils/object-path'
-
-// Directives
-import { vRippleVapor as vRipple } from '../../directives/ripple.directive'
 
 // Components
 import IconRenderer from '../Icon/IconRenderer.vue'
@@ -76,7 +73,7 @@ const chipEl = useTemplateRef<HTMLElement>('chipEl')
 <template>
   <div
     ref="chipEl"
-    v-ripple="!to && !disabled && ripple"
+    :data-ripple="!to && !disabled && ripple ? '' : undefined"
     data-slot="chip"
     :data-removable="hasRemove || undefined"
     :data-disabled="disabled || undefined"

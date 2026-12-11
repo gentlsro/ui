@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor>
+<script setup lang="ts">
 const props = withDefaults(defineProps<{ name: string, size?: number }>(), { size: 28 })
 
 const sizeStyle = computed(() => ({

@@ -1,4 +1,4 @@
-<script setup lang="ts" vapor generic="T extends IItem = IItem">
+<script setup lang="ts" generic="T extends IItem = IItem">
 import type { IVirtualScrollEvent } from './types/virtual-scroll-event.type'
 import type { IVirtualScrollerVerticalProps } from './types/virtual-scroller-vertical-props.type'
 import type { VirtualItem } from './functions/use-virtual-list'
