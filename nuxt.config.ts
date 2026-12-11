@@ -66,7 +66,6 @@ export default defineNuxtConfig({
   css: [
     resolve('./app/css/reset.scss'),
     resolve('./app/css/typography.scss'),
-    resolve('./app/css/perfect-scrollbar.css'),
     resolve('./app/css/main.scss'),
     resolve('./app/css/breakpoints.scss'),
     resolve('./app/css/zindex.scss'),

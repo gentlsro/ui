@@ -1,5 +1,9 @@
-<script setup lang="ts" vapor>
-import PerfectScrollbar from 'perfect-scrollbar'
+<script setup lang="ts">
+// A VDOM component on purpose: ui-sdk's `usePrimitive` refuses a Vapor owner. It binds the scroll area's slots by
+// hand, as gentl-solid's ScrollArea does: native scrolling with thin overlay scrollbars
+import { createScrollAreaController, scrollArea } from '@ui-sdk/core/scroll-area'
+import type { ScrollAreaOptions } from '@ui-sdk/core/scroll-area'
+import { usePrimitive } from '@ui-sdk/vue/primitive'
 
 // Types
 import type { IScrollAreaProps } from './types/scroll-area-props.type'
@@ -16,167 +20,103 @@ const mergedProps = computed(() => {
   return getComponentMergedProps('scrollArea', props)
 })
 
-// Layout
-const scrollArea = useTemplateRef<HTMLDivElement>('scrollArea')
-const ps = shallowRef<PerfectScrollbar>()
+// Scroll area
+const controller = props.controller ?? createScrollAreaController()
 
-let initTimer: ReturnType<typeof setTimeout> | undefined
-let scrollTimer: ReturnType<typeof setTimeout> | undefined
-let updateFrame: number | undefined
+const sdk = usePrimitive(scrollArea, (): ScrollAreaOptions => ({
+  type: props.type,
+  scrollHideDelay: props.scrollHideDelay,
+  stickToEnd: props.stickToEnd,
+  controller,
+}))
 
-// Observed content
-const contentEls = computedWithControl(
-  () => [scrollArea.value],
-  () => {
-    if (!scrollArea.value) {
-      return []
-    }
+const viewportEl = useTemplateRef<HTMLDivElement>('viewportEl')
 
-    const children = scrollArea.value?.children ?? []
+const hasVertical = computed(() => props.orientation !== 'horizontal')
+const hasHorizontal = computed(() => props.orientation !== 'vertical')
 
-    // Rails do not exist until initialization; keep all actual slot children.
-    return Array.from(children).filter((element): element is HTMLElement | SVGElement => {
-      return (element instanceof HTMLElement || element instanceof SVGElement)
-        && !element.classList.contains('ps__rail-x')
-        && !element.classList.contains('ps__rail-y')
-    })
-  },
-)
+// A scrollbar and its thumb per axis: the `id` keeps each axis's bindings apart
+const bars = computed(() => [
+  ...(hasVertical.value ? [{ id: 'y', orientation: 'vertical' as const }] : []),
+  ...(hasHorizontal.value ? [{ id: 'x', orientation: 'horizontal' as const }] : []),
+])
 
-// Scrollbar initialization
-let lastOptions: PerfectScrollbar.Options | undefined
-
-function getOptions(): PerfectScrollbar.Options {
-  const options = {
-    wheelSpeed: 0.75,
-    scrollXMarginOffset: 1,
-    scrollYMarginOffset: 1,
-    ...(props.options || {}),
+// An axis without a scrollbar does not scroll: its content wraps (vertical) or stays one line high (horizontal)
+const viewportStyle = computed(() => {
+  if (!hasHorizontal.value) {
+    return { overflowX: 'hidden' as const }
   }
 
-  if (options.handlers) {
-    options.handlers = [...options.handlers]
-  }
-
-  return options
-}
-
-function init() {
-  if (scrollArea.value && !ps.value) {
-    const options = getOptions()
-    lastOptions = options
-    ps.value = new PerfectScrollbar(scrollArea.value, options)
-  }
-
-  return ps.value
-}
-
-watch(
-  () => props.options,
-  () => {
-    if (!scrollArea.value || !ps.value) {
-      return
-    }
-
-    const nextOptions = getOptions()
-    if (isEqual(nextOptions, lastOptions)) {
-      return
-    }
-
-    const { scrollLeft, scrollTop } = scrollArea.value
-    ps.value.destroy()
-    ps.value = undefined
-    const nextPs = init()
-
-    if (scrollArea.value) {
-      scrollArea.value.scrollLeft = scrollLeft
-      scrollArea.value.scrollTop = scrollTop
-      nextPs?.update()
-    }
-  },
-  { deep: true, flush: 'post' },
-)
-
-// Lifecycle
-onMounted(() => {
-  // Wait for the surrounding overlay transition to avoid flashing scrollbars
-  // while its dimensions are still changing. `immediate` skips this delay.
-  if (scrollArea.value) {
-    const parentFloatingUI = scrollArea.value.closest<HTMLElement>('.menu, .dialog')
-
-    if (parentFloatingUI?.hasAttribute('data-transition') && !props.immediate) {
-      const transitionDurationString = parentFloatingUI.style.getPropertyValue('--transitionDuration')
-      const transitionDuration = Number(stringToFloat(transitionDurationString))
-
-      initTimer = setTimeout(init, transitionDuration + 50)
-    } else {
-      init()
-    }
-  }
+  return hasVertical.value ? undefined : { overflowY: 'hidden' as const }
 })
 
-onBeforeUnmount(() => {
-  // Pending work belongs to this mount and must not touch a detached element.
-  clearTimeout(initTimer)
-  clearTimeout(scrollTimer)
-
-  if (!isNil(updateFrame)) {
-    cancelAnimationFrame(updateFrame)
-  }
-
-  ps.value?.destroy()
-  ps.value = undefined
-})
-
-// Content size changes
-useResizeObserver(contentEls, () => {
-  // Several children may resize together; coalesce updates into one frame.
-  if (!isNil(updateFrame)) {
-    cancelAnimationFrame(updateFrame)
-  }
-
-  updateFrame = requestAnimationFrame(() => {
-    updateFrame = undefined
-    ps.value?.update()
-  })
-})
-
-// Refresh observed elements when slot children are added or removed.
-useMutationObserver(scrollArea, () => {
-  contentEls.trigger()
-}, { childList: true })
+const contentStyle = computed(() => hasHorizontal.value ? undefined : { minWidth: '0' })
 
 // Styles
 const theme = scrollAreaTheme()
 
-const ui = computed(() => ({
-  base: theme.base({ class: mergedProps.value?.ui?.base }),
-}))
+const ui = computed(() => {
+  const classes = mergedProps.value?.ui
+
+  return {
+    base: theme.base({ class: classes?.base }),
+    viewport: theme.viewport({ class: classes?.viewport }),
+    content: theme.content({ class: classes?.content }),
+    scrollbar: theme.scrollbar({ class: classes?.scrollbar }),
+    thumb: theme.thumb({ class: classes?.thumb }),
+    corner: theme.corner({ class: classes?.corner }),
+  }
+})
 
 // Public API
 defineExpose({
-  element: scrollArea,
-  update: () => ps.value?.update(),
-  scrollToBottom: () => {
-    if (scrollArea.value) {
-      // Defer the scroll so synchronous content changes can reach the DOM first.
-      clearTimeout(scrollTimer)
-      scrollTimer = setTimeout(() => {
-        if (scrollArea.value) {
-          scrollArea.value.scrollTop = scrollArea.value.scrollHeight
-        }
-      }, 0)
-    }
-  },
+  /** The scrolling element (the viewport) */
+  element: viewportEl,
+  /** Measures the content again, after a change the scroll area cannot observe */
+  update: () => sdk.api.internal.refresh(),
+  scrollToEnd: controller.scrollToEnd,
+  scrollToStart: controller.scrollToStart,
+  scrollToBottom: () => controller.scrollToEnd(),
 })
 </script>
 
 <template>
   <div
-    ref="scrollArea"
     data-slot="scroll-area"
+    v-bind="sdk.slot('root')"
     :class="ui.base"
   >
-    <slot />
+    <div
+      ref="viewportEl"
+      v-bind="sdk.slot('viewport')"
+      :class="ui.viewport"
+      :style="viewportStyle"
+    >
+      <div
+        v-bind="sdk.slot('content')"
+        :class="ui.content"
+        :style="contentStyle"
+      >
+        <slot />
+      </div>
+    </div>
+
+    <div
+      v-for="bar in bars"
+      :key="bar.id"
+      v-bind="sdk.slot('scrollbar', bar)"
+      :class="ui.scrollbar"
+    >
+      <div
+        v-bind="sdk.slot('thumb', bar)"
+        :class="ui.thumb"
+      />
+    </div>
+
+    <div
+      v-if="hasVertical && hasHorizontal"
+      v-bind="sdk.slot('corner')"
+      :class="ui.corner"
+    />
   </div>
 </template>

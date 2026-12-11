@@ -61,6 +61,7 @@ function handleClick() {
     class="file-input-simple__inner"
     :class="[ui?.innerClass, { 'is-editable': isEditable, 'is-multi': multi }]"
     :style="{ ...ui?.innerStyle, maxHeight }"
+    :ui="{ content: 'flex flex-wrap items-center gap-1' }"
     @click.stop="handleClick"
   >
     <FileChip
@@ -76,12 +77,3 @@ function handleClick() {
     />
   </ScrollArea>
 </template>
-
-<style lang="scss" scoped>
-.file-input-simple__inner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem;
-}
-</style>

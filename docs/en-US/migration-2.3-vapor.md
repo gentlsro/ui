@@ -441,6 +441,19 @@ and `#layers/utilities/shared/utils/merge`.
   only while there are unsaved changes.
 - **VerticalScrollPicker** is a listbox with `aria-activedescendant`, keyboard and scroll snap instead of a custom
   drag.
+- **ScrollArea** no longer uses perfect-scrollbar. The content scrolls natively in a viewport
+  (`[data-slot="scroll-area-viewport"]`), with thin overlay scrollbars. The `options` and `immediate` props are gone:
+  - Use `orientation` (`vertical`, `horizontal` or `both`, default `both`) in place of `suppressScrollX` /
+    `suppressScrollY`. A wheel at the end of the area passes to the page, as `wheelPropagation: true` did.
+  - New `type` (`hover`, `scroll`, `auto`, `always`, default `hover`) and `scrollHideDelay` props say when the
+    scrollbars show, and `stickToEnd` keeps the end in view as content grows (chat, logs).
+  - The `ui` slots are `base`, `viewport`, `content`, `scrollbar`, `thumb` and `corner`. Put layout classes for the
+    children (grid, flex, gap, padding) in `ui.content`, not on the component, because the children render there.
+  - The exposed `element` is the viewport, so read `scrollTop` from it. `update()`, `scrollToBottom()`,
+    `scrollToStart()` and `scrollToEnd()` stay.
+  - The `.ps`, `.ps--active-x/y` and `.ps__*` classes are gone. The root has `data-overflow-x` / `data-overflow-y`,
+    `data-at-start` / `data-at-end` and `data-sticking` instead. Remove `perfect-scrollbar` from your dependencies if
+    only ScrollArea used it.
 - **VirtualScrollerVertical.** `virtualizerOptions` has its own type (`overscan`, `scrollMargin`,
   `getScrollElement`), not TanStack's.
 - **Internal helpers removed:** `tableGetStorageKey`, `loadXlsx`, `useDragRelease`, `useMenuMiddleware`,

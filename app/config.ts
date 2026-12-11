@@ -1015,7 +1015,10 @@ export const defaultComponentsConfig = {
   // ScrollArea
   scrollArea: {
     props: {
-      options: undefined,
+      orientation: 'both',
+      type: 'hover',
+      scrollHideDelay: 600,
+      stickToEnd: false,
       ui: {},
     },
     merge: ['ui'],

@@ -1,20 +1,40 @@
-import type PerfectScrollbar from 'perfect-scrollbar'
+import type { ScrollAreaController, ScrollAreaType } from '@ui-sdk/core/scroll-area'
 import type { IScrollAreaUi } from '../scroll-area.theme'
 
 export type IScrollAreaProps = {
   /**
-   * The `perfect-scrollbar` options
+   * Which axes get an overlay scrollbar. A scrollbar shows only while its axis overflows
+   * @default 'both'
    */
-  options?: PerfectScrollbar.Options
+  orientation?: 'vertical' | 'horizontal' | 'both'
 
   /**
-   * By default, the scroll area is initialized only after transitions in parent
-   * elements have finished. Setting this to `true` will initialize the scroll area immediately.
+   * When the scrollbars show: `hover` (while hovering or scrolling), `scroll` (while scrolling), `auto` (whenever
+   * the content overflows) or `always`
+   * @default 'hover'
    */
-  immediate?: boolean
+  type?: ScrollAreaType
 
   /**
-   * Classes for the parts, merged over `scrollAreaTheme`: `base` (the scrolling element)
+   * How long the scrollbars stay after the pointer leaves or the scrolling stops, in ms
+   * @default 600
+   */
+  scrollHideDelay?: number
+
+  /**
+   * Keeps the end in view while the content grows (a chat, a log): scrolling up lets go, scrolling back to the end
+   * sticks again
+   */
+  stickToEnd?: boolean
+
+  /**
+   * Drives the scroll area from outside: create one with `createScrollAreaController()` from `@ui-sdk/core/scroll-area`
+   */
+  controller?: ScrollAreaController
+
+  /**
+   * Classes for the parts, merged over `scrollAreaTheme`: `base` (the root), `viewport` (the scrolling element),
+   * `content`, `scrollbar`, `thumb` and `corner`
    */
   ui?: IScrollAreaUi
 }

@@ -122,13 +122,13 @@ function handleRemove(idx: number) {
     </template>
   </HorizontalScroller>
 
-  <!-- `selector__inner` is a hook: it carries no style of its own -->
+  <!-- `selector__inner` is a hook: it carries no style of its own. The chips lay out in the scroll area's content -->
   <ScrollArea
     v-else
     data-slot="inner"
     class="selector__inner"
-    :class="innerClass"
     :style="{ maxHeight }"
+    :ui="{ content: innerClass }"
   >
     <template
       v-for="(item, idx) in modelArray"
