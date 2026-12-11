@@ -52,6 +52,13 @@
     rgb(var(--color-surface-muted-rgb, 243 245 248)),
     rgb(var(--color-surface-muted-rgb, 20 23 30))
   );
+  /* A recessed track sunk below its surface, also inside menus and cards (ButtonGroup, the Tabs `segmented` strip, the
+     Table column menu's sort switch): `surface-muted` in light; in dark, darker than the elevated surface, as the
+     Table filter conditions. */
+  --color-recessed: light-dark(
+    rgb(var(--color-surface-muted-rgb, 243 245 248)),
+    rgb(var(--color-surface-muted-rgb, 6 7 9) / 0.6)
+  );
   --color-on-primary: rgb(var(--color-on-primary-rgb, 255 255 255));
   --color-on-secondary: rgb(var(--color-on-secondary-rgb, 255 255 255));
 }

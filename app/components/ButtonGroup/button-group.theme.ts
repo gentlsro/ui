@@ -14,12 +14,12 @@ export const buttonGroupTheme = tv({
   variants: {
     variant: {
       pill: {
-        base: 'inline-grid auto-cols-fr grid-flow-col gap-0.5 rounded-full border border-line-soft bg-surface-muted p-0.5',
+        base: 'inline-grid auto-cols-fr grid-flow-col gap-0.5 rounded-full border border-line-soft bg-recessed p-0.5',
         button: 'justify-center rounded-full! font-medium text-muted hover:text-ink',
         active: 'bg-primary text-on-primary! shadow-control',
       },
       segmented: {
-        base: 'inline-flex min-h-8 shrink-0 items-stretch gap-0.5 rounded-custom border border-line-soft bg-surface-muted p-0.5',
+        base: 'inline-flex min-h-8 shrink-0 items-stretch gap-0.5 rounded-custom border border-line-soft bg-recessed p-0.5',
         // Concentric inner radius & fixed font-medium across active/inactive so switching never shifts width
         button: 'rounded-[calc(var(--radius-custom)-2px)]! px-2.5 text-[0.8125rem] leading-none font-medium tracking-normal text-muted transition-colors hover:text-ink',
         active: 'bg-raised text-ink! shadow-control ring-1 ring-raised-ring',

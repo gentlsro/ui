@@ -67,7 +67,7 @@ const optionClass = [
     </div>
 
     <!-- Segmented sort direction control -->
-    <div class="grid grid-cols-2 gap-0.5 rounded-custom border border-line-soft bg-surface-muted p-0.5">
+    <div class="grid grid-cols-2 gap-0.5 rounded-custom border border-line-soft bg-recessed p-0.5">
       <!-- Ascending -->
       <Btn
         :label="$t('general.sorting.asc')"

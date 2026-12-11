@@ -35,7 +35,7 @@ export const tabsTheme = tv({
       },
       segmented: {
         base: 'gap-3',
-        list: 'w-fit gap-0.5 rounded-lg bg-hover p-0.5',
+        list: 'w-fit gap-0.5 rounded-lg border border-line-soft bg-recessed p-0.5',
         trigger: 'rounded-md data-[state=active]:bg-raised data-[state=active]:shadow-sm data-[state=active]:ring-1 data-[state=active]:ring-raised-ring',
       },
       pills: {
