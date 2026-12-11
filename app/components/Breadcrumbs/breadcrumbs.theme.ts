@@ -9,7 +9,8 @@ export const breadcrumbsTheme = tv({
     base: 'flex items-center gap-1',
     // (the `nav` landmark around the list and the `append` slot)
     nav: 'flex min-w-0 flex-1 items-center gap-x-1 text-sm max-lg:my-[2px] [.main-bar_&]:mt-0',
-    list: 'flex shrink-0 items-center gap-1',
+    // (`p-0`: the reset's list indent would push the first crumb in)
+    list: 'flex shrink-0 items-center gap-1 p-0',
     item: 'flex shrink-0 items-center gap-1',
     separator: 'shrink-0 text-subtle',
     // (the crumb's Btn: its own scoped colour would win without `!`)

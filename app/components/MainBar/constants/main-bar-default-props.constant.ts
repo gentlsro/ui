@@ -1,7 +1,7 @@
 export const MAIN_BAR_DEFAULT_PROPS = {
   ui: {
     containerClass() {
-      const base = 'flex relative flex-col gap-x-2 pt-2 z-(--zMainBar) w-full shrink-0 bg-white dark:bg-darker pb-2'
+      const base = 'flex relative flex-col gap-x-2 pt-2 z-(--zMainBar) w-full shrink-0 bg-surface pb-2'
 
       return {
         base,
@@ -46,7 +46,7 @@ export const MAIN_BAR_DEFAULT_PROPS = {
     },
 
     actionsClass() {
-      const base = 'flex flex-col self-start mt-1 mx-2'
+      const base = 'flex flex-col self-start mt-1 me-4'
 
       return {
         base,
@@ -55,4 +55,3 @@ export const MAIN_BAR_DEFAULT_PROPS = {
     },
   },
 }
-

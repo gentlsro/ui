@@ -115,7 +115,11 @@ const actionsStyle = computed(() => {
     :class="containerClass"
     :style="containerStyle"
   >
-    <Breadcrumbs v-if="!noBreadcrumbs">
+    <!-- (`ps-2` plus the crumb button's own padding puts the first crumb in line with the title) -->
+    <Breadcrumbs
+      v-if="!noBreadcrumbs"
+      :ui="{ base: 'ps-2 pe-4' }"
+    >
       <template #right>
         <slot name="breadcrumbs-right" />
       </template>
@@ -123,7 +127,7 @@ const actionsStyle = computed(() => {
 
     <div
       class="main-bar-content"
-      :class="contentClass"
+      :class="[contentClass, { 'ps-4': !!$slots.left }]"
       :style="contentStyle"
     >
       <slot name="left" />
