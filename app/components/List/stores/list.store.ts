@@ -385,7 +385,10 @@ function createStore(injectionKey?: string) {
         searchInput: searchEl.value,
         isAddedItem: !!addedItemById.value[item.id],
         clearable: isClearable.value,
-        shouldFocusSearch: lastPointerDownType.value === 'mouse',
+        // A mouse pick returns the focus to the search, unless the consumer opted out of focusing it (a sidebar
+        // navigation list must not grab the focus on every pick)
+        shouldFocusSearch: lastPointerDownType.value === 'mouse'
+          && searchConfig.value?.inputProps?.autofocus !== false,
         validation,
       })
     }
