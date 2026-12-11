@@ -182,8 +182,7 @@ useResizeObserver(
 
     if (contentInnerEl.value && isContentAnimating(contentInnerEl.value)) {
       // (a resize of its own that is still running gives way to the nested one)
-      el.style.setProperty('--collapse-height', 'auto')
-      isResizing.value = false
+      followContent(el)
 
       return
     }
@@ -197,10 +196,28 @@ useResizeObserver(
     el.style.setProperty('--collapse-height', `${from}px`)
     void el.offsetHeight
     el.style.setProperty('--collapse-height', `${height}px`)
+
+    // (no transition runs, as with reduced motion or a zero duration: no `transitionend` would hand
+    // the panel back to its content, and it would keep this height through every later change)
+    if (!isSizeTransitioning(el)) {
+      followContent(el)
+    }
   },
 )
 
-// An auto-adjust resize ended: follow the content again
+function isSizeTransitioning(el: HTMLElement) {
+  // (`getAnimations` brings the style up to date, so it sees the transition the new height starts)
+  return el.getAnimations().some(animation => {
+    return 'transitionProperty' in animation && SIZE_PROPERTIES.has((animation as CSSTransition).transitionProperty)
+  })
+}
+
+function followContent(el: HTMLElement) {
+  el.style.setProperty('--collapse-height', 'auto')
+  isResizing.value = false
+}
+
+// An auto-adjust resize ended (or the browser dropped it): follow the content again
 function onTransitionEnd(event: TransitionEvent) {
   const el = contentEl.value
 
@@ -208,8 +225,7 @@ function onTransitionEnd(event: TransitionEvent) {
   const isBlockSize = event.propertyName === 'block-size' || event.propertyName === 'height'
 
   if (el && event.target === el && isBlockSize && props.isOpen && !isAnimating.value) {
-    el.style.setProperty('--collapse-height', 'auto')
-    isResizing.value = false
+    followContent(el)
   }
 }
 
@@ -244,6 +260,7 @@ const contentInnerStyle = computed(() => {
     :data-no-transition="!isAnimated || undefined"
     :style="{ maxHeight: maxContentHeight !== undefined ? `${maxContentHeight}px` : undefined }"
     @transitionend="onTransitionEnd"
+    @transitioncancel="onTransitionEnd"
   >
     <div
       ref="contentInnerEl"
