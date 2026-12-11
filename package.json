@@ -61,6 +61,7 @@
     "@vueuse/math": "15.1.0",
     "@vueuse/nuxt": "15.1.0",
     "eslint": "10.16.0",
+    "fast-check": "3.23.2",
     "happy-dom": "21.0.4",
     "sass-embedded": "1.108.2",
     "typescript": "npm:typescript-native-bridge@6.0.3-bridge.19.tsgo.7.0.2",
