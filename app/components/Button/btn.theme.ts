@@ -40,6 +40,14 @@ export const btnTheme = tv({
     stacked: { true: { base: 'flex-col items-center justify-center py-1' } },
     disabled: { true: { base: 'cursor-not-allowed *:cursor-not-allowed' } },
     disableStyle: { filled: {}, flat: {} },
+    // Pressing pushes the button in (a slight shrink) and deepens its tint: scale and opacity, so the compositor
+    // plays it, and plain CSS, so it answers before the page hydrates. Reduced motion keeps the tint only
+    pressable: {
+      true: {
+        base: 'transition-[color,background-color,border-color,box-shadow,opacity,scale] ease-out motion-safe:active:scale-[0.97] motion-safe:active:duration-75',
+        focusHelper: 'group-active/btn:bg-current group-active/btn:opacity-14',
+      },
+    },
   },
   compoundVariants: [
     { hasLabel: true, size: ['xs', 'xm'], class: { base: 'px-2' } },

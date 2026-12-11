@@ -110,6 +110,11 @@ export type IBtnProps<T extends CustomPresets = Record<string, never>> = IBtnNav
   noHoverEffect?: boolean
 
   /**
+   * When true, pressing the button does not push it in (shrink and deepen its tint)
+   */
+  noPressEffect?: boolean
+
+  /**
    * When true, the button will not have an uppercase text
    */
   noUppercase?: boolean
@@ -135,7 +140,7 @@ export type IBtnProps<T extends CustomPresets = Record<string, never>> = IBtnNav
   presets?: T | ButtonPresetDefaults
 
   /**
-   * Whether the button should have a ripple effect
+   * Whether a click plays a ripple from the click point (off by default: a press pushes the button in instead)
    */
   ripple?: boolean
 

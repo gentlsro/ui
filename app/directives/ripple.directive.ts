@@ -14,25 +14,28 @@ function stopRipple(el: HTMLElement) {
 
 function playRipple(el: HTMLElement, ev: MouseEvent) {
   const rect = el.getBoundingClientRect()
-  const zoom = Number.parseFloat(getComputedStyle(el).getPropertyValue('--zoom')) || 1
+  const style = getComputedStyle(el)
+  const zoom = Number.parseFloat(style.getPropertyValue('--zoom')) || 1
 
-  // The `::after` covers the element (`ripple.scss`) and grows from the click. Only `opacity` and `transform` animate,
-  // so the compositor plays it: animating its shape (`clip-path`) or box repainted the page on every frame
-  // (from its padding box, where `inset: 0` places it: inside the border)
-  const x = (ev.clientX - rect.left) / zoom - el.clientLeft
-  const y = (ev.clientY - rect.top) / zoom - el.clientTop
+  // A circle from the click, 0.5px to 150px (a 1px dot scaled 300), over the element's border box, clipped to its outer
+  // radius ~ absolute offsets start inside the border
+  const at = `${(ev.clientX - rect.left) / zoom + 0.5}px ${(ev.clientY - rect.top) / zoom + 0.5}px`
+  const box = {
+    top: `-${style.borderTopWidth}`,
+    left: `-${style.borderLeftWidth}`,
+    width: `${rect.width / zoom}px`,
+    height: `${rect.height / zoom}px`,
+    borderRadius: style.borderRadius,
+    backgroundColor: style.color,
+  }
 
   stopRipple(el)
 
-  // Both transforms list the same functions, so only the scale interpolates and the growth stays centred on the click:
-  // a list that differs (`none`) interpolates the whole matrix, which slides the centre away from it
-  const grow = (scale: number) => `translate(${x}px, ${y}px) scale(${scale}) translate(${-x}px, ${-y}px)`
-
-  // (eased per keyframe interval: the opacity over the first 70 %, the growth over the whole run)
+  // (eased per keyframe interval: the opacity over the first 70 %, the circle over the whole run)
   const animation = el.animate([
-    { opacity: 0.3, transform: grow(0), easing: 'ease-out' },
-    { opacity: 0, offset: 0.7, easing: 'ease-out' },
-    { opacity: 0, transform: grow(1) },
+    { ...box, opacity: 0.3, clipPath: `circle(0.5px at ${at})`, easing: 'ease-out' },
+    { ...box, opacity: 0, offset: 0.7, easing: 'ease-out' },
+    { ...box, opacity: 0, clipPath: `circle(150px at ${at})` },
   ], { id: 'ripple', pseudoElement: '::after', duration: 800 })
   animations.set(el, animation)
 }

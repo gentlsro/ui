@@ -12,7 +12,12 @@ export const chipTheme = tv({
   },
   variants: {
     removable: { true: { base: 'pr-1' }, false: { base: 'pr-2' } },
-    interactive: { true: { base: 'cursor-pointer' } },
+    // (pressing pushes it in, like Btn: a slight shrink, which reduced motion leaves out, and a deeper tint)
+    interactive: {
+      true: {
+        base: 'cursor-pointer transition-[background-color,border-color,scale] duration-150 ease-out active:bg-hover motion-safe:active:scale-[0.97] motion-safe:active:duration-75',
+      },
+    },
     disabled: { true: { base: 'cursor-not-allowed opacity-50' } },
     // (the copy button's confirmation bubble shows outside the chip)
     copyable: { true: { base: 'overflow-visible' } },

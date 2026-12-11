@@ -6,7 +6,12 @@ import type { BtnSize } from '../btn.theme'
 import { btnTheme } from '../btn.theme'
 
 type ButtonStyleProps = Pick<IBtnProps, 'size' | 'align' | 'noUppercase' | 'noBold' | 'noDim' | 'round' | 'rounded'
-  | 'outlined' | 'stacked' | 'disabled' | 'disableStyle'> & { hasLabel: boolean }
+  | 'outlined' | 'stacked' | 'disabled' | 'disableStyle' | 'loading' | 'noPressEffect'> & { hasLabel: boolean }
+
+/** Whether a press pushes the button in: not while it is disabled or loading, nor when turned off */
+function isPressable(props: Pick<IBtnProps, 'disabled' | 'loading' | 'noPressEffect'>) {
+  return !props.disabled && !props.loading && !props.noPressEffect
+}
 
 /** A part's own classes (`base`), its classes per size (`sizes`) and what `btnTheme` resolves for the props (`all`) */
 function part(slot: keyof typeof btnTheme.slots, size: BtnSize, variants: Parameters<typeof btnTheme>[0] = {}) {
@@ -40,6 +45,7 @@ export const BTN_DEFAULT_PROPS = {
         stacked: !!props.stacked,
         disabled: !!props.disabled,
         disableStyle: props.disableStyle ?? 'filled',
+        pressable: isPressable(props),
       })
     },
 
@@ -51,8 +57,8 @@ export const BTN_DEFAULT_PROPS = {
       return part('label', payload.size ?? 'md', { align: payload.align })
     },
 
-    focusHelperClass() {
-      return part('focusHelper', 'auto')
+    focusHelperClass(payload: Pick<IBtnProps, 'disabled' | 'loading' | 'noPressEffect'> = {}) {
+      return part('focusHelper', 'auto', { pressable: isPressable(payload) })
     },
 
     loadingClass() {
