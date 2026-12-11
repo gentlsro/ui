@@ -29,9 +29,6 @@ const GROUP_CONDITIONS = [
  */
 const MAX_GROUP_DEPTH = 32
 
-/** Characters after which a `]` closes a bracket, see `findBracketEnd` */
-const BRACKET_END_FOLLOWERS = new Set(['.', ',', ')', '['])
-
 // Temporary variables
 let columnsByField: Record<string, TableColumn<any>> = {}
 let columnsByFilterField: Record<string, TableColumn<any>> = {}
@@ -72,17 +69,20 @@ function generatePath(parentPath: string, idx: number): string {
 
 /**
  * The index of the `]` that closes the bracket opened at `idx`, or -1 when it
- * is not closed. Values are written into brackets unescaped, so `,`, `(` and
- * `)` inside a bracket belong to the value, and a `]` closes the bracket only
- * where a delimiter or the end of the string follows it
+ * is not closed. `,`, `(` and `)` inside a bracket belong to the value, and a
+ * `]` inside it is written doubled (`]]`), so the first single `]` closes it
  */
 function findBracketEnd(filterStr: string, idx: number): number {
   for (let i = idx + 1; i < filterStr.length; i++) {
-    const isLast = i === filterStr.length - 1
+    if (filterStr[i] !== ']') {
+      continue
+    }
 
-    if (filterStr[i] === ']' && (isLast || BRACKET_END_FOLLOWERS.has(filterStr[i + 1]!))) {
+    if (filterStr[i + 1] !== ']') {
       return i
     }
+
+    i++
   }
 
   return -1
@@ -119,7 +119,7 @@ function extractBracketContents(input: string): string[] {
 
     // An empty bracket carries no value
     if (endIdx > i + 1) {
-      results.push(input.slice(i + 1, endIdx))
+      results.push(input.slice(i + 1, endIdx).replaceAll(']]', ']'))
     }
 
     i = endIdx

@@ -76,6 +76,14 @@ describe('tableExtractFiltersFromUrl', () => {
     expect(tableSerializeFilters([empty('NOT_AND'), empty('OR')] as any)).toBe('')
   })
 
+  it('round-trips a `]` inside a value, written doubled', () => {
+    const rows = [{ field: 'name', comparator: 'eq', value: 'a],[b]' }, { field: 'id', comparator: 'gt', value: 2 }]
+    const qb = tableSerializeFilters(rows as any)
+
+    expect(qb).toBe('[name].[eq].[a]],[b]]],[id].[gt].[2]')
+    expect(parse(qb)).toMatchObject([{ field: 'name', value: 'a],[b]' }, { field: 'id', value: '2' }])
+  })
+
   it('reads a single selector value as a list', () => {
     expect(parse('[status].[in].[Active]')[0]).toMatchObject({ value: ['Active'] })
     expect(parse('[status].[not.in].[Active]')[0]).toMatchObject({ value: ['Active'] })

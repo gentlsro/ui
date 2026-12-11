@@ -402,7 +402,8 @@ and `#layers/utilities/shared/utils/merge`.
   `{ rows, merges }` instead of a SheetJS sheet, and CSV dates are ISO strings.
 - **Already on 2.3** (see the [CHANGELOG](../../CHANGELOG.md)): `semiFrozen` and `TableCell.vue` are removed,
   `freeze(columns)` takes one argument, rows render the cell slots from the Table's own slots, `CrudBtns` and
-  `MainBar` emit `archive`, and the exports return promises.
+  `MainBar` emit `archive`, the exports return promises, and a `]` inside a filter value is written doubled (`]]`)
+  in the `filters` / `qb` strings, so backends that parse them read `]]` as a literal `]`.
 
 ### Inputs
 

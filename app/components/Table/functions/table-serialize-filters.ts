@@ -65,7 +65,8 @@ export function tableSerializeFilters(
           return undefined
         }
 
-        return `[${item.filterField ?? item.field}].[${item.comparator}].[${val}]`
+        // A `]` inside the value would end it, so it's doubled
+        return `[${item.filterField ?? item.field}].[${item.comparator}].[${String(val).replaceAll(']', ']]')}]`
       }
     })
     .filter(Boolean)
