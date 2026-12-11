@@ -337,7 +337,7 @@ const rowBtnClass = 'rounded-md text-faint hover:bg-hover hover:text-ink'
               <div class="i-lucide:lock mr-1 size-4 shrink-0" />
 
               <span class="grow">
-                {{ col.label }}
+                {{ typeof col.label === 'function' ? col.label() : col.label }}
               </span>
             </div>
           </div>

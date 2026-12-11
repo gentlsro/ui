@@ -14,12 +14,14 @@ export function tableSerializeFilters(
       // Group
       if ('isGroup' in row) {
         const condition = row.condition.toLowerCase()
+        const children = tableSerializeFilters(row.children)
 
-        if (!row.children.length) {
+        // A group whose filters all have no value is left out, negated ones too
+        if (!children) {
           return undefined
         }
 
-        return `${condition}(${tableSerializeFilters(row.children)})`
+        return `${condition}(${children})`
       }
 
       // Regular item
@@ -67,10 +69,5 @@ export function tableSerializeFilters(
       }
     })
     .filter(Boolean)
-    .filter(row => {
-      const isEmptyCondition = row === 'and()' || row === 'or()'
-
-      return !isEmptyCondition
-    })
     .join(',')
 }

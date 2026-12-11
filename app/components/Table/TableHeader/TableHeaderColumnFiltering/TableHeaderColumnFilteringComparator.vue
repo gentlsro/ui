@@ -151,6 +151,7 @@ function handleComparatorChange(comparator: ComparatorEnum) {
     :readonly="!editable"
     :list-props="{ hiddenItems: usedComparators }"
     no-sort
+    :clearable="false"
     :class="bare && 'rounded-sm transition-colors hover:bg-hover'"
     :ui="bare ? { control: 'text-xs font-medium text-ink' } : undefined"
     data-cy="comparator"

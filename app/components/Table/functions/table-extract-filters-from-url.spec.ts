@@ -70,6 +70,12 @@ describe('tableExtractFiltersFromUrl', () => {
     }), { numRuns: 500 })
   })
 
+  it('leaves out groups whose filters have no value, negated ones too', () => {
+    const empty = (condition: string) => ({ isGroup: true, condition, path: '0', children: [{ field: 'name', comparator: 'eq', value: undefined }] })
+
+    expect(tableSerializeFilters([empty('NOT_AND'), empty('OR')] as any)).toBe('')
+  })
+
   it('reads a single selector value as a list', () => {
     expect(parse('[status].[in].[Active]')[0]).toMatchObject({ value: ['Active'] })
     expect(parse('[status].[not.in].[Active]')[0]).toMatchObject({ value: ['Active'] })

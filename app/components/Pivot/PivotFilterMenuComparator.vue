@@ -103,6 +103,7 @@ function handleComparatorChange(comparator: ComparatorEnum) {
     :readonly="!editable"
     :list-props="{ hiddenItems: usedComparators }"
     no-sort
+    :clearable="false"
     class="rounded-sm transition-colors hover:bg-hover"
     :ui="{ control: 'text-xs font-medium text-ink' }"
     data-cy="comparator"
