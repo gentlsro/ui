@@ -14,7 +14,7 @@ export const miniCardTheme = tv({
     label: 'pb-1 text-[0.75rem] leading-5 tracking-wide text-muted',
     value: 'text-[0.875rem] wrap-break-word text-wrap whitespace-pre-line',
     // (the history colour of changed values)
-    previousValue: 'text-[1rem] wrap-break-word whitespace-pre-line text-purple-500 dark:text-purple-600',
+    previousValue: 'text-[0.875rem] wrap-break-word whitespace-pre-line text-purple-500 dark:text-purple-600',
   },
   variants: {
     bold: { true: { value: 'font-semibold', previousValue: 'font-semibold' } },

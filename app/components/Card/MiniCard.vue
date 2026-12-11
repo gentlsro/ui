@@ -156,7 +156,7 @@ const ui = computed(() => {
           v-if="previousValue !== undefined"
           #previousValue="{ val }"
         >
-          <div class="mt-2">
+          <div class="mt-0.5">
             <span
               v-if="!toPreviousValue || !val"
               data-slot="previous-value"
