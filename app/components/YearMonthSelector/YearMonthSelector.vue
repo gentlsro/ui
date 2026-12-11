@@ -160,7 +160,6 @@ watch(
     :id="inputId"
     ref="fieldEl"
     v-bind="fieldProps"
-    data-slot="year-month-selector"
     class="year-month-selector"
     :ui="mergedProps.ui"
     :has-content="!!model"
@@ -206,13 +205,11 @@ watch(
         data-slot="addon"
         :class="appendClass"
       >
-        <Btn
+        <InputClearBtn
           v-if="clearable && model && !readonly && !disabled"
-          icon="i-eva:close-fill size-6"
-          size="auto"
-          class="size-7 text-ca"
-          :aria-label="$t('general.clear')"
-          @click.stop.prevent="handleClear"
+          :clear-confirmation
+          :size
+          @clear="handleClear"
         />
 
         <div
