@@ -38,7 +38,7 @@ function getShownValue(val: unknown) {
 <template>
   <span
     data-slot="history"
-    class="inline-block rounded-full bg-purple-500 align-middle dark:bg-purple-600"
+    class="inline-block align-middle"
   >
     <Menu
       no-uplift
@@ -48,10 +48,9 @@ function getShownValue(val: unknown) {
         <Btn
           size="xs"
           round
-          icon="i-solar:history-outline h-5! w-5!"
+          icon="i-solar:history-outline size-4!"
           :aria-label="$t('miniCard.valueChanged')"
-          class="text-white"
-          no-dim
+          class="text-purple-500 dark:text-purple-400"
           v-bind="triggerProps"
         />
       </template>
