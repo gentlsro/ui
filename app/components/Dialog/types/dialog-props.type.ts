@@ -74,6 +74,12 @@ export type IDialogProps = {
   position?: DialogPosition
 
   /**
+   * When true, the first field takes the focus as the `Dialog` opens without opening its picker
+   * (a `Selector` list, a `DateInput` calendar)
+   */
+  quietFocus?: boolean
+
+  /**
    * Element that triggers the Floating UI
    */
   target?: any

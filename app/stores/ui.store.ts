@@ -121,12 +121,6 @@ export const useUIStore = defineStore('__ui', () => {
   // A focus the UI gives on its own (a dialog that opens): the field takes it without opening its picker
   const isFocusingQuietly = ref(false)
 
-  function focusQuietly(el: HTMLElement) {
-    isFocusingQuietly.value = true
-    el.focus({ preventScroll: true })
-    isFocusingQuietly.value = false
-  }
-
   // Active element
   const activeElement = useActiveElement()
 
@@ -157,7 +151,6 @@ export const useUIStore = defineStore('__ui', () => {
     width,
 
     setState: skipHydrate(setState),
-    focusQuietly: skipHydrate(focusQuietly),
 
     // Active element
     activeElement,

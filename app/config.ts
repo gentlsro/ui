@@ -383,6 +383,7 @@ export const defaultComponentsConfig = {
       noTransition: undefined,
       position: 'center',
       persistent: undefined,
+      quietFocus: undefined,
       title: undefined,
       transitionDuration: 250,
       ui: {

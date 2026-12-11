@@ -20,6 +20,10 @@ export function useDialogFocus(payload: {
 }) {
   const { model, props, floatingEl, contentEl, dialogWrapperEl } = payload
 
+  if (!import.meta.client) {
+    return
+  }
+
   // Utils
   const uiStore = useUIStore()
   const { getLastFloatingUI } = useFloatingUIUtils()
@@ -31,6 +35,13 @@ export function useDialogFocus(payload: {
     return model.value && !props.noOverlay && !props.noFocusTrap
   }
 
+  // A field takes this focus without opening its picker
+  function focusQuietly(el: HTMLElement) {
+    uiStore.isFocusingQuietly = true
+    el.focus({ preventScroll: true })
+    uiStore.isFocusingQuietly = false
+  }
+
   function focusFirstField(dialogEl: HTMLElement) {
     if (!isTrappingFocus() || dialogEl.contains(document.activeElement)) {
       return
@@ -38,17 +49,40 @@ export function useDialogFocus(payload: {
 
     // A field focused after a touch would bring up the virtual keyboard over the dialog
     const fieldEl = uiStore.lastPointerDownType === 'touch'
-      ? null
-      : contentEl.value?.querySelector<HTMLElement>('.control:not([readonly]):not([disabled])')
+      ? undefined
+      : getTabbableEls(contentEl.value ?? dialogEl).find(el => el.matches('.control:not([readonly])'))
 
-    uiStore.focusQuietly(fieldEl ?? dialogEl)
+    const targetEl = fieldEl ?? dialogEl
+
+    if (props.quietFocus) {
+      focusQuietly(targetEl)
+    } else {
+      targetEl.focus({ preventScroll: true })
+    }
+  }
+
+  function restoreFocus() {
+    const activeEl = document.activeElement
+    const hasUserMovedFocus = activeEl !== document.body && !activeEl?.closest('.floating-element')
+
+    if (openerEl?.isConnected && !hasUserMovedFocus) {
+      focusQuietly(openerEl)
+    }
+
+    openerEl = null
   }
 
   function keepTabInside(ev: KeyboardEvent) {
     const dialogEl = floatingEl.value
 
     // A menu opened from the dialog is the layer above it and keeps the Tab key to itself
-    if (ev.key !== 'Tab' || !dialogEl || !isTrappingFocus() || getLastFloatingUI() !== dialogWrapperEl.value) {
+    if (
+      ev.key !== 'Tab'
+      || ev.defaultPrevented
+      || !dialogEl
+      || !isTrappingFocus()
+      || getLastFloatingUI() !== dialogWrapperEl.value
+    ) {
       return
     }
 
@@ -72,20 +106,13 @@ export function useDialogFocus(payload: {
 
   whenever(floatingEl, focusFirstField, { flush: 'post' })
 
-  watch(model, isOpen => {
+  watch(model, (isOpen, wasOpen) => {
     if (isOpen) {
       openerEl = isTrappingFocus() ? document.activeElement as HTMLElement | null : null
-
-      return
+    } else if (wasOpen) {
+      restoreFocus()
     }
-
-    const activeEl = document.activeElement
-    const hasUserMovedFocus = activeEl !== document.body && !floatingEl.value?.contains(activeEl)
-
-    if (openerEl?.isConnected && !hasUserMovedFocus) {
-      uiStore.focusQuietly(openerEl)
-    }
-
-    openerEl = null
   }, { immediate: true })
+
+  onBeforeUnmount(restoreFocus)
 }
