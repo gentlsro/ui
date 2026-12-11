@@ -3,7 +3,31 @@ export function useScrollerScroll(onScrolled: (position: number) => void, axis: 
   // Layout
   const scrollEl = ref<HTMLDivElement>()
 
-  const { arrivedState, x, y, measure } = useScroll(scrollEl)
+  const { arrivedState: measuredArrivedState, x, y, measure } = useScroll(scrollEl)
+
+  // Until it is measured (on the server, and while hydrating) the content counts as fitting: `useScroll` starts
+  // with the end edges not reached, which drew an end arrow and fade over content that fits
+  const isMeasured = ref(false)
+
+  const arrivedState = reactive({
+    get left() {
+      return !isMeasured.value || measuredArrivedState.left
+    },
+    get right() {
+      return !isMeasured.value || measuredArrivedState.right
+    },
+    get top() {
+      return !isMeasured.value || measuredArrivedState.top
+    },
+    get bottom() {
+      return !isMeasured.value || measuredArrivedState.bottom
+    },
+  })
+
+  onMounted(() => {
+    measure()
+    isMeasured.value = true
+  })
 
   // The content can change size while the scroller keeps its own (items loaded
   // or filtered out), and only a scroll would otherwise refresh the edges
