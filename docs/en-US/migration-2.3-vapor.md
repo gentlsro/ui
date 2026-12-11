@@ -389,7 +389,9 @@ and `#layers/utilities/shared/utils/merge`.
   `row` that type instead of `IItem`, and so do `to`, `rowClass`, `rowStyle`, `rowDetailConfig`,
   `selectionConfig.disabled` / `onSelect` and the `click:row` event. Remove the casts added for the old `IItem` row.
   A callback that declares its own row type must match the rows (`to: (row: ITask) => ...` with `ITask[]` rows). A
-  table without `rows` (only `loadData`) keeps the loose `IItem` row. `columns` is not tied to the row type: column
+  table that only uses `loadData` has no rows to infer from: give the row type with a `<!-- @vue-generic {ITask} -->`
+  comment on the line above `<Table>`. Without it, slots keep the loose `IItem` row and `to`, `selectionConfig` and
+  `click:row` keep `any`. `columns` is not tied to the row type: column
   fields are often dotted paths or computed, and tables that only load data have no row type to check them against.
   The slot prop types are exported from `Table/types/table-slots.type.ts`. `ITableProps` takes the row type first:
   `ITableProps<TRow, K>` (was `ITableProps<K>`).

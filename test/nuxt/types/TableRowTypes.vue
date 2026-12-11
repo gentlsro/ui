@@ -21,6 +21,10 @@ function getTaskName(row: ITaskRow) {
 function handleRowClick(payload: { row: ITaskRow }) {
   return payload.row.id
 }
+
+const loadData = {
+  fnc: async () => ({ rows: [] as ITaskRow[] }),
+}
 </script>
 
 <template>
@@ -86,8 +90,25 @@ function handleRowClick(payload: { row: ITaskRow }) {
     </template>
   </Table>
 
-  <!-- Without typed rows, slots keep the loose `IItem` row -->
-  <Table>
+  <!-- Rows loaded by `loadData`: the row type is given with `@vue-generic` -->
+  <!-- @vue-generic {ITaskRow} -->
+  <Table
+    :load-data
+    @click:row="handleRowClick"
+  >
+    <template #name="{ row }">
+      {{ getTaskName(row) }}
+      <!-- @vue-expect-error `doesNotExist` is not on the row -->
+      {{ row.doesNotExist }}
+    </template>
+  </Table>
+
+  <!-- Without a row type, slots keep the loose `IItem` row and callbacks typed by the consumer still fit -->
+  <Table
+    :load-data
+    :to="(row: ITaskRow) => `/tasks/${row.id}`"
+    @click:row="handleRowClick"
+  >
     <template #name="{ row }">
       {{ row.anything }}
     </template>

@@ -46,6 +46,12 @@ import type { ITableUi } from '../table.theme'
 // Store
 import type { useTableStore } from '../stores/table.store'
 
+/**
+ * The row in callbacks that took `any` before the Table was generic: `any` while the row type is unknown (no typed
+ * `rows`, no `@vue-generic`), so untyped tables keep accepting callbacks that declare their own row type
+ */
+export type ITableLooseRow<T> = IItem extends T ? any : T
+
 export type ITableProps<
   T extends IItem = IItem,
   K extends typeof tableBuildFetchPayload = typeof tableBuildFetchPayload,
@@ -533,7 +539,7 @@ export type ITableProps<
      * selection from happening
      */
     onSelect?: (payload: {
-      row: NoInfer<T>
+      row: NoInfer<ITableLooseRow<T>>
       selection: MaybeRefOrGetter<ISelection>
 
       /**
@@ -556,7 +562,7 @@ export type ITableProps<
     /**
      * Whether given table row have the selection disabled
      */
-    disabled?: ((row: NoInfer<T>) => boolean)
+    disabled?: ((row: NoInfer<ITableLooseRow<T>>) => boolean)
 
     /**
      * Function that gets called when all rows are selected/deselected via the
@@ -608,7 +614,7 @@ export type ITableProps<
   /**
    * Link to the detail from page
    */
-  to?: (row: NoInfer<T>, options?: { rowKey?: string }) => NavigationTarget | undefined
+  to?: (row: NoInfer<ITableLooseRow<T>>, options?: { rowKey?: string }) => NavigationTarget | undefined
 
   /**
    * Native row link props and anchor attributes

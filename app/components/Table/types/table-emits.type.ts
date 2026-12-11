@@ -1,5 +1,7 @@
+import type { ITableLooseRow } from './table-props.type'
+
 export type ITableEmits<T extends IItem = any> = {
-  (e: 'click:row', payload: { ev?: MouseEvent, row: T }): void
+  (e: 'click:row', payload: { ev?: MouseEvent, row: ITableLooseRow<T> }): void
   (
     e: 'resize:column',
     payload: {
