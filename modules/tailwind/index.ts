@@ -8,7 +8,7 @@ import type { Plugin, ViteDevServer } from 'vite'
 
 import { createIconCssGenerator, extractIconNames } from '../icon-assets/generator.ts'
 import { iconAssetProcessor } from '../icon-assets/processor.ts'
-import { BRAND_COLORS, brandTheme } from './theme.ts'
+import { BRAND_COLORS, brandDerivedTheme, brandTheme } from './theme.ts'
 
 export type ModuleOptions = {
   /**
@@ -130,6 +130,7 @@ export default defineNuxtModule<ModuleOptions>({
         '@import \'tailwindcss/theme.css\' layer(theme);',
         brandTheme(options.colors),
         ...layerStyles.map(path => `@import ${toEntry(path)};`),
+        brandDerivedTheme(options.colors),
         '@import \'tailwindcss/utilities.css\';',
         ...roots.map(root => `@source ${toEntry(root)};`),
         // (`collapse` is the Collapse component's class, not `visibility: collapse`)

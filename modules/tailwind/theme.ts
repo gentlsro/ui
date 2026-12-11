@@ -32,3 +32,19 @@ export function brandTheme(colors: Record<string, string>) {
 
   return `@theme static inline {\n${lines.join('\n')}\n}`
 }
+
+/**
+ * The hover and ink tokens of a brand colour an app changed: `app/css/tailwind.css` writes gentl's own as fixed values
+ * (gentl-solid's), which would keep gentl's blue and magenta next to the app's colour. Derived the way a theme scope
+ * derives them (`app/css/theme.css`); emitted after the layers' styles, so they win
+ */
+export function brandDerivedTheme(colors: Record<string, string>) {
+  const lines = ['primary', 'secondary']
+    .filter(name => colors[name] && colors[name]!.toLowerCase() !== BRAND_COLORS[name]!.toLowerCase())
+    .flatMap(name => [
+      `  --color-${name}-hover: color-mix(in srgb, var(--color-${name}) 85%, black);`,
+      `  --color-${name}-ink: light-dark(color-mix(in srgb, var(--color-${name}) 65%, black), color-mix(in srgb, var(--color-${name}) 55%, white));`,
+    ])
+
+  return lines.length ? `@theme static {\n${lines.join('\n')}\n}` : ''
+}
