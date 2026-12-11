@@ -377,6 +377,17 @@ function handleOpenChange(next: boolean, details: { reason: string, event?: Even
     return
   }
 
+  // A press on the field moves the focus from the search to the control: the field's click toggles the menu, so
+  // closing here would let that click open it again
+  if (
+    !next
+    && details.reason === 'focus-out'
+    && details.event instanceof FocusEvent
+    && isFieldPart(details.event.relatedTarget)
+  ) {
+    return
+  }
+
   isFocusLeaving = !next && details.reason === 'focus-out'
   isPickerActive.value = next
   isFocusLeaving = false
