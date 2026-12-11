@@ -90,8 +90,14 @@ export function useScrollerScroll(onScrolled: (position: number) => void, axis: 
 
   const { pause, resume } = useRafFn(({ delta }) => {
     // Preserve the old acceleration (4→16 px per 5 ms) independently of refresh rate.
-    didRafScroll = true
     const elapsed = Math.min(delta, 64)
+    // The first frame of a hold has no elapsed time and scrolls nothing: a click whose release comes after it
+    // still has to take its single step
+    if (!elapsed) {
+      return
+    }
+
+    didRafScroll = true
     handleScroll(btnScrollSpeed * elapsed / 5, btnScrollDirection)
     btnScrollSpeed = Math.max(-16, Math.min(16, btnScrollSpeed * 1.02 ** (elapsed / 5)))
   }, { immediate: false })
