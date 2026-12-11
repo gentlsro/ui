@@ -67,7 +67,8 @@ function handleClick() {
 .file-input__inner {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(216px, 1fr));
+  // (min(): a field narrower than one card shrinks the card instead of scrolling it)
+  grid-template-columns: repeat(auto-fill, minmax(min(216px, 100%), 1fr));
   align-content: start;
   gap: 0.625rem;
   min-height: 11.5rem;
