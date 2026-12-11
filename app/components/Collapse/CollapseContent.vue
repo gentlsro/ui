@@ -134,6 +134,26 @@ onBeforeUnmount(() => unbindPanel?.())
 // `autoAdjustHeight`: while open, a change of the content's height animates from the old height to the new one
 let lastHeight: number | undefined
 
+const SIZE_PROPERTIES = new Set(['block-size', 'height', 'max-height', 'max-block-size'])
+
+/**
+ * Something inside the content animates its own height (a nested Collapse opens or closes): the
+ * content already grows and shrinks smoothly, so the panel follows it frame by frame. Animating
+ * each frame's step would hold the panel at a stale height and clip the nested panel
+ */
+function isContentAnimating(inner: HTMLElement) {
+  // (a nested panel on its first frame has no transition yet)
+  if (inner.querySelector('[data-slot="content"]:is([data-transitioning], [data-starting-style], [data-ending-style])')) {
+    return true
+  }
+
+  return inner.getAnimations({ subtree: true }).some(animation => {
+    return 'transitionProperty' in animation
+      && SIZE_PROPERTIES.has((animation as CSSTransition).transitionProperty)
+      && animation.playState === 'running'
+  })
+}
+
 useResizeObserver(
   () => props.autoAdjustHeight && props.isOpen && isAnimated.value ? contentInnerEl.value : undefined,
   () => {
@@ -147,8 +167,19 @@ useResizeObserver(
     const from = lastHeight
     lastHeight = height
 
+    if (isAnimating.value) {
+      return
+    }
+
+    if (contentInnerEl.value && isContentAnimating(contentInnerEl.value)) {
+      // (a resize of its own that is still running gives way to the nested one)
+      el.style.setProperty('--collapse-height', 'auto')
+
+      return
+    }
+
     // (only a settled panel: an opening one is already heading for the content's height)
-    if (from === undefined || from === height || isAnimating.value || el.style.getPropertyValue('--collapse-height') !== 'auto') {
+    if (from === undefined || from === height || el.style.getPropertyValue('--collapse-height') !== 'auto') {
       return
     }
 
