@@ -305,5 +305,10 @@
     "addAsValue": "Přidat jako hodnotu",
     "toggleInFilters": "Přepnout ve filtrech",
     "aggregationFor": "Agregace pro {field}"
+  },
+  "miniCard": {
+    "valueChanged": "Hodnota změněna",
+    "originalValue": "Původní hodnota",
+    "newValue": "Nová hodnota"
   }
 }

@@ -109,41 +109,13 @@ const ui = computed(() => {
             >
               {{ getShownValue(val) }}
 
-              <span
+              <MiniCardHistory
                 v-if="isModified"
-                data-slot="history"
-                class="inline-block rounded-full bg-purple-500 dark:bg-purple-600"
-              >
-                <Menu
-                  no-uplift
-                  class="w-80"
-                >
-                  <template #trigger="{ props: triggerProps }">
-                    <Btn
-                      size="xs"
-                      round
-                      icon="i-solar:history-outline h-5! w-5!"
-                      :aria-label="$t('general.currentValue')"
-                      class="text-white"
-                      no-dim
-                      v-bind="triggerProps"
-                    />
-                  </template>
-
-                  <span class="text-sm font-bold tracking-wide text-muted">
-                    {{ $t('general.currentValue') }}
-                  </span>
-
-                  <ValueFormatter
-                    v-bind="valueFormatterProps"
-                    :value="originalValue"
-                  >
-                    <template #default="{ val: originalVal }">
-                      {{ getShownValue(originalVal) }}
-                    </template>
-                  </ValueFormatter>
-                </Menu>
-              </span>
+                :formatter-props="valueFormatterProps"
+                :original-value="originalValue"
+                :shown-value="getShownValue(val)"
+                :empty-value-string="emptyValueString"
+              />
             </span>
 
             <span
@@ -166,41 +138,13 @@ const ui = computed(() => {
                 </span>
               </UILink>
 
-              <span
+              <MiniCardHistory
                 v-if="isModified"
-                data-slot="history"
-                class="inline-block rounded-full bg-purple-500 dark:bg-purple-600"
-              >
-                <Menu
-                  no-uplift
-                  class="w-80"
-                >
-                  <template #trigger="{ props: triggerProps }">
-                    <Btn
-                      size="xs"
-                      round
-                      icon="i-solar:history-outline h-5! w-5!"
-                      :aria-label="$t('general.currentValue')"
-                      class="text-white"
-                      no-dim
-                      v-bind="triggerProps"
-                    />
-                  </template>
-
-                  <span class="text-sm font-bold tracking-wide text-muted">
-                    {{ $t('general.currentValue') }}
-                  </span>
-
-                  <ValueFormatter
-                    v-bind="valueFormatterProps"
-                    :value="originalValue"
-                  >
-                    <template #default="{ val: originalVal }">
-                      {{ getShownValue(originalVal) }}
-                    </template>
-                  </ValueFormatter>
-                </Menu>
-              </span>
+                :formatter-props="valueFormatterProps"
+                :original-value="originalValue"
+                :shown-value="getShownValue(val)"
+                :empty-value-string="emptyValueString"
+              />
             </span>
 
             <slot name="value-append" />

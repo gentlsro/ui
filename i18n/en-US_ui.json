@@ -305,5 +305,10 @@
     "addAsValue": "Add as value",
     "toggleInFilters": "Toggle in Filters",
     "aggregationFor": "Aggregation for {field}"
+  },
+  "miniCard": {
+    "valueChanged": "Value changed",
+    "originalValue": "Original value",
+    "newValue": "New value"
   }
 }
