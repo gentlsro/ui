@@ -31,6 +31,13 @@ in filter strings, which reaches every backend that parses `filters` / `qb`.
   on `,`). With a number `dataType`, each value is parsed by the locale and a comma never splits. The Table filter
   and the query builder use it for `in` / `not in` values when the column has no `getDistinctData`; a comma inside a
   value is escaped in the URL, so it stays one value after a reload.
+- **`Dialog` handles the focus**: a dialog with its overlay moves the focus to its first field as it opens
+  (to the dialog itself after a touch, so no virtual keyboard comes up), keeps Tab and Shift+Tab inside and
+  gives the focus back to the element that opened it as it hides. The first field opens its picker (a `Selector`
+  list, a `DateInput` calendar) as it does on any focus; `quietFocus` keeps it closed. A menu opened from the
+  dialog keeps its own keys. `noOverlay` dialogs
+  and the dialogs `MenuProxy` renders on small screens are left alone; `noFocusTrap` switches it off for one
+  dialog, or for all of them through the `dialog` props in the UI config.
 - **`TableColumn.filterLabelFormat`**: formats a filter's value in its labels (the filter chip, the query
   builder and the header filter tooltip) without changing the cell, for example a date-time filter that shows
   only the day. Called like `format`, falls back to it. The filter chip no longer calls `filterFormat`, which

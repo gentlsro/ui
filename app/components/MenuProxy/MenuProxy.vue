@@ -71,6 +71,7 @@ defineExpose({
     v-model:virtual-dimensions="virtualDimensions"
     :ui="mergedProps.ui"
     :no-overlay
+    :no-focus-trap="isMenu ? undefined : true"
     h="auto"
     @hide="emits('hide')"
     @show="emits('show')"

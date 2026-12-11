@@ -47,6 +47,12 @@ export type IDialogProps = {
   noClose?: boolean
 
   /**
+   * When true, the `Dialog` leaves the focus alone: it does not move it to its first field,
+   * keep the Tab key inside or give the focus back as it hides. A `noOverlay` dialog never does
+   */
+  noFocusTrap?: boolean
+
+  /**
    * When true, the `Menu` will not have an overlay/backdrop
    */
   noOverlay?: boolean
@@ -66,6 +72,12 @@ export type IDialogProps = {
    * The FloatingUI placement
    */
   position?: DialogPosition
+
+  /**
+   * When true, the first field takes the focus as the `Dialog` opens without opening its picker
+   * (a `Selector` list, a `DateInput` calendar)
+   */
+  quietFocus?: boolean
 
   /**
    * Element that triggers the Floating UI
