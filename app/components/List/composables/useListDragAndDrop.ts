@@ -10,8 +10,12 @@ import { getListItemKey } from '../functions/helpers'
 import { attachPointerDrag } from '../../../functions/pointer-drag'
 import type { IDragPoint } from '../../../functions/pointer-drag'
 
-/** The rows a dragged row can land next to: the options and the group headers */
-const LIST_ROW_SELECTOR = '[data-slot="row"], [data-slot="group"]'
+/**
+ * The rows a dragged row can land next to: the options and the group headers. Only the ones carrying `data-id`: the
+ * VirtualScroller's own row wrapper is also `data-slot="row"`, and a pointer in the gap around the List row inside it
+ * would otherwise match the wrapper, which names no item.
+ */
+const LIST_ROW_SELECTOR = '[data-slot="row"][data-id], [data-slot="group"][data-id]'
 
 type IConfig = {
   listEl: Readonly<Ref<{ element?: HTMLElement | null } | undefined>>
@@ -136,16 +140,19 @@ export function useListDragAndDrop(config: IConfig) {
     }
 
     const t = draggedOverContentRow
+    const target = listItems.value.find(item => String(item.id) === draggedOverItemId)
 
-    if (!t) {
+    // A row the List does not know (yet) keeps the last target: dropping must never lose it
+    if (!target) {
       return
     }
-    const targetIdx = Number(t?.getAttribute('data-idx'))
+
+    const targetIdx = Number(t.getAttribute('data-idx'))
 
     // Keep the drop target current even if the pointer is released before the next frame.
     dragMeta.value.placement = isAbove ? 'above' : 'below'
     dragMeta.value.targetEl = t
-    dragMeta.value.target = listItems.value.find(item => String(item.id) === draggedOverItem.dataset.id)
+    dragMeta.value.target = target
 
     cancelAnimationFrame(moveFrame)
     moveFrame = requestAnimationFrame(() => {
