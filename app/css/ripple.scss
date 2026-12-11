@@ -1,7 +1,13 @@
-// The ripple is the element's `::after`: a box of no size until a click animates it (`ripple.directive.ts`), whose
-// keyframes set its box, colour, shape and opacity (a component's own `::after` rule does not reshape it)
+// The ripple is the element's `::after`: an invisible cover of the element until a click animates its opacity and
+// transform (`ripple.directive.ts`)
 [data-ripple]::after {
   content: '';
   position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-color: currentColor;
+  opacity: 0;
+  // (the click position in the keyframes is measured from here)
+  transform-origin: 0 0;
   pointer-events: none;
 }
