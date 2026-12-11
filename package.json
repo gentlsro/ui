@@ -63,7 +63,7 @@
     "fast-check": "3.23.2",
     "happy-dom": "21.0.4",
     "sass-embedded": "1.108.2",
-    "typescript": "npm:typescript-native-bridge@6.0.3-bridge.19.tsgo.7.0.2",
+    "typescript": "npm:typescript-native-bridge@6.0.3-bridge.23.tsgo.7.0.2",
     "utility-types": "3.11.0",
     "vitest": "5.1.2",
     "vue": "3.6.0-rc.17",
