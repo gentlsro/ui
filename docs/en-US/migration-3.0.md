@@ -1,14 +1,14 @@
 ---
-title: Upgrading to 2.3-vapor
-description: Every breaking change of the 2.3-vapor release of @gentl/ui and @gentl/utilities, and how to migrate.
+title: Upgrading to 3.0
+description: Every breaking change of the 3.0 release of @gentl/ui and @gentl/utilities, and how to migrate.
 navigation: true
 category: libraries
 order: 3
 ---
 
-# Upgrading to 2.3-vapor
+# Upgrading to 3.0
 
-This page lists every breaking change between `2.3` and `2.3-vapor` of `@gentl/ui` and `@gentl/utilities`, with
+This page lists every breaking change between `2.3` and `3.0` (the Vapor release) of `@gentl/ui` and `@gentl/utilities`, with
 the steps to migrate. Changes that already landed on `2.3` are in the [CHANGELOG](../../CHANGELOG.md); check those
 too if you come from an older 2.x.
 

@@ -8,9 +8,9 @@ order: 2
 
 # Popups and overlays
 
-This page covers the overlay family of the UI layer in the Vapor release (2.3-vapor): Menu, MenuProxy,
+This page covers the overlay family of the UI layer in the Vapor release (3.0): Menu, MenuProxy,
 MenuConfirmation, Dialog, Tooltip and Notifications. To migrate from 2.3 (the `#trigger` slot, the `ui` class maps and
-the new selectors), see [Upgrading to 2.3-vapor](./migration-2.3-vapor.md#popups-and-overlays).
+the new selectors), see [Upgrading to 3.0](./migration-3.0.md#popups-and-overlays).
 
 ## Triggers
 
