@@ -13,7 +13,7 @@ import { useListDragAndDrop } from '../composables/useListDragAndDrop'
 import { getListItemKey } from '../functions/helpers'
 import { listFetchData } from '../functions/list-fetch-data'
 import { useListItemsTransformer } from '../functions/build-list-items'
-import { listItemSelect } from '../functions/list-item-select'
+import { listItemSelect, shouldListPickFocusSearch } from '../functions/list-item-select'
 import { listHandleAddSearch } from '../functions/list-handle-add-search'
 import { isListItemSelected } from '../functions/helpers/is-list-item-selected'
 import { getListDefaultSortBy } from '../functions/helpers/get-list-default-sort-by'
@@ -385,10 +385,7 @@ function createStore(injectionKey?: string) {
         searchInput: searchEl.value,
         isAddedItem: !!addedItemById.value[item.id],
         clearable: isClearable.value,
-        // A mouse pick returns the focus to the search, unless the consumer opted out of focusing it (a sidebar
-        // navigation list must not grab the focus on every pick)
-        shouldFocusSearch: lastPointerDownType.value === 'mouse'
-          && searchConfig.value?.inputProps?.autofocus !== false,
+        shouldFocusSearch: shouldListPickFocusSearch(lastPointerDownType.value, searchConfig.value),
         validation,
       })
     }

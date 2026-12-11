@@ -10,6 +10,17 @@ import { getListItemEmitValue, getListItemKey } from './helpers'
 // Components
 import type { ISearchInputExpose } from '../../Inputs/TextInput/types/search-input-expose.type'
 
+/**
+ * A mouse pick returns the focus to the List's search, unless the consumer opted out of focusing it (a sidebar
+ * navigation list must not grab the focus on every pick)
+ */
+export function shouldListPickFocusSearch(
+  pointerType: string | undefined,
+  searchConfig: IListProps['searchConfig'],
+) {
+  return pointerType === 'mouse' && searchConfig?.inputProps?.autofocus !== false
+}
+
 export async function listItemSelect(payload: {
   selection: Ref<IListProps['selection']>
   item: IListItem | IListItemToAdd
