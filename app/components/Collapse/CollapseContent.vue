@@ -28,6 +28,8 @@ const isAnimated = computed(() => !props.noTransition && !props.noHeightCalculat
 // A closed panel stays shown while it folds away; the height animates while either runs
 const isExiting = ref(false)
 const isAnimating = ref(false)
+// (an `autoAdjustHeight` resize runs: the content overflows the panel until it ends, so clip it, as the open does)
+const isResizing = ref(false)
 
 watch(() => props.isOpen, isOpen => {
   if (isOpen) {
@@ -39,6 +41,7 @@ watch(() => props.isOpen, isOpen => {
   // (a panel reopened while it folds away stops folding)
   isExiting.value = !isOpen && isAnimated.value
   isAnimating.value = isExiting.value
+  isResizing.value = false
 }, { flush: 'sync' })
 
 /**
@@ -55,10 +58,14 @@ let unbindPanel: (() => void) | undefined
  * padding and border of a `border-box` panel. Its `scrollHeight` would count the overflow and leave out the border
  */
 function getOpenHeight(panel: HTMLElement) {
+  return `${measureOpenHeight(panel)}px`
+}
+
+function measureOpenHeight(panel: HTMLElement): number {
   const inner = contentInnerEl.value
 
   if (!inner) {
-    return `${panel.scrollHeight}px`
+    return panel.scrollHeight
   }
 
   type IEdge = 'paddingTop' | 'paddingBottom' | 'borderTopWidth' | 'borderBottomWidth' | 'marginTop' | 'marginBottom'
@@ -74,7 +81,7 @@ function getOpenHeight(panel: HTMLElement) {
     ? px(panelStyle, 'paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth')
     : 0
 
-  return `${inner.offsetHeight + px(getComputedStyle(inner), 'marginTop', 'marginBottom') + edges}px`
+  return inner.offsetHeight + px(getComputedStyle(inner), 'marginTop', 'marginBottom') + edges
 }
 
 onMounted(() => {
@@ -163,7 +170,9 @@ useResizeObserver(
       return
     }
 
-    const height = el.offsetHeight
+    // (measured from the content, which the observer follows: the panel's own height lags behind it
+    // while it opens, so a height read off the panel then would be stale by the next resize)
+    const height = measureOpenHeight(el)
     const from = lastHeight
     lastHeight = height
 
@@ -174,6 +183,7 @@ useResizeObserver(
     if (contentInnerEl.value && isContentAnimating(contentInnerEl.value)) {
       // (a resize of its own that is still running gives way to the nested one)
       el.style.setProperty('--collapse-height', 'auto')
+      isResizing.value = false
 
       return
     }
@@ -183,6 +193,7 @@ useResizeObserver(
       return
     }
 
+    isResizing.value = true
     el.style.setProperty('--collapse-height', `${from}px`)
     void el.offsetHeight
     el.style.setProperty('--collapse-height', `${height}px`)
@@ -198,6 +209,7 @@ function onTransitionEnd(event: TransitionEvent) {
 
   if (el && event.target === el && isBlockSize && props.isOpen && !isAnimating.value) {
     el.style.setProperty('--collapse-height', 'auto')
+    isResizing.value = false
   }
 }
 
@@ -227,7 +239,7 @@ const contentInnerStyle = computed(() => {
     :hidden.attr="isOpen || isExiting ? undefined : 'until-found'"
     :data-state="isOpen ? 'open' : 'closed'"
     :data-floating="floating || undefined"
-    :data-transitioning="isAnimating || undefined"
+    :data-transitioning="isAnimating || isResizing || undefined"
     :data-auto-height="(autoAdjustHeight && isAnimated) || undefined"
     :data-no-transition="!isAnimated || undefined"
     :style="{ maxHeight: maxContentHeight !== undefined ? `${maxContentHeight}px` : undefined }"
