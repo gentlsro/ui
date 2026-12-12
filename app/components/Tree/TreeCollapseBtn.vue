@@ -81,7 +81,7 @@ function handleToggleCollapse() {
     tabindex="-1"
     v-bind="collapseConfig?.btnProps"
     :icon="collapseBtnClass === 'visible' || !collapseBtnClass
-      ? 'i-flowbite:chevron-right-outline !h-5 !w-5'
+      ? 'i-lucide:chevron-right !h-5 !w-5'
       : ['!h-5', '!w-5']"
     data-slot="collapse-btn"
     class="tree-collapse-btn"

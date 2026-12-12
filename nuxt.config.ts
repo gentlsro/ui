@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs'
 import { createResolver } from 'nuxt/kit'
 
 const { resolve } = createResolver(import.meta.url)
-const utilitiesRevision = '6a1c8fb1d096b3dedda77fde2cc968330d437586'
+const utilitiesRevision = '328a5f8d19c6c808938468b4426744a559f3b58f'
 const hasUtilitiesLib = existsSync(resolve('../Utilities/nuxt.config.ts'))
 
 export default defineNuxtConfig({
@@ -11,7 +11,7 @@ export default defineNuxtConfig({
     : [[
         `github:gentlsro/Utilities#${utilitiesRevision}`,
         // Resolve the downloaded layer's packages through the same installation as UI.
-        { giget: { dir: resolve(`./node_modules/.gentl/utilities-${utilitiesRevision}`), force: true } },
+        { giget: { dir: resolve(`./.cache/gentl/utilities-${utilitiesRevision}`), force: true } },
       ]],
 
   modules: [
@@ -28,7 +28,7 @@ export default defineNuxtConfig({
 
   components: {
     dirs: [
-      { path: './components', pathPrefix: false },
+      { path: './components', pathPrefix: false, extensions: ['vue'] },
     ],
   },
 

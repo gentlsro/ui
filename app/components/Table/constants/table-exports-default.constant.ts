@@ -18,7 +18,7 @@ export const TABLE_EXPORTS_DEFAULT = [
   // CSV
   {
     id: 'csv',
-    icon: 'i-hugeicons:csv-02',
+    icon: 'i-material-symbols:csv-rounded',
     label: () => $t('mimetype.csv'),
     fnc: tableExportCsv,
   },
@@ -26,7 +26,7 @@ export const TABLE_EXPORTS_DEFAULT = [
   // JSON
   {
     id: 'json',
-    icon: 'i-bi:filetype-json',
+    icon: 'i-lucide:file-json',
     label: () => $t('mimetype.json'),
     fnc: tableExportJson,
   },

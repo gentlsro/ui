@@ -12,6 +12,7 @@ export * from '../components/Breadcrumbs/types/breadcrumbs-props.type'
 export * from '../components/Burger/types/burger-props.type'
 
 // Button
+export type { IBtnUi } from '../components/Button/btn.theme'
 export * from '../components/Button/types/btn-props.type'
 
 // ButtonGroup

@@ -1,3 +1,5 @@
+import { isFilterValueValid } from '../../QueryBuilder/functions/query-builder-validation'
+
 // Types
 import type { ITableFilterItem } from '../types/table-filter-item.type'
 import type { IQueryBuilderRow } from '../../QueryBuilder/types/query-builder-row-props.type'
@@ -24,50 +26,41 @@ export function tableSerializeFilters(
         return `${condition}(${children})`
       }
 
-      // Regular item
-      else {
-        const item = row as ITableFilterItem
-        let val: string | number = item.value
-
-        // Date
-        if (isTemporalDate(item.value)) {
-          val = toPlainDate(item.value)?.toString() ?? String(item.value)
-        }
-
-        // Array
-        if (Array.isArray(item.value)) {
-          // A comma (or a backslash) inside a value is escaped, so the value stays one when read back
-          val = `(${item.value.map(v => String(v).replace(/[\\,]/g, '\\$&')).join(',')})`
-        }
-
-        // Includes comma & is SELECTOR_COMPARATOR
-        const isSelectorComparator = SELECTOR_COMPARATORS
-          .includes(item.comparator)
-
-        if (
-          typeof item.value === 'string'
-          && item.value.includes(',')
-          && isSelectorComparator
-        ) {
-          val = `(${item.value})`
-        }
-
-        const isNonValueComparator = NON_VALUE_COMPARATORS
-          .includes(item.comparator)
-
-        if (isNonValueComparator) {
-          return `[${item.filterField ?? item.field}].[${item.comparator}]`
-        }
-
-        const hasNoValue = isNil(item.value)
-
-        if (hasNoValue) {
-          return undefined
-        }
-
-        // A `]` inside the value would end it, so it's doubled
-        return `[${item.filterField ?? item.field}].[${item.comparator}].[${String(val).replaceAll(']', ']]')}]`
+      const item = row as ITableFilterItem
+      if (NON_VALUE_COMPARATORS.includes(item.comparator)) {
+        return `[${item.filterField ?? item.field}].[${item.comparator}]`
       }
+      if (!isFilterValueValid(item.comparator, item.value)) {
+        return undefined
+      }
+
+      let val: string | number = item.value
+
+      // Date
+      if (isTemporalDate(item.value)) {
+        val = toPlainDate(item.value)?.toString() ?? String(item.value)
+      }
+
+      // Array
+      if (Array.isArray(item.value)) {
+        // A comma (or a backslash) inside a value is escaped, so the value stays one when read back
+        val = `(${item.value.map(v => String(v).replace(/[\\,]/g, '\\$&')).join(',')})`
+      }
+
+      // Includes comma & is SELECTOR_COMPARATOR
+      const isSelectorComparator = SELECTOR_COMPARATORS
+        .includes(item.comparator)
+
+      if (
+        typeof item.value === 'string'
+        && item.value.includes(',')
+        && isSelectorComparator
+      ) {
+        val = `(${item.value})`
+      }
+
+      // A `]` inside the value would end it, so it's doubled
+      return `[${item.filterField ?? item.field}].[${item.comparator}].[${String(val).replaceAll(']', ']]')}]`
     })
     .filter(Boolean)
     .join(',')

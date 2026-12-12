@@ -2,17 +2,138 @@
 
 Nuxt layer with shared visual components, styles, and UI composition utilities.
 
-Add it to `extends` in `nuxt.config.ts`. Depends on **Gentl Utilities**.
+With sibling checkouts in `libs/UI` and `libs/Utilities`, add `extends: ['./libs/UI']`
+to the host's Nuxt config. Install the dependencies listed in UI's manifest in the
+host alongside Vue. These include the packages needed by Utilities. Run `bunx nuxt prepare`
+after changing layers.
+
+For static icons outside the included collections, install the corresponding
+`@iconify-json/<collection>`. See [icons](docs/en-US/icons.md) for runtime data and
+server bundle configuration.
+
+## Form validation
+
+Start with the [Zod form](recipes/validated-form.vue) or the
+[ArkType address form](recipes/ark-form.vue). Both use the same synchronous API.
+
+```sh
+bun run catalog useZod useArk
+bun run catalog ValidationOptions SchemaValidation ExtendedError ValidationPath
+bun run catalog --recipe ui/validated-form --code
+bun run catalog --recipe ui/ark-form --code
+```
+
+- Register `useZod({ schema, state })` or `useArk({ schema, state })` in the
+  component that owns the fields. Both accept a schema ref or computed schema.
+  State and field paths describe the input before defaults and transforms.
+- Use a reactive object, ref or getter for the whole model. In a direct
+  record, refs can be nested and top-level fields can use zero-argument
+  getters, including coercions. A whole-model getter should return the
+  actual values, for example `state: () => ({ name: name.value })`.
+- For fields accepting arbitrary input (`unknown`, Zod preprocessors,
+  custom predicates or a union accepting callbacks), use a computed ref,
+  for example `state: { code: computed(() => raw.value.trim()) }`.
+  A function declared as the field type stays callable. To pass a function
+  as data to a coercing schema, return the whole record from a getter.
+- A schema ref can be `undefined` to suspend that owner. Inputs follow the
+  nearest active owner of their scope. Submitting reveals currently mounted
+  owners. Owners added later stay hidden until the next submit unless
+  registered with `immediate: true`.
+- Bind `validation-path="name"` or a nested path such as `address.city`.
+  Each input reads the nearest owner for its scope. Give independent forms
+  different scopes and bind the same scope on each field, for example
+  `:validation-path="{ scope: 'billing', path: 'name' }"`.
+- Submitting validates every owner in the scope. `validate()` returns
+  `{ isValid, errors }` with structured issues including `$path` and `$message`.
+  `validation.validate()` returns the same shape with message strings.
+  A parent can use `useValidationResult({ scope })` to submit its children.
+- `validation.getMeta('name')` reads local errors. Use `{ local: false }` for
+  all owners in the scope or `{ includeChildren: true }` for nested fields.
+  Ancestors are included by default. `validation.getMeta()` reads all local
+  paths. Use `validation.getMeta(undefined, { local: false })` for the
+  entire scope. Scalar models also support `validation.getMeta('')`.
+  ChipInput, FileInput and FileInputSimple include individual item errors
+  when bound to an array path, such as `files.0.name` for `validation-path="files"`.
+- Omit `required` to infer the marker from the schema. An explicit Boolean
+  changes only the marker. Zod inference checks whether the key may be
+  absent. Preprocessors use their target schema. Override the marker if
+  preprocessing supplies a missing value or a cross-field rule changes
+  what is required. Server messages passed as `errors` appear immediately.
+- Call `validate()` in the submit handler. Check `isValid` before saving.
+  Errors follow subsequent edits. `reset()` hides them and leaves model values
+  and focus history intact. A throwing transform propagates the exception
+  on every read until a dependency changes. Use schema validation issues
+  for ordinary invalid input.
+- `Form` focuses the first available invalid control after a synchronous
+  submit handler. `Selector` may open its list. `FileInput` and
+  `FileInputSimple` focus the visible field. Enter or Space opens the picker.
+- These three controls expose `focus()`, `blur()`, `clear()`, `isTouched()`
+  and `getInputElement()`. The element is the visible control. File fields
+  have no text selection method. Their model is an array even in single-file
+  mode, and `clear()` replaces it with an empty array.
+- `isTouched()` records editable focus or file interaction until unmount.
+  A field can be touched before validation errors are visible.
+
+## Editable input contract
+
+`TextInput`, `TextArea`, `SearchInput`, `NumberInput`, `CurrencyInput`,
+`DurationInput`, `DateInput`, `TimeInput`, `DateTimeFullInput`, `ColorInput`,
+`IconInput` and `ChipInput` share the [input contract](app/components/Inputs/types/input-contract.type.ts).
+Keep each field's existing `v-model` value type. For example, durations use
+milliseconds and chips use an array.
+
+- Listen for `focus`, `blur` (a `FocusEvent`) and `clear`. ChipInput commits
+  its draft before emitting `blur`.
+- Use `#label` with a `label` prop, `#hint` for custom help, and `#prepend`
+  or `#append` for actions. Both action slots receive `focus` and `clear`.
+- A template ref exposes `focus()`, `blur()`, `select()`, `clear()`,
+  `getInputElement()` and `isTouched()`. Call `clear(true)` to request focus
+  after clearing. Use `clear(false)` when a slot button should keep focus.
+  Prefer these methods to querying the component's DOM.
+
+SearchInput defaults to `name="_search"` and `clearable`. Supply your own
+name and turn off the built-in clear button when providing a custom action.
+
+```vue
+<SearchInput v-model="query" name="city" :clearable="false">
+  <template #append="{ clear }">
+    <Btn label="Reset" @click="clear(true)" />
+  </template>
+</SearchInput>
+```
+
+## List search
+
+Local search updates the rows in Vue's next render. When driving the query from
+a parent, use `await nextTick()` before reading the new rows. For remote search,
+set `loadData.onSearch` to a delay in milliseconds to debounce requests.
+
+Set `searchConfig.minChars` to delay filtering until the trimmed query is long
+enough. Below that threshold, a local List shows all rows and a remote List
+with `loadData.onSearch` cancels pending requests and shows the minimum-length
+hint. Use `searchConfig.syncWithLoad` to keep the previous results visible
+while a new query loads. The add action waits for the matching results.
+
+List and Tree reuse the search index for equivalent options. Keep formatter
+and normalizer functions stable when rendering large collections.
 
 ## Extending config
 
 Create `app/ui-config.ts` and export a default via `extendUIConfig`.
-Layer configs are *merged* at build time.
+Nuxt applies the host's values first, then fills missing values from each
+layer in priority order. Plain objects inherit nested fields. Arrays (including
+`merge`) and callbacks replace the lower-priority value. Supply arrays and
+objects directly. UI creates Vue default factories for each component instance.
+Callback defaults such as `list.props.itemLabel` receive the same arguments
+as callbacks passed directly to the component.
 
 ```ts
 export default extendUIConfig({
   button: {
-    props: { size: 'sm', noUppercase: true },
+    props: {
+      size: 'sm',
+      ui: { base: 'rounded-full', label: 'font-semibold' },
+    },
   },
   breadcrumbs: {
     home: {
@@ -22,9 +143,37 @@ export default extendUIConfig({
 })
 ```
 
-Use `props` for default component props, and `merge` when nested objects should deep-merge instead of replace.
+At runtime, `getComponentMergedProps` combines only the props named in
+`merge`. For plain objects, instance fields replace configured fields one
+level deep. A button with `ui: { label: 'italic' }` keeps the configured
+`base`. Arrays and callbacks replace the whole value. An omitted or
+`undefined` prop or field inherits its default. An explicit `null` replaces
+the default where the prop allows it. Keep the existing `merge` list unless you
+own the component.
 
-Note: you probably should not use `merge` yourself, it is already defined in the default config.
+### Registering a component in another layer
+
+In the layer's `app/ui-config.ts`, augment the registry with the public props
+type. The helper checks component names, props, theme slots and merge keys.
+Use a unique name. Built-in components already have a schema.
+
+```ts
+import type { RatingProps } from './types/rating-props'
+
+declare module '#layers/ui/app/types/ui-config.type' {
+  interface UIComponentRegistry {
+    rating: RatingProps
+  }
+}
+
+export default extendUIConfig({
+  rating: { props: { max: 5, ui: { star: 'text-amber-500' } }, merge: ['ui'] },
+})
+```
+
+In the component, spread `...getComponentProps('rating')` into `withDefaults`
+and read `computed(() => getComponentMergedProps('rating', props).ui)` for the
+merged slots. Run `nuxt prepare` after adding the layer's config file.
 
 ## Copying the layer into a project
 

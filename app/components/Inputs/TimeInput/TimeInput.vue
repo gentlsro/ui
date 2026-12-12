@@ -4,6 +4,7 @@ import { MaskedRange } from 'imask'
 import type { FactoryOpts } from 'imask'
 
 // Types
+import type { IInputEmits } from '../types/input-contract.type'
 import type { ITimeInputExpose } from './types/time-input-expose.type'
 import type { ITimeInputProps } from './types/time-input-props.type'
 
@@ -22,12 +23,9 @@ const props = withDefaults(defineProps<ITimeInputProps>(), {
   ...getComponentProps('timeInput'),
 })
 
-const emits = defineEmits<{
+const emits = defineEmits<IInputEmits & {
   (e: 'update:modelValue', val?: any): void
   (e: 'validation-reset', val?: string | undefined | null): void
-  (e: 'focus'): void
-  (e: 'blur'): void
-  (e: 'clear'): void
 }>()
 
 // Utils
@@ -370,6 +368,13 @@ defineExpose({
       >
     </template>
 
+    <template
+      v-if="$slots.hint"
+      #hint
+    >
+      <slot name="hint" />
+    </template>
+
     <!-- Append -->
     <template
       v-if="$slots.append || hasClearableBtn || (!readonly && !disabled)"
@@ -408,7 +413,7 @@ defineExpose({
           <div
             v-if="!noIcon"
             data-slot="picker-icon"
-            class="i-bx:time-five"
+            class="i-lucide:clock"
             :class="PICKER_ICON_CLASS"
           />
         </template>

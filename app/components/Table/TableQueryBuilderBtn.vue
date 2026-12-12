@@ -4,6 +4,7 @@ import type { ITableProps } from './types/table-props.type'
 import type { IQueryBuilderItem } from '../QueryBuilder/types/query-builder-item-props.type'
 
 // Store
+import { provideQueryValidation } from '../QueryBuilder/functions/query-builder-validation'
 import { useTableStore } from './stores/table.store'
 
 type IProps = Pick<ITableProps, 'queryBuilder' | 'queryBuilderProps'>
@@ -40,6 +41,8 @@ async function handleSubmit() {
   const { isValid } = validation.validate()
 
   if (!isValid) {
+    queryBuilderEl.value?.expandAll()
+
     return
   }
 
@@ -66,7 +69,7 @@ onMounted(() => {
   nextTick(syncFromParent)
 })
 
-const { validation } = useArk({ name: 'TableQueryBuilderBtn', scope: '_qb' })
+const validation = provideQueryValidation()
 </script>
 
 <template>

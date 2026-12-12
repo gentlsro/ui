@@ -112,7 +112,7 @@ defineExpose({
     >
       <Tab
         name="date"
-        icon="i-system-uicons:calendar-date"
+        icon="i-lucide:calendar"
         :label="$t('dataType.date')"
       >
         <div
@@ -131,7 +131,7 @@ defineExpose({
 
       <Tab
         name="time"
-        icon="i-mdi:clock-outline"
+        icon="i-lucide:clock"
         :label="$t('dataType.time')"
       >
         <div
@@ -157,7 +157,7 @@ defineExpose({
       class="datetime-full-picker__footer flex items-center justify-end gap-x-1 border-t border-line-soft px-2 py-1"
     >
       <Btn
-        icon="mdi:eraser"
+        icon="i-lucide:eraser"
         :label="$t('general.remove')"
         size="sm"
         class="text-danger"
@@ -166,7 +166,7 @@ defineExpose({
       />
 
       <Btn
-        icon="mdi:clock-outline"
+        icon="i-lucide:clock"
         :label="$t('general.now')"
         size="sm"
         no-uppercase
@@ -198,7 +198,7 @@ defineExpose({
         <template #controls>
           <div class="ml-auto flex items-center gap-x-1">
             <Btn
-              icon="mdi:eraser"
+              icon="i-lucide:eraser"
               :label="$t('general.remove')"
               size="sm"
               class="text-danger"
@@ -207,7 +207,7 @@ defineExpose({
             />
 
             <Btn
-              icon="mdi:clock-outline"
+              icon="i-lucide:clock"
               :label="$t('general.now')"
               size="sm"
               no-uppercase

@@ -1,9 +1,10 @@
-import { readFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import process from 'node:process'
+import { loadCollectionFromFS } from '@iconify/utils/lib/loader/fs'
+import { loadIcon } from '@iconify/utils/lib/loader/loader'
+import { searchForIcon } from '@iconify/utils/lib/loader/modern'
 import { FileSystemIconLoader } from '@iconify/utils/lib/loader/node-loaders'
-import { loadNodeIcon } from '@iconify/utils/lib/loader/node-loader'
+import { getPossibleIconNames } from '@iconify/utils/lib/loader/utils'
 import { encodeSvgForCss } from '@iconify/utils/lib/svg/encode-svg-for-css'
 import type { IconifyLoaderOptions } from '@iconify/utils/lib/loader/types'
 
@@ -13,7 +14,7 @@ import type { IIconAssetProcessor, IIconCssObject } from './processor.ts'
 const ICON_SCALE = 1.2
 const ICON_UNIT = 'rem'
 
-/** `i-lucide:check`, `i-mdi-alarm`; not `hover:i-…` (an icon is not a utility, it takes no variant) */
+/** `i-lucide:check`, `i-lucide-alarm-clock`; not `hover:i-…` (an icon is not a utility, it takes no variant) */
 const ICON_TOKEN = /(?<![\w:/.$-])i-[a-z\d]+(?:-[a-z\d]+)*(?::[a-z\d]+(?:-[a-z\d]+)*)?(?![\w:/-])/g
 
 /** The longest collection prefix tried for a dashed name (`i-material-symbols-light-…`) */
@@ -21,16 +22,6 @@ const COLLECTION_NAME_PARTS_MAX = 3
 
 export function extractIconNames(code: string) {
   return new Set(code.match(ICON_TOKEN) ?? [])
-}
-
-function loadCollectionNames() {
-  const require = createRequire(import.meta.url)
-
-  try {
-    return Object.keys(JSON.parse(readFileSync(require.resolve('@iconify/json/collections.json'), 'utf8')))
-  } catch {
-    return []
-  }
 }
 
 function escapeSelector(className: string) {
@@ -45,17 +36,22 @@ function toDeclarations(css: IIconCssObject) {
  * The icon classes of the sources, as CSS: each class the sources name and Iconify (or the app's `custom` collection
  * in `client/assets/icons`) knows. `processor` moves each SVG out of the stylesheet (`createIconAssetProcessor`).
  */
-export function createIconCssGenerator(options: { cwd?: string, processor?: IIconAssetProcessor } = {}) {
+export function createIconCssGenerator(options: {
+  cwd?: string
+  layerRoots?: string[]
+  processor?: IIconAssetProcessor
+} = {}) {
   const cwd = options.cwd ?? process.cwd()
-  const customCollections = {
-    custom: FileSystemIconLoader(join(cwd, 'client/assets/icons'), svg => svg.replace(/[\r\n]/g, '')),
-  }
-  const collections = new Set([...loadCollectionNames(), ...Object.keys(customCollections)])
+  const sources = [...new Set([cwd, ...options.layerRoots ?? []])].map(root => ({
+    root,
+    collections: new Map<string, ReturnType<typeof loadCollectionFromFS>>(),
+  }))
   const loaderOptions: IconifyLoaderOptions = {
     addXmlNs: true,
     scale: ICON_SCALE,
-    customCollections,
-    warn: undefined,
+    customCollections: {
+      custom: FileSystemIconLoader(join(cwd, 'client/assets/icons'), svg => svg.replace(/[\r\n]/g, '')),
+    },
     customizations: {
       trimCustomSvg: true,
       iconCustomizer(_collection, _icon, props) {
@@ -66,25 +62,44 @@ export function createIconCssGenerator(options: { cwd?: string, processor?: IIco
   }
   const rules = new Map<string, Promise<string | undefined>>()
 
+  async function loadSvg(collection: string, name: string) {
+    if (collection === 'custom') {
+      return loadIcon(collection, name, loaderOptions)
+    }
+
+    for (const { root, collections } of sources) {
+      // Share the first in-flight read across every icon in a cold scan.
+      // Iconify resolves @iconify-json/<collection> first, then @iconify/json.
+      let pending = collections.get(collection)
+      if (!pending) {
+        pending = loadCollectionFromFS(collection, false, undefined, root)
+        collections.set(collection, pending)
+      }
+
+      const icons = await pending
+      if (icons) {
+        const svg = await searchForIcon(icons, collection, getPossibleIconNames(name), loaderOptions)
+        if (svg) {
+          return svg
+        }
+      }
+    }
+  }
+
   async function load(body: string) {
     if (body.includes(':')) {
       const [collection = '', name = ''] = body.split(':')
-      const svg = collections.has(collection) ? await loadNodeIcon(collection, name, loaderOptions) : undefined
+      const svg = await loadSvg(collection, name)
 
       return svg ? { collection, name, svg } : undefined
     }
 
     const parts = body.split('-')
 
-    for (let count = COLLECTION_NAME_PARTS_MAX; count >= 1; count--) {
+    for (let count = Math.min(COLLECTION_NAME_PARTS_MAX, parts.length - 1); count >= 1; count--) {
       const collection = parts.slice(0, count).join('-')
-
-      if (!collections.has(collection) || count === parts.length) {
-        continue
-      }
-
       const name = parts.slice(count).join('-')
-      const svg = await loadNodeIcon(collection, name, loaderOptions)
+      const svg = await loadSvg(collection, name)
 
       if (svg) {
         return { collection, name, svg }
@@ -131,7 +146,7 @@ export function createIconCssGenerator(options: { cwd?: string, processor?: IIco
 
       for (const className of classNames) {
         if (!rules.has(className)) {
-          const rule = build(className).catch(() => undefined)
+          const rule = build(className)
           rules.set(className, rule)
           added.push(rule)
         }

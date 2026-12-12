@@ -62,7 +62,7 @@ export const queryBuilderTheme = tv({
 
     dropIndicator: 'pointer-events-none fixed z-(--zMax) h-0.5 w-full rounded-full bg-primary-ink',
     dropIndicatorIcon: 'relative -left-5 size-5 rounded-custom bg-surface text-primary-ink',
-    dropIndicatorArrow: 'i-tabler:arrow-back size-full',
+    dropIndicatorArrow: 'i-lucide:corner-down-left size-full',
     // (the floating copy while dragging: a lifted card without the rails)
     dragPreview: 'bg-surface! opacity-90 shadow-lg before:hidden after:hidden',
 
@@ -91,7 +91,7 @@ export const queryBuilderTheme = tv({
     editorKbd: 'inline-flex h-4.5 items-center rounded border border-line bg-surface-alt px-1 font-sans text-[10px] leading-none',
 
     // Inputs
-    booleanInput: 'flex items-center gap-1 p-[3px]',
+    booleanInput: 'flex flex-wrap items-center gap-1 p-[3px]',
     booleanYes: 'grow rounded-custom border border-line bg-surface font-medium text-muted shadow-control hover:bg-hover hover:text-positive-ink aria-pressed:border-positive-ink/50 aria-pressed:bg-positive/12 aria-pressed:text-positive-ink dark:aria-pressed:border-positive dark:aria-pressed:bg-positive/25 dark:aria-pressed:text-positive-ink',
     booleanNo: 'grow rounded-custom border border-line bg-surface font-medium text-muted shadow-control hover:bg-hover hover:text-danger-ink aria-pressed:border-danger/50 aria-pressed:bg-danger/12 aria-pressed:text-danger-ink dark:aria-pressed:border-danger dark:aria-pressed:bg-danger/25 dark:aria-pressed:text-danger-ink',
     booleanRemove: 'shrink-0',

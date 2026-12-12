@@ -34,15 +34,13 @@ const isPaused = computed(() => !canCountDown || isHovered.value || isFocused.va
 const icon = computed(() => {
   switch (props.notification.type) {
     case 'warning':
-      return 'i-fluent:warning-24-filled'
-    case 'info':
-      return 'i-proicons:info'
+      return 'i-material-symbols:warning-rounded'
     case 'positive':
-      return 'i-ep:success-filled'
+      return 'i-material-symbols:check-circle-rounded'
     case 'negative':
-      return 'i-octicon:x-circle-fill-24'
+      return 'i-material-symbols:cancel-rounded'
     default:
-      return 'i-bi:info-lg'
+      return 'i-lucide:info'
   }
 })
 

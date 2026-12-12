@@ -31,7 +31,7 @@ const ICON_SIZES = {
 
 const iconClass = computed(() => {
   return [
-    'i-eva:close-fill group-data-[size=sm]/wrapper:size-4',
+    'i-lucide:x group-data-[size=sm]/wrapper:size-4',
     ICON_SIZES[props.size as keyof typeof ICON_SIZES],
   ]
 })

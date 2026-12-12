@@ -2,29 +2,27 @@
 import type { ITreeNode } from '../types/tree-node.type'
 import type { ITreeProps } from '../types/tree-props.type'
 
-export function searchNodes<T extends IItem = IItem>(payload: {
+import { createCollectionQuery } from '../../shared/collection-query'
+
+export function createTreeSearch<T extends IItem = IItem>(payload: {
   nodesFlattened: ITreeNode<T>[]
-  search: string
-  idKey?: string
   labelKey?: string
   nodeById?: Record<ITreeNode['id'], ITreeNode<T>>
   ancestorIdsByNodeId?: Record<ITreeNode['id'], ITreeNode['id'][]>
   parentIdByNodeId?: Record<ITreeNode['id'], ITreeNode['id'] | undefined>
   childrenIdsByNodeId?: Record<ITreeNode['id'], ITreeNode['id'][]>
   searchConfig?: ITreeProps<T>['searchConfig']
-  searchData: ReturnType<typeof useSearching>['searchDataSync']
-}): ITreeNode<T>[] | Promise<ITreeNode<T>[]> {
+  searching: ReturnType<typeof useSearching>
+}) {
   const {
     nodesFlattened,
-    search,
-    idKey = 'id',
     labelKey = 'label',
     nodeById,
     ancestorIdsByNodeId,
     parentIdByNodeId,
     childrenIdsByNodeId,
     searchConfig,
-    searchData,
+    searching,
   } = payload
 
   const includeInSearchConfig = searchConfig?.includeInSearch
@@ -58,34 +56,30 @@ export function searchNodes<T extends IItem = IItem>(payload: {
     return !hasChildren
   }
 
-  const useCustomSearch = typeof searchConfig?.fnc === 'function'
+  const candidates = computed(() => nodesFlattened.filter(shouldIncludeInSearch))
+  const query = createCollectionQuery<ITreeNode<T>>(searching, {
+    rowsRef: candidates,
+    fuseSearchToken: searchConfig?.fuseSearchToken ?? "'",
+    fuseOptions: {
+      keys: [`ref.${labelKey}`],
+      useExtendedSearch: true,
+      ...searchConfig?.fuseOptions,
+    },
+  })
 
-  if (!search && !useCustomSearch) {
-    return nodesFlattened
+  return function searchNodes(search: string): ITreeNode<T>[] | Promise<ITreeNode<T>[]> {
+    if (searchConfig?.fnc) {
+      // Give custom filters a fresh array and enforce eligibility on their results too.
+      const result = searchConfig.fnc(search, nodesFlattened.filter(shouldIncludeInSearch))
+      const finish = (nodes: ITreeNode<T>[]) => includeParents(nodes.filter(shouldIncludeInSearch))
+
+      return Array.isArray(result) ? finish(result) : result.then(finish)
+    }
+
+    return search ? includeParents(query(search).map(hit => hit.item)) : nodesFlattened
   }
 
-  const nodesSearchCandidates = nodesFlattened.filter(shouldIncludeInSearch)
-
-  // Filter nodes
-  const result = searchConfig?.fnc
-    ? searchConfig.fnc(search, nodesSearchCandidates)
-    : searchData({
-        searchRef: search,
-        rowsRef: nodesSearchCandidates,
-        fuseSearchToken: searchConfig?.fuseSearchToken ?? "'",
-        fuseOptions: {
-          keys: [`ref.${labelKey}`],
-          useExtendedSearch: true,
-          ...searchConfig?.fuseOptions,
-        },
-      }).map(res => res.item)
-
-  return Array.isArray(result) ? includeParents(result) : result.then(includeParents)
-
-  function includeParents(nodes: ITreeNode<T>[]) {
-    // Enforce includeInSearch even for custom search functions.
-    let nodesFiltered = nodes.filter(shouldIncludeInSearch)
-
+  function includeParents(nodesFiltered: ITreeNode<T>[]) {
     if (!searchConfig?.keepParents) {
       return nodesFiltered
     }

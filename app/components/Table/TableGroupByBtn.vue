@@ -349,7 +349,7 @@ const headerClass = 'px-2 pt-2 pb-1 text-xs font-medium text-subtle'
     >
       <ol
         data-slot="group-by-levels"
-        class="flex flex-col gap-0.5"
+        class="flex list-none flex-col gap-0.5 ps-0"
       >
         <li
           v-for="(level, idx) in groupLevels"
@@ -440,7 +440,7 @@ const headerClass = 'px-2 pt-2 pb-1 text-xs font-medium text-subtle'
         :placeholder="$t('table.searchColumns')"
       >
 
-      <ul class="flex flex-col gap-0.5">
+      <ul class="flex list-none flex-col gap-0.5 ps-0">
         <li
           v-for="column in shownColumns"
           :key="column.field"

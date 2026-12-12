@@ -2,6 +2,7 @@
 import { mergeProps } from 'vue'
 
 // Types
+import type { IInputEmits } from '../types/input-contract.type'
 import type { ISearchInputExpose } from './types/search-input-expose.type'
 import type { ITextInputProps } from './types/text-input-props.type'
 
@@ -11,11 +12,8 @@ const props = withDefaults(defineProps<ITextInputProps>(), {
   ...getComponentProps('searchInput'),
 })
 
-defineEmits<{
-  (e: 'focus'): void
-  (e: 'blur', ev: FocusEvent): void
+defineEmits<IInputEmits & {
   (e: 'enter', event: KeyboardEvent): void
-  (e: 'clear'): void
 }>()
 
 // Utils
@@ -29,7 +27,9 @@ const model = defineModel<ITextInputProps['modelValue']>()
 
 defineExpose({
   clear: (shouldFocusAfterClear?: boolean) => searchEl.value?.clear(shouldFocusAfterClear),
-  focus: () => searchEl.value?.focus(),
+  isTouched: () => searchEl.value?.isTouched() ?? false,
+  getInputElement: () => searchEl.value?.getInputElement(),
+  focus: (alignCursor, preventScroll) => searchEl.value?.focus(alignCursor, preventScroll),
   blur: () => searchEl.value?.blur(),
   select: () => searchEl.value?.select(),
 } satisfies ISearchInputExpose)
@@ -40,15 +40,23 @@ defineExpose({
     ref="searchEl"
     v-bind="mergeProps($props, $attrs)"
     v-model="model"
-    name="_search"
     :ui="mergedProps.ui"
     :placeholder="placeholder || $t('general.search')"
-    clearable
     @blur="$emit('blur', $event)"
     @focus="$emit('focus')"
     @clear="$emit('clear')"
     @enter="$emit('enter', $event)"
   >
+    <template
+      v-if="$slots.label"
+      #label="labelProps"
+    >
+      <slot
+        name="label"
+        v-bind="labelProps"
+      />
+    </template>
+
     <template #prepend="slotProps">
       <slot
         name="prepend"
@@ -57,9 +65,16 @@ defineExpose({
       <div
         v-if="!$slots.prepend"
         data-slot="search-icon"
-        class="i-carbon:search ml-2 text-muted"
+        class="i-lucide:search ml-2 text-muted"
         aria-hidden="true"
       />
+    </template>
+
+    <template
+      v-if="$slots.hint"
+      #hint
+    >
+      <slot name="hint" />
     </template>
 
     <template

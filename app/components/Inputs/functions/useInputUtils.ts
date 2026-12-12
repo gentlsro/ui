@@ -2,7 +2,7 @@
 import type { IInputUtilsOptions } from '../types/input-utils-options.type'
 
 // Functions
-import { useInputWrapperUtils } from './useInputWrapperUtils'
+import { isInputFocusTarget, useInputWrapperUtils } from './useInputWrapperUtils'
 import { useInputMask } from './useInputMask'
 
 export function useInputUtils(options: IInputUtilsOptions) {
@@ -183,7 +183,7 @@ export function useInputUtils(options: IInputUtilsOptions) {
     const lastTarget = uiStore.lastPointerDownEl
     const isProgrammatic = uiStore.activeElement === document.body
 
-    const isFocusable = !!lastTarget?.closest('[data-focusable]')
+    const isFocusable = isInputFocusTarget(lastTarget)
 
     const isSameWrapper = inputElement.value?.closest('.wrapper__body') === lastTarget?.closest('.wrapper__body')
     const relatedTargetWrapper = relatedTarget?.closest('.wrapper__body')
@@ -284,7 +284,7 @@ export function useInputUtils(options: IInputUtilsOptions) {
   // element, so the `focus` does not get triggered. We need to handle this case manually
   function handleClickWrapper(ev: MouseEvent) {
     const target = ev.target as HTMLElement
-    const isFocusable = !!target.closest('[data-focusable]')
+    const isFocusable = isInputFocusTarget(target)
     const isTouchLabel = preventFocusOnTouch
       && isTouchPointer(ev)
       && target.closest('label')?.control === inputElement.value
@@ -411,7 +411,7 @@ export function useInputUtils(options: IInputUtilsOptions) {
     }
 
     isBlurred.value = false
-    isTouched.value = !props.disabled && !props.readonly
+    isTouched.value ||= !props.disabled && !props.readonly
 
     emit('focus')
     onFocus?.(isTouchEvent ? 'touch' : 'mouse', ev)

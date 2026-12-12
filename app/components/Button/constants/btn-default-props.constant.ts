@@ -13,40 +13,55 @@ function isPressable(props: Pick<IBtnProps, 'disabled' | 'loading' | 'noPressEff
   return !props.disabled && !props.loading && !props.noPressEffect
 }
 
-/** A part's own classes (`base`), its classes per size (`sizes`) and what `btnTheme` resolves for the props (`all`) */
-function part(slot: keyof typeof btnTheme.slots, size: BtnSize, variants: Parameters<typeof btnTheme>[0] = {}) {
-  const sizes = Object.fromEntries(
-    (Object.keys(btnTheme.variants.size) as BtnSize[]).map(name => [name, (btnTheme.variants.size[name] as Partial<Record<typeof slot, string>>)[slot] ?? '']),
-  ) as Record<BtnSize, string>
+export function resolveBtnTheme(props: Omit<ButtonStyleProps, 'hasLabel'>, hasLabel: boolean) {
+  return btnTheme({
+    size: props.size ?? 'md',
+    align: props.align,
+    hasLabel,
+    interactive: !props.disabled,
+    uppercase: !props.noUppercase,
+    bold: !props.noBold,
+    dimmed: !props.noDim,
+    round: !!props.round,
+    rounded: !!props.rounded,
+    outlined: !!props.outlined,
+    stacked: !!props.stacked,
+    disabled: !!props.disabled,
+    disableStyle: props.disableStyle ?? 'filled',
+    pressable: isPressable(props),
+  })
+}
+
+// Most callbacks only read defaults.all. Build a private size map only if requested.
+export function btnPartDefaults(slot: keyof typeof btnTheme.slots, all: string) {
+  let sizes: Record<BtnSize, string> | undefined
 
   return {
+    all,
     base: btnTheme.slots[slot],
-    sizes,
-    all: btnTheme({ size, ...variants })[slot](),
+    get sizes() {
+      sizes ??= Object.fromEntries(
+        (Object.keys(btnTheme.variants.size) as BtnSize[]).map(name => {
+          const parts: Partial<Record<typeof slot, string>> = btnTheme.variants.size[name]
+
+          return [name, parts[slot] ?? '']
+        }),
+      ) as Record<BtnSize, string>
+
+      return sizes
+    },
   } as const
 }
 
-/**
- * The `defaults` each `ui` callback of Btn gets: `ui.containerClass: ({ defaults }) => `${defaults.all} w-8``
- */
+function part(slot: keyof typeof btnTheme.slots, size: BtnSize, variants: Parameters<typeof btnTheme>[0] = {}) {
+  return btnPartDefaults(slot, btnTheme({ size, ...variants })[slot]())
+}
+
+/** Compatibility for consumers that resolve individual defaults outside Btn. */
 export const BTN_DEFAULT_PROPS = {
   ui: {
     containerClass(props: ButtonStyleProps) {
-      return part('base', props.size ?? 'md', {
-        align: props.align,
-        hasLabel: props.hasLabel,
-        interactive: !props.disabled,
-        uppercase: !props.noUppercase,
-        bold: !props.noBold,
-        dimmed: !props.noDim,
-        round: !!props.round,
-        rounded: !!props.rounded,
-        outlined: !!props.outlined,
-        stacked: !!props.stacked,
-        disabled: !!props.disabled,
-        disableStyle: props.disableStyle ?? 'filled',
-        pressable: isPressable(props),
-      })
+      return btnPartDefaults('base', resolveBtnTheme(props, props.hasLabel).base())
     },
 
     iconClass(payload: { size: BtnSize }) {

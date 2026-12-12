@@ -2,6 +2,7 @@
 import { mergeProps } from 'vue'
 
 // Types
+import type { IInputEmits } from '../types/input-contract.type'
 import type { ITextAreaExpose } from './types/text-area-expose.type'
 import type { ITextAreaInputProps } from './types/text-area-props.type'
 
@@ -19,11 +20,8 @@ const props = withDefaults(defineProps<ITextAreaInputProps>(), {
   ...getComponentProps('textArea'),
 })
 
-const emits = defineEmits<{
-  (e: 'clear'): void
+const emits = defineEmits<IInputEmits & {
   (e: 'update:modelValue', value: ITextAreaInputProps['modelValue']): void
-  (e: 'blur', event: FocusEvent): void
-  (e: 'focus'): void
 }>()
 
 // Utils

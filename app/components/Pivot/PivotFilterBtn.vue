@@ -95,7 +95,7 @@ function handleBeforeHide() {
           </span>
 
           <div
-            class="i-flowbite:chevron-down-outline size-3.5 opacity-70 transition-transform"
+            class="i-lucide:chevron-down size-3.5 opacity-70 transition-transform"
             :class="{ 'rotate-180': isMenuOpen }"
             aria-hidden="true"
           />

@@ -29,7 +29,7 @@ withDefaults(defineProps<IProps>(), {
       role="alert"
     >
       <span
-        class="i-ci:error mr-2 inline-block size-4 align-text-bottom"
+        class="i-lucide:circle-alert mr-2 inline-block size-4 align-text-bottom"
         aria-hidden="true"
       />
       <span class="align-middle">

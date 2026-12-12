@@ -39,7 +39,7 @@ const { classes } = useTableStore()
 
     <div class="flex gap-1 text-subtle">
       <KeyboardShortcut
-        icon="i-hugeicons:mouse-left-click-01"
+        icon="i-lucide:mouse-pointer-click"
         with-ctrl
         force-visibility
         class="shrink-0"
@@ -50,7 +50,7 @@ const { classes } = useTableStore()
 
     <div class="flex gap-1 text-subtle">
       <KeyboardShortcut
-        icon="i-hugeicons:mouse-left-click-01"
+        icon="i-lucide:mouse-pointer-click"
         with-shift
         force-visibility
         class="shrink-0"

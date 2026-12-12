@@ -141,7 +141,7 @@ const monthBtnStyle = computed(() => {
     <!-- Previous -->
     <Btn
       size="auto"
-      icon="i-majesticons:chevron-left"
+      icon="i-lucide:chevron-left"
       :aria-label="$t('dateSelectors.previousMonth')"
       :class="previousBtnClass"
       :style="previousBtnStyle"
@@ -162,7 +162,7 @@ const monthBtnStyle = computed(() => {
     <!-- Next -->
     <Btn
       size="auto"
-      icon="i-majesticons:chevron-right"
+      icon="i-lucide:chevron-right"
       :aria-label="$t('dateSelectors.nextMonth')"
       :class="nextBtnClass"
       :style="nextBtnStyle"

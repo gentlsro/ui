@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { type } from 'arktype'
-import type { ComparatorEnum } from '$comparatorEnum'
+import { isFilterValueValid } from '../QueryBuilder/functions/query-builder-validation'
 
 // Functions
 import { useTableStore } from './stores/table.store'
@@ -10,9 +9,6 @@ type IProps = {
 }
 
 const props = defineProps<IProps>()
-
-// Constants
-const NON_VALUE_COMPARATORS = getNonValueComparators()
 
 // Store
 const { internalColumns, displayTimeZone } = useTableStore()
@@ -64,9 +60,8 @@ function handleRemoveFilter() {
 }
 
 async function handleSubmit() {
-  const { isValid } = validation.validate()
-
-  if (isValid) {
+  const { field, comparator, value } = filterLocal.value
+  if (field && comparator && isFilterValueValid(comparator, value)) {
     menuEl.value?.hide(true)
   }
 }
@@ -82,41 +77,9 @@ function handleMenuBeforeHide() {
 
   syncToParent()
 
-  column.value.filters = column.value.filters.filter(filter => {
-    const isNonValueComparator = NON_VALUE_COMPARATORS
-      .includes(filter.comparator)
-
-    const isUndefinedValue = isNil(filter.value)
-    const isEmptyArray = Array.isArray(filter.value) && !filter.value.length
-
-    return (
-      (!isUndefinedValue && !isEmptyArray)
-      || isNonValueComparator
-      || filter.nonInteractive
-    )
-  })
+  column.value.filters = column.value.filters.filter(filter =>
+    filter.nonInteractive || isFilterValueValid(filter.comparator, filter.value))
 }
-
-const { validation } = useArk({
-  name: 'TableFilterChip',
-  state: filterLocal,
-  schema: type({
-    'field': 'string',
-    'comparator': 'string',
-    'value?': 'unknown.any',
-  }).narrow(data => {
-    const comparator = data.comparator
-    const value = data.value
-    const isNonValueComparator = NON_VALUE_COMPARATORS.includes(comparator as ComparatorEnum)
-
-    if (isNonValueComparator) {
-      return isNil(value)
-    }
-
-    return !isNil(value)
-  }),
-  scope: '_qb',
-})
 </script>
 
 <template>

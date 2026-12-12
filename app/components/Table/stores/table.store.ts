@@ -470,8 +470,11 @@ const [
   const columnSelectionDialogProps = ref(tableProps?.columnSelectionDialogProps) as Ref<ITableProps['columnSelectionDialogProps']>
   const autofitConfig = ref<ITableProps['autoFit']>(tableProps?.autoFit)
   const features = ref<ITableProps['features']>(tableProps?.features ?? [])
+  // Query restoration and the page-size picker both write to this table's copy.
   const paginationConfig = ref<NonNullable<ITableProps['paginationConfig']>>(
-    tableProps?.paginationConfig ?? { pageSize: 10, options: [10, 25, 50, 100] },
+    tableProps?.paginationConfig
+      ? { ...tableProps.paginationConfig }
+      : { pageSize: 10, options: [10, 25, 50, 100] },
   )
   // Seeded from the props: the column watcher below runs immediately and adds
   // the `_selectable` column only when selection is already enabled (server HTML)

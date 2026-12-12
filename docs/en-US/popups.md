@@ -35,7 +35,7 @@ A trigger can open a menu and show a tooltip. Put the tooltip inside the menu's 
   <template #trigger="{ props: menuProps }">
     <Tooltip>
       <template #trigger="{ props: tooltipProps }">
-        <Btn icon="i-mdi:dots-vertical" v-bind="{ ...menuProps, ...tooltipProps }" />
+        <Btn icon="i-lucide:ellipsis-vertical" v-bind="{ ...menuProps, ...tooltipProps }" />
       </template>
 
       More actions

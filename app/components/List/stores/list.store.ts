@@ -22,9 +22,6 @@ import { getListDefaultSortBy } from '../functions/helpers/get-list-default-sort
 import { listTheme } from '../list.theme'
 import type { IListUi } from '../list.theme'
 
-// Components
-import type { Type } from 'arktype'
-
 export const LIST_ID_KEY = Symbol('__listId')
 
 type IConfig = {
@@ -35,7 +32,6 @@ type IConfig = {
 function createStore(injectionKey?: string) {
   const injectionState = createInjectionState((payload?: IConfig) => {
     const { listProps } = payload ?? {}
-    const transformListItems = useListItemsTransformer()
     let transformRequest = 0
     let disposed = false
     let pendingTransformCommit: (() => void) | undefined
@@ -50,16 +46,26 @@ function createStore(injectionKey?: string) {
     // Store
     const { lastPointerDownType } = storeToRefs(useUIStore())
 
-    // Configs
-    // (the `ui` merged with the app config's, synced by the List)
-    const ui = ref(listProps?.ui) as Ref<IListProps['ui']>
-    const modifiers = ref(listProps?.modifiers) as Ref<IListProps['modifiers']>
-    const loadData = ref(listProps?.loadData) as Ref<IListProps['loadData']>
-    const sortingConfig = ref(listProps?.sortingConfig) as Ref<IListProps['sortingConfig']>
-    const selectionConfig = ref(listProps?.selectionConfig) as Ref<IListProps['selectionConfig']>
-    const searchConfig = ref(listProps?.searchConfig) as Ref<IListProps['searchConfig']>
-    const groupBySource = ref(listProps?.groupBy ?? []) as Ref<NonNullable<IListProps['groupBy']>>
-    const addConfig = ref(listProps?.addConfig) as Ref<IListProps['addConfig']>
+    // Seed the store with host defaults before the first search. Syncing raw
+    // props first would build a second index when the merged options arrive.
+    const mergedProps = computed(() => getComponentMergedProps('list', listProps ?? {}))
+
+    function configRef<K extends keyof typeof mergedProps.value>(key: K) {
+      const value = ref<IListProps[K]>()
+      syncRefs(() => mergedProps.value[key], value)
+
+      return value
+    }
+
+    const ui = configRef('ui')
+    const modifiers = configRef('modifiers')
+    const loadData = configRef('loadData')
+    const sortingConfig = configRef('sortingConfig')
+    const selectionConfig = configRef('selectionConfig')
+    const searchConfig = configRef('searchConfig')
+    const addConfig = configRef('addConfig')
+    const groupBySource = ref<NonNullable<IListProps['groupBy']>>([])
+    syncRefs(() => listProps?.groupBy ?? [], groupBySource)
 
     // Utils
     const { isLoading: isRequestLoading, fn, abortController } = useFn({
@@ -132,6 +138,13 @@ function createStore(injectionKey?: string) {
       defaultValue: undefined,
     }) as Ref<string | undefined>
 
+    // Inline configs often change identity on a parent render. Only changes
+    // affecting the index should require normalizing every row again.
+    const indexConfig = computed<IListProps['searchConfig']>(previous => {
+      const current = pick(searchConfig.value, 'fuseOptions', 'highlight', 'normalizeFnc', 'fuseSearchToken')
+
+      return isEqual(previous, current) ? previous : current
+    })
     const fuseOptions = computed<IFuseOptions>(() => ({
       minMatchCharLength: 1,
       threshold: 0.4,
@@ -141,7 +154,7 @@ function createStore(injectionKey?: string) {
       useExtendedSearch: true,
       keys: [itemLabel.value],
 
-      ...searchConfig.value?.fuseOptions,
+      ...indexConfig.value?.fuseOptions,
     }))
 
     // Grouping
@@ -166,7 +179,7 @@ function createStore(injectionKey?: string) {
     })
 
     // Adding
-    const preAddedItem = ref() as Ref<IListItemToAdd>
+    const candidate = ref<IListItemToAdd>()
 
     const addedItems = initRef({
       propName: 'addedItems',
@@ -182,28 +195,24 @@ function createStore(injectionKey?: string) {
       }, {} as Record<string, IListItemToAdd>)
     })
 
-    // Add validation: only a list given a schema validates what is added, and only it loads ArkType (whose module is a
-    // long task to evaluate; its caller already loaded it to build the schema)
-    const schema = addConfig.value?.validationSchema as NonNullable<IListProps['addConfig']>['validationSchema'] as Type<any>
-    const addSchema = shallowRef<Type<any>>()
-
-    if (schema) {
-      import('arktype').then(({ type }) => {
-        addSchema.value = type({ search: schema })
-      })
-    }
-
+    // Each list owns its candidate. The same scalar schema checks whether
+    // the row can be offered and whether it can be selected.
+    const addSchema = computed(() => addConfig.value?.enabled ? addConfig.value.validationSchema : undefined)
     const { validation } = useArk({
       name: 'List',
-      state: () => ({ search: search.value }),
-      schema: addSchema,
-      scope: '_listAdd',
+      state: search,
+      schema: computed(() => search.value ? addSchema.value : undefined),
+      scope: `_listAdd_${injectionKey}`,
     })
+
+    // A predicate can depend on live permissions or another input. Recheck
+    // eligibility without rebuilding the search index or fetching again.
+    const addMeta = computed(() => validation.getMeta())
+    const preAddedItem = computed(() => candidate.value && !addMeta.value.errors.length ? candidate.value : undefined)
 
     // Items
     const items = ref(listProps?.items ?? []) as Ref<any[]>
     const itemsGrouped = ref() as Ref<Array<IListItem | IGroupRow>>
-    const useWorker = computed(() => listProps?.useWorker ?? items.value.length > 5e3)
 
     const hiddenItems = computed(() => listProps?.hiddenItems)
 
@@ -234,51 +243,71 @@ function createStore(injectionKey?: string) {
       ]
     })
 
-    watch(search, searchVal => {
-      // Check if the search value is below the minimum number of characters
-      const minChars = searchConfig.value?.minChars ?? 0
-      const _searchVal = (searchVal ?? '')?.trim()
+    function isTooShort(query?: string) {
+      return (query ?? '').trim().length < (searchConfig.value?.minChars ?? 0)
+    }
+    const belowMinimum = computed(() => isTooShort(search.value))
+    const searchesRemotely = computed(() => {
+      const { fnc, onSearch } = loadData.value ?? {}
 
-      if (_searchVal?.length < minChars) {
-        return
-      }
-
-      // Debounce the search to fetch data
-      if (typeof loadData.value?.onSearch === 'number') {
-        debouncedFetchAndSetData({ isFetchMore: false, force: true })
-      }
-
-      // Immediately fetch data
-      else if (loadData.value?.onSearch) {
-        fetchAndSetData({ isFetchMore: false, force: true })
-      }
-
-      // Trigger reactivity for `items` to filter locally and trigger the adding functionality
-      if (!searchConfig.value?.syncWithLoad) {
-        items.value = [...items.value]
-      }
+      return !!fnc && (onSearch === true || typeof onSearch === 'number')
     })
 
-    function rebuildItems() {
-      const request = transformRequest
-      searchError.value = undefined
-      const _items = [...items.value, ...addedItems.value.map(item => item.ref)]
-        .filter(item => !isHiddenByItemKey.value[getListItemKey(item, itemKey.value)])
+    // A synchronized remote search owns both the rows and their query until
+    // the next response arrives. Short queries reset local filtering.
+    const needsInitialPage = searchesRemotely.value && loadData.value?.immediate !== false && !items.value.length
+    const loadedSearch = ref(needsInitialPage ? undefined : search.value)
+    const filterSearch = computed(() => {
+      if (belowMinimum.value) {
+        return undefined
+      }
 
+      return searchConfig.value?.syncWithLoad && searchesRemotely.value ? loadedSearch.value : search.value
+    })
+
+    const visibleItems = computed(() => {
+      // Explicit refresh also covers non-reactive records edited by the host.
+      void refreshTrigger.value
+
+      return [...items.value, ...addedItems.value.map(item => item.ref)]
+        .filter(item => !isHiddenByItemKey.value[getListItemKey(item, itemKey.value)])
+    })
+    const transformListItems = useListItemsTransformer(() => ({
+      items: visibleItems.value,
+      fuseOptions: fuseOptions.value,
+      searchConfig: indexConfig.value,
+    }))
+
+    function clearCandidate() {
+      candidate.value = undefined
+      hasExactMatch.value = false
+    }
+
+    function rebuildItems() {
+      const request = ++transformRequest
+      pendingTransformCommit = undefined
+      const query = filterSearch.value
+      searchError.value = undefined
+      if (searchesRemotely.value && isTooShort(query)) {
+        clearCandidate()
+        itemsGrouped.value = []
+        isTransforming.value = false
+
+        return
+      }
       let result: ReturnType<typeof transformListItems>
       try {
         result = transformListItems({
-          items: _items,
+          items: searchConfig.value?.fnc ? [...visibleItems.value] : visibleItems.value,
           itemKey: itemKey.value,
           itemLabel: itemLabel.value,
           fuseOptions: fuseOptions.value,
           groupBy: groupBy.value,
           noFilter: noFilter.value,
-          search: search.value,
+          search: query,
           searchConfig: searchConfig.value,
           sortBy: sortBy.value,
           sortingConfig: sortingConfig.value,
-          useWorker: useWorker.value,
           addedItemById: addedItemById.value,
         })
       } catch (error) {
@@ -306,6 +335,7 @@ function createStore(injectionKey?: string) {
           isTransforming.value = true
         }
         applyOwnedCommit(() => {
+          clearCandidate()
           searchError.value = error
           isTransforming.value = false
         })
@@ -315,16 +345,18 @@ function createStore(injectionKey?: string) {
         if (disposed || request !== transformRequest) {
           return
         }
-        hasExactMatch.value = res.hasExactMatch
-
-        listHandleAddSearch({
-          preAddedItem, // This ref can/will be mutated
-          addConfig: addConfig.value,
-          hasExactMatch: hasExactMatch.value,
-          search: search.value,
-          itemLabel: itemLabel.value,
-          validation,
-        })
+        // A previous page may still be visible while the user is typing.
+        // Never offer an addition using another query's exact-match result.
+        if (query === search.value && (!searchesRemotely.value || loadedSearch.value === query)) {
+          hasExactMatch.value = res.hasExactMatch
+          listHandleAddSearch({
+            preAddedItem: candidate,
+            addConfig: addConfig.value,
+            hasExactMatch: res.hasExactMatch,
+            search: query,
+            itemLabel: itemLabel.value,
+          })
+        }
 
         itemsGrouped.value = res.items
         isTransforming.value = false
@@ -346,6 +378,8 @@ function createStore(injectionKey?: string) {
       }
 
       if ('then' in result) {
+        // Even with the same query, refreshed items can contain a new exact match.
+        clearCandidate()
         isTransforming.value = true
         void result.then(res => {
           applyOwnedCommit(() => commit(res))
@@ -364,6 +398,13 @@ function createStore(injectionKey?: string) {
 
     function handleSelect(item?: IListItem | IListItemToAdd) {
       if (!item || !selectionConfig.value?.enabled || isItemDisabled(item)) {
+        return
+      }
+
+      // A stale row may still receive a click during a search or schema change.
+      if ('_isNew' in item && item._isNew && (
+        !addConfig.value?.enabled || item !== preAddedItem.value || item.label !== search.value
+      )) {
         return
       }
 
@@ -435,23 +476,57 @@ function createStore(injectionKey?: string) {
       lastVisibleItem?: IListItem
       force?: boolean
     }) {
+      const stalePage = payload?.isFetchMore && loadedSearch.value !== search.value
+      if (searchesRemotely.value && (belowMinimum.value || stalePage)) {
+        return
+      }
       isFetchMore.value = hasMore.value && !!payload?.isFetchMore
+      const requestedSearch = search.value
       const res = await fetchData(payload)
 
       // Nothing was fetched (skipped or superseded request) ~ keep the current data
-      if (!res) {
+      if (!res || disposed || (searchesRemotely.value && requestedSearch !== search.value)) {
         return
       }
 
+      loadedSearch.value = requestedSearch
       totalRows.value = res.totalRows ?? 0
       hasMore.value = res?.hasMore
       items.value = res.items ? [...res.items] : []
     }
 
-    const debouncedFetchAndSetData = useDebounceFn(
-      fetchAndSetData,
-      typeof loadData.value?.onSearch === 'number' ? loadData.value?.onSearch : 0,
-    )
+    const debouncedFetchAndSetData = useDebounceFn(fetchAndSetData, () => {
+      const delay = loadData.value?.onSearch
+
+      return typeof delay === 'number' ? delay : 0
+    })
+    onScopeDispose(() => {
+      debouncedFetchAndSetData.cancel()
+      abortController.value?.abort()
+    })
+
+    watch([search, belowMinimum], ([query, tooShort]) => {
+      clearCandidate()
+      debouncedFetchAndSetData.cancel()
+      if (!searchesRemotely.value) {
+        return
+      }
+
+      // Invalidate immediately, even during the next request's debounce.
+      abortController.value?.abort()
+      if (tooShort) {
+        loadedSearch.value = undefined
+        hasMore.value = false
+
+        return
+      }
+
+      debouncedFetchAndSetData({ isFetchMore: false, force: true }).catch(error => {
+        if (!disposed && query === search.value) {
+          searchError.value = error
+        }
+      })
+    })
 
     // Focusing
     const itemFocusedIdx = ref(-1)
@@ -505,18 +580,27 @@ function createStore(injectionKey?: string) {
       onItemMoved: (item, items) => emits.value.itemMoved(item, items),
     })
 
-    const { start: scheduleTransform } = useTimeoutFn(rebuildItems, 10, { immediate: false })
+    // Vue batches changes before rendering. Only remote loads need a debounce.
     watch(
-      [items, addedItems, isHiddenByItemKey, refreshTrigger, itemKey, itemLabel, noFilter, fuseOptions, sortBy, groupBy, search, searchConfig, sortingConfig],
-      () => {
-        transformRequest++
-        pendingTransformCommit = undefined
-        if (isMounted.value) {
-          scheduleTransform()
-        } else {
-          rebuildItems()
-        }
-      },
+      [
+        items,
+        addedItems,
+        isHiddenByItemKey,
+        refreshTrigger,
+        itemKey,
+        itemLabel,
+        noFilter,
+        fuseOptions,
+        sortBy,
+        groupBy,
+        filterSearch,
+        belowMinimum,
+        () => addConfig.value?.enabled,
+        searchesRemotely,
+        searchConfig,
+        sortingConfig,
+      ],
+      rebuildItems,
       { immediate: true },
     )
     onMounted(() => {
@@ -527,6 +611,7 @@ function createStore(injectionKey?: string) {
 
     const returnedData = {
       // Configs
+      mergedProps,
       modifiers,
       loadData,
       sortingConfig,
@@ -563,6 +648,7 @@ function createStore(injectionKey?: string) {
       // Search
       search,
       searchError,
+      belowMinimum,
       searchEl,
       hasExactMatch,
       fuseOptions,
@@ -584,7 +670,14 @@ function createStore(injectionKey?: string) {
       preAddedItem,
       addedItems,
       addedItemById,
-      addItemArk: validation,
+      addItemArk: {
+        ...validation,
+        getMeta: (path = 'search') => ({
+          ...addMeta.value,
+          path,
+          isValidationVisible: !!search.value,
+        }),
+      },
 
       // Focus
       itemFocused,

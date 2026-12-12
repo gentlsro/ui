@@ -99,7 +99,7 @@ const ui = computed(() => {
     >
       <span
         data-slot="icon"
-        class="i-ph:command"
+        class="i-lucide:command"
         :class="ui.icon"
       />
     </kbd>
@@ -113,7 +113,7 @@ const ui = computed(() => {
     >
       <span
         data-slot="icon"
-        class="i-fluent:control-button-20-regular"
+        class="i-material-symbols:keyboard-control-key-rounded"
         :class="ui.icon"
       />
     </kbd>
@@ -127,7 +127,8 @@ const ui = computed(() => {
     >
       <span
         data-slot="icon"
-        :class="[ui.icon, isApple ? 'i-ph:option' : 'i-tabler:alt']"
+        class="i-lucide:option"
+        :class="ui.icon"
       />
     </kbd>
 
@@ -140,7 +141,7 @@ const ui = computed(() => {
     >
       <span
         data-slot="icon"
-        class="i-fluent:keyboard-shift-uppercase-16-filled"
+        class="i-material-symbols:shift-rounded"
         :class="ui.icon"
       />
     </kbd>

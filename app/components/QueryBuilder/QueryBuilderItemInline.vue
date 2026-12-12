@@ -3,6 +3,8 @@
 import type { IQueryBuilderItem, IQueryBuilderItemProps } from './types/query-builder-item-props.type'
 import type { IQueryBuilderGroup } from './types/query-builder-group-props.type'
 
+import { isFilterValueValid, provideQueryValidation } from './functions/query-builder-validation'
+
 // Store
 import { getQueryBuilderLevelColor, QUERY_BUILDER_HIGHLIGHT_COLOR_KEY, useQueryBuilderStore } from './query-builder.store'
 
@@ -89,17 +91,8 @@ async function handleSubmit() {
 }
 
 async function handleMenuBeforeHide() {
-  const isEmptyArray = Array.isArray(itemLocal.value.value)
-    && !itemLocal.value.value.length
-
-  const isUndefinedValue = itemLocal.value.value === undefined
-    && !isNonValueComparator.value
-
-  if (
-    !itemLocal.value.comparator
-    || isEmptyArray
-    || isUndefinedValue
-  ) {
+  const { comparator, value } = itemLocal.value
+  if (!comparator || !isFilterValueValid(comparator, value)) {
     handleRemoveCondition()
   } else {
     // Fun fact: if you don't initialize the `modifyFnc` here and use it directly,
@@ -116,7 +109,7 @@ async function handleMenuBeforeHide() {
   }
 }
 
-const { validation } = useArk({ name: 'QueryBuilderItemInline', scope: '_qb' })
+const validation = provideQueryValidation()
 </script>
 
 <template>

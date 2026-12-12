@@ -83,7 +83,7 @@ async function handleExport(format: PivotExportFormat) {
         v-bind="props"
       >
         <div
-          class="i-flowbite:chevron-right-outline rotate-90"
+          class="i-lucide:chevron-right rotate-90"
           aria-hidden="true"
         />
       </Btn>

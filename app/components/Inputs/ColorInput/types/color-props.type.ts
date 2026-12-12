@@ -22,7 +22,7 @@ export type IColorInputProps = IFieldProps & {
   /**
    * The icon to use for the color picker
    */
-  icon?: 'i-material-symbols:format-color-text-rounded' | 'i-mdi:palette' | string
+  icon?: 'i-material-symbols:format-color-text-rounded' | 'i-lucide:palette' | string
 
   /**
    * Whether to hide the icon for the color picker

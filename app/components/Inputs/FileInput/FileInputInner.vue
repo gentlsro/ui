@@ -87,6 +87,10 @@ function handleClick() {
     border-color: var(--color-field-border-hover);
   }
 
+  [data-slot='control'][aria-invalid='true'] > & {
+    border-color: var(--color-danger);
+  }
+
   &.is-dragged-over {
     border-style: dashed;
     border-color: var(--color-primary-ink);

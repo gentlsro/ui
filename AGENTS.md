@@ -65,9 +65,10 @@ variable `triggerProps` in a component whose script has `props`, so it doesn't s
 - The brand and status base colours (`--color-primary`, …, `--color-positive`) come from the module's
   `uiTheme.colors`, scoped through `--color-<name>-rgb`; the status ones keep gentl's values until the families have
   moved to the roles.
-- Icons are classes, `i-<collection>:<name>` (Iconify, `@iconify/json`) or `i-custom:<name>` (the app's
-  `client/assets/icons`); `modules/tailwind` finds them in the sources and builds their CSS. A name built at runtime
-  needs the whole class somewhere in the sources.
+- Default to a complete Lucide class such as `i-lucide:search`. Use Material Symbols for filled or specialized
+  glyphs, VSCode Icons for file formats and Emojione for flags. Keep the layer on these four collections.
+  Hosts can add packs or use `i-custom:<name>` for SVGs in `client/assets/icons`. For runtime names, see
+  [IconRenderer](docs/en-US/icons.md).
 - A subtree that re-themes a colour (a DynamicGrid's UI theme) sets the base variable and carries
   `data-theme-scope="primary"` (or `secondary`, `positive`, …) so the derived tokens (`primary-ink`, `-hover`, …) are
   computed again on it.
@@ -75,3 +76,25 @@ variable `triggerProps` in a component whose script has `props`, so it doesn't s
 ## Dates
 
 Dates are native `Temporal` values: calendar days are `Temporal.PlainDate`, zoned date-times `Temporal.ZonedDateTime`, timestamps `Temporal.Instant`. Use the helpers in Utilities `shared/utils/date.ts` (`today`, `now`, `toPlainDate`, `toZonedDateTime`, `toInstant`, `startOf`, `formatDatePattern`, ...). Never add dayjs or a dayjs-shaped wrapper. The breaking changes and the codemod for apps are in [Utilities docs/date-migration.md](../Utilities/docs/date-migration.md).
+
+<!-- gentl-catalog:start -->
+## API lookup
+
+From a prepared Nuxt host, run `bun run catalog Btn` or `bun run catalog --search "keywords"`.
+If the host has no catalog script, run `bun <Utilities directory>/scripts/catalog.mjs` with the same arguments.
+Check `propDetails`, `models`, `eventSignatures`, `slots` and `uiCallbacks` before composing a component. Defaults are source expressions before host overrides. Inspect the source for any `unresolved` entries.
+
+This layer has 261 components (including internal files) and 71 callable or constructable exports. Pass several names in one command to share compiler work.
+
+- `Btn` ([source](app/components/Button/Btn.vue))
+- `Checkbox` ([source](app/components/Checkbox/Checkbox.vue))
+- `FileInput` ([source](app/components/Inputs/FileInput/FileInput.vue))
+- `useArk` ([source](app/composables/useArk.ts))
+- `useZod` ([source](app/composables/useZod.ts))
+
+- `bun run catalog --recipe ui/remote-list` — Search a remote customer list with a minimum query length, debounce and request cancellation.
+- `bun run catalog --recipe ui/validated-form` — Validate text, a selection and a file together with Zod and focus the first invalid field.
+- `bun run catalog --recipe ui/ark-form` — Validate nested address fields with ArkType and a named form scope.
+
+<!-- API digest 39e1485578494ddafeac2ca501bc52c2274d356483d2e9d8d6a823bdc34d7e8c -->
+<!-- gentl-catalog:end -->

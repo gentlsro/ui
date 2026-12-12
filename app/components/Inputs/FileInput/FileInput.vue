@@ -24,6 +24,15 @@ const { getFieldProps } = useFieldUtils()
 const model = defineModel<IFileInputProps['modelValue']>({ default: () => [] })
 
 const {
+  controlAttrs,
+  validationResult,
+  focus,
+  blur,
+  clear,
+  getInputElement,
+  isTouched,
+  handleFocus,
+  handleKeydown,
   fileFieldEl,
   fileInputEl,
   isOverDropZone,
@@ -37,18 +46,64 @@ const mergedProps = computed(() => {
 
 // Layout
 const fieldProps = getFieldProps(props)
+
+defineExpose({ focus, blur, clear, getInputElement, isTouched })
 </script>
 
 <template>
   <Field
     ref="fileFieldEl"
     v-bind="mergeProps(fieldProps, $attrs)"
+    :validation="validationResult"
     :ui="mergedProps.ui"
     :model-value="model"
+    :control-attrs
     has-content
     class="file-input"
     :class="{ 'dragged-over': isOverDropZone }"
+    @focus="handleFocus"
+    @blur="emits('blur')"
+    @keydown="handleKeydown"
   >
+    <template
+      v-if="$slots.append"
+      #append
+    >
+      <slot
+        name="append"
+        :focus
+        :clear
+      />
+    </template>
+
+    <template
+      v-if="$slots.prepend"
+      #prepend
+    >
+      <slot
+        name="prepend"
+        :focus
+        :clear
+      />
+    </template>
+
+    <template
+      v-if="$slots.hint"
+      #hint
+    >
+      <slot name="hint" />
+    </template>
+
+    <template
+      v-if="$slots.label"
+      #label="labelProps"
+    >
+      <slot
+        name="label"
+        v-bind="labelProps"
+      />
+    </template>
+
     <slot
       :open-file-dialog
       :is-over-drop-zone

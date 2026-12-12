@@ -5,6 +5,7 @@ import type { IListItem } from './types/list-item.type'
 import type { IListProps } from './types/list-props.type'
 
 // Functions
+import { getListLabelParts } from './functions/get-list-label-parts'
 import { isListItemSelected } from './functions/helpers/is-list-item-selected'
 
 // Store
@@ -50,6 +51,7 @@ const {
   rowComponent,
   selection,
   selectionConfig,
+  searchConfig,
   dragMeta,
   groupBy,
   itemKey,
@@ -69,6 +71,23 @@ const el = useTemplateRef<FloatingTarget>('el')
 const isDragging = ref(false)
 const moveHandleEl = useTemplateRef<ListMoveHandleExpose>('moveHandleEl')
 const item = toRef(props, 'item')
+
+// Only map normalized match offsets for rendered rows, including in virtual lists.
+const { normalizeText } = useText()
+const config = useRuntimeConfig()
+const labelParts = computed(() => {
+  const { label, _matches } = item.value
+
+  if (!_matches?.length || typeof label !== 'string') {
+    return
+  }
+
+  const normalize = searchConfig.value?.normalizeFnc ?? (config.public.transliterate
+    ? (text: string) => normalizeText(transliterate(text, { returnUnmatched: true }))
+    : normalizeText)
+
+  return getListLabelParts(label, _matches, normalize)
+})
 
 const isNew = computed(() => '_isNew' in item.value)
 const isAdded = computed(() => !!addedItemById.value[item.value.id])
@@ -248,8 +267,22 @@ onBeforeUnmount(() => {
         <span
           data-slot="label"
           :class="classes.label"
-          v-html="item._highlighted"
-        />
+        >
+          <template v-if="labelParts">
+            <template
+              v-for="(part, partIndex) in labelParts"
+              :key="partIndex"
+            >
+              <mark
+                v-if="part.matched"
+                data-slot="match"
+                :class="classes.match"
+              >{{ part.text }}</mark>
+              <template v-else>{{ part.text }}</template>
+            </template>
+          </template>
+          <template v-else>{{ item.label }}</template>
+        </span>
 
         <!-- New / Added item badge -->
         <span

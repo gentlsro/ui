@@ -136,7 +136,7 @@ defineExpose({
         class="self-center"
         no-dim
         no-hover-effect
-        icon="i-majesticons:chevron-left"
+        icon="i-lucide:chevron-left"
         @pointerdown.stop.prevent="handleScrollViaBtn(false, 'x', $event)"
         @click="handleKeyboardClick($event, false)"
       />
@@ -168,7 +168,7 @@ defineExpose({
         class="self-center"
         no-dim
         no-hover-effect
-        icon="i-majesticons:chevron-right"
+        icon="i-lucide:chevron-right"
         @pointerdown.stop.prevent="handleScrollViaBtn(true, 'x', $event)"
         @click="handleKeyboardClick($event, true)"
       />

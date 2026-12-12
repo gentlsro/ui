@@ -30,6 +30,7 @@ const {
   breakpoint,
   isSmallerScreen,
   draggedItem,
+  collapsedById,
   columns: storeColumns,
   items: storeItems,
   getFilterComponentFnc: storeGetFilterComponentFnc,
@@ -111,7 +112,12 @@ useResizeObserver(queryBuilderEl, entries => {
   }
 })
 
+function expandAll() {
+  collapsedById.value = {}
+}
+
 defineExpose({
+  expandAll,
   clearFilter,
   getModifiedColumnFilters,
   getModifiedColumnFilter,

@@ -85,13 +85,24 @@ async function focusFirstInvalidField() {
   await nextTick()
 
   const form = formEl.value
-  const invalid = form?.querySelector<HTMLElement>('[aria-invalid="true"]')
+  const active = document.activeElement
+  const invalid = '[aria-invalid="true"]'
 
-  if (!invalid || document.activeElement?.closest('[aria-invalid="true"]')) {
+  if (!form || (form.contains(active) && active?.closest(invalid))) {
     return
   }
 
-  invalid.focus()
+  // Hidden or disabled controls cannot take focus. Try the next error in DOM order.
+  for (const field of form.querySelectorAll<HTMLElement>(invalid)) {
+    if (field.matches(':disabled, [aria-disabled="true"]')) {
+      continue
+    }
+
+    field.focus()
+    if (document.activeElement !== active) {
+      break
+    }
+  }
 }
 
 const { start: scheduleFocus } = useTimeoutFn(handleFocusFirstInput, 0, { immediate: false })

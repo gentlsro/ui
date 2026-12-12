@@ -6,7 +6,7 @@ import { tv } from '../../theme/tv'
  */
 export const yearMonthSelectorTheme = tv({
   slots: {
-    pickerIcon: 'i-formkit:month size-6 shrink-0 cursor-default text-muted group-data-[size=sm]/wrapper:size-4 group-data-[size=xs]/wrapper:size-3.5',
+    pickerIcon: 'i-lucide:calendar-days size-6 shrink-0 cursor-default text-muted group-data-[size=sm]/wrapper:size-4 group-data-[size=xs]/wrapper:size-3.5',
   },
   variants: {
     editable: { true: { pickerIcon: 'cursor-pointer' } },

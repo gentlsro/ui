@@ -1,6 +1,7 @@
 import type { FactoryOpts } from 'imask'
 
 // Types
+import type { IInputEmits } from './input-contract.type'
 import type { IInputProps } from './input-props.type'
 import type { IInputWrapperEventHandlers } from '../../InputWrapper/types/input-wrapper-event-handlers.type'
 
@@ -12,11 +13,7 @@ type MaskRefs = {
 
 export type IInputUtilsOptions = {
   props: Omit<IInputProps, 'mask' | 'name'>
-  emit: {
-    (event: 'focus'): void
-    (event: 'clear'): void
-    (event: 'blur', value: FocusEvent): void
-  }
+  emit: IInputEmits
   maskRef: Ref<FactoryOpts>
   /** Reformat the typed value instead of reinterpreting digits on mask changes. */
   preserveValueOnMaskChange?: boolean

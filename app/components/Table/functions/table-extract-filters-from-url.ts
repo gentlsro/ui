@@ -34,10 +34,7 @@ let columnsByField: Record<string, TableColumn<any>> = {}
 let columnsByFilterField: Record<string, TableColumn<any>> = {}
 
 /**
- * Will generate the appropriate path for the current row
- * The result will look like this: `0.children.1.children.2`
- */
-/**
+ * Ignore empty entries before numeric conversion so an empty list never becomes [0].
  * Splits a list value on its commas. The serializer escapes a comma or a backslash inside an item with a backslash,
  * so `(a\,b,c)` reads as `a,b` and `c`
  */
@@ -51,14 +48,18 @@ function splitListValue(text: string): string[] {
     if (char === '\\' && idx + 1 < text.length) {
       current += text[++idx]
     } else if (char === ',') {
-      values.push(current)
-      current = ''
+      if (current) {
+        values.push(current)
+        current = ''
+      }
     } else {
       current += char
     }
   }
 
-  values.push(current)
+  if (current) {
+    values.push(current)
+  }
 
   return values
 }

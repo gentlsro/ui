@@ -1,8 +1,1 @@
-export type IColorInputExpose = {
-  isTouched: () => boolean
-  focus: (alignCursor?: boolean, preventScroll?: boolean) => void
-  select: () => void
-  blur: () => void
-  clear: (shouldFocusAfterClear?: boolean) => void
-  getInputElement: () => HTMLInputElement | HTMLTextAreaElement | undefined
-}
+export type { IInputExpose as IColorInputExpose } from '../../types/input-contract.type'

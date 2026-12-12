@@ -1,3 +1,5 @@
+import { useInputValidationUtils } from '../../functions/useInputValidationUtils'
+
 // Types
 import type { ShallowRef } from 'vue'
 import type { IFileInputProps } from '../types/file-input-props.type'
@@ -39,6 +41,7 @@ export function useFileInput(payload: {
   emit: IFileInputEmits
 }) {
   const { model, props, emit } = payload
+  const { validationResult } = useInputValidationUtils(props, { includeChildren: true })
 
   // Layout
   const fileFieldEl = ref<{
@@ -62,11 +65,52 @@ export function useFileInput(payload: {
   // VueUse's own `dataTypes`/`multiple` checks, so those belong here too.
   const isEditable = () => !props.readonly && !props.disabled
 
+  const touched = ref(false)
+  const controlAttrs = computed(() => ({
+    'role': 'group',
+    'aria-label': toValue(props.label) || $t('file.add'),
+    'aria-keyshortcuts': isEditable() ? 'Enter Space' : undefined,
+  }))
+
+  // Validation focuses the visible field. Only explicit activation opens the picker.
+  function getInputElement() {
+    return fileFieldEl.value?.controlElement
+  }
+
+  function focus() {
+    getInputElement()?.focus()
+  }
+
+  function handleFocus() {
+    touched.value ||= isEditable()
+    emit('focus')
+  }
+
+  function handleKeydown(event: KeyboardEvent) {
+    if (event.target !== getInputElement() || !isEditable() || (event.key !== 'Enter' && event.key !== ' ')) {
+      return
+    }
+
+    event.preventDefault()
+    event.stopPropagation()
+    openFileDialog()
+  }
+
+  function clear(restoreFocus = false) {
+    model.value = []
+    reset()
+    emit('clear')
+    if (restoreFocus) {
+      focus()
+    }
+  }
+
   function openFileDialog() {
     if (!isEditable()) {
       return
     }
 
+    touched.value = true
     open({
       accept: props.accept || '*',
       multiple: !!props.multi,
@@ -103,6 +147,7 @@ export function useFileInput(payload: {
       return
     }
 
+    touched.value = true
     const filesArray = accepted.map(file => new FileModel({ file }))
 
     if (props.multi) {
@@ -121,6 +166,7 @@ export function useFileInput(payload: {
       return
     }
 
+    touched.value = true
     emit('filesRemoved', [model.value[Number(idx)]])
     model.value = model.value.toSpliced(idx, 1)
   }
@@ -128,6 +174,15 @@ export function useFileInput(payload: {
   onChange(handleAddFile)
 
   return {
+    controlAttrs,
+    validationResult,
+    focus,
+    blur: () => getInputElement()?.blur(),
+    clear,
+    getInputElement,
+    isTouched: () => touched.value,
+    handleFocus,
+    handleKeydown,
     fileFieldEl,
     fileInputEl,
     model,

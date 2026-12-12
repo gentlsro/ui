@@ -133,7 +133,7 @@ const ui = computed(() => {
                 :class="ui.value"
               >
                 <span class="mini-card__link-label">
-                  <span class="i-ph:link absolute top-[0.1rem] left-0 size-4 min-h-4 min-w-4" />
+                  <span class="i-lucide:link absolute top-[0.1rem] left-0 size-4 min-h-4 min-w-4" />
                   <span class="pl-1">{{ getShownValue(val) }}</span>
                 </span>
               </UILink>
@@ -173,7 +173,7 @@ const ui = computed(() => {
               :class="ui.previousValue"
             >
               <span class="mini-card__link-label">
-                <span class="i-ph:link absolute top-[0.1rem] left-0 size-4 min-h-4 min-w-4" />
+                <span class="i-lucide:link absolute top-[0.1rem] left-0 size-4 min-h-4 min-w-4" />
                 <span>{{ getShownValue(val) }}</span>
               </span>
             </UILink>

@@ -9,7 +9,6 @@ import type { IListItemToAdd } from './types/list-item-to-add.type'
 // Functions
 import { listGetExposed } from './functions/list-get-exposed'
 import { useListKeyboard } from './composables/useListKeyboard'
-import { useListItemAdding } from './composables/useListItemAdding'
 import { useListCombobox } from './composables/useListCombobox'
 import { getListItemKey } from './functions/helpers/get-list-item-key'
 
@@ -28,25 +27,11 @@ defineSlots<IListSlots>()
 const uuid = generateUUID()
 provideLocal(LIST_ID_KEY, uuid)
 
-// Utils
-const mergedProps = computed(() => {
-  return getComponentMergedProps('list', props)
-})
-
 // Store
 const listStore = useListStore({ listProps: props })
 const {
-  // Configs
-  ui: uiStore,
+  mergedProps,
   classes,
-  addConfig,
-  sortingConfig,
-  searchConfig,
-  loadData,
-  selectionConfig,
-  groupBySource: groupBySourceStore,
-
-  // Layout
   isLoading,
   listEl,
   search,
@@ -60,7 +45,6 @@ const {
   itemFocusedIdx,
   isFocusedWithin,
   emits: storeEmits,
-  modifiers,
 } = listStore
 
 // Inside a combobox (a Selector's menu), it reads the rows and the selection from the store
@@ -88,7 +72,6 @@ storeEmits.value = {
 }
 
 // Layout
-const groupBySource = toRef(props, 'groupBy', [])
 const items = defineModel<IItem[]>('items') as Ref<IItem[]>
 
 const isSearchInputVisible = computed(() => {
@@ -102,30 +85,10 @@ const isSearchInputVisible = computed(() => {
 // Sync with store
 syncRef(items, storeItems, { direction: 'both', immediate: false })
 
-const addConfigRef = computed(() => mergedProps.value.addConfig)
-const searchConfigRef = computed(() => mergedProps.value.searchConfig)
-const loadDataRef = computed(() => mergedProps.value.loadData)
-const sortingConfigRef = computed(() => mergedProps.value.sortingConfig)
-const modifiersRef = computed(() => mergedProps.value.modifiers)
-const selectionConfigRef = computed(() => mergedProps.value.selectionConfig)
-const uiRef = computed(() => mergedProps.value.ui)
-
-syncRefs(groupBySource, groupBySourceStore)
-syncRefs(addConfigRef, addConfig)
-syncRefs(loadDataRef, loadData)
-syncRefs(searchConfigRef, searchConfig)
-syncRefs(sortingConfigRef, sortingConfig)
-syncRefs(modifiersRef, modifiers)
-syncRefs(selectionConfigRef, selectionConfig)
-syncRefs(uiRef, uiStore)
-
 // Keyboard: the keys pressed anywhere in the List (search input, listbox) move and select the highlighted row
 const { handleKey } = useListKeyboard({ onSubmit: () => emits('submit') })
 
 whenever(() => !isFocusedWithin.value, () => itemFocusedIdx.value = -1)
-
-// Adding
-useListItemAdding()
 
 // Initial load data
 const isImmediate = mergedProps.value.loadData?.immediate !== false
@@ -135,11 +98,7 @@ const isImmediate = mergedProps.value.loadData?.immediate !== false
 if (mergedProps.value.loadData?.fnc && isImmediate) {
   listStore.fetchAndSetData()
     .then(() => isFirstFetch.value = false)
-}
-
-// Otherwise, we just trigger the watcher
-else if (storeItems.value) {
-  storeItems.value = [...storeItems.value]
+} else {
   isFirstFetch.value = false
 }
 

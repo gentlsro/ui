@@ -212,7 +212,7 @@ const rowBtnClass = 'rounded-md text-faint hover:bg-hover hover:text-ink'
         <!-- <Btn
           size="sm"
           no-uppercase
-          icon="i-carbon:reset"
+          icon="i-lucide:rotate-ccw"
           :label="$t('table.resetColumnVisibility')"
         /> -->
       </template>
