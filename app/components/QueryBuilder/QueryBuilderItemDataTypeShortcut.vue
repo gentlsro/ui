@@ -21,7 +21,7 @@ const component = computed(() => getInputByDataType(props.dataType))
 
 const shortcutIcon = computed(() => {
   if (props.custom) {
-    return 'i-carbon:area-custom'
+    return 'i-lucide:vector-square'
   }
 
   return component.value?.icon

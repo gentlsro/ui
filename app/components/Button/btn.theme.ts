@@ -1,10 +1,6 @@
 import { tv } from '../../theme/tv'
 
-/**
- * The Btn look. Btn keeps its `ui` callbacks (`containerClass: ({ defaults }) => …`): `defaults.all` of each part is
- * the class this theme resolves for the button's props, and what a callback returns is merged so a class that
- * conflicts with a default replaces it (`${defaults.all} p-0` drops the label padding)
- */
+/** Shared by native buttons and links. Slot classes override the resolved variants. */
 export const btnTheme = tv({
   slots: {
     base: 'relative flex items-center select-none transition-colors duration-150 [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none]',
@@ -64,3 +60,4 @@ export const btnTheme = tv({
 })
 
 export type BtnSize = keyof typeof btnTheme.variants.size
+export type IBtnUi = Partial<Record<keyof typeof btnTheme.slots, string>>

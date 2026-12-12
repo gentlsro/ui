@@ -136,7 +136,7 @@ defineExpose({ focus, select })
         v-else
         data-slot="icon"
         aria-hidden="true"
-        :class="[classes.icon, isCollapsed ? 'i-hugeicons:folder-01' : 'i-hugeicons:folder-02']"
+        :class="[classes.icon, isCollapsed ? 'i-lucide:folder' : 'i-lucide:folder-open']"
       />
     </template>
 

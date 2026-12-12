@@ -1,6 +1,7 @@
 import type { AllowedComponentProps, CSSProperties } from 'vue'
 
 // Types
+import type { IBtnUi } from '../btn.theme'
 import type { ITooltipProps } from '../../Tooltip/types/tooltip-props.type'
 import type { IUILinkProps } from '../../Link/types/link-props.type'
 
@@ -177,9 +178,10 @@ export type IBtnProps<T extends CustomPresets = Record<string, never>> = IBtnNav
   }
 
   /**
-   * Visual configuration
+   * Tailwind classes by part. For example, `{ base: 'rounded-full', label: 'font-semibold' }`.
+   * Class strings merge after existing callbacks. Inline styles keep normal CSS precedence.
    */
-  ui?: {
+  ui?: IBtnUi & {
     /**
      * Class applied to the container (button element)
      */

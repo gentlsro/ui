@@ -34,7 +34,7 @@ export const treeTheme = tv({
     // (the line where a dragged node lands)
     dropIndicator: 'pointer-events-none absolute top-0 right-0 left-[var(--left,12px)] z-1 h-0.5 bg-primary-ink [transform:translateY(calc(var(--translateY)*1px))]',
     dropIndicatorIcon: 'relative -left-3 size-4 rounded-custom bg-surface text-primary-ink',
-    dropIndicatorArrow: 'i-tabler:arrow-back size-full',
+    dropIndicatorArrow: 'i-lucide:corner-down-left size-full',
     // (the parent a dragged node lands in)
     dropParent: 'pointer-events-none absolute top-0 right-0 left-[calc(var(--left)*1px)] z-1 h-[calc(var(--height)*1px)] rounded-custom bg-primary-ink/20 [transform:translateY(calc(var(--translateY)*1px))]',
   },

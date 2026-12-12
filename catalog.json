@@ -1,0 +1,43 @@
+{
+  "Btn": {
+    "usage": "<Btn label=\"Save\" size=\"sm\" :ui=\"{ base: 'rounded-full' }\" />",
+    "keywords": [
+      "button",
+      "action"
+    ]
+  },
+  "Checkbox": {
+    "usage": "<script setup lang=\"ts\">\nconst accepted = ref(false)\n</script>\n<template>\n  <Checkbox v-model=\"accepted\" label=\"Accept terms\" />\n</template>"
+  },
+  "FileInput": {
+    "keywords": [
+      "file upload",
+      "dropzone"
+    ],
+    "usage": "<FileInput label=\"Attachments\" />"
+  },
+  "useArk": {
+    "keywords": [
+      "form validation",
+      "required field",
+      "schema",
+      "errors",
+      "submit",
+      "validationPath"
+    ],
+    "contracts": "app/stores/validation-reader.ts",
+    "usage": "import { type } from 'arktype'\nconst name = ref('')\nconst schema = type({ name: 'string > 0' })\nconst { validate, reset, validation } = useArk({ schema, state: { name } })\nconst nameMeta = computed(() => validation.getMeta('name'))"
+  },
+  "useZod": {
+    "keywords": [
+      "form validation",
+      "required field",
+      "schema",
+      "errors",
+      "submit",
+      "validationPath"
+    ],
+    "contracts": "app/stores/validation-reader.ts",
+    "usage": "import { z } from 'zod'\nconst name = ref('')\nconst schema = z.object({ name: z.string().min(1) })\nconst { validate, reset, validation } = useZod({ schema, state: { name } })\nconst nameMeta = computed(() => validation.getMeta('name'))"
+  }
+}

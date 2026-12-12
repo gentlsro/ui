@@ -1,0 +1,34 @@
+{
+  "remote-list": {
+    "description": "Search a remote customer list with a minimum query length, debounce and request cancellation.",
+    "apis": ["List"],
+    "keywords": ["server side", "async", "abort", "fetch", "API", "minChars"],
+    "notes": [
+      "Replace /api/customers with an endpoint returning { data: [{ id, label }] }. Use payloadKey to match the response field.",
+      "List waits 250 ms after typing and starts at two characters. Pass the supplied signal to cancel superseded requests.",
+      "Keep no-filter when the server decides which rows match, including matches on fields other than the display label."
+    ]
+  },
+  "validated-form": {
+    "description": "Validate text, a selection and a file together with Zod and focus the first invalid field.",
+    "apis": ["Form", "useZod", "TextInput", "Selector", "FileInput", "FileModel", "Banner", "Btn"],
+    "keywords": ["schema", "validationPath", "required", "errors", "reset", "upload"],
+    "notes": [
+      "Use Zod 4 and bind validation-path to the schema key. Omit required to infer the marker, or bind it explicitly to override the marker only.",
+      "Call validate() synchronously on submit. Errors then follow edits until reset(). Reset the model separately to clear its values.",
+      "Form focuses the first available invalid control. Selector can open its list. FileInput focuses the field without opening a file chooser.",
+      "FileInput returns an array of FileModel objects even for one file. This example rejects empty files locally. Both FileInput and FileInputSimple show errors on individual files."
+    ]
+  },
+  "ark-form": {
+    "description": "Validate nested address fields with ArkType and a named form scope.",
+    "apis": ["Form", "useArk", "TextInput", "Banner"],
+    "keywords": ["schema", "validationPath", "form validation", "nested", "scope", "errors", "postal code"],
+    "notes": [
+      "Give independent forms different scopes. Use the same scope on the registration and each validation-path object.",
+      "Scope submission collects all registered errors. A field reads the nearest matching owner. Pass local: false to getMeta to include other owners.",
+      "validation.validate() returns error messages. The top-level validate() returns structured errors with $path and $message. Both expose isValid.",
+      "The state and paths use schema input types. Apply transforms separately when you need parsed output."
+    ]
+  }
+}

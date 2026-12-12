@@ -348,7 +348,7 @@ defineExpose({
                             v-for="(event, idx) in eventsOf(cell.date)"
                             :key="idx"
                             data-slot="event"
-                            :class="[theme.event({ class: ui?.event }), event.color, event.icon || 'i-ic:round-lens']"
+                            :class="[theme.event({ class: ui?.event }), event.color, event.icon || 'i-material-symbols:circle']"
                           />
                         </span>
                       </span>

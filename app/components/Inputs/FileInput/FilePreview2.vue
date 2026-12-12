@@ -31,7 +31,7 @@ watch(() => props.file, () => isPreviewOpen.value = false)
 
 const icon = computed(() => {
   const icon = ICON_BY_FILE_TYPE[props.file.type as keyof typeof ICON_BY_FILE_TYPE]
-    || 'i-solar:file-linear'
+    || 'i-lucide:file'
 
   return icon
 })
@@ -182,7 +182,7 @@ const downloadUrl = computed(() => {
       >
         <!-- Upload failed -->
         <template v-if="file.hasError">
-          <div class="i-ion:close text-danger h-12 w-12" />
+          <div class="i-lucide:x text-danger h-12 w-12" />
 
           <span class="text-sm tracking-wide text-ca text-center">
             {{ $t('file.uploadFailed') }}
@@ -198,7 +198,7 @@ const downloadUrl = computed(() => {
 
         <!-- To be uploaded -->
         <template v-else-if="!file.isUploading && !file.isUploaded">
-          <div class="i-ion:cloud-upload text-ca h-12 w-12" />
+          <div class="i-lucide:cloud-upload text-ca h-12 w-12" />
 
           <p class="tracking-wide text-ca text-[0.8125rem]/5">
             {{ $t('file.added') }}
@@ -229,7 +229,7 @@ const downloadUrl = computed(() => {
         v-if="imageUrl"
         class="file-preview__overlay"
       >
-        <div class="i-ph:eye-bold text-[1.5rem]" />
+        <div class="i-lucide:eye text-[1.5rem]" />
       </div>
     </div>
 

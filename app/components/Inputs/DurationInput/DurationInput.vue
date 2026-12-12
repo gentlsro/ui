@@ -4,6 +4,7 @@ import { MODIFIER_BY_UNIT } from '#layers/utilities/app/composables/useDuration'
 import type { DurationUnit } from '#layers/utilities/app/composables/useDuration'
 
 // Types
+import type { IInputEmits, IInputExpose } from '../types/input-contract.type'
 import type { IDurationInputProps } from './types/duration-input-props.type'
 
 defineOptions({ inheritAttrs: false })
@@ -12,10 +13,8 @@ const props = withDefaults(defineProps<IDurationInputProps>(), {
   ...getComponentProps('durationInput'),
 })
 
-defineEmits<{
-  (e: 'update:modelValue', val?: IDurationInputProps['modelValue']): void
-  (e: 'focus'): void
-  (e: 'blur'): void
+defineEmits<IInputEmits & {
+  (e: 'enter', event: KeyboardEvent): void
 }>()
 
 // Utils
@@ -114,10 +113,12 @@ function handleDurationUnitChange(unit: DurationUnit) {
 
 defineExpose({
   isTouched: () => numberInputEl.value?.isTouched() ?? false,
-  focus: () => numberInputEl.value?.focus(),
+  clear: shouldFocus => numberInputEl.value?.clear(shouldFocus),
+  getInputElement: () => numberInputEl.value?.getInputElement(),
+  focus: (alignCursor, preventScroll) => numberInputEl.value?.focus(alignCursor, preventScroll),
   select: () => numberInputEl.value?.select(),
   blur: () => numberInputEl.value?.blur(),
-})
+} satisfies IInputExpose)
 </script>
 
 <template>
@@ -127,7 +128,9 @@ defineExpose({
     v-model="model"
     :ui="mergedProps.ui"
     @focus="$emit('focus')"
-    @blur="$emit('blur')"
+    @blur="$emit('blur', $event)"
+    @clear="$emit('clear')"
+    @enter="$emit('enter', $event)"
   >
     <!-- Label -->
     <template

@@ -1,5 +1,4 @@
 import type { IUIConfig } from './types/ui-config.type'
-import { extendUIConfig } from './utils/extend-ui-config'
 
 // Constants
 import { BUTTON_PRESET } from './components/Button/constants/button-preset.constant'
@@ -169,7 +168,7 @@ export const defaultComponentsConfig = {
       removeBtn: {
         size: 'auto',
         class: 'size-3! text-danger',
-        icon: 'i-ion:close',
+        icon: 'i-lucide:x',
       },
     },
     merge: ['tooltip', 'removeBtn', 'ui'],
@@ -190,6 +189,9 @@ export const defaultComponentsConfig = {
   // ColorInput
   colorInput: {
     props: {
+      required: undefined,
+      errorVisible: true,
+      errorTakesSpace: true,
       stackLabel: true,
       disallowedColors: [],
       size: 'md',
@@ -243,6 +245,7 @@ export const defaultComponentsConfig = {
   // CurrencyInput
   currencyInput: {
     props: {
+      required: undefined,
       disabled: undefined,
       readonly: undefined,
       errorTakesSpace: true,
@@ -391,6 +394,7 @@ export const defaultComponentsConfig = {
   // DurationInput
   durationInput: {
     props: {
+      required: undefined,
       allowedUnits: ['minute', 'hour', 'day'],
       initialDurationUnit: 'hour',
       errorTakesSpace: true,
@@ -411,6 +415,7 @@ export const defaultComponentsConfig = {
   // Field
   field: {
     props: {
+      required: undefined,
       size: 'md',
       errorTakesSpace: true,
       errorVisible: true,
@@ -427,6 +432,7 @@ export const defaultComponentsConfig = {
   // FieldWithFormatter
   fieldWithFormatter: {
     props: {
+      required: undefined,
       ui: {},
     },
   },
@@ -434,6 +440,7 @@ export const defaultComponentsConfig = {
   // FileInput
   fileInput: {
     props: {
+      required: undefined,
       accept: undefined,
       downloadUrl: undefined,
       errorTakesSpace: true,
@@ -455,6 +462,7 @@ export const defaultComponentsConfig = {
   // FileInputSimple
   fileInputSimple: {
     props: {
+      required: undefined,
       accept: undefined,
       downloadUrl: undefined,
       errorTakesSpace: true,
@@ -480,7 +488,7 @@ export const defaultComponentsConfig = {
       editDisabled: false,
       errors: undefined,
       label: undefined,
-      icon: 'i-iconamoon:send-bold',
+      icon: 'i-lucide:send',
       loading: undefined,
       focusFirstInput: true,
       isEditing: undefined,
@@ -557,6 +565,7 @@ export const defaultComponentsConfig = {
   // InputWrapper
   inputWrapper: {
     props: {
+      required: undefined,
       cursor: 'cursor-text',
       disabled: undefined,
       readonly: undefined,
@@ -1028,6 +1037,7 @@ export const defaultComponentsConfig = {
   // SearchInput
   searchInput: {
     props: {
+      name: '_search',
       clearable: true,
       debounce: 0,
       readonly: undefined,
@@ -1321,6 +1331,7 @@ export const defaultComponentsConfig = {
   // TimeInput
   timeInput: {
     props: {
+      required: undefined,
       disabled: undefined,
       errorTakesSpace: true,
       errorVisible: true,
@@ -1355,8 +1366,7 @@ export const defaultComponentsConfig = {
   // Tooltip
   tooltip: {
     props: {
-      // `withDefaults` takes an array default as a factory, which the config's prop type cannot express
-      delay: (() => [300, 0]) as unknown as [number, number],
+      delay: [300, 0],
       mode: 'hover',
       noArrow: undefined,
       noInheritFontStyle: true,
@@ -1521,6 +1531,7 @@ export const defaultComponentsConfig = {
   // YearMonthSelector
   yearMonthSelector: {
     props: {
+      required: undefined,
       stackLabel: true,
       valueFormat: 'timestamp' as const,
       ui: {},
@@ -1558,4 +1569,4 @@ export const defaultComponentsConfig = {
   },
 } satisfies IUIConfig
 
-export default extendUIConfig(defaultComponentsConfig)
+export default defaultComponentsConfig

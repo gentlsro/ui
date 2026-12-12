@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { mergeProps } from 'vue'
 // Types
+import type { IInputEmits } from '../types/input-contract.type'
 import type { IColorInputExpose } from './types/color-input-expose.type'
 import type { IColorInputProps } from './types/color-props.type'
 
@@ -18,11 +19,8 @@ const props = withDefaults(defineProps<IColorInputProps>(), {
   ...getComponentProps('colorInput'),
 })
 
-const emits = defineEmits<{
-  (e: 'clear'): void
+const emits = defineEmits<IInputEmits & {
   (e: 'update:modelValue', val?: string | undefined | null): void
-  (e: 'focus'): void
-  (e: 'blur', ev: FocusEvent): void
 }>()
 
 // Utils
@@ -201,6 +199,11 @@ defineExpose({
     @click="handleClickWrapper"
   >
     <template #prepend>
+      <slot
+        name="prepend"
+        :clear="clear"
+        :focus="focus"
+      />
       <div
         class="rounded-custom border-1 border-ca"
         :class="size === 'xs' ? 'w-5 h-5 ml-1.5' : 'w-6 h-6 ml-2'"
@@ -263,6 +266,13 @@ defineExpose({
           @update:model-value="handlePickColor"
         />
       </MenuProxy>
+    </template>
+
+    <template
+      v-if="$slots.hint"
+      #hint
+    >
+      <slot name="hint" />
     </template>
 
     <!-- Append -->

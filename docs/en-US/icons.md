@@ -23,12 +23,20 @@ known at runtime.
 
 ## A fixed icon: write the class
 
+UI uses Lucide for standard actions, Material Symbols for specialized or filled glyphs,
+VSCode Icons for file formats and Emojione for flags. To use another collection, install
+its data in your host or your own layer. For example, run
+`bun add @iconify-json/ri` for `i-ri:heart-line`, then restart Nuxt. The generator
+looks in the host first, followed by its layers. Hosts that already provide the full
+`@iconify/json` package can keep using it.
+
 ```vue
 <span class="i-lucide:check" />
 ```
 
-When the app builds, the UI layer finds each icon class in the client sources of the app and of its layers. It puts
-each icon into the stylesheet as a content-hashed SVG under `/_icons`. These icons need no request at runtime.
+When the app builds, the UI layer finds each icon class in the client sources of the app and its layers.
+The generated CSS references content-hashed SVGs under `/_icons`. The browser fetches these static
+assets from the app and can cache them. A plain class skips the runtime icon API.
 
 - Write the whole class literally. The build does not see a name that you assemble at runtime, such as
   ``:class="`i-${name}`"``. Then no CSS exists for it and nothing shows. Use `IconRenderer` for that case.
@@ -57,11 +65,11 @@ props any name:
 <Btn :icon="row.iconName" label="Open" />
 ```
 
-`IconRenderer` accepts every form in the table above. If the name is also built into the stylesheet (because a
-source writes the class), `IconRenderer` uses that SVG. If not, it loads the icon from the server:
+`IconRenderer` accepts every form in the table above. It resolves uncached names through the server.
 
-1. It calls `/api/runtime-icon?name=<collection>:<name>`. The server reads the icon from the app's server bundle. If
-   the bundle does not have the collection, the server gets the icon from the public Iconify API.
+1. It calls `/api/runtime-icon?name=<collection>:<name>`. The server checks the static icon manifest first and
+   returns the built SVG URL when available. It then tries the app's server bundle and, when configured,
+   the public Iconify API for other collections.
 2. The result goes into the SSR payload and Nuxt's data cache, so the client does not request it again.
 3. If the icon does not exist, or the server cannot get it, the element stays empty. Then
    `data-icon-status` is `missing` or `unavailable`.
@@ -89,7 +97,7 @@ The app's `icon` options in `nuxt.config` control this (from `@nuxt/icon`):
 export default defineNuxtConfig({
   icon: {
     // Collections served from the app's own server bundle (offline, no external calls).
-    serverBundle: { collections: ['lucide', 'solar'] },
+    serverBundle: { collections: ['lucide', 'material-symbols'] },
     // An app-specific SVG folder.
     customCollections: [{ prefix: 'my-app', dir: './app/assets/icons' }],
   },
@@ -102,4 +110,6 @@ export default defineNuxtConfig({
   runtime.
 - The `custom` collection (`client/assets/icons`) is only built from classes. To show those icons with
   `IconRenderer` by a name known only at runtime, also register the folder in `icon.customCollections`.
-- The build reads icon data from `@iconify/json`, which includes all collections.
+- Set `serverBundle.collections` explicitly to limit the server payload. Nuxt Icon can
+  otherwise discover every installed collection, including packs used only for static
+  classes. Use an empty list if no runtime collection needs to be served locally.

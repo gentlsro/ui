@@ -12,7 +12,7 @@ import { useTreeDragAndDrop } from '../composables/useTreeDragAndDrop'
 
 // Functions
 import { moveNode } from '../functions/move-node'
-import { searchNodes } from '../functions/search-nodes'
+import { createTreeSearch } from '../functions/search-nodes'
 import { insertNodes } from '../functions/insert-nodes'
 import { removeNodes } from '../functions/remove-nodes'
 import { flattenTreeNodes } from '../functions/flatten-tree-nodes'
@@ -39,7 +39,7 @@ type IConfig<T extends IItem = IItem> = {
 function createStore<T extends IItem = IItem>(injectionKey?: string) {
   const injectionState = createInjectionState((payload?: IConfig<T>) => {
     const { treeProps } = payload ?? {}
-    const { searchDataSync } = useSearching()
+    const searching = useSearching()
 
     const idKey = computed(() => treeProps?.idKey === undefined ? 'id' : treeProps.idKey)
 
@@ -148,7 +148,13 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
     let searchRequest = 0
     let pendingSearchCommit: (() => void) | undefined
     let previousSortingConfig = sortingConfig.value
-    let previousSearchConfig = searchConfig.value
+    // A new input presentation or an equivalent inline config leaves the
+    // candidate set and its search index intact.
+    const queryConfig = computed<ITreeProps<T>['searchConfig']>(previous => {
+      const current = pick(searchConfig.value, 'includeInSearch', 'keepParents', 'fnc', 'fuseSearchToken', 'fuseOptions')
+
+      return isEqual(previous, current) ? previous : current
+    })
 
     onMounted(() => {
       mounted = true
@@ -239,12 +245,23 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
       },
     )
 
+    const searchNodes = computed(() => createTreeSearch<T>({
+      nodesFlattened: nodesFlattened.value,
+      labelKey: labelKey.value,
+      nodeById: nodeById.value,
+      ancestorIdsByNodeId: ancestorIdsByNodeId.value,
+      parentIdByNodeId: parentIdByNodeId.value,
+      childrenIdsByNodeId: childrenIdsByNodeId.value,
+      searchConfig: queryConfig.value,
+      searching,
+    }))
+
     const {
       trigger: searchTrigger,
       ignoreUpdates: ignoreSearchUpdates,
       ignorePrevAsyncUpdates: ignorePreviousSearch,
     } = watchTriggerable(
-      [search, nodesFlattened],
+      [search, nodesFlattened, queryConfig],
       ([search, nodesFlattened]) => {
         const request = ++searchRequest
         pendingSearchCommit = undefined
@@ -252,18 +269,7 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
 
         let result: ITreeNode<T>[] | Promise<ITreeNode<T>[]>
         try {
-          result = searchNodes<T>({
-            nodesFlattened,
-            search: search ?? '',
-            idKey: idKey.value,
-            labelKey: labelKey.value,
-            nodeById: nodeById.value,
-            ancestorIdsByNodeId: ancestorIdsByNodeId.value,
-            parentIdByNodeId: parentIdByNodeId.value,
-            childrenIdsByNodeId: childrenIdsByNodeId.value,
-            searchConfig: searchConfig.value,
-            searchData: searchDataSync,
-          })
+          result = searchNodes.value(search ?? '')
         } catch (error) {
           handleSearchError(error)
 
@@ -335,13 +341,6 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
       if (!isEqual(config, previousSortingConfig)) {
         previousSortingConfig = config
         flattenTrigger()
-      }
-    })
-
-    watch(searchConfig, config => {
-      if (!isEqual(config, previousSearchConfig)) {
-        previousSearchConfig = config
-        searchTrigger()
       }
     })
 
@@ -440,7 +439,6 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
       ignorePreviousFlatten()
       ignorePreviousSearch()
       previousSortingConfig = sortingConfig.value
-      previousSearchConfig = searchConfig.value
 
       return flattenTrigger()
     }

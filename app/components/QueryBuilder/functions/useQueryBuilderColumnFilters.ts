@@ -24,7 +24,7 @@ export function useQueryBuilderColumnFilters(
           id: filter.id,
           field: filter.field,
           comparator: filter.comparator,
-          value: filter.value ?? '',
+          value: filter.value,
           path: `column_filters.chidlren.${filter.id}`,
           dataType: filter.dataType,
           filterField: filter.filterField,

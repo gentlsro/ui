@@ -1,8 +1,1 @@
-export type IDateInputExpose = {
-  isTouched: () => boolean
-  focus: (alignCursor?: boolean, preventScroll?: boolean) => void
-  select: () => void
-  blur: () => void
-  clear: (shouldFocusAfterClear?: boolean) => void
-  getInputElement: () => HTMLInputElement | HTMLTextAreaElement | undefined
-}
+export type { IInputExpose as IDateInputExpose } from '../../types/input-contract.type'

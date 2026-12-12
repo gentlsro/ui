@@ -121,7 +121,7 @@ function handleClose() {
           :label="$t('general.close')"
           no-uppercase
           no-dim
-          icon="i-solar:close-square-broken"
+          icon="i-lucide:square-x"
           class="text-red-700 dark:text-red-400"
           @click="handleClose"
         />

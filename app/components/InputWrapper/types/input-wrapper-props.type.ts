@@ -120,10 +120,10 @@ export type IInputWrapperProps = Omit<IInputLabelProps, 'ui'> & {
   /**
    * Validation object
    */
-  validation?: Pick<IArkResult, 'path' | 'isRequired' | 'messages'>
+  validation?: Pick<IArkResult, 'path' | 'isRequired' | 'messages' | 'isValidationVisible'>
 
   /**
-   * The validation validation path
+   * Schema field path. Errors appear after validation and update as the model changes.
    *
    * It can be a string (path) to the validation node
    * or an object with the `path` and `scope`

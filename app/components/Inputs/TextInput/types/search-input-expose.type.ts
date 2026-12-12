@@ -1,6 +1,1 @@
-export type ISearchInputExpose = {
-  clear: (shouldFocusAfterClear?: boolean) => void
-  focus: () => void
-  blur: () => void
-  select: () => void
-}
+export type { IInputExpose as ISearchInputExpose } from '../../types/input-contract.type'

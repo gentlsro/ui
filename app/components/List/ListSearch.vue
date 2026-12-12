@@ -64,7 +64,7 @@ const inputProps = computed(() => {
 
         <Btn
           size="sm"
-          icon="i-eva:close-fill size-6!"
+          icon="i-lucide:x size-6!"
           :aria-label="$t('general.close')"
           class="list-search__close ml-1 hidden text-danger-ink"
           @click="$hide()"

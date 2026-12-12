@@ -3,6 +3,7 @@ import { mergeProps } from 'vue'
 import { MaskedNumber } from 'imask'
 
 // Types
+import type { IInputEmits } from '../types/input-contract.type'
 import type { INumberInputExpose } from './types/number-input-expose.type'
 import type { INumberInputProps } from './types/number-input-props.type'
 
@@ -23,11 +24,8 @@ const props = withDefaults(defineProps<INumberInputProps>(), {
   ...getComponentProps('numberInput'),
 })
 
-const emits = defineEmits<{
+const emits = defineEmits<IInputEmits & {
   (e: 'update:modelValue', val?: number | undefined | null): void
-  (e: 'blur'): void
-  (e: 'focus'): void
-  (e: 'clear'): void
   (e: 'enter', event: KeyboardEvent): void
 }>()
 

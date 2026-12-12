@@ -36,7 +36,7 @@ export function useQueryBuilderDragAndDrop() {
     }
 
     const headerBottom = row.querySelector(':scope > .qb-group-row')?.getBoundingClientRect().bottom ?? 0
-    const children = [...row.querySelectorAll<HTMLElement>(':scope > .qb-row')]
+    const children = [...row.querySelectorAll<HTMLElement>(':scope > .qb-row:not([hidden])')]
 
     // Over the root's header there is nothing to drop next to, so it means
     // "at the top", i.e. above its first child
@@ -79,6 +79,7 @@ export function useQueryBuilderDragAndDrop() {
     // an indicator at its pre-scroll coordinates.
     if (!qbRow && queryBuilderEl.value) {
       const rows = Array.from(queryBuilderEl.value.querySelectorAll<HTMLElement>('.qb-row'))
+        .filter(row => !row.closest('[hidden]'))
       const itemRows = rows.filter(row => row.classList.contains('qb-item'))
 
       const nearestRows = (itemRows.length ? itemRows : rows)

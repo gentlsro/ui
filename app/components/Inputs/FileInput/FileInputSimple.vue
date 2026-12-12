@@ -29,7 +29,7 @@ const {
   handlePointerDown,
 } = useFieldUtils({
   props,
-  emit: event => event === 'focus' ? emits('focus') : emits('blur'),
+  emit: event => event === 'focus' ? handleFocus() : emits('blur'),
   onFocus: handleOpenDialog,
   getElement: () => fileFieldEl.value?.controlElement,
 })
@@ -38,6 +38,15 @@ const {
 const model = defineModel<IFileInputProps['modelValue']>({ default: () => [] })
 
 const {
+  controlAttrs,
+  validationResult,
+  focus,
+  blur,
+  clear,
+  getInputElement,
+  isTouched,
+  handleFocus,
+  handleKeydown,
   fileFieldEl,
   fileInputEl,
   isOverDropZone,
@@ -51,6 +60,8 @@ const mergedProps = computed(() => {
 
 // Layout
 const fieldProps = getFieldProps(props)
+
+defineExpose({ focus, blur, clear, getInputElement, isTouched })
 
 function handleOpenDialog(ev?: PointerEvent | FocusEvent) {
   if (!(ev instanceof FocusEvent)) {
@@ -66,17 +77,48 @@ const appendClass = computed(() => inputAddonClass(mergedProps.value.ui))
   <Field
     ref="fileFieldEl"
     v-bind="mergeProps(fieldProps, $attrs)"
+    :validation="validationResult"
     :ui="mergedProps.ui"
     :model-value="model"
+    :control-attrs
     :has-content="!!model?.length"
     class="file-input-simple"
     :class="{ 'dragged-over': isOverDropZone }"
-    .focus="handleFocusOrClick"
+    .focus="focus"
+    @keydown="handleKeydown"
     @focus="handleFocusOrClick"
     @blur="handleBlur"
     @pointerdown="handlePointerDown"
     @click="handleClickWrapper"
   >
+    <template
+      v-if="$slots.prepend"
+      #prepend
+    >
+      <slot
+        name="prepend"
+        :focus
+        :clear
+      />
+    </template>
+
+    <template
+      v-if="$slots.hint"
+      #hint
+    >
+      <slot name="hint" />
+    </template>
+
+    <template
+      v-if="$slots.label"
+      #label="labelProps"
+    >
+      <slot
+        name="label"
+        v-bind="labelProps"
+      />
+    </template>
+
     <FileInputSimpleInner
       v-bind="$props"
       :ui="mergedProps.ui"
@@ -98,6 +140,11 @@ const appendClass = computed(() => inputAddonClass(mergedProps.value.ui))
       <div
         :class="appendClass"
       >
+        <slot
+          name="append"
+          :focus
+          :clear
+        />
         <Btn
           icon="i-material-symbols:attachment"
           :aria-label="$t('file.add')"

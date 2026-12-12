@@ -40,6 +40,6 @@ export function createComponent<T extends UIComponent>(payload?: ComponentSource
   return {
     component: markRaw(component),
     props,
-    icon: icon ?? 'i-carbon:unknown',
+    icon: icon ?? 'i-lucide:circle-question-mark',
   }
 }

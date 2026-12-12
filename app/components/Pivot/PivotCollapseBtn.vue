@@ -60,7 +60,7 @@ onMounted(() => {
 <template>
   <Btn
     ref="btnEl"
-    icon="i-flowbite:chevron-right-outline !h-4.5 !w-4.5"
+    icon="i-lucide:chevron-right !h-4.5 !w-4.5"
     class="pivot-collapse-btn shrink-0 p-0.5!"
     :class="{ 'rotate-90': !isCollapsed }"
     size="auto"

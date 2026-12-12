@@ -2,6 +2,7 @@
 import type { FactoryOpts } from 'imask'
 
 // Types
+import type { IInputEmits, IInputExpose } from '../types/input-contract.type'
 import type { IDateTimeFullInputProps } from './types/date-time-full-input-props.type'
 
 // Functions
@@ -22,11 +23,8 @@ const props = withDefaults(defineProps<IDateTimeFullInputProps>(), {
   utc: getComponentProps('dateTimeFullInput').utc ?? (() => useRuntimeConfig().public.useUtc),
 })
 
-const emits = defineEmits<{
+const emits = defineEmits<IInputEmits & {
   (e: 'update:modelValue', val?: Datetime): void
-  (e: 'focus'): void
-  (e: 'blur'): void
-  (e: 'clear'): void
 }>()
 
 /** Used for the time part when only a day is picked */
@@ -218,7 +216,7 @@ function getTimeCursorPosition() {
 
 function markFocused() {
   isBlurred.value = false
-  isTouched.value = !props.disabled && !props.readonly
+  isTouched.value ||= !props.disabled && !props.readonly
 }
 
 function placeCursorOnTime() {
@@ -345,7 +343,7 @@ defineExpose({
   blur,
   clear,
   getInputElement,
-})
+} satisfies IInputExpose)
 </script>
 
 <template>
@@ -405,6 +403,13 @@ defineExpose({
       >
     </template>
 
+    <template
+      v-if="$slots.hint"
+      #hint
+    >
+      <slot name="hint" />
+    </template>
+
     <!-- Append -->
     <template
       v-if="$slots.append || hasClearableBtn || (!readonly && !disabled)"
@@ -430,7 +435,7 @@ defineExpose({
         <div
           v-if="!noPickerIcon && !readonly && !disabled"
           data-slot="picker-icon"
-          class="i-system-uicons:calendar-date"
+          class="i-lucide:calendar"
           :class="PICKER_ICON_CLASS"
           @mousedown="handlePickerIconClick"
           @click.stop.prevent

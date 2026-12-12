@@ -41,7 +41,7 @@ const icon = computed(() => {
 
   const icon
     = ICON_BY_FILE_EXTENSION[ext as keyof typeof ICON_BY_FILE_EXTENSION]
-      || 'i-bi:file-image'
+      || 'i-lucide:file-image'
 
   return icon
 })

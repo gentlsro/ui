@@ -16,73 +16,13 @@ function setAliasPaths(nuxt: Nuxt, alias: string, tsPath: string) {
 }
 
 function generateUIConfigCode(configPaths: { path: string }[]) {
-  return `import { klona } from 'klona/full'
+  return `import { prepareUIConfig } from '#layers/ui/app/config/prepare-ui-config'
 import { customDefu } from '#layers/utilities/app/utils/custom-defu'
 ${configPaths.map(({ path }, idx) => `import config${idx} from '${path}'`).join('\n')}
 
-const uiConfigMerged = customDefu(${configPaths.map((_, idx) => `config${idx}`).join(', ')})
+export const componentDefaults = customDefu(${configPaths.map((_, idx) => `config${idx}`).join(', ')})
 
-type WrapObjects<T> = {
-  [K in keyof T]: T[K] extends Array<any> | object
-    ? T[K] extends null
-      ? null
-      : () => T[K]
-    : T[K];
-}
-
-function wrapObjects<T extends Record<string, any>>(obj: T): WrapObjects<T> {
-  const result = {} as WrapObjects<T>
-
-  for (const key in obj) {
-    if (Object.prototype.hasOwnProperty.call(obj, key)) {
-      const value = obj[key]
-
-      if (Array.isArray(value) || (typeof value === 'object' && value !== null)) {
-        (result as any)[key] = () => klona(value)
-      } else {
-        (result as any)[key] = value
-      }
-    }
-  }
-
-  return result
-}
-
-type WrapProps<T> = {
-  [K in keyof T]: T[K] extends { props: infer P }
-    ? { props: WrapObjects<P> } & Omit<T[K], "props">
-    : T[K];
-};
-
-function wrapProps<T extends Record<string, any>>(obj: T): WrapProps<T> {
-  const result = {} as WrapProps<T>;
-
-  for (const key in obj) {
-    if (Object.prototype.hasOwnProperty.call(obj, key)) {
-      const value = obj[key];
-
-      if (
-        typeof value === "object" &&
-        value !== null &&
-        "props" in value &&
-        typeof value.props === "object" &&
-        value.props !== null
-      ) {
-        (result as any)[key] = {
-          ...value,
-          props: wrapObjects(value.props),
-        };
-      } else {
-        (result as any)[key] = value;
-      }
-    }
-  }
-
-  return result;
-}
-
-export const uiConfig = wrapProps(uiConfigMerged)
-
+export const uiConfig = prepareUIConfig(componentDefaults)
 export type IUIConfig = typeof uiConfig
 export default uiConfig
 `

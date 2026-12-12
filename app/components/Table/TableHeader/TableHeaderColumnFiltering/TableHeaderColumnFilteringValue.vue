@@ -179,6 +179,7 @@ const filterComponentProps = computed(() => {
     v-else-if="isBooleanishComparator"
     v-model="filterValue"
     no-delete
+    :aria-label="column?._label"
     :readonly="!editable"
   />
   <Component

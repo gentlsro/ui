@@ -71,7 +71,7 @@ const ui = computed(() => {
       v-bind="$attrs"
     >
       <TransitionGroup name="list">
-        <NotificationRow
+        <LazyNotificationRow
           v-for="notification in activeNotifications"
           :key="notification.id"
           :notification

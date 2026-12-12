@@ -145,7 +145,7 @@ defineExpose({ focus, select })
         <div
           data-slot="icon"
           aria-hidden="true"
-          class="i-hugeicons:file-01"
+          class="i-lucide:file-text"
           :class="classes.icon"
         />
       </slot>

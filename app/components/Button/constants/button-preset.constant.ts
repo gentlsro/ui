@@ -1,6 +1,6 @@
 export const BUTTON_PRESET = {
   ADD: {
-    icon: 'i-eva:plus-fill',
+    icon: 'i-lucide:plus',
     color: 'text-primary-ink',
   },
   ARCHIVE: {
@@ -12,19 +12,19 @@ export const BUTTON_PRESET = {
     color: 'text-muted',
   },
   CHEVRON_DOUBLE_RIGHT: {
-    icon: 'i-flowbite:chevron-double-right-outline',
+    icon: 'i-lucide:chevrons-right',
     color: 'text-muted',
   },
   CHEVRON_RIGHT: {
-    icon: 'i-flowbite:chevron-right-outline',
+    icon: 'i-lucide:chevron-right',
     color: 'text-muted',
   },
   CLOSE: {
-    icon: 'i-ion:close',
+    icon: 'i-lucide:x',
     color: 'text-danger',
   },
   DONE: {
-    icon: 'i-akar-icons:circle-check',
+    icon: 'i-lucide:circle-check',
     color: 'text-positive-ink',
   },
   EDIT: {
@@ -32,7 +32,7 @@ export const BUTTON_PRESET = {
     color: 'text-primary-ink',
   },
   FILTER: {
-    icon: 'i-ic:round-filter-alt',
+    icon: 'i-lucide:funnel',
     color: 'text-muted',
   },
   FORWARD: {
@@ -40,15 +40,15 @@ export const BUTTON_PRESET = {
     color: 'text-muted',
   },
   HELP: {
-    icon: 'i-mdi:help-circle',
+    icon: 'i-lucide:circle-question-mark',
     color: 'text-info-ink',
   },
   LAUNCH: {
-    icon: 'i-mdi:launch',
+    icon: 'i-lucide:external-link',
     color: 'text-subtle',
   },
   MORE: {
-    icon: 'i-mdi:dots-vertical',
+    icon: 'i-lucide:ellipsis-vertical',
     color: 'text-muted',
   },
   RESTORE: {
@@ -60,11 +60,11 @@ export const BUTTON_PRESET = {
     color: 'text-positive-ink',
   },
   TRASH: {
-    icon: 'i-iconamoon:trash',
+    icon: 'i-lucide:trash-2',
     color: 'text-danger',
   },
   SEARCH: {
-    icon: 'i-carbon:search',
+    icon: 'i-lucide:search',
     color: 'text-muted',
   },
 }

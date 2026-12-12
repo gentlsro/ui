@@ -167,11 +167,12 @@ async function handleDelete() {
 }
 
 // Validation
+const scope = `_layoutSaveDialog_${useId()}`
 const { validation } = useArk({
   name: 'TableLayoutSaveDialog',
   state: layout,
   schema: type({ name: 'string > 0' }),
-  scope: '_layoutSaveDialog',
+  scope,
 })
 
 // Styles
@@ -204,7 +205,7 @@ const headerClass = 'pb-1 text-xs font-medium text-subtle'
         :label="$t('table.layoutName')"
         stack-label
         class="md:col-span-2"
-        :validation-path="{ path: 'name', scope: '_layoutSaveDialog' }"
+        :validation-path="{ path: 'name', scope }"
       />
 
       <Separator :ui="{ base: 'my-2 md:col-span-2' }" />

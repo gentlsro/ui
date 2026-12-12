@@ -43,7 +43,7 @@ export type IInputLabelProps = {
   layout?: 'inline' | 'label-inside' | 'regular'
 
   /**
-   * Adds `*` ater the label to indicate it's a required field
+   * Show a required marker. Omit to infer it from validation. This does not change the schema.
    */
   required?: boolean
 

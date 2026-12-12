@@ -228,7 +228,7 @@ function setColor(color: { tw: string, hex: string, rgba: string }) {
             class="color-block color-block--eyedropper"
             @click="openEyeDropper()"
           >
-            <div class="i-mdi:eyedropper" />
+            <div class="i-lucide:pipette" />
           </button>
         </div>
       </div>
@@ -268,7 +268,7 @@ function setColor(color: { tw: string, hex: string, rgba: string }) {
         v-if="typeof opacity === 'number' && rgba"
         class="flex items-center gap-2"
       >
-        <div class="i-ic:sharp-opacity self-center text-ca ml-1" />
+        <div class="i-material-symbols:opacity-rounded self-center text-ca ml-1" />
 
         <RangeInput
           v-model="opacity"

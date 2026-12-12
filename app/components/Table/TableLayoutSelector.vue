@@ -192,7 +192,7 @@ const actionClass = 'rounded-md font-medium text-muted hover:bg-hover hover:text
             >
               <template #confirmation>
                 <div class="flex items-center justify-center">
-                  <div class="i-clarity:warning-solid size-8 text-danger-ink" />
+                  <div class="i-material-symbols:warning-rounded size-8 text-danger-ink" />
                 </div>
 
                 <span class="px-3 py-1 text-center text-xs text-subtle">

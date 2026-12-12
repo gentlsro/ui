@@ -145,7 +145,11 @@ export default defineNuxtModule<ModuleOptions>({
     // (two copies of Vite+'s core types compare too deep to check)
     addVitePlugin(tailwindcss() as unknown as Parameters<typeof addVitePlugin>[0])
 
-    const icons = createIconCssGenerator({ processor: iconAssetProcessor })
+    const icons = createIconCssGenerator({
+      cwd: nuxt.options.rootDir,
+      layerRoots: roots,
+      processor: iconAssetProcessor,
+    })
     const ICONS_ID = 'virtual:gentl-ui-icons.css'
     // (a path-like id, as UnoCSS's `/__uno.css`: Vite serves and links it like a file)
     const RESOLVED_ICONS_ID = '/__gentl-ui-icons.css'

@@ -3,6 +3,7 @@ import { mergeProps } from 'vue'
 import type { FactoryOpts } from 'imask'
 
 // Types
+import type { IInputEmits } from '../types/input-contract.type'
 import type { IDateInputExpose } from './types/date-input-expose.type'
 import type { IDateInputProps } from './types/date-input-props.type'
 
@@ -25,11 +26,8 @@ const props = withDefaults(defineProps<IDateInputProps>(), {
   utc: getComponentProps('dateInput').utc ?? (() => useRuntimeConfig().public.useUtc),
 })
 
-const emits = defineEmits<{
+const emits = defineEmits<IInputEmits & {
   (e: 'update:modelValue', val?: Datetime): void
-  (e: 'focus'): void
-  (e: 'blur'): void
-  (e: 'clear'): void
 }>()
 
 // Utils
@@ -250,7 +248,7 @@ const pickerKeyboard = usePickerKeyboard({
   getInput: () => el.value,
   onFocused: () => {
     isBlurred.value = false
-    isTouched.value = !props.disabled && !props.readonly
+    isTouched.value ||= !props.disabled && !props.readonly
   },
 })
 
@@ -343,6 +341,13 @@ defineExpose({
       >
     </template>
 
+    <template
+      v-if="$slots.hint"
+      #hint
+    >
+      <slot name="hint" />
+    </template>
+
     <!-- Append -->
     <template
       v-if="$slots.append || hasClearableBtn || (!readonly && !disabled)"
@@ -368,7 +373,7 @@ defineExpose({
         <div
           v-if="!noPickerIcon && !readonly && !disabled"
           data-slot="picker-icon"
-          class="i-system-uicons:calendar-date"
+          class="i-lucide:calendar"
           :class="PICKER_ICON_CLASS"
         />
       </div>

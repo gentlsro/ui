@@ -65,7 +65,7 @@ function finishYear() {
       <Btn
         size="auto"
         :class="theme.navBtn({ class: ui?.navBtn })"
-        icon="i-majesticons:chevron-left size-5"
+        icon="i-lucide:chevron-left size-5"
         :aria-label="$t('dateSelectors.previousMonth')"
         data-picker-previous-month
         @click="$emit('navigate', -1, 'month')"
@@ -87,7 +87,7 @@ function finishYear() {
       <Btn
         size="auto"
         :class="theme.navBtn({ class: ui?.navBtn })"
-        icon="i-majesticons:chevron-right size-5"
+        icon="i-lucide:chevron-right size-5"
         :aria-label="$t('dateSelectors.nextMonth')"
         data-picker-next-month
         @click="$emit('navigate', 1, 'month')"
@@ -100,7 +100,7 @@ function finishYear() {
       <Btn
         size="auto"
         :class="theme.navBtn({ class: ui?.navBtn })"
-        icon="i-majesticons:chevron-left size-5"
+        icon="i-lucide:chevron-left size-5"
         :aria-label="$t('dateSelectors.previousYear')"
         data-picker-previous
         @click="$emit('navigate', -1, 'year')"
@@ -145,7 +145,7 @@ function finishYear() {
       <Btn
         size="auto"
         :class="theme.navBtn({ class: ui?.navBtn })"
-        icon="i-majesticons:chevron-right size-5"
+        icon="i-lucide:chevron-right size-5"
         :aria-label="$t('dateSelectors.nextYear')"
         data-picker-next
         @click="$emit('navigate', 1, 'year')"

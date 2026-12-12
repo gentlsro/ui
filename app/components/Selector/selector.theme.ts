@@ -9,7 +9,7 @@ export const selectorTheme = tv({
   slots: {
     // (the selected values of a multi Selector: its chips, wrapping into rows unless they scroll sideways)
     inner: '',
-    dropdownIcon: 'i-fluent:chevron-up-down-24-regular inline shrink-0 cursor-pointer text-muted',
+    dropdownIcon: 'i-lucide:chevrons-up-down inline shrink-0 cursor-pointer text-muted',
     // (merged into the shell's `border` while the menu is open)
     border: '',
   },

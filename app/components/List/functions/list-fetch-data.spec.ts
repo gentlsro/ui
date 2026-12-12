@@ -53,6 +53,22 @@ describe('listFetchData', () => {
     expect(result).toMatchObject({ hasMore: false, totalRows: 10 })
   })
 
+  it('ignores abort rejections but propagates failures of the active request', async () => {
+    const controller = new AbortController()
+    const fetch = () => listFetchData({
+      fn: async fnc => fnc(() => controller),
+      loadData: {
+        fnc: async () => {
+          throw new Error('Request failed')
+        },
+      },
+      items: [],
+    })
+    await expect(fetch()).rejects.toThrow('Request failed')
+    controller.abort()
+    await expect(fetch()).resolves.toBeUndefined()
+  })
+
   it('ignores a superseded request that swallowed its abort', async () => {
     const controller = new AbortController()
 

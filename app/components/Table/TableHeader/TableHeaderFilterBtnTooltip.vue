@@ -44,7 +44,7 @@ const wrapperClass = 'flex gap-1 rounded-custom px-2 py-1'
         class="items-center"
         :class="[wrapperClass]"
       >
-        <div :class="[column.sort === 'asc' ? 'i-ph:sort-descending-bold' : 'i-ph:sort-ascending-bold']" />
+        <div :class="column.sort === 'asc' ? 'i-lucide:arrow-up-narrow-wide' : 'i-lucide:arrow-down-wide-narrow'" />
         <span class="text-xs">
           {{ $t(`general.sorting.${column.sort}`) }}
         </span>

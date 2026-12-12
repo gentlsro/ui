@@ -64,7 +64,7 @@ const menuUi = computed(() => {
 
 const btnProps = computed(() => {
   return {
-    icon: 'i-iconamoon:trash',
+    icon: 'i-lucide:trash-2',
     label: label.value,
     loading: props.loading,
     disabled: props.disabled,

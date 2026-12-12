@@ -80,7 +80,7 @@ const options = computed(() => {
     <Btn
       v-if="view === 'years'"
       size="auto"
-      icon="i-majesticons:chevron-left size-5"
+      icon="i-lucide:chevron-left size-5"
       :class="theme.pageBtn({ class: ui?.pageBtn })"
       :aria-label="$t('dateSelectors.earlierYears')"
       data-picker-previous-years
@@ -123,7 +123,7 @@ const options = computed(() => {
     <Btn
       v-if="view === 'years'"
       size="auto"
-      icon="i-majesticons:chevron-right size-5"
+      icon="i-lucide:chevron-right size-5"
       :class="theme.pageBtn({ class: ui?.pageBtn })"
       :aria-label="$t('dateSelectors.laterYears')"
       data-picker-next-years

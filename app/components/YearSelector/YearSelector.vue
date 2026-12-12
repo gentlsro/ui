@@ -188,7 +188,7 @@ const yearBtnStyle = computed(() => {
     <!-- Previous btn -->
     <Btn
       size="auto"
-      icon="i-majesticons:chevron-left"
+      icon="i-lucide:chevron-left"
       :aria-label="$t('dateSelectors.previousYear')"
       :class="previousBtnClass"
       :style="previousBtnStyle"
@@ -215,7 +215,7 @@ const yearBtnStyle = computed(() => {
     <!-- Next btn -->
     <Btn
       size="auto"
-      icon="i-majesticons:chevron-right"
+      icon="i-lucide:chevron-right"
       :aria-label="$t('dateSelectors.nextYear')"
       :class="nextBtnClass"
       :style="nextBtnStyle"
@@ -241,7 +241,7 @@ const yearBtnStyle = computed(() => {
         <Btn
           tabindex="-1"
           size="xs"
-          icon="i-bi:caret-up-fill"
+          icon="i-lucide:chevron-up"
           class="text-ca"
           name="decrement"
           :aria-label="$t('dateSelectors.earlierYears')"
@@ -270,7 +270,7 @@ const yearBtnStyle = computed(() => {
         <Btn
           tabindex="-1"
           size="xs"
-          icon="i-bi:caret-up-fill rotate-180"
+          icon="i-lucide:chevron-down"
           class="text-ca"
           name="increment"
           :aria-label="$t('dateSelectors.laterYears')"

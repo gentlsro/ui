@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import fc from 'fast-check'
+import { ComparatorEnum } from '$comparatorEnum'
+import { TableColumn } from '../models/table-column.model'
 import { tableExtractFiltersFromUrl } from './table-extract-filters-from-url'
 import { tableSerializeFilters } from './table-serialize-filters'
 
@@ -8,6 +10,27 @@ function parse(qb: string) {
 }
 
 describe('tableExtractFiltersFromUrl', () => {
+  it('drops empty filters without manufacturing a numeric zero or losing explicit zero and false', () => {
+    const qb = '[id].[in].[()],[name].[not.in].[()],[id].[eq].[],[id].[in].[(,0,)],[active].[is].[false]'
+    const { queryBuilder } = tableExtractFiltersFromUrl({
+      searchParams: new URLSearchParams({ qb }),
+      columns: [
+        new TableColumn({ field: 'id', dataType: 'number' }),
+        new TableColumn({ field: 'active', dataType: 'boolean' }),
+      ],
+    })
+
+    expect(queryBuilder).toMatchObject([
+      { value: [] },
+      { value: [] },
+      { value: undefined },
+      { value: [0] },
+      { value: false },
+    ])
+    expect(tableSerializeFilters(queryBuilder)).toBe('[id].[in].[(0)],[active].[is].[false]')
+    expect(tableSerializeFilters([{ field: 'name', comparator: ComparatorEnum.EQUAL, value: '' }])).toBe('')
+  })
+
   it('round-trips nested negated groups', () => {
     const qb = 'not_and([name].[eq].[Alpha],not_or([status].[in].[(Active,x)],and([id].[gt].[2])),[id].[lt].[9])'
     const [root] = parse(qb) as any[]

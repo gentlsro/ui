@@ -252,7 +252,7 @@ function getRoleIcon(role: IPivotConfigurationRole) {
     case 'value':
       return 'i-material-symbols:functions'
     case 'filter':
-      return 'i-ic:round-filter-alt'
+      return 'i-lucide:funnel'
   }
 }
 
@@ -787,7 +787,7 @@ onBeforeUnmount(() => {
         <!-- Search -->
         <div class="relative mx-3 mt-2.5 mb-2 shrink-0">
           <div
-            class="i-carbon:search pointer-events-none absolute top-2 left-2.5 size-3.5 text-subtle"
+            class="i-lucide:search pointer-events-none absolute top-2 left-2.5 size-3.5 text-subtle"
             aria-hidden="true"
           />
 
@@ -1417,7 +1417,7 @@ onBeforeUnmount(() => {
                 >
                   <span>{{ $t(`summary.${getSummaryType(entry)}`) }}</span>
                   <div
-                    class="i-flowbite:chevron-down-outline size-3 transition-transform"
+                    class="i-lucide:chevron-down size-3 transition-transform"
                     :class="{ 'rotate-180': expandedMeasureId === entry.id }"
                     aria-hidden="true"
                   />
@@ -1502,7 +1502,7 @@ onBeforeUnmount(() => {
         >
           <header class="flex h-8.5 items-center gap-1.75 px-2.5 pr-1.5">
             <div
-              class="i-ic:round-filter-alt size-3.75 shrink-0 text-subtle"
+              class="i-lucide:funnel size-3.75 shrink-0 text-subtle"
               aria-hidden="true"
             />
             <span class="text-xs font-semibold text-ink">{{ $t('pivot.filterFields') }}</span>

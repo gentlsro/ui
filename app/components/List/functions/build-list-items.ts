@@ -4,8 +4,8 @@ import type { IListItem } from '../types/list-item.type'
 import type { IListProps } from '../types/list-props.type'
 
 // Functions
+import { createCollectionQuery } from '../../shared/collection-query'
 import { getListItemKey, getListItemLabel } from './helpers'
-import { highlight } from '#layers/utilities/app/functions/highlightText'
 
 type ListItemsPayload = {
   itemKey?: string
@@ -14,6 +14,7 @@ type ListItemsPayload = {
   search?: string
   noFilter?: boolean
   fuseOptions: IFuseOptions
+  /** @deprecated Ignored. Built-in transforms run synchronously. */
   useWorker?: boolean
   groupBy?: GroupItem[]
   sortBy: SortItem[]
@@ -22,11 +23,24 @@ type ListItemsPayload = {
   addedItemById: Record<string, IListItemToAdd>
 }
 
+type ListSearchSource = Pick<ListItemsPayload, 'items' | 'fuseOptions' | 'searchConfig'>
+
 /** Capture Nuxt services during setup; built-in transforms stay synchronous. */
-export function useListItemsTransformer() {
+export function useListItemsTransformer(source?: () => ListSearchSource) {
   const { groupData } = useGrouping()
-  const { searchDataSync } = useSearching()
+  const searching = useSearching()
   const { sortDataSync } = useSorting()
+
+  function prepareSearch({ items, fuseOptions, searchConfig }: ListSearchSource) {
+    return createCollectionQuery(searching, {
+      rowsRef: items,
+      fuseOptions: searchConfig?.highlight ? { ...fuseOptions, includeMatches: true } : fuseOptions,
+      normalizeFnc: searchConfig?.normalizeFnc,
+      fuseSearchToken: searchConfig?.fuseSearchToken,
+    })
+  }
+
+  const indexed = source && computed(() => prepareSearch(source()))
 
   return function transformListItems(payload: ListItemsPayload) {
     const {
@@ -36,7 +50,6 @@ export function useListItemsTransformer() {
       search,
       noFilter,
       fuseOptions,
-      useWorker,
       groupBy,
       sortBy,
       searchConfig,
@@ -52,15 +65,7 @@ export function useListItemsTransformer() {
     if (searchConfig?.enabled && !noFilter) {
       const searched = searchConfig.fnc
         ? searchConfig.fnc(search, items, _extra)
-        : searchDataSync({
-            useWorker,
-            fuseOptions,
-            searchRef: search,
-            rowsRef: items,
-            normalizeFnc: searchConfig.normalizeFnc,
-            fuseSearchToken: searchConfig.fuseSearchToken,
-            _extra,
-          })
+        : (indexed?.value ?? prepareSearch(payload))(search ?? '', _extra)
       if (!Array.isArray(searched)) {
         return searched.then(finish)
       }
@@ -74,55 +79,27 @@ export function useListItemsTransformer() {
     return finish(itemsSearched)
 
     function finish(itemsSearched: IItem[] | FuseResult<IItem>[]) {
-      let _items: Array<IListItem | IGroupRow> = []
+      let _items: Array<IListItem | IGroupRow> = itemsSearched.map((item, index) => {
+        const hit = isFuseResult ? item as FuseResult<IItem> : undefined
+        const row = hit?.item ?? item
+        const label = getListItemLabel(row, itemLabel)
+        const id = getListItemKey(row, itemKey)
 
-      // FIXME: Currently broken
-      // Highlighting
-      // We only highlight when we have less than 100 items (performance)
-      const isHighlighted = searchConfig?.highlight
-        && _items.length <= 100
-        && !!search
-        && isFuseResult
-        && false // NOTE: Remove once fixed
+        if (searchConfig?.fnc && label === search) {
+          _extra.hasExactMatch = true
+        }
 
-      if (isHighlighted) {
-        const { highlightedResult } = highlight(
-          itemsSearched as FuseResult<IItem>[],
-          {
-            keys: fuseOptions.keys,
-            searchValue: search,
-            itemGetter: item => item.item,
-          },
-        )
-
-        _items = highlightedResult.map((item, idx) => {
-          return {
-            ref: item.item,
-            id: getListItemKey(item.item, itemKey),
-            label: getListItemLabel(item.item, itemLabel),
-            _highlighted: item.highlighted,
-            index: idx, // Just prepare for later
-            path: '', // Just prepare for later
-            _isCreate: !!addedItemById[getListItemKey(item.item, itemKey)],
-          }
-        })
-      } else {
-        // Otherwise, we just return the items
-        _items = itemsSearched.map((item, idx) => {
-          const row = (isFuseResult ? item.item : item) as IItem
-          const label = getListItemLabel(row, itemLabel)
-
-          return {
-            ref: row,
-            id: getListItemKey(row, itemKey),
-            label,
-            _highlighted: label,
-            index: idx, // Just prepare for later
-            path: '', // Just prepare for later
-            _isCreate: !!addedItemById[getListItemKey(row, itemKey)],
-          }
-        }) as IListItem[]
-      }
+        return {
+          ref: row,
+          id,
+          label,
+          _highlighted: label,
+          _matches: searchConfig?.highlight ? hit?.matches : undefined,
+          index,
+          path: '',
+          _isCreate: !!addedItemById[id],
+        }
+      })
 
       // Sorting
       const shouldNotSort = !sortingConfig?.enabled
@@ -136,11 +113,7 @@ export function useListItemsTransformer() {
 
       // Grouping
       if (groupBy?.length) {
-        _items = groupData(
-          _items,
-          groupBy,
-          { useWorker },
-        )
+        _items = groupData(_items, groupBy)
       }
 
       return {

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { mergeProps } from 'vue'
 // Types
+import type { IInputEmits } from '../types/input-contract.type'
 import type { ITextInputExpose } from './types/text-input-expose.type'
 import type { ITextInputProps } from './types/text-input-props.type'
 
@@ -17,12 +18,9 @@ const props = withDefaults(defineProps<ITextInputProps>(), {
   ...getComponentProps('textInput'),
 })
 
-const emits = defineEmits<{
+const emits = defineEmits<IInputEmits & {
   (e: 'update:modelValue', val?: string | undefined | null): void
-  (e: 'focus'): void
-  (e: 'blur', ev: FocusEvent): void
   (e: 'enter', event: KeyboardEvent): void
-  (e: 'clear'): void
 }>()
 
 // Utils
@@ -70,7 +68,7 @@ const eyeBtnProps = computed(() => {
   const _props = {
     size: 'auto',
     color: 'ca',
-    icon: isValueTemporaryVisible.value ? 'i-eva:eye-fill' : 'i-eva:eye-off-fill',
+    icon: isValueTemporaryVisible.value ? 'i-lucide:eye' : 'i-lucide:eye-off',
     tabindex: '-1',
   } as IBtnProps
 

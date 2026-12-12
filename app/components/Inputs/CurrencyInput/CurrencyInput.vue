@@ -3,6 +3,7 @@ import { mergeProps } from 'vue'
 import { MaskedNumber } from 'imask'
 
 // Types
+import type { IInputEmits } from '../types/input-contract.type'
 import type { ICurrencyInputExpose } from './types/currency-input-expose.type'
 import type { ICurrencyInputProps } from './types/currency-input-props.type'
 
@@ -25,11 +26,8 @@ const props = withDefaults(defineProps<ICurrencyInputProps>(), {
   ...getComponentProps('currencyInput'),
 })
 
-const emits = defineEmits<{
-  (e: 'clear'): void
+const emits = defineEmits<IInputEmits & {
   (e: 'update:modelValue', val?: number | undefined | null): void
-  (e: 'focus'): void
-  (e: 'blur', ev: FocusEvent): void
 }>()
 
 // Utils

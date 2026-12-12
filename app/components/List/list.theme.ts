@@ -20,19 +20,20 @@ export const listTheme = tv({
     rowContent: 'flex min-w-0 grow items-center gap-2 py-1.5 leading-5',
     newIcon: 'flex size-5 shrink-0 items-center justify-center rounded-md bg-primary-ink/12 text-primary-ink transition-colors duration-100 group-data-[highlighted]/row:bg-primary-ink group-data-[highlighted]/row:text-on-primary-ink',
     label: 'min-w-0 text-wrap [overflow-wrap:anywhere] group-data-[new]/row:font-medium group-data-[new]/row:text-ink',
+    match: 'rounded-xs bg-primary-ink/15 font-medium text-ink',
     caption: 'ml-auto inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium leading-4 transition-colors duration-100 group-data-[new]/row:bg-primary-ink/10 group-data-[new]/row:text-primary-ink group-data-[added]/row:border group-data-[added]/row:border-line group-data-[added]/row:bg-surface-muted/80 group-data-[added]/row:text-subtle group-data-[added]/row:group-data-[selected=true]/row:border-primary-ink/25 group-data-[added]/row:group-data-[selected=true]/row:bg-primary-ink/10 group-data-[added]/row:group-data-[selected=true]/row:text-primary-ink',
     captionIcon: 'i-lucide:plus size-3 shrink-0',
     group: 'relative flex min-h-7 w-full cursor-default items-end gap-x-2 pr-1 pb-1 pl-[calc(var(--level,0)*8px+14px)] text-[11px] font-semibold uppercase tracking-wider text-subtle select-none',
     // (`data-hidden` when the row can't move, `data-placeholder` when it can't but still takes the space)
     moveHandle: 'mt-[2px] flex shrink-0 cursor-grab touch-none items-center justify-center self-start pt-2 pr-1 text-muted data-[hidden]:hidden data-[placeholder]:invisible group-data-[dragging]/row:cursor-grabbing',
-    moveHandleIcon: 'i-akar-icons:drag-vertical size-4 cursor-move',
+    moveHandleIcon: 'i-lucide:grip-vertical size-4 cursor-move',
     checkbox: 'pointer-events-none shrink-0 self-start',
     loading: 'flex items-center justify-center py-3',
     noData: 'px-3 pt-2 pb-4 text-xs text-muted',
     // (the line between rows where a dragged row lands, in a virtual list)
     dropIndicator: 'pointer-events-none absolute top-0 right-0 left-3 z-1 h-0.5 bg-primary-ink [transform:translateY(calc(var(--translateY)*1px))]',
     dropIndicatorIcon: 'relative -left-3 size-4 rounded-custom bg-surface text-primary-ink',
-    dropIndicatorArrow: 'i-tabler:arrow-back size-full',
+    dropIndicatorArrow: 'i-lucide:corner-down-left size-full',
   },
   variants: {
     dense: { true: { search: 'p-0', content: 'p-0' } },

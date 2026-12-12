@@ -9,7 +9,7 @@ const emits = defineEmits<{
 }>()
 
 // Store
-const { classes, search, isLoading, listItems, searchConfig } = useListStore()
+const { classes, belowMinimum, isLoading, listItems, searchConfig } = useListStore()
 
 // Layout
 const element = useTemplateRef<HTMLDivElement>('element')
@@ -17,7 +17,7 @@ const { height, width } = useElementSize(element)
 
 const shouldShowSearchMinChars = computed(() => {
   return searchConfig?.value?.enabled
-    && (search.value?.length ?? 0) < (searchConfig.value?.minChars ?? 0)
+    && belowMinimum.value
     && !isLoading.value
     && !listItems.value.length
 })

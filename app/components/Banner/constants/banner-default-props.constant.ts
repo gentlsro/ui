@@ -105,11 +105,11 @@ export const BANNER_DEFAULT_PROPS = {
       // Icon
       let icon = ''
 
-      const noneIcon = 'i-tabler:info-circle text-neutral-500 dark:text-neutral-400'
-      const infoIcon = 'i-tabler:info-circle text-info'
-      const warningIcon = 'i-tabler:alert-triangle text-warning'
-      const errorIcon = 'i-tabler:circle-x text-danger'
-      const successIcon = 'i-tabler:circle-check text-positive'
+      const noneIcon = 'i-lucide:info text-neutral-500 dark:text-neutral-400'
+      const infoIcon = 'i-lucide:info text-info'
+      const warningIcon = 'i-lucide:triangle-alert text-warning'
+      const errorIcon = 'i-lucide:circle-x text-danger'
+      const successIcon = 'i-lucide:circle-check text-positive'
 
       const icons = {
         none: noneIcon,

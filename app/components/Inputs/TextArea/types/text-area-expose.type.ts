@@ -1,11 +1,7 @@
 import type { FactoryOpts, InputMask } from 'imask'
 
-export type ITextAreaExpose = {
-  isTouched: () => boolean
-  focus: (alignCursor?: boolean, preventScroll?: boolean) => void
-  select: () => void
-  blur: () => void
-  clear: (shouldFocusAfterClear?: boolean) => void
-  getInputElement: () => HTMLInputElement | HTMLTextAreaElement | undefined
+import type { IInputExpose } from '../../types/input-contract.type'
+
+export type ITextAreaExpose = IInputExpose & {
   updateMask: (callback: (mask: InputMask<FactoryOpts>) => void) => void
 }

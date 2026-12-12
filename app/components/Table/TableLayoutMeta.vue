@@ -16,19 +16,19 @@ defineProps<IProps>()
     <!-- Select -->
     <div
       v-if="hasSelect"
-      class="i-tabler:columns-2 size-3"
+      class="i-lucide:columns-2 size-3"
     />
 
     <!-- Filters -->
     <div
       v-if="hasFilters"
-      class="i-ic:round-filter-alt size-3"
+      class="i-lucide:funnel size-3"
     />
 
     <!-- Sorting -->
     <div
       v-if="hasSorting"
-      class="i-basil:sort-outline -ml-[2px] size-3"
+      class="i-lucide:arrow-down-up -ml-[2px] size-3"
     />
 
     <!-- Grouping -->
@@ -46,13 +46,13 @@ defineProps<IProps>()
     <!-- Is public -->
     <div
       v-if="isPublic"
-      class="i-ic:round-public size-3"
+      class="i-lucide:globe size-3"
     />
 
     <!-- Is default -->
     <div
       v-if="isDefault"
-      class="i-fluent:book-default-28-filled size-3"
+      class="i-lucide:book-check size-3"
     />
   </div>
 </template>

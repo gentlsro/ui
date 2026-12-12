@@ -7,6 +7,7 @@ import { useInputUtils } from '../functions/useInputUtils'
 import { useInputValidationUtils } from '../functions/useInputValidationUtils'
 
 // Types
+import type { IInputEmits, IInputExpose } from '../types/input-contract.type'
 import type { IIconInputProps } from './types/icon-input-props.type'
 
 // Constants
@@ -18,11 +19,8 @@ const props = withDefaults(defineProps<IIconInputProps>(), {
   ...getComponentProps('iconInput'),
 })
 
-const emits = defineEmits<{
-  (e: 'clear'): void
+const emits = defineEmits<IInputEmits & {
   (e: 'update:modelValue', val?: string | undefined | null): void
-  (e: 'focus'): void
-  (e: 'blur', ev: FocusEvent): void
 }>()
 
 // Utils
@@ -124,7 +122,7 @@ defineExpose({
   blur,
   clear,
   getInputElement,
-})
+} satisfies IInputExpose)
 </script>
 
 <template>
@@ -138,7 +136,22 @@ defineExpose({
     .focus="focus"
     @click="handleClickWrapper"
   >
+    <template
+      v-if="$slots.label"
+      #label="labelProps"
+    >
+      <slot
+        name="label"
+        v-bind="labelProps"
+      />
+    </template>
+
     <template #prepend>
+      <slot
+        name="prepend"
+        :clear="clear"
+        :focus="focus"
+      />
       <div class="flex items-center justify-center w-6 h-6 ml-2">
         <IconPickerIcon
           v-if="model"
@@ -200,10 +213,24 @@ defineExpose({
       </Menu>
     </template>
 
+    <template
+      v-if="$slots.hint"
+      #hint
+    >
+      <slot name="hint" />
+    </template>
+
     <template #append>
       <div
+        data-slot="addon"
         :class="appendClass"
       >
+        <slot
+          name="append"
+          :clear="clear"
+          :focus="focus"
+        />
+
         <InputClearBtn
           v-if="hasClearableBtn && model && model !== emptyValue"
           :clear-confirmation

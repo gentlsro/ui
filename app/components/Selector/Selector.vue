@@ -41,6 +41,8 @@ const emits = defineEmits<ISelectorEmits>()
 const fieldEl = useTemplateRef('fieldEl')
 
 defineExpose({
+  isTouched: () => isTouched.value,
+  getInputElement: () => fieldEl.value?.controlElement,
   focus: () => handleFocusOrClick(),
   select: () => handleFocusOrClick(),
   blur: () => isPickerActive.value = false,
@@ -82,6 +84,7 @@ const {
   inputId,
   label: labelText,
   isEditable,
+  isTouched,
   getFieldProps,
   handleBlur,
   handleFocusOrClick,
@@ -345,6 +348,13 @@ if (props.immediateFetch && mergedProps.value.loadData?.fnc) {
         name="label"
         v-bind="labelProps"
       />
+    </template>
+
+    <template
+      v-if="$slots.hint"
+      #hint
+    >
+      <slot name="hint" />
     </template>
 
     <!-- Prepend -->

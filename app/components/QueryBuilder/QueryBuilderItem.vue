@@ -13,6 +13,7 @@ import { useQueryBuilderStore } from './query-builder.store'
 // Constants
 import { useQueryBuilderItemUtils } from './functions/useQueryBuilderItemUtils'
 import { type } from 'arktype'
+import { isFilterValueValid, useQueryValidationScope } from './functions/query-builder-validation'
 
 const props = defineProps<IQueryBuilderItemProps>()
 const emits = defineEmits<{
@@ -73,28 +74,23 @@ const comparatorInputEl = useTemplateRef('comparatorInputEl')
 const valueInputEl = useTemplateRef<any>('valueInputEl')
 const item = toRef(props, 'item') as Ref<IQueryBuilderItem>
 
-const { isNonValueComparator, canUseSelectorComparator } = useQueryBuilderItemUtils(item)
+const { canUseSelectorComparator, checkIsNonValueComparator } = useQueryBuilderItemUtils(item)
 
 const colSelected = computed(() => {
   return columns.value.find(col => col.field === item.value.field) as TableColumn<any>
 })
 
+function usesCustomEditor(component?: { comparators?: ComparatorEnum[] }) {
+  return !!component && (!component.comparators?.length || component.comparators.includes(item.value.comparator))
+}
+
 const customFilterComponent = computed(() => {
-  const customFilterComponent = colSelected.value?.filterComponent
-  const isValidComparator = customFilterComponent?.comparators.includes(item.value.comparator)
-
-  // When using a comparator that is defined to have a custom filter component, we use it
-  if (customFilterComponent && isValidComparator) {
-    return customFilterComponent
+  const column = colSelected.value
+  if (!column || usesCustomEditor(column.filterComponent)) {
+    return column?.filterComponent
   }
 
-  // When using a `getFilterComponent` prop, we use it
-  if (getFilterComponentFnc.value && colSelected.value) {
-    return getFilterComponentFnc.value(colSelected.value, item.value)
-  }
-
-  // Otherwise, we don't return anything
-  return undefined
+  return getFilterComponentFnc.value?.(column, item.value)
 })
 
 // A condition that was just added gets its field focused
@@ -128,23 +124,27 @@ function handleFieldChange(field: string) {
     return
   }
 
-  // NOTE: When datatype changes OR we're using non-primitive comparators, we reset value
-  const cfc = customFilterComponent.value // cfc ~ customFilterComponent abbreviation
-  const isNonPrimitiveComparator = (cfc && !cfc.comparators)
-    || cfc?.comparators?.includes(item.value.comparator)
-    || canUseSelectorComparator(item.value.comparator, colSelected.value || col)
-
-  if (
-    col.dataType !== colSelected.value?.dataType
-    || isNonPrimitiveComparator
-  ) {
-    item.value.value = undefined
-  }
+  // Preserve compatible scalar values only. A list, custom editor or
+  // comparator without a value must start with its own empty state.
+  const previous = colSelected.value
+  const wasCustom = usesCustomEditor(customFilterComponent.value)
+  const comparator = item.value.comparator
 
   item.value.field = field
   item.value.comparator = col.comparator
   item.value.filterField = col.filterField
   item.value.dataType = col.dataType
+
+  if (
+    !previous || previous.dataType !== col.dataType
+    || wasCustom || usesCustomEditor(customFilterComponent.value)
+    || canUseSelectorComparator(comparator, previous)
+    || canUseSelectorComparator(col.comparator, col)
+    || checkIsNonValueComparator(comparator)
+    || checkIsNonValueComparator(col.comparator)
+  ) {
+    item.value.value = undefined
+  }
 }
 
 function handleComparatorChange() {
@@ -159,17 +159,15 @@ const { validation } = useArk({
   schema: type({
     'field': 'string',
     'comparator': 'string',
-    'value?': type('unknown.any').narrow((value, ctx) => {
-      const isValid = isNonValueComparator.value ? isNil(value) : !isNil(value)
+    'value?': 'unknown.any',
+  }).narrow((condition, ctx) => {
+    // Serialized conditions may omit value entirely. A field-level rule
+    // would never run for that case.
+    const valid = isFilterValueValid(condition.comparator as ComparatorEnum, condition.value)
 
-      if (!isValid) {
-        ctx.reject(arkError({ message: $t('ark.errors.required') }))
-      }
-
-      return true
-    }),
+    return valid || ctx.reject(arkError({ path: ['value'], message: $t('ark.errors.required') }))
   }),
-  scope: '_qb',
+  scope: useQueryValidationScope(),
 })
 </script>
 

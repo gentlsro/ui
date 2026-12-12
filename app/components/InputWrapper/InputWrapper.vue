@@ -57,7 +57,7 @@ const labelProps = computed(() => {
     labelInlineWidth: props.labelInlineWidth,
     layout: props.layout,
     placeholder: props.placeholder,
-    required: props.required,
+    required: isInputRequired.value,
     size: props.size,
     stackLabel: props.stackLabel,
     ui: mergedProps.value.ui?.label ? { base: mergedProps.value.ui.label } : undefined,

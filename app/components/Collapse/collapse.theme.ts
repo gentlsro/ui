@@ -15,7 +15,7 @@ export const collapseTheme = tv({
     subtitle: 'text-[0.75rem] leading-tight text-subtle',
     // (the loader and the expand icon)
     right: 'flex shrink-0 items-center gap-1 self-center',
-    expandIcon: 'i-majesticons:chevron-right text-subtle transition-transform',
+    expandIcon: 'i-lucide:chevron-right text-subtle transition-transform',
     content: 'flex flex-col overflow-auto rounded-b-custom border-x border-b border-line-soft bg-surface',
     // (the padded box around the slot)
     contentInner: 'flex shrink-0 flex-col p-3',

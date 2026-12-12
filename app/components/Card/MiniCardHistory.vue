@@ -48,7 +48,7 @@ function getShownValue(val: unknown) {
         <Btn
           size="xs"
           round
-          icon="i-solar:history-outline size-4!"
+          icon="i-lucide:history size-4!"
           :aria-label="$t('miniCard.valueChanged')"
           class="text-purple-500 dark:text-purple-400"
           v-bind="triggerProps"
@@ -57,7 +57,7 @@ function getShownValue(val: unknown) {
 
       <div class="flex max-w-80 min-w-56 flex-col">
         <div class="flex items-center gap-1.5 border-b border-ca px-3 py-2 text-xs font-semibold tracking-wide text-muted uppercase">
-          <span class="i-solar:history-outline size-4 text-purple-500 dark:text-purple-400" />
+          <span class="i-lucide:history size-4 text-purple-500 dark:text-purple-400" />
           {{ $t('miniCard.valueChanged') }}
         </div>
 

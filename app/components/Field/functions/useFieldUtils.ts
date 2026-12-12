@@ -1,3 +1,5 @@
+import { isInputFocusTarget } from '../../Inputs/functions/useInputWrapperUtils'
+
 // Types
 import type { IFieldProps } from '../types/field-props.type'
 
@@ -73,7 +75,7 @@ export function useFieldUtils(options?: {
 
   function handleClickWrapper(ev: MouseEvent) {
     const target = ev.target as HTMLElement
-    const isFocusable = !!target.closest('[data-focusable]')
+    const isFocusable = isInputFocusTarget(target)
     // Focus can change control geometry before pointer-up. Firefox then sends
     // the click to a shared ancestor; it still belongs to the opening gesture.
     const isInitialControlClick = skipNextControlClick
@@ -133,7 +135,7 @@ export function useFieldUtils(options?: {
     isInternalFocus = false
     retainIosKeyboardFocus()
 
-    isTouched.value = isEditable.value
+    isTouched.value ||= isEditable.value
     isBlurred.value = false
     emit?.('focus')
   }

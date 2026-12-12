@@ -32,7 +32,38 @@ Do these in order. Each step links to its section.
    [hook classes](#state-classes-became-data-attributes).
 6. Give every persisted Table a [`storage-key`](#table), and move `loadMetaData` into `loadData`.
 7. Check every place where a [date leaves the app](#serialized-dates) (APIs, JSON, saved data).
-8. Run the type checker. The new types catch most of what is left.
+8. Check [form validation](#form-validation) for shared scopes and transformed schemas.
+9. Run the type checker. The new types catch most of what is left.
+
+## Form validation
+
+`useZod` and `useArk` keep the same submit and reset methods. `validate()`
+returns structured errors and `validation.validate()` returns messages.
+Both submit the whole scope.
+
+- Type form state and field paths using `z.input<typeof schema>` or
+  `typeof schema.inferIn`. Apply transforms separately when saving.
+- For Zod fields using `z.preprocess`, pass `computed(() => value.value)`
+  when the field comes from a getter. A bare function is passed through
+  to the preprocessor as data. Whole-model getters work as before.
+- An explicit empty string, zero, false, null or undefined now reaches the
+  parser. Omit `state` to register only a schema, or omit both `schema` and
+  `state` for a controller. Read root errors with `validation.getMeta()`.
+- `validation.getMeta()` on an owner now reads that owner's errors. To list
+  every error in the scope, use `validation.getMeta(undefined, { local: false })`.
+  Give independent forms different scopes. Use `useValidationResult({ scope })`
+  for a parent that submits multiple children together.
+- A newly mounted owner starts with hidden errors, even after an earlier
+  submission. Set `immediate: true` to reveal its errors on mount.
+- Zod required markers follow missing-key semantics. A key accepting
+  `undefined` can still be required. Use `.optional()` for an omittable key
+  or bind `:required="false"` to override only its label.
+- Use the public composables to register schemas. Direct writes to the
+  internal store's `validationParts` array bypass caching and disposal.
+  For scopes without owners, read `validate().errors` or use
+  `errorsStructure.value.byScope[scope] ?? []`.
+
+See the [examples and supported state shapes](../../README.md#form-validation).
 
 ## Runtime
 
@@ -102,15 +133,15 @@ Rewrite what Tailwind 4 does not have:
 - Tailwind 4's palette differs from v3 (for example, `blue-600` is `#155dfc`, not `#2563eb`); the bare palette names
   (`bg-red`) are gone, use a shade.
 
-Icons stay classes, `i-<collection>:<name>` (any Iconify collection) or `i-custom:<name>` (an SVG in the app's
-`client/assets/icons`). The module builds them from the names it finds in the client sources of the app and its
-layers: not in the `server/`, `tests/`, `scripts/`, `tooling/` and `docs/` folders at a layer's root, nor in `*.spec.*`
-and `*.test.*` files, as UnoCSS only saw the client's modules:
+UI ships Lucide, Material Symbols, VSCode Icons and Emojione. Check your app for static classes from other
+collections before removing `@iconify/json`. For example, keep `i-carbon:search` by installing
+`@iconify-json/carbon` in the host, or switch it to `i-lucide:search`. The app's SVGs in
+`client/assets/icons` still use `i-custom:<name>`.
 
-- Write the whole class: `i-lucide:check`. A name built at runtime renders only if the same class is written
-  somewhere in the sources; `Btn`'s and the other components' `icon` props render any Iconify name at runtime. See [Icons](./icons.md).
-- An icon class takes no variant (`hover:i-lucide:x` does nothing): switch the class instead.
-- The icon's CSS variable is `--icon`, not `--un-icon`.
+- Write the complete class in client sources. For names supplied at runtime use `IconRenderer` or the
+  `icon` prop on components such as `Btn`. See [Icons](./icons.md) for scanning rules and runtime fallback.
+- To change an icon on hover, switch the class. Icon classes take no variants.
+- Rename the icon's CSS variable from `--un-icon` to `--icon`.
 
 Some classes in the components did nothing under UnoCSS and now apply as written, so these look different:
 
@@ -141,13 +172,35 @@ callbacks have no replacement in `ui`: use classes (arbitrary values such as `[-
 component. A callback that returned its own string without `defaults` replaced every default, so write the overrides
 it meant instead.
 
-Components with a class map: Badge, Breadcrumbs, ButtonGroup, Checkbox, Chip, Collapse, CrudBtns, CrudEditBtn,
+Components with a class map: Badge, Breadcrumbs, Btn, ButtonGroup, Checkbox, Chip, Collapse, CrudBtns, CrudEditBtn,
 DatePicker, Dialog, DraggableContainer, Field, Form, Heading, InputLabel, InputWrapper, KeyboardShortcut, List,
 Loader, Menu, MenuConfirmation, MenuProxy, MiniCard, Notifications, NotificationRow, NumberInputStep, PageTitle,
 PageWrapper, Pivot, ProgressBar, QueryBuilder, Radio, ScrollArea, Section, Selector, Separator, Skeleton, Stepper,
 Table, Tabs, Toggle, Tooltip, Tree, TreeDms, VirtualScroller and YearMonthSelector. ValueFormatter has no `ui` any
 more: its parts have no default classes, so `class` and `style` on it do the job. Icon and Link have no `ui` either:
 they draw nothing of their own beyond the classes you give them.
+
+### Button theme slots
+
+`Btn` supports `base`, `icon`, `label`, `focusHelper`, `loading` (the overlay) and
+`loader` (the spinner or dots). The same keys work on links and buttons. Use
+`IBtnUi` from `$uiProps` to type a reusable map of class strings.
+
+```vue
+<Btn
+  preset="SAVE"
+  label="Save changes"
+  :ui="{ base: 'rounded-full px-5', icon: 'size-5', label: 'font-semibold' }"
+/>
+```
+
+Set shared defaults under `button.props.ui` in `app/ui-config.ts`. An instance
+replaces the configured string for the same key and keeps the remaining keys.
+Legacy `*Class` and `*Style` callbacks still work. When both APIs target one
+part, the class string merges after the callback result. Inline styles follow
+CSS precedence. A custom icon or label slot owns its own markup.
+
+### Other slot renames
 
 The renames that are more than a dropped suffix:
 
@@ -468,3 +521,15 @@ and `#layers/utilities/shared/utils/merge`.
   `getScrollElement`), not TanStack's.
 - **Internal helpers removed:** `tableGetStorageKey`, `loadXlsx`, `useDragRelease`, `useMenuMiddleware`,
   `addActiveStickyIndex`, `resolvePivotFilteredData`, and the DatePicker's `DatePickerDay` with its prop types.
+
+## List labels and search
+
+The default row renders labels as plain text. If labels previously contained
+HTML, move the markup into the `#item` slot and interpolate the data there.
+Set `searchConfig.highlight` to mark matches in default rows. Customize the
+highlight through `ui.match`. Custom rows control their own highlighting.
+
+Built-in search, sorting and grouping run synchronously. The deprecated
+`useWorker` prop has no effect. Use `searchConfig.fnc` for asynchronous search.
+Fuse match keys preserve dots, so `address.city` and `addresscity` identify
+different fields.

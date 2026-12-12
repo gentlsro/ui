@@ -41,7 +41,7 @@ export function getInputByDataType(
       return createComponent({
         component: TextInput,
         props,
-        icon: 'i-mi-text',
+        icon: 'i-lucide:type',
       })
 
     case 'number':
@@ -51,7 +51,7 @@ export function getInputByDataType(
       return createComponent({
         component: NumberInput,
         props,
-        icon: 'i-ant-design:number-outlined',
+        icon: 'i-lucide:hash',
       })
 
     case 'currency':
@@ -59,7 +59,7 @@ export function getInputByDataType(
       return createComponent({
         component: CurrencyInput,
         props,
-        icon: 'i-grommet-icons:currency',
+        icon: 'i-lucide:currency',
       })
 
     case 'duration':
@@ -67,7 +67,7 @@ export function getInputByDataType(
       return createComponent({
         component: DurationInput,
         props,
-        icon: 'i-lets-icons:time-atack-light',
+        icon: 'i-lucide:timer',
       })
 
       break
@@ -79,7 +79,7 @@ export function getInputByDataType(
       return createComponent({
         component: Checkbox,
         props: { comparatorFn: compareBooleanValue, ...props },
-        icon: 'i-carbon:boolean',
+        icon: 'i-lucide:toggle-left',
       })
 
     case 'date':
@@ -91,7 +91,7 @@ export function getInputByDataType(
       return createComponent({
         component: DateInput,
         props,
-        icon: 'i-system-uicons:calendar-date',
+        icon: 'i-lucide:calendar',
       })
 
     case 'timestamp':
@@ -99,7 +99,7 @@ export function getInputByDataType(
       return createComponent({
         component: DateInput,
         props: { ...props, utc: true },
-        icon: 'i-system-uicons:calendar-date',
+        icon: 'i-lucide:calendar',
       })
 
     case 'yearMonth':
@@ -107,7 +107,7 @@ export function getInputByDataType(
       return createComponent({
         component: YearMonthSelector,
         props,
-        icon: 'i-carbon:calendar',
+        icon: 'i-lucide:calendar-days',
       })
 
     case 'time':
@@ -115,14 +115,14 @@ export function getInputByDataType(
       return createComponent({
         component: TimeInput,
         props,
-        icon: 'i-ion:time-outline',
+        icon: 'i-lucide:clock',
       })
 
     default:
       return createComponent({
         component: TextInput,
         props,
-        icon: 'i-carbon:unknown',
+        icon: 'i-lucide:circle-question-mark',
       })
   }
 }

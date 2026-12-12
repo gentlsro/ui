@@ -1,27 +1,35 @@
 <script setup lang="ts">
 // Types
+import type { IInputEmits, IInputExpose } from '../types/input-contract.type'
 import type { IChipInputProps } from './types/chip-input-props.type'
 
 // Functions
-import { useInputWrapperUtils } from '../functions/useInputWrapperUtils'
+import { isInputFocusTarget, useInputWrapperUtils } from '../functions/useInputWrapperUtils'
 import { useInputValidationUtils } from '../functions/useInputValidationUtils'
 
 // Theme
 import { inputAddonClass } from '../../InputWrapper/input-wrapper.theme'
 
 const props = withDefaults(defineProps<IChipInputProps>(), {
-  ...getComponentProps('field', ['size', 'errorTakesSpace', 'errorVisible', 'stackLabel', 'readonly', 'ui', 'inputProps']),
+  ...getComponentProps('field', [
+    'size',
+    'errorTakesSpace',
+    'errorVisible',
+    'required',
+    'stackLabel',
+    'readonly',
+    'ui',
+    'inputProps',
+  ]),
 })
 
-const emits = defineEmits<{
-  (e: 'clear'): void
-}>()
+const emits = defineEmits<IInputEmits>()
 
 const model = defineModel<Array<string | number>>()
 
 // Utils
 const { getInputWrapperProps } = useInputWrapperUtils()
-const { path } = useInputValidationUtils(props)
+const { path, validationResult } = useInputValidationUtils(props, { includeChildren: true })
 const { parseNumber, formatNumber } = useNumber()
 
 const mergedProps = computed(() => {
@@ -85,13 +93,38 @@ function removeValue(idx: number) {
   model.value = model.value?.toSpliced(idx, 1)
 }
 
-function clear() {
+const isTouched = ref(false)
+
+function focus(_alignCursor?: boolean, preventScroll?: boolean) {
+  inputEl.value?.focus({ preventScroll })
+}
+
+function handleClickWrapper(event: MouseEvent) {
+  if (event.target instanceof Element && isInputFocusTarget(event.target)) {
+    focus()
+  }
+}
+
+function handleFocus() {
+  isTouched.value ||= isEditable.value
+  emits('focus')
+}
+
+function handleBlur(event: FocusEvent) {
+  addValues(draft.value)
+  emits('blur', event)
+}
+
+function clear(shouldFocusAfterClear = inputEl.value?.matches(':focus')) {
   if (!isEditable.value) {
     return
   }
 
   draft.value = ''
   model.value = []
+  if (shouldFocusAfterClear) {
+    focus()
+  }
   emits('clear')
 }
 
@@ -126,19 +159,23 @@ function handlePaste(ev: ClipboardEvent) {
 }
 
 defineExpose({
-  focus: () => inputEl.value?.focus(),
+  isTouched: () => isTouched.value,
+  getInputElement: () => inputEl.value ?? undefined,
+  focus,
+  select: () => inputEl.value?.select(),
   blur: () => inputEl.value?.blur(),
   clear,
-})
+} satisfies IInputExpose)
 </script>
 
 <template>
   <InputWrapper
     v-bind="wrapperProps"
     :id="inputId"
+    :validation="validationResult"
     :ui="mergedProps.ui"
     :has-content
-    @click="inputEl?.focus()"
+    @click="handleClickWrapper"
   >
     <!-- Label -->
     <template
@@ -148,6 +185,17 @@ defineExpose({
       <slot
         name="label"
         v-bind="labelProps"
+      />
+    </template>
+
+    <template
+      v-if="$slots.prepend"
+      #prepend
+    >
+      <slot
+        name="prepend"
+        :clear="clear"
+        :focus="focus"
       />
     </template>
 
@@ -181,9 +229,17 @@ defineExpose({
           v-bind="{ ...ariaProps, ...inputProps }"
           @keydown="handleKeydown"
           @paste="handlePaste"
-          @blur="addValues(draft)"
+          @focus="handleFocus"
+          @blur="handleBlur"
         >
       </div>
+    </template>
+
+    <template
+      v-if="$slots.hint"
+      #hint
+    >
+      <slot name="hint" />
     </template>
 
     <template
@@ -194,12 +250,17 @@ defineExpose({
         data-slot="addon"
         :class="addonClass"
       >
-        <slot name="append" />
+        <slot
+          name="append"
+          :clear="clear"
+          :focus="focus"
+        />
 
         <InputClearBtn
           v-if="hasClearableBtn"
           :clear-confirmation
           :size
+          @mousedown.prevent
           @clear="clear()"
         />
       </div>

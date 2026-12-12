@@ -1,38 +1,22 @@
+import { useInputMetadata } from '../../../stores/validation-reader'
+
 // Types
 import type { IInputWrapperProps } from '../../InputWrapper/types/input-wrapper-props.type'
 
-export function useInputValidationUtils(props: IInputWrapperProps) {
+export function useInputValidationUtils(props: IInputWrapperProps, options?: { includeChildren: boolean }) {
   const path = computed(() => {
-    if (props.validationPath) {
-      if (typeof props.validationPath === 'string') {
-        return props.validationPath
-      }
+    const source = props.validationPath
 
-      return props.validationPath?.path
-    }
-
-    if (props.validation) {
-      return props.validation.path
-    }
-
-    return ''
+    return (typeof source === 'string' ? source : source?.path) || props.validation?.path || ''
   })
 
-  const { validation } = props.validation
-    ? { validation: undefined } as any
-    : useValidationResult({
-        ...(props.validationPath
-          && typeof props.validationPath === 'object'
-          && { scope: props.validationPath?.scope }
-        ),
-      })
+  const readMeta = useInputMetadata(() => {
+    const source = props.validationPath
 
+    return typeof source === 'object' ? source?.scope ?? 'base' : 'base'
+  })
   const validationResult = computed(() => {
-    if (!path.value) {
-      return undefined
-    }
-
-    return props.validation ?? validation.getMeta(path.value)
+    return props.validation ?? (path.value ? readMeta?.(path.value, options) : undefined)
   })
 
   const isRequired = computed(() => {
@@ -51,6 +35,7 @@ export function useInputValidationUtils(props: IInputWrapperProps) {
   })
 
   return {
+    validationResult,
     isRequired,
     issues,
     path,

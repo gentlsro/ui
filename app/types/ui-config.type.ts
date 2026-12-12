@@ -181,3 +181,11 @@ export type IUIConfig = {
     uiState?: Partial<IUIState>
   }
 }
+
+/** Layers augment this interface with their component names and public props. */
+// eslint-disable-next-line ts/consistent-type-definitions
+export interface UIComponentRegistry {}
+
+export type UIConfigSchema = IUIConfig & {
+  [K in Exclude<keyof UIComponentRegistry, keyof IUIConfig>]: IConfigItem<UIComponentRegistry[K]>
+}

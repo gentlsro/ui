@@ -102,7 +102,7 @@ const menuItems = computed<Array<IBtnContextMenuOption>>(() => {
   const renameOption = (order: number): IBtnContextMenuOption => ({
     ...baseProps,
     id: 'rename',
-    icon: 'i-fluent:rename-16-regular',
+    icon: 'i-lucide:text-cursor-input',
     label: $t('general.rename'),
     onClick: () => {
       nodeEditing.value = activeContextNode.value

@@ -29,7 +29,7 @@ export const treeDmsTheme = tv({
     cancelBtnLabel: 'px-1.5 text-[0.625rem]!',
     // (the context menu's delete confirmation)
     confirm: 'relative flex max-w-60 flex-col gap-2 p-4',
-    confirmIcon: 'i-clarity:warning-solid size-8 text-danger-ink',
+    confirmIcon: 'i-material-symbols:warning-rounded size-8 text-danger-ink',
     confirmText: 'text-center text-xs text-muted',
   },
 })

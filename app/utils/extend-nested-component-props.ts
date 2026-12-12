@@ -1,33 +1,30 @@
-import { uiConfig } from '$uiConfig'
+import { componentDefaults } from '$uiConfig'
+import { klona } from 'klona/full'
+import { mergeProp } from '../config/merge-prop'
+import type { UIConfigSchema } from '../types/ui-config.type'
 
-type ConfigWithPropsKeys<T> = {
-  [K in keyof T]: T[K] extends { props: infer P } ? K : never
-}[keyof T]
-
-type GetValue<T> = T extends (...args: any[]) => any ? ReturnType<T> : T
+type ComponentName = {
+  [K in keyof typeof componentDefaults]: typeof componentDefaults[K] extends { props: unknown } ? K : never
+}[keyof typeof componentDefaults] & keyof UIConfigSchema
 
 export function extendNestedComponentProps<
-  T extends ConfigWithPropsKeys<typeof uiConfig>,
-  U extends typeof uiConfig[T]['props'],
-  // @ts-ignore
-  K extends GetValue<typeof uiConfig[T]['props'][keyof U]>,
+  T extends ComponentName,
+  K extends keyof UIConfigSchema[T]['props'] & string,
 >(
   componentName: T,
-  propName: keyof U,
-  overrides: K,
+  propName: K,
+  overrides: UIConfigSchema[T]['props'][K],
   options?: {
-    mergeFnc?: (obj: K, override: Partial<K>) => K
+    mergeFnc?: (
+      defaults: UIConfigSchema[T]['props'][K],
+      override: UIConfigSchema[T]['props'][K],
+    ) => UIConfigSchema[T]['props'][K]
   },
-): K {
-  const props = uiConfig[componentName].props as U
-  const defaultPropValue = typeof props[propName] === 'function'
-    ? props[propName]()
-    : props[propName]
+): UIConfigSchema[T]['props'][K] {
+  const props: Record<string, unknown> = componentDefaults[componentName].props
+  const defaults = props[propName] as UIConfigSchema[T]['props'][K]
 
-  // Merge using provided merge function or fallback to default merging
-  const mergedProps = options?.mergeFnc
-    ? options.mergeFnc(defaultPropValue, overrides)
-    : { ...defaultPropValue, ...overrides }
-
-  return mergedProps
+  return options?.mergeFnc
+    ? options.mergeFnc(klona(defaults), overrides)
+    : mergeProp(defaults, overrides) as UIConfigSchema[T]['props'][K]
 }

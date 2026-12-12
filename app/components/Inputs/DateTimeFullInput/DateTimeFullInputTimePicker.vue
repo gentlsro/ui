@@ -239,7 +239,7 @@ defineExpose({ sync })
       class="flex items-center justify-center gap-x-1 px-1 pt-2"
     >
       <Btn
-        icon="mdi:eraser"
+        icon="i-lucide:eraser"
         :label="$t('general.remove')"
         size="sm"
         class="text-danger"
@@ -248,7 +248,7 @@ defineExpose({ sync })
       />
 
       <Btn
-        icon="mdi:clock-outline"
+        icon="i-lucide:clock"
         :label="$t('general.now')"
         size="sm"
         no-uppercase

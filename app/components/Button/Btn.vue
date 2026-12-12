@@ -3,10 +3,9 @@
 import type { CSSProperties } from 'vue'
 import type { CustomPresets, IBtnProps } from './types/btn-props.type'
 
-// Constants
-import { BTN_DEFAULT_PROPS } from './constants/btn-default-props.constant'
-
 // Theme
+import type { IBtnUi } from './btn.theme'
+import { btnPartDefaults, resolveBtnTheme } from './constants/btn-default-props.constant'
 import { normalizeClass } from 'vue'
 import { cn } from '../../theme/tv'
 
@@ -134,54 +133,38 @@ onMounted(() => {
   nextTick(syncFocusHelperInset)
 })
 
-// Each part's class: its `ui` callback over the theme's defaults (`BTN_DEFAULT_PROPS`), merged so a class that
-// conflicts with a default replaces it. The preset's colour goes first, so a disabled button's colour wins over it
-function resolve(callback: ((payload: { defaults: any }) => ClassType) | undefined, defaults: { all: string }, before?: string) {
-  return cn(normalizeClass([before, callback ? callback({ defaults }) : defaults.all]))
-}
-
 const appearance = computed(() => {
   const ui = mergedProps.value.ui
-  const defaults = BTN_DEFAULT_PROPS.ui
-  const size = props.size ?? 'md'
+  const theme = resolveBtnTheme(props, !!(label.value || slots.label))
+
+  const loaderSize = theme.loader()
+
+  // A legacy callback may replace all defaults. A slot string only replaces conflicting classes.
+  function resolve(
+    slot: keyof IBtnUi,
+    callback?: (payload: { defaults: ReturnType<typeof btnPartDefaults> }) => ClassType,
+  ) {
+    const all = slot === 'loader' ? loaderSize : theme[slot]()
+    const classes = callback ? normalizeClass(callback({ defaults: btnPartDefaults(slot, all) })) : all
+
+    return cn(slot === 'base' && preset.value?.color, classes, ui?.[slot])
+  }
 
   return {
-    containerClass: resolve(ui?.containerClass, defaults.containerClass({
-      align: props.align,
-      noUppercase: props.noUppercase,
-      noBold: props.noBold,
-      noDim: props.noDim,
-      round: props.round,
-      rounded: props.rounded,
-      outlined: props.outlined,
-      stacked: props.stacked,
-      disabled: props.disabled,
-      disableStyle: props.disableStyle,
-      loading: props.loading,
-      noPressEffect: props.noPressEffect,
-      hasLabel: !!(label.value || slots.label),
-      size,
-    }), preset.value?.color),
+    containerClass: resolve('base', ui?.containerClass),
     containerStyle: ui?.containerStyle?.(),
-    iconClass: resolve(ui?.iconClass, defaults.iconClass({ size })),
+    iconClass: resolve('icon', ui?.iconClass),
     iconStyle: ui?.iconStyle?.(),
-    labelClass: resolve(ui?.labelClass, defaults.labelClass({ align: props.align, size })),
+    labelClass: resolve('label', ui?.labelClass),
     labelStyle: { ...ui?.labelStyleObj, ...ui?.labelStyle?.() },
-    focusHelperClass: resolve(ui?.focusHelperClass, defaults.focusHelperClass({
-      disabled: props.disabled,
-      loading: props.loading,
-      noPressEffect: props.noPressEffect,
-    })),
+    focusHelperClass: resolve('focusHelper', ui?.focusHelperClass),
     focusHelperStyle: [focusHelperInset.value, ui?.focusHelperStyle?.()],
-    loadingClass: resolve(ui?.loadingClass, defaults.loadingClass()),
+    loadingClass: resolve('loading', ui?.loadingClass),
     loadingStyle: ui?.loadingStyle?.(),
-    loaderClass: resolve(ui?.loaderClass, defaults.loaderClass({ size })),
+    loaderClass: resolve('loader', ui?.loaderClass),
     loaderStyle: ui?.loaderStyle?.(),
+    loaderSize: loaderSize || undefined,
   }
-})
-
-const loaderSize = computed(() => {
-  return BTN_DEFAULT_PROPS.ui.loaderClass({ size: props.size ?? 'md' }).all || undefined
 })
 
 const iconValue = computed(() => {
@@ -315,10 +298,10 @@ const rootLabel = computed(() => {
       <Loader
         :variant="loaderVariant"
         :color="loadingColor"
-        :size="loaderSize"
+        :size="appearance.loaderSize"
         data-slot="loader"
         class="btn-loader"
-        :class="appearance.loaderClass"
+        :ui="{ base: appearance.loaderClass }"
         :style="appearance.loaderStyle"
       />
     </div>
@@ -436,10 +419,10 @@ const rootLabel = computed(() => {
       <Loader
         :variant="loaderVariant"
         :color="loadingColor"
-        :size="loaderSize"
+        :size="appearance.loaderSize"
         data-slot="loader"
         class="btn-loader"
-        :class="appearance.loaderClass"
+        :ui="{ base: appearance.loaderClass }"
         :style="appearance.loaderStyle"
       />
     </div>

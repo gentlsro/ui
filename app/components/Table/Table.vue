@@ -156,7 +156,17 @@ syncRefs(toRef(props, 'allowComparatorsOfSameType'), allowComparatorsOfSameType)
 syncRef(rows, rowsStore, { direction: 'both' })
 syncRefs(toRef(props, 'minimumColumnWidth'), minimumColumnWidth)
 syncRefs(autofitConfigRef, autofitConfig)
-syncRefs(toRef(() => mergedProps.value.paginationConfig ?? {}), paginationConfig)
+
+// The store may already have restored a page size. Only a change to that
+// setting should replace it, even when the parent rebuilds its options.
+for (const key of ['enabled', 'pageSize', 'options'] as const) {
+  syncRefs(
+    () => mergedProps.value.paginationConfig?.[key],
+    toRef(paginationConfig.value, key),
+    { immediate: false },
+  )
+}
+
 syncRef(queryBuilder, queryBuilderStore, { direction: 'both', immediate: false, deep: true })
 // The store may already hold a search restored from the URL or a schema, which the
 // model (the parent's value or its default) must not overwrite, in the server HTML too

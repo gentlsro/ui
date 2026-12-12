@@ -286,7 +286,7 @@ const theme = computed(() => eventCalendarTheme())
           <Btn
             size="auto"
             :class="theme.navBtn({ class: ui?.navBtn })"
-            icon="i-majesticons:chevron-left size-5"
+            icon="i-lucide:chevron-left size-5"
             :aria-label="$t('eventCalendar.previous')"
             data-event-calendar-previous
             @click="move(-1)"
@@ -295,7 +295,7 @@ const theme = computed(() => eventCalendarTheme())
           <Btn
             size="auto"
             :class="theme.navBtn({ class: ui?.navBtn })"
-            icon="i-majesticons:chevron-right size-5"
+            icon="i-lucide:chevron-right size-5"
             :aria-label="$t('eventCalendar.next')"
             data-event-calendar-next
             @click="move(1)"

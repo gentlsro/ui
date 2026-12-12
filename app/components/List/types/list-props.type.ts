@@ -267,9 +267,7 @@ export type IListProps = {
     fuseOptions?: IFuseOptions
 
     /**
-     * When true, the searched items will have highlighted parts of the tex
-     *
-     * NOTE: Currently broken
+     * Mark built-in search matches in the default row label. Custom rows render their own highlights.
      */
     highlight?: boolean
 
@@ -394,7 +392,8 @@ export type IListProps = {
   ariaLabelledby?: string
 
   /**
-   * Whether to use worker for the search, sort and grouping
+   * @deprecated Ignored. Built-in transforms run synchronously. Use an asynchronous
+   * `searchConfig.fnc` to delegate search to a worker or server.
    */
   useWorker?: boolean
 

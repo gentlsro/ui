@@ -120,11 +120,11 @@ const collapseProps = computed(() => {
   return collapsedById.value[props.item.id]
     ? {
         label: $t('queryBuilder.expand'),
-        icon: 'i-flowbite:chevron-right-outline size-6!',
+        icon: 'i-lucide:chevron-right size-6!',
       }
     : {
         label: $t('queryBuilder.collapse'),
-        icon: 'i-flowbite:chevron-right-outline rotate-90 size-6!',
+        icon: 'i-lucide:chevron-right rotate-90 size-6!',
       }
 })
 </script>
@@ -266,29 +266,28 @@ const collapseProps = computed(() => {
       </div>
     </div>
 
-    <!-- Children rows -->
-    <template v-if="!collapsedById[item.id]">
-      <QueryBuilderRow
-        v-for="(child, idx) in item.children"
-        :key="child.id"
-        :item="child"
-        :parent="item"
-        :remove-fnc
-        :modify-fnc
-        :level="level + 1"
-        :editable
-        :is-last-child="idx === item.children.length - 1"
-      />
+    <!-- Collapse changes visibility only. Rows still own validation for the submitted model. -->
+    <QueryBuilderRow
+      v-for="(child, idx) in item.children"
+      :key="child.id"
+      :hidden="!!collapsedById[item.id]"
+      :item="child"
+      :parent="item"
+      :remove-fnc
+      :modify-fnc
+      :level="level + 1"
+      :editable
+      :is-last-child="idx === item.children.length - 1"
+    />
 
-      <!-- Empty group -->
-      <li
-        v-if="!item.children.length"
-        data-slot="group-empty"
-        class="qb-group-empty"
-        :class="classes.groupEmpty"
-      >
-        {{ $t('queryBuilder.emptyGroup') }}
-      </li>
-    </template>
+    <!-- Empty group -->
+    <li
+      v-if="!item.children.length && !collapsedById[item.id]"
+      data-slot="group-empty"
+      class="qb-group-empty"
+      :class="classes.groupEmpty"
+    >
+      {{ $t('queryBuilder.emptyGroup') }}
+    </li>
   </ul>
 </template>

@@ -75,6 +75,11 @@ export async function listFetchData(payload: {
         fetchMore: isFetchMore,
       },
     })
+  }).catch(error => {
+    // Network clients may reject instead of resolving when cancelled.
+    if (!signal?.aborted) {
+      throw error
+    }
   })
 
   // NOTE: A superseded request may swallow its abort and still resolve; its
