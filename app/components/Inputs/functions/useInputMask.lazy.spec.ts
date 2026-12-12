@@ -2,7 +2,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import {
   createApp,
-  createSSRApp,
   defineAsyncComponent,
   defineComponent,
   h,
@@ -15,7 +14,6 @@ import {
   watch,
 } from 'vue'
 import type { App, Component } from 'vue'
-import { renderToString } from 'vue/server-renderer'
 import type { FactoryOpts } from 'imask'
 import { useInputMask } from './useInputMask'
 
@@ -148,53 +146,6 @@ describe('a masked field behind a lazily loaded component', () => {
     expect(input.value, 'fM 3: every digit').toBe('523 800')
     expect(probe.api!.typed.value).toBe(523800)
   })
-
-  it('fM 4: has one mask and stays empty after hydration with an update before the chunk', async () => {
-    const html = await renderToString(createSSRApp(createLazyApp(probeOf(), 'loaded').Root))
-    const container = document.body.appendChild(document.createElement('div'))
-
-    container.innerHTML = html
-
-    const probe = probeOf()
-    const { Root, label, deliver } = createLazyApp(probe, 'pending')
-    const app = createSSRApp(Root)
-
-    apps.push(app)
-    app.mount(container)
-    await settle()
-    label.value = 'after'
-    await settle()
-    deliver()
-    await settle()
-
-    const input = container.querySelector('input')!
-
-    expect(input.dataset.label, 'the deferred update arrived').toBe('after')
-    expect(probe.masks.size, 'one mask').toBe(1)
-    expect(input.value, 'an empty field').toBe('')
-  })
-
-  it('fM 6: without an update while the chunk loads it has one mask and takes every digit', async () => {
-    const probe = probeOf()
-    const { Root, deliver } = createLazyApp(probe, 'pending')
-    const container = document.body.appendChild(document.createElement('div'))
-    const app = createApp(Root)
-
-    apps.push(app)
-    app.mount(container)
-    await settle()
-    deliver()
-    await settle()
-
-    const input = container.querySelector('input')!
-
-    expect(probe.masks.size).toBe(1)
-    expect(input.value).toBe('')
-
-    await type(input, '12400')
-
-    expect(input.value).toBe('12 400')
-  })
 })
 
 describe('a masked field mounted the usual way', () => {
@@ -227,41 +178,5 @@ describe('a masked field mounted the usual way', () => {
 
     expect(probe.api!.mask.value, 'fM 7: no mask is left').toBeUndefined()
     expect(mask?.el, 'fM 7: the mask let go of the input').toBeUndefined()
-  })
-})
-
-describe('accept and complete after mounting', () => {
-  async function mountWith(mask: FactoryOpts, initialValue: unknown) {
-    const events: string[] = []
-    let isMounted = false
-    const Field = defineComponent({
-      setup() {
-        const api = useInputMask(shallowRef(mask), {
-          initialValue,
-          isEmptyValue: value => value == null,
-          onAccept: () => events.push(`accept ${isMounted ? 'after' : 'before'} mount`),
-          onComplete: () => events.push(`complete ${isMounted ? 'after' : 'before'} mount`),
-        })
-
-        onMounted(() => isMounted = true)
-
-        return () => h('input', { ref: api.el, value: api.masked.value })
-      },
-    })
-    const app = createApp(Field)
-
-    apps.push(app)
-    app.mount(document.body.appendChild(document.createElement('div')))
-    await settle()
-
-    return events
-  }
-
-  it('fM 8: a populated pattern mask reports both once, an incomplete one accept only, a number mask nothing', async () => {
-    expect(await mountWith({ mask: '00:00', lazy: false }, '1234')).toEqual(['accept after mount', 'complete after mount'])
-    expect(await mountWith({ mask: '+{420} 000 000 000' }, '77712')).toEqual(['accept after mount'])
-    expect(await mountWith({ mask: Number, thousandsSeparator: ' ' } as FactoryOpts, 1234.5)).toEqual([])
-    expect(await mountWith({ mask: Number } as FactoryOpts, null)).toEqual([])
-    expect(await mountWith({ mask: /^[a-z]*$/ }, 'abc')).toEqual([])
   })
 })

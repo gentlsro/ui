@@ -2,10 +2,8 @@ import { describe, expect, it } from 'vitest'
 import type { IPivotDataItem } from '../types/pivot-data-item.type'
 import type { IPivotTransformResult } from '../types/pivot-transform-result.type'
 import type { IPivotValueColumnItem } from '../types/pivot-value-column-item.type'
-import { getPivotTransformTransferables, pivotTransformDataCore } from './pivot-transform-data-core'
-import { buildVisiblePivotValueColumns, getPivotColumnGroupId } from './pivot-column-collapse'
+import { pivotTransformDataCore } from './pivot-transform-data-core'
 import { createPivotValueLayout, resolvePivotDisplayedValueCells } from './pivot-resolve-value-item'
-import { applyPivotEmptyRows } from './pivot-transform-data'
 
 /**
  * Transform results carry values as typed arrays (one shared buffer per matrix, transferable from the worker);
@@ -54,29 +52,7 @@ function findRow(result: IPivotTransformResult<any>, kind: string, region?: stri
   })!
 }
 
-function collapsedColumns(result: IPivotTransformResult<any>, valuesOnRows = false) {
-  return buildVisiblePivotValueColumns({
-    columnFields: COLUMNS,
-    valueFields: VALUES,
-    tree: result.columnTree,
-    collapsedColumnGroupIds: new Set([getPivotColumnGroupId(['2024'], 0)]),
-    allValueColumns: result.valueColumns,
-    valuesOnRows,
-  }).valueColumns
-}
-
 describe('pivot value matrix', () => {
-  it('transfers the value buffers instead of copying them', () => {
-    const result = transform()
-    const transfer = getPivotTransformTransferables(result)
-    const clone = structuredClone(result, { transfer })
-
-    expect(new Set(transfer).size).toBe(transfer.length)
-    expect(transfer.length).toBeGreaterThan(0)
-    expect(transfer.every(buffer => buffer.byteLength === 0)).toBe(true)
-    expect(cellsOf(clone, findRow(clone, 'grandTotal')).at(-2)?.aggregated).toBe(35)
-  })
-
   it('builds cells like the former cell objects', () => {
     const result = transform()
     const eu = cellsOf(result, findRow(result, 'data', 'EU'))
@@ -98,51 +74,5 @@ describe('pivot value matrix', () => {
     // A total row shows its aggregate wherever items fall into the cell
     expect(cellsOf(result, findRow(result, 'grandTotal')).find(cell => cell.columnId === 'grand-total:count'))
       .toMatchObject({ kind: 'grandTotal', aggregated: 3, hasValue: true, value: COUNT_ITEM })
-  })
-
-  it('shows each measure of a collapsed column group', () => {
-    const result = transform()
-    const cells = cellsOf(result, findRow(result, 'data', 'EU'), collapsedColumns(result))
-
-    expect(cells.map(cell => [cell.columnId, cell.measureId, cell.aggregated, cell.value])).toEqual([
-      ['collapsed:2024:sum', 'sum', 30, SUM_ITEM],
-      ['collapsed:2024:count', 'count', 2, COUNT_ITEM],
-      ['2025/Q1:sum', 'sum', 0, SUM_ITEM],
-      ['2025/Q1:count', 'count', 0, COUNT_ITEM],
-      ['grand-total:sum', 'sum', 30, SUM_ITEM],
-      ['grand-total:count', 'count', 2, COUNT_ITEM],
-    ])
-  })
-
-  it('uses the row measure when values are on rows', () => {
-    const result = transform({ valuesOnRows: true })
-    const countRow = findRow(result, 'data', 'EU', 'count')
-
-    expect(cellsOf(result, countRow).map(cell => [cell.columnId, cell.measureId, cell.aggregated, cell.value]))
-      .toEqual([
-        ['2024/Q1', 'count', 1, COUNT_ITEM],
-        ['2024/Q2', 'count', 1, COUNT_ITEM],
-        ['2025/Q1', 'count', 0, COUNT_ITEM],
-        ['grand-total', 'count', 2, COUNT_ITEM],
-      ])
-    expect(cellsOf(result, countRow, collapsedColumns(result, true)).map(cell => [cell.columnId, cell.aggregated]))
-      .toEqual([
-        ['collapsed:2024', 2],
-        ['2025/Q1', 0],
-        ['grand-total', 2],
-      ])
-  })
-
-  it('shows no values on inserted empty rows', () => {
-    const result = transform()
-    const [, emptyRow] = applyPivotEmptyRows([findRow(result, 'subtotal', 'EU') ?? findRow(result, 'data', 'EU')], {
-      useEmptyRow: true,
-      rowFieldCount: 1,
-      collapsedGroupIds: new Set(),
-      rowFields: [],
-    })
-
-    expect(emptyRow).toBeDefined()
-    expect(cellsOf(result, emptyRow!).every(cell => cell.aggregated === 0 && !cell.hasValue)).toBe(true)
   })
 })

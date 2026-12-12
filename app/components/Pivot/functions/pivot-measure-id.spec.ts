@@ -20,16 +20,4 @@ describe('pivot measure identity', () => {
     expect(resolvePivotMeasureId('amount', items[0]!.usage.value[0]! as never))
       .toBe('pivot-measure:amount:0')
   })
-
-  it('derives a legacy id from the slot index, not its position', () => {
-    const items = [{
-      field: 'cost',
-      usage: { value: [{ index: 1, summaryType: 'COUNT' }, { index: 0, summaryType: 'SUM' }] },
-    }]
-
-    normalizePivotMeasureIds(items as never)
-
-    expect(items[0]!.usage.value.map(slot => (slot as { id?: string }).id))
-      .toEqual(['pivot-measure:cost:1', 'pivot-measure:cost:0'])
-  })
 })

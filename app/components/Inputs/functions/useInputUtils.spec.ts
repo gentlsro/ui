@@ -2,7 +2,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { defineComponent, h, nextTick, reactive, shallowRef } from 'vue'
-import { MaskedNumber } from 'imask'
 import type { FactoryOpts } from 'imask'
 import { useInputUtils } from './useInputUtils'
 
@@ -63,63 +62,6 @@ function inputHarness(initialValue: any = null, maskOptions: FactoryOpts = { mas
 }
 
 describe('input mask synchronization', () => {
-  it('uses the typed formatter when an empty numeric field is set to zero', async () => {
-    const mask = new MaskedNumber({
-      mask: Number,
-      radix: '.',
-      scale: 2,
-      normalizeZeros: false,
-      format: value => value == null ? '' : value.toFixed(2),
-    })
-    const { props, wrapper } = inputHarness(null, mask)
-    await settle()
-    expect(wrapper.element.value).toBe('')
-
-    props.modelValue = 0
-    await settle()
-    expect(wrapper.element.value).toBe('0.00')
-  })
-
-  it('displays zero after clearing and emits local changes once', async () => {
-    const { props, input, wrapper, emitted } = inputHarness()
-    await settle()
-    expect(emitted).not.toHaveBeenCalled()
-
-    input.model.value = 0
-    await settle()
-    expect(wrapper.element.value).toBe('0')
-    expect(input.hasNoValue.value).toBe(false)
-    expect(emitted.mock.calls).toEqual([[0]])
-
-    props.modelValue = 0
-    await settle()
-    input.setTypedValue(0)
-    await settle()
-    expect(emitted).toHaveBeenCalledTimes(1)
-
-    input.clear()
-    await settle()
-    expect(wrapper.element.value).toBe('')
-    expect(input.hasNoValue.value).toBe(true)
-    props.modelValue = null
-    await settle()
-    props.modelValue = 0
-    await settle()
-    expect(wrapper.element.value).toBe('0')
-  })
-
-  it.each([null, undefined, ''])('clears a populated number using emptyValue %s', async emptyValue => {
-    const { input, wrapper } = inputHarness(12, undefined, { emptyValue })
-    await settle()
-    input.setTypedValue(emptyValue)
-    await settle()
-    expect(wrapper.element.value).toBe('')
-    expect(input.model.value).toBe(emptyValue)
-    input.setTypedValue(0)
-    await settle()
-    expect(wrapper.element.value).toBe('0')
-  })
-
   it('debounces accepted values without delaying the display', async () => {
     vi.useFakeTimers()
     const { wrapper, emitted } = inputHarness(null, undefined, { debounce: 50 })

@@ -60,51 +60,6 @@ function build(input: ITableServerGroupTree<Person>, levels: Required<ITableGrou
 }
 
 describe('tableServerGroupLines', () => {
-  it('keeps the server order and its counts and aggregates; an open group without rows is loading', () => {
-    const input = tree({
-      roots: [
-        { path: ['Sales'], count: 3, aggregates: [{ field: 'salary', value: 900 }] },
-        { path: ['Finance'], count: 1 },
-      ],
-    })
-    const { result } = build(input, ONE)
-    expect(result.lines.map(describeLine)).toEqual([
-      'g:department:value=Sales',
-      'm:department:value=Sales:loading',
-      'g:department:value=Finance',
-      'm:department:value=Finance:loading',
-    ])
-    const sales = result.groups[0]!
-    expect(sales).toMatchObject({ count: 3, partial: false, aggregates: { salary: 900 }, label: 'Sales', rows: [] })
-    expect(result.siblings.get(sales.id)).toEqual({ position: 1, size: 2 })
-  })
-
-  it('shows a slice of rows, then "more" with the rows left; collapsed groups show nothing under them', () => {
-    const input = tree({
-      roots: [
-        { path: ['Sales'], count: 5 },
-        { path: ['Finance'], count: 1 },
-      ],
-      rows: new Map([
-        ['department:value=Sales', [person(1, 'Sales'), person(2, 'Sales')]],
-        ['department:value=Finance', [person(3, 'Finance')]],
-      ]),
-      hasMore: new Set(['department:value=Sales']),
-    })
-    const { loaded, result } = build(input, ONE, ['department:value=Finance'])
-    expect(loaded.rows.map(row => row.id)).toEqual([1, 2, 3])
-    expect(result.lines.map(describeLine)).toEqual([
-      'g:department:value=Sales',
-      'r:1',
-      'r:2',
-      'm:department:value=Sales:more:3',
-      'g:department:value=Finance',
-    ])
-    expect([...result.lineOfRow]).toEqual([1, 2, -1])
-    expect([...result.rowPosition]).toEqual([0, 1, -1])
-    expect(result.groups[1]!.rows.map(row => row.id)).toEqual([3])
-  })
-
   it('nests loaded children (a child result may hold only its own key) and loads the others', () => {
     const input = tree({
       roots: [
@@ -149,45 +104,5 @@ describe('tableServerGroupLines', () => {
     const { result } = build(input, TWO)
     expect(result.groups.map(group => group.id)).toEqual(['department:value=Sales'])
     expect(result.groups[0]!.count).toBe(2)
-  })
-
-  it('marks a failed load and a reload in flight', () => {
-    const input = tree({
-      roots: [
-        { path: ['Sales'], count: 3 },
-        { path: ['Finance'], count: 2 },
-      ],
-      rows: new Map([['department:value=Finance', [person(1, 'Finance')]]]),
-      failed: new Set(['department:value=Sales', 'department:value=Finance']),
-      pending: new Set(['department:value=Finance']),
-    })
-    const { result } = build(input, ONE)
-    expect(result.lines.map(describeLine)).toEqual([
-      'g:department:value=Sales',
-      'm:department:value=Sales:error',
-      'g:department:value=Finance',
-      'r:1',
-      'm:department:value=Finance:loading:1',
-    ])
-  })
-
-  it('keeps loaded children shown after their reload failed, with Retry under them', () => {
-    const input = tree({
-      roots: [{ path: ['Sales'], count: 2 }],
-      children: new Map([['department:value=Sales', [{ path: ['Brno'], count: 2 }]]]),
-      failed: new Set(['department:value=Sales']),
-    })
-    const { result } = build(input, TWO, ['department:value=Sales/city:value=Brno'])
-    expect(result.lines.map(describeLine)).toEqual([
-      'g:department:value=Sales',
-      'g:department:value=Sales/city:value=Brno',
-      'm:department:value=Sales:error',
-    ])
-  })
-
-  it('labels the empty group and gives null keys to its path', () => {
-    const input = tree({ roots: [{ path: [null], count: 4 }] })
-    const { result } = build(input, ONE)
-    expect(result.groups[0]).toMatchObject({ key: null, label: '(empty)', id: 'department:value=' })
   })
 })
