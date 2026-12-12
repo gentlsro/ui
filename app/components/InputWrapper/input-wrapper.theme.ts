@@ -84,6 +84,9 @@ export const inputWrapperTheme = tv({
     noBorder: {
       true: { border: 'border-0' },
     },
+    loading: {
+      true: { loading: 'pe-(--field-px)' },
+    },
   },
   compoundVariants: [
     // Label inside: the field is as tall as a small one's label and value at least

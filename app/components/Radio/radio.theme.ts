@@ -14,16 +14,17 @@ export const radioTheme = tv({
     control: 'relative shrink-0 self-start text-(--control)',
     ring: 'fill-current',
     dot: 'origin-center scale-0 fill-current opacity-0 transition-all duration-350',
-    label: '',
+    // Match the control's centre to the label's first line at every size.
+    label: 'self-start',
     // (the hover tint over the whole control)
     hover: 'pointer-events-none absolute inset-0 z-3 rounded-[inherit] group-hover/radio:bg-current/10',
   },
   variants: {
     size: {
-      xs: { base: 'min-h-6', control: 'mt-[5px] size-3.5', label: 'text-[0.8125rem]' },
-      sm: { base: 'min-h-8', control: 'mt-2 size-4', label: 'py-0.5 text-sm' },
-      md: { base: 'min-h-9', control: 'mt-2 size-5', label: 'py-1 text-sm' },
-      lg: { base: 'min-h-11', control: 'mt-2.5 size-6', label: 'py-1.5 text-base' },
+      xs: { base: 'min-h-6', control: 'mt-[5px] size-3.5', label: 'py-[3px] text-[0.8125rem] leading-[18px]' },
+      sm: { base: 'min-h-8', control: 'mt-2 size-4', label: 'py-1.5 text-sm leading-5' },
+      md: { base: 'min-h-9', control: 'mt-2 size-5', label: 'py-1.5 text-sm leading-6' },
+      lg: { base: 'min-h-11', control: 'mt-2.5 size-6', label: 'py-2.5 text-base leading-6' },
     },
     color: controlColors,
     checked: { true: { dot: 'scale-100 opacity-100' } },

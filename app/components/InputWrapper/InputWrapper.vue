@@ -74,6 +74,7 @@ const theme = computed(() => {
     disabled: !!props.disabled,
     invalid: hasIssues.value,
     noBorder: !!props.noBorder,
+    loading: !!props.loading,
   })
 })
 
@@ -557,9 +558,7 @@ defineExpose({ element: wrapperEl })
   background-color: inherit;
 }
 
-/* With a label above the value, a prepend and the append's text (a unit, a suffix: a span or a labelled button, in the
-   append or its wrapper) sit on the value's line, half the label's offset below the middle; icons (clear, step, a
-   dropdown or picker icon) and buttons stay in the middle of the field */
+/* Append text such as a unit or suffix follows the value's line when the label is inside. */
 [data-layout='label-inside'] > .input-wrapper__body[data-label] {
   --valueLineOffset: 7px;
 }
@@ -568,7 +567,6 @@ defineExpose({ element: wrapperEl })
   --valueLineOffset: 6px;
 }
 
-[data-layout='label-inside'] > .input-wrapper__body[data-label] > .input-wrapper__prepend,
 [data-layout='label-inside']
   > .input-wrapper__body[data-label]
   > .input-wrapper__append

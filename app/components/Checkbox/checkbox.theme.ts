@@ -24,7 +24,7 @@ export const checkboxTheme = tv({
       xs: { base: 'min-h-6 px-1', box: 'my-1 size-4 rounded', label: 'py-[3px] text-[0.8125rem] leading-[18px]' },
       sm: { base: 'min-h-8 px-1.5', box: 'my-[7px] size-[18px] rounded-[5px]', label: 'text-sm' },
       md: { base: 'min-h-9 px-[7px]', box: 'my-2 size-5 rounded-[5px]', label: 'text-sm leading-6' },
-      lg: { base: 'min-h-11 px-2', box: 'my-2.5 size-6 rounded-md', label: 'text-base leading-6' },
+      lg: { base: 'min-h-11 px-2', box: 'my-2.5 size-6 rounded-md', label: 'py-2.5 text-base leading-6' },
     },
     color: controlColors,
     filled: { true: { box: 'border-(--control) bg-(--control)' } },

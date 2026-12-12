@@ -43,7 +43,7 @@ function hasHandle(handle: IElementResizeHandle) {
     <span class="resize-handles__top">
       <div
         v-if="hasHandle('nw')"
-        class="resize-handles__top-left handle cursor-nw-resize rounded-br-sm"
+        class="resize-handles__top-left handle handle--corner cursor-nw-resize rounded-br-sm"
         data-resize-corner="nw"
       />
       <div
@@ -53,7 +53,7 @@ function hasHandle(handle: IElementResizeHandle) {
       />
       <div
         v-if="hasHandle('ne')"
-        class="resize-handles__top-right handle cursor-ne-resize rounded-bl-sm"
+        class="resize-handles__top-right handle handle--corner cursor-ne-resize rounded-bl-sm"
         data-resize-corner="ne"
       />
     </span>
@@ -76,7 +76,7 @@ function hasHandle(handle: IElementResizeHandle) {
     <span class="resize-handles__bottom">
       <div
         v-if="hasHandle('sw')"
-        class="resize-handles__bottom-left handle cursor-sw-resize rounded-tr-sm"
+        class="resize-handles__bottom-left handle handle--corner cursor-sw-resize rounded-tr-sm"
         data-resize-corner="sw"
       />
       <div
@@ -86,7 +86,7 @@ function hasHandle(handle: IElementResizeHandle) {
       />
       <div
         v-if="hasHandle('se')"
-        class="resize-handles__bottom-right handle cursor-se-resize rounded-tl-sm"
+        class="resize-handles__bottom-right handle handle--corner cursor-se-resize rounded-tl-sm"
         data-resize-corner="se"
       />
     </span>
@@ -115,12 +115,12 @@ function hasHandle(handle: IElementResizeHandle) {
 
   &__top {
     top: 0;
-    align-items: center;
+    align-items: flex-start;
   }
 
   &__bottom {
     bottom: 0;
-    align-items: center;
+    align-items: flex-end;
   }
 
   &__middle {
@@ -147,5 +147,14 @@ function hasHandle(handle: IElementResizeHandle) {
   &:hover {
     background-color: color-mix(in oklab, var(--color-primary) 50%, transparent);
   }
+}
+
+/* Keep edge strips narrow and give the corners a larger target inside the panel. */
+.handle--corner {
+  position: relative;
+  z-index: 1;
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
 }
 </style>
