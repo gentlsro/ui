@@ -78,46 +78,48 @@ const validation = provideQueryValidation()
     :offset="8"
   >
     <template #trigger="{ props: props2 }">
-      <Btn
-        size="sm"
-        no-uppercase
-        no-dim
-        class="qb-dialog-btn rounded-lg border border-line/60 bg-surface text-muted hover:bg-hover hover:text-ink data-[active]:border-primary/40 data-[active]:bg-primary/8 data-[active]:text-primary-ink dark:bg-darker dark:data-[active]:bg-primary/30 dark:data-[active]:text-white"
-        :data-active="queryBuilderHasChildren || undefined"
-        icon="i-lucide:list-filter"
-        :aria-label="$t('queryBuilder.self')"
-        v-bind="props2"
+      <Dialog
+        :title="$t('queryBuilder.self')"
+        :ui="{ base: 'h-auto max-h-9/10 min-h-100 w-280' }"
+        position="top"
+        dense
+        @before-show="syncFromParent"
+        @hide="syncFromParent"
       >
-        <Dialog
-          :title="$t('queryBuilder.self')"
-          :ui="{ base: 'h-auto max-h-9/10 min-h-100 w-280' }"
-          position="top"
-          dense
-          @before-show="syncFromParent"
-          @hide="syncFromParent"
+        <template #trigger="{ props: triggerProps }">
+          <Btn
+            size="sm"
+            no-uppercase
+            no-dim
+            class="qb-dialog-btn rounded-lg border border-line/60 bg-surface text-muted hover:bg-hover hover:text-ink data-[active]:border-primary/40 data-[active]:bg-primary/8 data-[active]:text-primary-ink dark:bg-darker dark:data-[active]:bg-primary/30 dark:data-[active]:text-white"
+            :data-active="queryBuilderHasChildren || undefined"
+            icon="i-lucide:list-filter"
+            :aria-label="$t('queryBuilder.self')"
+            v-bind="{ ...props2, ...triggerProps }"
+          />
+        </template>
+
+        <Form
+          :label="$t('general.apply')"
+          :submit-confirmation="false"
+          :focus-first-input="false"
+          no-edit-controls
+          :ui="{
+            controls: 'pt-1',
+            content: 'p-0',
+          }"
+          @submit="handleSubmit"
         >
-          <Form
-            :label="$t('general.apply')"
-            :submit-confirmation="false"
-            :focus-first-input="false"
-            no-edit-controls
-            :ui="{
-              controls: 'pt-1',
-              content: 'p-0',
-            }"
-            @submit="handleSubmit"
-          >
-            <QueryBuilder
-              ref="queryBuilderEl"
-              v-bind="queryBuilderProps"
-              v-model:items="queryBuilder"
-              :columns="nonHelperFilterableColumns"
-              editable
-              :get-filter-component
-            />
-          </Form>
-        </Dialog>
-      </Btn>
+          <QueryBuilder
+            ref="queryBuilderEl"
+            v-bind="queryBuilderProps"
+            v-model:items="queryBuilder"
+            :columns="nonHelperFilterableColumns"
+            editable
+            :get-filter-component
+          />
+        </Form>
+      </Dialog>
     </template>
 
     {{ $t('queryBuilder.self') }}

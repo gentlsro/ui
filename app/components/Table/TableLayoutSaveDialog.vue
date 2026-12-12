@@ -182,7 +182,6 @@ const headerClass = 'pb-1 text-xs font-medium text-subtle'
 <template>
   <Dialog
     v-model="model"
-    manual
     :title="$t('table.layoutSave')"
     :ui="{ base: 'h-auto w-150', content: 'px-3 pt-3 pb-1' }"
     @before-show="loadLayout"

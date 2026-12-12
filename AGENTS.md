@@ -47,10 +47,12 @@ Every component a family pass touches ends up like Checkbox:
 
 ## Popups get their trigger through `#trigger`
 
-Menu, MenuProxy, MenuConfirmation and Tooltip never use their parent element as the trigger. Render the trigger in the
+Dialog, Menu, MenuProxy, MenuConfirmation and Tooltip never use their parent element as the trigger. Render the trigger in the
 `#trigger` slot and bind its `props` (`<template #trigger="{ props }"><Btn v-bind="props" /></template>`); merge two
 sets for a menu and a tooltip on one element (`v-bind="{ ...menuProps, ...tooltipProps }"`). When the trigger can't be
-in the slot, pass `target` / `referenceTarget` (an element ref), or use `manual` / `virtualConfig`. Name the slot
+in the slot, pass `target` (an element ref). For Dialog use `<Dialog v-model="open" title="Details" />` directly
+or `useDialog()` with `<DialogHost :dialogs />`. Dialog has no `manual` prop. Menu and MenuProxy still support
+`referenceTarget`, `manual` and `virtualConfig`. Name the slot
 variable `triggerProps` in a component whose script has `props`, so it doesn't shadow them.
 `bun packages/UI/scripts/guards/popup-trigger.ts [paths]` fails on a popup inside its would-be trigger;
 `bun packages/UI/scripts/codemods/popup-trigger.ts [--write] <paths>` rewrites them. Consumer guide:
@@ -88,6 +90,7 @@ This layer has 261 components (including internal files) and 71 callable or cons
 
 - `Btn` ([source](app/components/Button/Btn.vue))
 - `Checkbox` ([source](app/components/Checkbox/Checkbox.vue))
+- `Dialog` ([source](app/components/Dialog/Dialog.vue))
 - `FileInput` ([source](app/components/Inputs/FileInput/FileInput.vue))
 - `useArk` ([source](app/composables/useArk.ts))
 - `useZod` ([source](app/composables/useZod.ts))
@@ -96,5 +99,5 @@ This layer has 261 components (including internal files) and 71 callable or cons
 - `bun run catalog --recipe ui/validated-form` — Validate text, a selection and a file together with Zod and focus the first invalid field.
 - `bun run catalog --recipe ui/ark-form` — Validate nested address fields with ArkType and a named form scope.
 
-<!-- API digest 39e1485578494ddafeac2ca501bc52c2274d356483d2e9d8d6a823bdc34d7e8c -->
+<!-- API digest 50edeeded94625e5c81d3c8d3c5df3ac63571f74ee28c62a2415baf8911fcf1c -->
 <!-- gentl-catalog:end -->

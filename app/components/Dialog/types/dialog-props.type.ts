@@ -24,11 +24,6 @@ export type IDialogProps = {
   ignoreClickOutside?: string[]
 
   /**
-   * When true, the `Menu` needs to be controller via v-model or exposed methods
-   */
-  manual?: boolean
-
-  /**
    * The maximum height for the floating element content (including title!)
    */
   maxHeight?: number | string

@@ -31,7 +31,6 @@ onBeforeUnmount(() => dialogRefs.clear())
     :ref="target => setDialogRef(dialog.id, target)"
     v-bind="dialog.props"
     v-model="dialog.open"
-    manual
     @hide="dialog.finish"
   >
     <template

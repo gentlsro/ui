@@ -14,7 +14,7 @@ the new selectors), see [Upgrading to 3.0](./migration-3.0.md#popups-and-overlay
 
 ## Triggers
 
-A Menu, MenuProxy, MenuConfirmation or Tooltip gets its trigger from the `#trigger` slot. The slot gives `props`: bind
+A Dialog, Menu, MenuProxy, MenuConfirmation or Tooltip gets its trigger from the `#trigger` slot. The slot gives `props`: bind
 them on the trigger element. They carry the trigger attribute and the ARIA state (`aria-haspopup`, `aria-expanded`,
 `aria-controls`, or `aria-describedby` for a Tooltip).
 
@@ -50,7 +50,7 @@ When the trigger is not a single element you control, pass it explicitly:
 
 - `target`: the element that opens the popup (a Menu also uses it as its reference).
 - `referenceTarget`: the element the popup is positioned against.
-- `manual`: the popup opens only from `show()` / `v-model`.
+- `manual` on Menu and MenuProxy limits opening to code. Dialog has no `manual` prop.
 
 ```vue
 <script setup lang="ts" vapor>
@@ -68,8 +68,8 @@ const rowEl = useTemplateRef('rowEl')
 </template>
 ```
 
-A popup without a trigger, `target`, `referenceTarget` or `virtualConfig` warns in development (`[Menu] No trigger …`
-or `[Tooltip] No trigger …`). Dialog opens from its `target` or its parent element.
+A Menu or Tooltip without a trigger, `target`, `referenceTarget` or `virtualConfig` warns in development (`[Menu] No trigger …`
+or `[Tooltip] No trigger …`). Dialog needs no trigger when controlled.
 
 Each component has a `tv()` theme (`menu.theme.ts`, `dialog.theme.ts`, …). The `ui` prop and the app config's
 `<component>.props.ui` give extra classes for the theme's slots; a class that conflicts with a default replaces it
@@ -111,7 +111,44 @@ A MenuProxy that asks the user to confirm an action.
 
 A modal (or modeless with `noOverlay`) native `<dialog>` layer.
 
-- **Trigger:** `target`, or its parent element, or `manual` with `v-model` / `show()`.
+Use `v-model` for a selected record, or bind `#trigger` props to one focusable button. The button exposes
+`aria-haspopup="dialog"`, `aria-expanded` and, while open, `aria-controls`. Give the dialog a descriptive title.
+The parent never toggles the dialog. For an external opener, pass `target` instead of the slot. The default event
+is `click`, or set `trigger="contextmenu"` for a context menu. Exposed `show()`, `hide(force?)`, `toggle()`,
+`isOpen` and `getFloatingEl()` also work without a trigger.
+
+```vue
+<script setup lang="ts">
+const open = ref(false)
+const { createDialog, dialogs } = useDialog()
+</script>
+
+<template>
+  <Btn label="Details" @click="open = true" />
+  <Dialog v-model="open" title="Member profile">
+    <Btn label="Close" @click="open = false" />
+  </Dialog>
+
+  <Dialog title="Edit member">
+    <template #trigger="{ props }">
+      <Btn label="Edit" v-bind="props" />
+    </template>
+    <MemberForm />
+  </Dialog>
+
+  <Btn label="Team info" @click="createDialog({ title: 'Team info' })" />
+  <DialogHost :dialogs>
+    <template #default="{ hide }">
+      <Btn label="Done" @click="hide()" />
+    </template>
+  </DialogHost>
+</template>
+```
+
+Render one DialogHost under the owner of the list. The handle returned by `createDialog()` also exposes
+`close()`, which respects `beforeHideFnc`. Escape and outside presses reach the topmost overlay first.
+After closing, focus returns to the opener if it is still connected and nothing else took focus.
+
 - **`ui` slots:** `overlay`, `wrapper`, `base` (the dialog box, `h-120 w-100` by default), `header`, `title`, `close`,
   `content`.
 - **Variants:** `position` (`center`, `top`, `bottom`, `left`, `right`), `dense`.

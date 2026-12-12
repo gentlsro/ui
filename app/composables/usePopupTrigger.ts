@@ -7,7 +7,7 @@
  * (`v-bind="{ ...menu.props, ...tooltip.props }"`), and the consumer's own `id`
  * stays untouched. The attribute is in the server HTML too.
  */
-export function usePopupTrigger(kind: 'menu' | 'tooltip') {
+export function usePopupTrigger(kind: 'dialog' | 'menu' | 'tooltip') {
   const id = useId()
   const attribute = `data-${kind}-trigger`
 

@@ -236,7 +236,6 @@ const downloadUrl = computed(() => {
     <!-- Image preview dialog -->
     <Dialog
       v-model="isPreviewOpen"
-      manual
       :ui="{ wrapper: 'items-center justify-center', base: 'h-auto w-auto' }"
     >
       <img
