@@ -176,22 +176,32 @@ const resolvedIcon = computed(() => {
   return resolveIconValue(props.icon || [preset.value?.icon])
 })
 
-// The icon class is styling, never a name or a form field name
+// The form field name is independent of the accessible name.
 const rootName = computed(() => {
   const value = props.name ?? label.value
 
   return value ? String(value) : undefined
 })
 
-// An icon-only button is named by its tooltip or a consumer `aria-label`
-// (which falls through over this). `name` is a form field name, not readable
-// text, so it never names the button. A `#label` slot shows text of its own,
-// which names the button, so a tooltip must not replace it. A missing or empty
-// value renders no attribute, never "undefined" or "null".
+// An explicit aria-label falls through. Leave visible slot content to the browser.
+// Older saved buttons can have just an icon. Use its words as a last resort.
 const rootLabel = computed(() => {
-  const value = label.value || (slots.label ? undefined : props.tooltip?.label)
+  if (label.value) {
+    return String(label.value)
+  }
+  if (slots.label) {
+    return undefined
+  }
+  if (props.tooltip?.label) {
+    return String(props.tooltip.label)
+  }
+  if (slots.default) {
+    return undefined
+  }
 
-  return value ? String(value) : undefined
+  const action = !props.icon && preset.value ? String(props.preset).toLowerCase() : resolvedIcon.value.name?.split(':').at(-1)
+
+  return action?.replace(/[-_]+/g, ' ')
 })
 </script>
 
