@@ -135,7 +135,7 @@ defineExpose({
         :label="$t('dataType.time')"
       >
         <div
-          class="justify-center"
+          class="justify-center bg-surface"
           :class="[PANE_CLASS, COMPACT_PANE_CLASS]"
           :style="timePaneStyle"
         >
@@ -230,7 +230,7 @@ defineExpose({
         v-bind="timePickerProps"
         no-controls
         dense-wheels
-        class="p-2"
+        class="grow bg-surface p-2"
         @clear="emits('clear')"
         @now="emits('now')"
         @update:model-value="emits('update:timeValue', $event)"
