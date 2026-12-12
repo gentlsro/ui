@@ -101,8 +101,17 @@ const {
   contentEl,
   dialogWrapperEl,
   floatingEl,
+  triggerAttrs,
   triggerEl,
 } = useDialogLayout(modelHandler, props, () => hostAnchor.value?.parentElement)
+
+const panelId = useId()
+const triggerProps = computed(() => ({
+  ...triggerAttrs,
+  'aria-haspopup': 'dialog' as const,
+  'aria-expanded': !!model.value,
+  'aria-controls': model.value ? panelId : undefined,
+}))
 
 function hide(ignorePersistent = true) {
   if (props.persistent && !ignorePersistent) {
@@ -123,7 +132,6 @@ function commitHide() {
   releaseHostDialog()
   debouncedModel.value = false
 
-  triggerEl.value?.classList.remove('is-dialog-active')
   emits('hide')
 }
 
@@ -156,9 +164,16 @@ onBeforeUnmount(() => {
 whenever(model, isVisible => {
   zIndex.value = getLastFloatingUIZindex() + 1
   debouncedModel.value = isVisible
-
-  triggerEl.value?.classList.add('is-dialog-active')
 }, { immediate: true })
+
+watchEffect(onCleanup => {
+  const element = triggerEl.value
+
+  if (debouncedModel.value && element) {
+    element.classList.add('is-dialog-active')
+    onCleanup(() => element.classList.remove('is-dialog-active'))
+  }
+})
 
 // Escape and outside presses, in the layer stack every overlay shares
 const uiStore = useUIStore()
@@ -268,8 +283,8 @@ watch(model, isOpen => {
 }, { flush: 'pre' })
 
 // WebKit does not move the focus back when an open modal dialog is removed
-watch(debouncedModel, isOpen => {
-  if (isOpen || !returnFocusEl) {
+function returnFocus() {
+  if (!returnFocusEl) {
     return
   }
 
@@ -281,7 +296,16 @@ watch(debouncedModel, isOpen => {
   }
 
   returnFocusEl = null
+}
+
+watch(debouncedModel, isOpen => {
+  if (!isOpen) {
+    returnFocus()
+  }
 }, { flush: 'post' })
+
+// DialogHost removes the entry on hide, before its post-flush watcher runs.
+onUnmounted(returnFocus)
 
 /**
  * Escape belongs to the layer stack: it reaches the topmost layer, or an input
@@ -416,7 +440,12 @@ const ui = computed(() => {
 </script>
 
 <template>
+  <slot
+    name="trigger"
+    :props="triggerProps"
+  />
   <span
+    v-if="target"
     ref="hostAnchor"
     hidden
   />
@@ -425,6 +454,7 @@ const ui = computed(() => {
     to="body"
   >
     <dialog
+      :id="$slots.trigger ? panelId : undefined"
       ref="layerEl"
       class="dialog-layer"
       closedby="none"

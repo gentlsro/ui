@@ -1,5 +1,5 @@
 /**
- * Moves the trigger of Menu, MenuProxy, MenuConfirmation and Tooltip from the DOM parent into the `#trigger` slot:
+ * Moves the trigger of Dialog, Menu, MenuProxy, MenuConfirmation and Tooltip from the DOM parent into the `#trigger` slot:
  *
  *   <Btn label="Edit">            →   <Menu>
  *     <Menu>…</Menu>                    <template #trigger="{ props }">
@@ -42,7 +42,11 @@ async function listVueFiles(target: string) {
   const files: string[] = []
 
   for await (const file of glob('**/*.vue', { cwd: target, exclude: name => name === 'node_modules' || name.startsWith('.') })) {
-    files.push(join(target, file))
+    const path = join(target, file)
+
+    if (statSync(path).isFile()) {
+      files.push(path)
+    }
   }
 
   return files
@@ -68,7 +72,7 @@ let changedFiles = 0
 for (const file of (await Promise.all(targets.map(listVueFiles))).flat().sort()) {
   const source = readFileSync(file, 'utf8')
 
-  if (!/<(?:Menu|MenuProxy|MenuConfirmation|Tooltip|menu-proxy|menu-confirmation)\b/.test(source)) {
+  if (!/<(?:Dialog|Menu|MenuProxy|MenuConfirmation|Tooltip|menu-proxy|menu-confirmation)\b/.test(source)) {
     continue
   }
 
@@ -96,7 +100,7 @@ for (const file of (await Promise.all(targets.map(listVueFiles))).flat().sort())
   }
 }
 
-const summary = `\n${movedCount} triggers moved in ${changedFiles} files, ${unsafeCount} popups left for hand review.${write ? '' : ' Dry run: pass --write to save.'}`
+const summary = `\n${movedCount} popup edits in ${changedFiles} files, ${unsafeCount} popups left for hand review.${write ? '' : ' Dry run: pass --write to save.'}`
 const text = `${report.join('\n')}\n${summary}\n`
 
 console.log(text)

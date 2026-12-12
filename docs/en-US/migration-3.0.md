@@ -294,7 +294,7 @@ The functional hook classes that stay: `.menu`, `.dialog`, `.dialog__wrapper`, `
 
 ### Popups open from their `#trigger` slot
 
-A Menu, MenuProxy, MenuConfirmation or Tooltip no longer uses its parent element as its trigger or reference. It
+A Dialog, Menu, MenuProxy, MenuConfirmation or Tooltip no longer uses its parent element as its trigger or reference. It
 gets its trigger from the `#trigger` slot. Bind the slot's `props` on the trigger element: they carry the trigger
 attribute and its ARIA state.
 
@@ -331,16 +331,43 @@ a parent with more than two popups. Fix those with a `#trigger` slot on a smalle
 bun packages/UI/scripts/guards/popup-trigger.ts app
 ```
 
-A popup left inside its old parent has no trigger, and in development it warns (`[Menu] No trigger …`). Dialog is not
-part of this change: it still opens from its `target` or its parent. [Popups and overlays](./popups.md#triggers)
-shows a trigger that opens a menu and a tooltip at once.
+### Dialog no longer takes `manual`
+
+Dialog never listens to its parent. A click that sets the selected record and opens a controlled dialog can bubble
+normally. Remove `manual` from Dialog only. Keep it on Menu and MenuProxy where you need it.
+
+```vue
+<!-- Before -->
+<Dialog v-model="open" manual title="Profile" />
+<Btn label="Edit"><Dialog title="Edit"><Editor /></Dialog></Btn>
+
+<!-- After -->
+<Dialog v-model="open" title="Profile" />
+<Dialog title="Edit">
+  <template #trigger="{ props }">
+    <Btn label="Edit" v-bind="props" />
+  </template>
+  <Editor />
+</Dialog>
+```
+
+Run the [popup codemod](#popups-open-from-their-trigger-slot) first without `--write`, inspect the report, then
+apply and rerun it. It removes bare `manual` and `:manual="true"` on controlled dialogs and moves simple parent
+buttons into the slot. Review object spreads, dynamic props, template refs, conditions and buttons with existing
+handlers. If a click selects data, keep the handler and drive `v-model`. If it only opens the dialog, bind the slot
+props to the button. Remove a previously passive `target` when dropping `manual` unless it should toggle the dialog.
+Check config defaults and render functions separately. The guard checks direct template uses and trusts object spreads.
+
+An explicit `target` still supports click and contextmenu. A dialog driven by exposed methods or a model needs
+no trigger. See [Dialog](./popups.md#dialog) for programmatic use and [Triggers](./popups.md#triggers) for
+sharing a button with a tooltip.
 
 ### Overlays share one layer stack
 
 - **Menu and Dialog elements no longer carry a `hide()` function.** `$hide()` finds the open overlays in the layer
   stack. Code that found a `.floating-element` and called its `hide()` uses `$hide({ target: el })` or the
   component's exposed `hide()`.
-- **`useDialogLayout`** takes the host getter as its third argument: `useDialogLayout(model, props, () => hostEl)`.
+- **`useDialogLayout`** accepts an optional third argument `() => hostEl` to scope explicit target lookups only.
 - **`useDialog()`** returns a list of dialogs that you render with `<DialogHost :dialogs />` under the calling
   component. `elRef` is the dialog's target, not where it renders.
 - **Escape and outside presses** go to the topmost layer first, so a press outside a menu opened over a drawer closes

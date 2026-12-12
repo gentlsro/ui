@@ -25,7 +25,6 @@ const hintClass = 'rounded-custom p-2 text-xs text-subtle'
 <template>
   <Dialog
     v-model="model"
-    manual
     :title="$t('table.options')"
     :ui="{ base: 'h-auto w-200', content: 'gap-1' }"
   >

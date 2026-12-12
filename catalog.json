@@ -9,6 +9,9 @@
   "Checkbox": {
     "usage": "<script setup lang=\"ts\">\nconst accepted = ref(false)\n</script>\n<template>\n  <Checkbox v-model=\"accepted\" label=\"Accept terms\" />\n</template>"
   },
+  "Dialog": {
+    "usage": "<script setup lang=\"ts\">\nconst open = ref(false)\n</script>\n<template>\n  <Btn label=\"Details\" @click=\"open = true\" />\n  <Dialog v-model=\"open\" title=\"Member profile\">\n    <Btn label=\"Close profile\" @click=\"open = false\" />\n  </Dialog>\n</template>"
+  },
   "FileInput": {
     "keywords": [
       "file upload",

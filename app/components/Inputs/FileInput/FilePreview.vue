@@ -320,7 +320,6 @@ function handleOpenLightbox() {
     <Dialog
       v-if="imageUrl"
       v-model="isLightboxOpen"
-      manual
       :title="file.name"
       :ui="{ wrapper: 'items-center justify-center', base: 'max-w-[90vw] w-auto' }"
     >

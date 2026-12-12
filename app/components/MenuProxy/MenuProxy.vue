@@ -89,7 +89,6 @@ const dialogForwardedProps = reactivePick(props, [
   'beforeHideFnc',
   'dense',
   'ignoreClickOutside',
-  'manual',
   'maxHeight',
   'noBounce',
   'noClose',
@@ -197,7 +196,7 @@ defineExpose({
     ref="menuProxyEl"
     v-bind="mergeProps(dialogForwardedProps, $attrs, $slots.trigger ? panelAttrs : {})"
     v-model="model"
-    :target
+    :target="manual ? undefined : target"
     :ui="mergedProps.ui"
     :no-overlay
     @hide="emits('hide')"

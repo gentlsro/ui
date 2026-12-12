@@ -7,7 +7,8 @@ import type { AttributeNode, DirectiveNode, ElementNode, RootNode, TemplateChild
 import { parse } from '@vue/compiler-sfc'
 
 /** The popups that open from a trigger, and the attribute their trigger carries (`data-menu-trigger`) */
-const POPUPS: Record<string, 'menu' | 'tooltip'> = {
+const POPUPS: Record<string, 'dialog' | 'menu' | 'tooltip'> = {
+  Dialog: 'dialog',
   Menu: 'menu',
   MenuProxy: 'menu',
   MenuConfirmation: 'menu',
@@ -93,8 +94,34 @@ export function hasTriggerSlot(element: ElementNode) {
   })
 }
 
+export function dialogManual(element: ElementNode) {
+  return popupKind(element) === 'dialog' && element.props.find(prop =>
+    prop.type === PROP_ATTRIBUTE ? prop.name === 'manual' : prop.name === 'bind' && argName(prop) === 'manual',
+  )
+}
+
+function hasModel(element: ElementNode) {
+  return hasProp(element, ['modelValue']) || directives(element).some(prop =>
+    prop.name === 'model' && (!prop.arg || argName(prop) === 'modelValue'),
+  )
+}
+
+function hasDynamicBinding(element: ElementNode) {
+  return directives(element).some(prop => {
+    if (!prop.arg) {
+      return prop.name === 'bind'
+    }
+
+    return !('isStatic' in prop.arg && prop.arg.isStatic)
+  })
+}
+
 /** A popup that neither has a `#trigger` slot nor names its anchor: it takes its DOM parent as trigger */
 export function usesParentAsTrigger(element: ElementNode) {
+  if (popupKind(element) === 'dialog') {
+    return !hasModel(element) && !hasTriggerSlot(element) && !hasProp(element, ['target', 'ref'])
+  }
+
   // (a manual virtual menu opens at the pointer, from code)
   const isVirtual = hasProp(element, ['manual']) && hasProp(element, ['virtualConfig'])
 
@@ -128,11 +155,43 @@ export function analyze(root: RootNode): PopupAnalysis {
   const byParent = new Map<ElementNode, ElementNode[]>()
 
   walk(root, (element, parent) => {
+    const flag = (reason: string) => unsafe.push({ line: element.loc.start.line, popup: element.tag, reason })
+
+    if (popupKind(element) === 'dialog') {
+      if (dialogManual(element) || hasDynamicBinding(element)) {
+        return flag('review manual or dynamic bindings and choose v-model, #trigger or target')
+      }
+
+      if (hasTriggerSlot(element) || hasProp(element, ['target'])) {
+        return
+      }
+
+      const button = isElement(parent) && ['Btn', 'button'].includes(parent.tag)
+
+      if (hasModel(element)) {
+        if (button) {
+          flag('controlled Dialog inside a button: check whether the button should open it')
+        }
+
+        return
+      }
+
+      const dynamicSlot = element.children.some(child => child.type === NODE_ELEMENT
+        && child.tag === 'template' && hasDynamicBinding(child))
+
+      if (!button || dynamicSlot || hasProp(element, ['ref']) || findDirective(element, 'slot')
+        || hasProp(parent, ['href', 'to', 'formaction', 'ariaControls', 'ariaExpanded', 'ariaHaspopup'])
+        || directives(parent).some(prop => ['on', 'show'].includes(prop.name))
+        || hasDynamicBinding(parent)
+        || parent.children.some(child => child !== element && child.type === NODE_ELEMENT
+          && !['span', 'strong', 'i', 'IconRenderer'].includes(child.tag))) {
+        return flag('ambiguous Dialog opener: choose #trigger, target or explicit control by hand')
+      }
+    }
+
     if (!usesParentAsTrigger(element)) {
       return
     }
-
-    const flag = (reason: string) => unsafe.push({ line: element.loc.start.line, popup: element.tag, reason })
 
     if (hasObjectBind(element)) {
       return flag('binds an object (`v-bind="…"`), so it may set `target` itself: check it by hand')
@@ -402,6 +461,31 @@ export function rewriteSfc(source: string): RewriteResult {
 
     if (!root) {
       break
+    }
+
+    // Separate pass so attribute removals never overlap a moved ancestor.
+    const removals: Edit[] = []
+    walk(root, element => {
+      const manual = dialogManual(element)
+
+      if (!manual || !hasModel(element) || hasDynamicBinding(element)
+        || hasProp(element, ['target']) || hasTriggerSlot(element)) {
+        return
+      }
+
+      const enabled = manual.type === PROP_ATTRIBUTE
+        ? !manual.value || ['', 'manual'].includes(manual.value.content)
+        : manual.exp?.loc.source.trim() === 'true'
+
+      if (enabled) {
+        removals.push(removalEdit(code, manual.loc.start.offset, manual.loc.end.offset))
+        moved.push({ line: manual.loc.start.line, popup: element.tag, reason: 'removed redundant manual' })
+      }
+    })
+
+    if (removals.length) {
+      code = applyEdits(code, removals)
+      continue
     }
 
     const analysis = analyze(root)

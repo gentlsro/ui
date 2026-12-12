@@ -8,7 +8,6 @@ export function useDialogUtils() {
     return reactivePick(props, [
       'beforeHideFnc',
       'dense',
-      'manual',
       'maxHeight',
       'modelValue',
       'noOverlay',

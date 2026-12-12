@@ -11,11 +11,15 @@ export function useDialogLayout(
 ) {
   // Utils
   const { getElement } = useDialogUtils()
-  // Older VDOM callers derive the trigger from the mounted dialog's parent.
-  /* eslint-disable vapor/renderer-independent -- fallback for older VDOM callers that pass no getHost; Vapor callers pass it */
-  const legacyOwner = getHost ? null : getCurrentInstance()
-  const resolveHost = getHost ?? (() => legacyOwner?.proxy?.$el?.parentElement)
-  /* eslint-enable vapor/renderer-independent */
+  const slots = useSlots()
+  const trigger = usePopupTrigger('dialog')
+  const slotEl = shallowRef<HTMLElement | null>(null)
+
+  function syncTrigger() {
+    slotEl.value = slots.trigger ? trigger.getEl() : null
+  }
+
+  onUpdated(syncTrigger)
 
   // Layout
   const floatingEl = ref<HTMLDivElement>()
@@ -32,7 +36,10 @@ export function useDialogLayout(
   }
 
   const isMounted = ref(false)
-  onMounted(() => isMounted.value = true)
+  onMounted(() => {
+    syncTrigger()
+    isMounted.value = true
+  })
 
   // Capture the exact target/event for cleanup. Both can change while mounted;
   // reading the new props during cleanup would leave the old listener attached.
@@ -41,18 +48,20 @@ export function useDialogLayout(
       return
     }
 
-    const parentEl = resolveHost() ?? undefined
-    const target = getElement({ elRef: props.target ?? parentEl, parentEl })
+    const target = isNil(props.target)
+      ? slotEl.value
+      : getElement({ elRef: props.target, parentEl: getHost?.() ?? undefined })
     const event = props.trigger ?? 'click'
     triggerEl.value = target
 
-    if (!props.manual && target instanceof HTMLElement) {
+    if (target instanceof HTMLElement) {
       target.addEventListener(event, toggle)
       onCleanup(() => target.removeEventListener(event, toggle))
     }
   }, { flush: 'post' })
 
   return {
+    triggerAttrs: trigger.attrs,
     triggerEl,
     contentEl,
     dialogWrapperEl,
