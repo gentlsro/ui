@@ -1,0 +1,5 @@
+# Nuxt consumers download Git archives without the layer's test dependencies.
+/test/** export-ignore
+*.spec.ts export-ignore
+*.test.ts export-ignore
+*.bench.ts export-ignore
