@@ -3,7 +3,7 @@ import { stackSpans } from '@ui-sdk/core'
 import type { Span, SpanAction, SpansReason } from '@ui-sdk/core'
 
 // Types
-import type { IEventCalendarEvent } from './types/event-calendar-event.type'
+import type { IEventCalendarDay, IEventCalendarEvent } from './types/event-calendar-event.type'
 
 // Functions
 import type { EventCalendarBarSpan } from './functions/event-calendar-bars'
@@ -23,12 +23,14 @@ type HourSpan = Span & {
 }
 
 const props = defineProps<{
-  /** The days shown, one column each */
+  /** The days shown, one track each */
   days: Temporal.PlainDate[]
 }>()
 
 defineSlots<{
-  event?: (props: {
+  'day-start'?: (props: IEventCalendarDay) => any
+  'day-end'?: (props: IEventCalendarDay) => any
+  'event'?: (props: {
     event: IEventCalendarEvent | undefined
     start: Temporal.ZonedDateTime
     end: Temporal.ZonedDateTime
@@ -39,11 +41,14 @@ defineSlots<{
 
 const context = useEventCalendarContext()
 const { props: calendar, formatDay, formatMinutes, formatTimeRange, describe } = context
-const theme = eventCalendarTheme()
 const ui = computed(() => context.ui.value)
 const bodyEl = useTemplateRef<HTMLElement>('bodyEl')
 const { bind } = useSpanBindings()
 
+// createSpans binds its axis once. The parent remounts this view when orientation changes.
+const horizontal = calendar.orientation === 'horizontal'
+const axis = horizontal ? 'x' : 'y'
+const theme = eventCalendarTheme({ horizontal })
 const BAR_HEIGHT = 24
 
 // Hours
@@ -56,6 +61,26 @@ const lastMinute = computed(() => Math.max(clamp(Math.ceil(calendar.endHour), 1,
 const hours = computed(() => (lastMinute.value - firstMinute.value) / 60)
 const hourMarks = computed(() => Array.from({ length: hours.value }, (_, index) => firstMinute.value + index * 60))
 const dayKeys = computed(() => props.days.map(day => day.toString()))
+
+const scaleEl = useTemplateRef<HTMLElement>('scaleEl')
+const { width: scaleWidth } = useElementSize(scaleEl)
+const ticks = computed(() => {
+  // Always show both bounds. Leave enough room for the first and last labels, which align inward.
+  const interval = Math.max(1, Math.ceil(60 * hours.value / Math.max(scaleWidth.value, 1)))
+
+  const interior = hourMarks.value.filter((_, index) => index > 0 && index % interval === 0 && hours.value - index >= interval)
+
+  return [firstMinute.value, ...interior, lastMinute.value]
+})
+
+const daySlots = computed<IEventCalendarDay[]>(() => props.days.map(day => ({
+  day,
+  events: context.itemsBetween(day, day).map(item => item.event),
+  bookedMinutes: context.bookedMinutes(
+    day.toZonedDateTime(context.timeZone.value),
+    day.add({ days: 1 }).toZonedDateTime(context.timeZone.value),
+  ),
+})))
 
 function toZoned(day: string, minutes: number) {
   const date = Temporal.PlainDate.from(day).add({ days: Math.floor(minutes / 1440) })
@@ -111,7 +136,7 @@ function hourLabel(span: HourSpan) {
 }
 
 const hourSpans = useEventCalendarSpans<HourSpan>(() => hourSource.value, {
-  axis: 'y',
+  axis,
   min: () => firstMinute.value,
   max: () => lastMinute.value,
   step: () => Math.max(1, calendar.step),
@@ -235,7 +260,7 @@ function barTimeLabel(span: EventCalendarBarSpan) {
 }
 
 // Interaction
-watch(() => hourSpans.state.value.draft, draft => context.dragging(draft, { axis: 'y', root: bodyEl.value }))
+watch(() => hourSpans.state.value.draft, draft => context.dragging(draft, { axis, root: bodyEl.value }))
 watch(() => barSpansApi.state.value.draft, draft => context.dragging(draft, { axis: 'x', root: bodyEl.value }))
 
 function handleKeydown(event: KeyboardEvent, span: { id: string, item?: EventCalendarItem }, api: { keydown: (event: KeyboardEvent, id: string) => boolean }) {
@@ -271,6 +296,10 @@ onMounted(() => {
   updateNow()
   nowTimer = setInterval(updateNow, 60_000)
 
+  if (horizontal) {
+    return
+  }
+
   // Scroll to the given hour, the first event of the range, or the first hour
   const firstEvent = hourSource.value.reduce((min, span) => Math.min(min, span.start), Infinity)
   const hour = calendar.scrollToHour ?? (Number.isFinite(firstEvent) ? Math.floor(firstEvent / 60) : calendar.startHour)
@@ -287,11 +316,13 @@ onBeforeUnmount(() => clearInterval(nowTimer))
   <div
     ref="bodyEl"
     data-slot="body"
+    :data-orientation="calendar.orientation"
     :class="theme.body({ class: ui?.body })"
     :style="{ '--days': days.length, '--hours': hours, '--hour-height': `${calendar.hourHeight}px` }"
   >
     <!-- Day headers and the all-day lane ~ each day's group carries its full name, so the headers are not read out -->
     <div
+      v-if="!horizontal || showAllDay"
       data-slot="head"
       :class="theme.head({ class: ui?.head })"
     >
@@ -308,7 +339,9 @@ onBeforeUnmount(() => clearInterval(nowTimer))
         :data-today="dayKeys[index] === context.todayKey.value ? '' : undefined"
         :class="theme.dayHeader({ class: ui?.dayHeader })"
       >
-        <span>{{ formatDay(day, { weekday: 'short' }) }}</span>
+        <span :class="theme.dayHeaderName({ class: ui?.dayHeaderName })">
+          {{ formatDay(day, { weekday: 'short' }) }}
+        </span>
         <span :class="theme.dayHeaderNumber({ class: ui?.dayHeaderNumber })">
           {{ day.day }}
         </span>
@@ -382,10 +415,25 @@ onBeforeUnmount(() => clearInterval(nowTimer))
 
     <div
       data-slot="grid"
-      :class="theme.grid({ class: ui?.grid })"
+      :class="horizontal ? theme.dayRows({ class: ui?.dayRows }) : theme.grid({ class: ui?.grid })"
     >
-      <!-- Hour labels -->
       <div
+        v-if="horizontal"
+        ref="scaleEl"
+        data-slot="times"
+        aria-hidden="true"
+        :class="theme.hourScale({ class: ui?.hourScale })"
+      >
+        <span
+          v-for="minute in ticks"
+          :key="minute"
+          data-slot="time"
+          :style="{ left: `${(minute - firstMinute) / (lastMinute - firstMinute) * 100}%` }"
+          :class="theme.hourTick({ class: ui?.hourTick })"
+        >{{ formatMinutes(minute, false) }}</span>
+      </div>
+      <div
+        v-else
         data-slot="times"
         aria-hidden="true"
         :class="theme.times({ class: ui?.times })"
@@ -400,74 +448,105 @@ onBeforeUnmount(() => clearInterval(nowTimer))
         </div>
       </div>
 
-      <!-- Days -->
-      <div
+      <template
         v-for="(day, index) in days"
         :key="dayKeys[index]"
-        :ref="el => bind(`track:${dayKeys[index]}`, el, element => hourSpans.api.bindTrack(element, dayKeys[index]!))"
-        data-slot="day"
-        role="group"
-        :aria-label="context.dayLabel(day)"
-        :data-day="dayKeys[index]"
-        :data-today="dayKeys[index] === context.todayKey.value ? '' : undefined"
-        :data-editable="context.isCreatable.value ? '' : undefined"
-        :class="theme.day({ class: ui?.day })"
-        @pointerdown="context.isCreatable.value && hourSpans.api.trackPointerdown($event, dayKeys[index]!)"
       >
         <div
-          v-for="span in hoursByDay.get(dayKeys[index]!) ?? []"
-          :key="span.id"
-          v-bind="hourSpans.api.spanAttrs(hourSpans.state.value, span.id)"
-          :style="hourSpans.api.spanStyle(span, hourLanes.get(span.id))"
-          :class="theme.eventWrap({ class: ui?.eventWrap })"
+          v-if="horizontal"
+          data-slot="day-start"
+          :data-today="dayKeys[index] === context.todayKey.value ? '' : undefined"
+          :class="theme.dayStart({ class: ui?.dayStart })"
         >
-          <!-- Where a dragged event lands -->
-          <span
-            v-if="span.item"
-            data-slot="ghost"
-            aria-hidden="true"
-            :class="context.ghostClass(span.item, 'inset-px')"
-            :style="context.eventStyle(span.item)"
+          <slot
+            v-if="$slots['day-start']"
+            name="day-start"
+            v-bind="daySlots[index]!"
           />
-          <EventCalendarEvent
-            :span-id="span.id"
-            :item="span.item"
-            :label="hourLabel(span)"
-            :time-label="formatTimeRange(span.start, span.end)"
-            :start="toZoned(span.track, span.start)"
-            :end="toZoned(span.track, span.end)"
-            axis="y"
-            :compact="(span.end - span.start) / 60 * (calendar.hourHeight ?? 48) < 40"
-            start-edge
-            end-edge
-            :locked="isLocked(span)"
-            :action="hourSpans.api.action(hourSpans.state.value, span.id)"
-            :bind="el => bind(`span:${span.id}`, el, element => hourSpans.api.bindSpan(element, span.id))"
-            @pointerdown="context.pointerdown($event); hourSpans.api.spanPointerdown($event, span.id)"
-            @click="context.click($event, span.item)"
-            @keydown="handleKeydown($event, span, hourSpans.api)"
-          >
-            <template
-              v-if="$slots.event"
-              #event="slotProps"
-            >
-              <slot
-                name="event"
-                v-bind="slotProps"
-              />
-            </template>
-          </EventCalendarEvent>
+          <template v-else>
+            {{ formatDay(day, { weekday: 'short' }) }} {{ day.day }}
+          </template>
         </div>
 
-        <!-- Now -->
         <div
-          v-if="showNow && dayKeys[index] === context.todayKey.value"
-          data-slot="now"
-          aria-hidden="true"
-          :class="theme.now({ class: ui?.now })"
-          :style="{ top: `${((nowMinute! - firstMinute) / (lastMinute - firstMinute)) * 100}%` }"
-        />
-      </div>
+          :ref="el => bind(`track:${dayKeys[index]}`, el, element => hourSpans.api.bindTrack(element, dayKeys[index]!))"
+          data-slot="day"
+          role="group"
+          :aria-label="context.dayLabel(day)"
+          :data-day="dayKeys[index]"
+          :data-today="dayKeys[index] === context.todayKey.value ? '' : undefined"
+          :data-editable="context.isCreatable.value ? '' : undefined"
+          :class="horizontal ? theme.dayTrack({ class: ui?.dayTrack }) : theme.day({ class: ui?.day })"
+          @pointerdown="context.isCreatable.value && hourSpans.api.trackPointerdown($event, dayKeys[index]!)"
+        >
+          <div
+            v-for="span in hoursByDay.get(dayKeys[index]!) ?? []"
+            :key="span.id"
+            v-bind="hourSpans.api.spanAttrs(hourSpans.state.value, span.id)"
+            :style="hourSpans.api.spanStyle(span, hourLanes.get(span.id))"
+            :class="theme.eventWrap({ class: ui?.eventWrap })"
+          >
+            <!-- Where a dragged event lands -->
+            <span
+              v-if="span.item"
+              data-slot="ghost"
+              aria-hidden="true"
+              :class="context.ghostClass(span.item, 'inset-px')"
+              :style="context.eventStyle(span.item)"
+            />
+            <EventCalendarEvent
+              :span-id="span.id"
+              :item="span.item"
+              :title="horizontal ? hourLabel(span) : undefined"
+              :label="hourLabel(span)"
+              :time-label="formatTimeRange(span.start, span.end)"
+              :start="toZoned(span.track, span.start)"
+              :end="toZoned(span.track, span.end)"
+              :axis
+              :compact="horizontal || (span.end - span.start) / 60 * (calendar.hourHeight ?? 48) < 40"
+              start-edge
+              end-edge
+              :locked="isLocked(span)"
+              :action="hourSpans.api.action(hourSpans.state.value, span.id)"
+              :bind="el => bind(`span:${span.id}`, el, element => hourSpans.api.bindSpan(element, span.id))"
+              @pointerdown="context.pointerdown($event); hourSpans.api.spanPointerdown($event, span.id)"
+              @click="context.click($event, span.item)"
+              @keydown="handleKeydown($event, span, hourSpans.api)"
+            >
+              <template
+                v-if="$slots.event"
+                #event="slotProps"
+              >
+                <slot
+                  name="event"
+                  v-bind="slotProps"
+                />
+              </template>
+            </EventCalendarEvent>
+          </div>
+
+          <!-- Now -->
+          <div
+            v-if="showNow && dayKeys[index] === context.todayKey.value"
+            data-slot="now"
+            aria-hidden="true"
+            :class="horizontal ? theme.nowX({ class: ui?.nowX }) : theme.now({ class: ui?.now })"
+            :style="{ [horizontal ? 'left' : 'top']: `${((nowMinute! - firstMinute) / (lastMinute - firstMinute)) * 100}%` }"
+          />
+        </div>
+
+        <div
+          v-if="horizontal"
+          data-slot="day-end"
+          :class="theme.dayEnd({ class: ui?.dayEnd })"
+        >
+          <slot
+            v-if="$slots['day-end']"
+            name="day-end"
+            v-bind="daySlots[index]!"
+          />
+        </div>
+      </template>
     </div>
   </div>
 </template>

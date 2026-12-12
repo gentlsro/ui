@@ -59,7 +59,7 @@ export type IEventCalendarProps = {
   hourFormat?: '12h' | '24h'
 
   /**
-   * The height of one hour in the hour views, in px
+   * The height of one hour in vertical hour views, in px
    */
   hourHeight?: number
 
@@ -104,6 +104,11 @@ export type IEventCalendarProps = {
   noNowIndicator?: boolean
 
   /**
+   * In day, days and week views, show days as columns (vertical) or rows sharing a fitted time axis (horizontal)
+   */
+  orientation?: 'vertical' | 'horizontal'
+
+  /**
    * Whether events on one day may overlap (they share the day's width). When they can't, a drag stops at a neighbour.
    * Read once, when the calendar mounts
    */
@@ -120,7 +125,7 @@ export type IEventCalendarProps = {
   resources?: IEventCalendarResource[]
 
   /**
-   * The hour the body scrolls to when it mounts. Defaults to the first event of the range, or `startHour`
+   * The hour to scroll to in vertical hour views and the timeline. Defaults to the first event of the range, or `startHour`
    */
   scrollToHour?: number
 

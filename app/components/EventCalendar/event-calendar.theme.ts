@@ -28,6 +28,7 @@ export const eventCalendarTheme = tv({
       'flex items-baseline gap-1.5 border-b border-l border-line bg-surface px-2 py-2 text-xs',
       'font-semibold tracking-wide text-subtle uppercase data-[today]:text-primary-ink',
     ].join(' '),
+    dayHeaderName: '',
     dayHeaderNumber: 'text-sm text-ink',
     allDayLabel: 'sticky left-0 z-30 flex items-start justify-end border-b border-line bg-surface pt-1.5 pr-2 text-[11px] leading-none text-subtle',
     // (one track over every shown day; bars sit in lanes, `--lanes` tall)
@@ -40,12 +41,22 @@ export const eventCalendarTheme = tv({
       'bg-[linear-gradient(to_bottom,var(--color-line-soft)_1px,transparent_1px)] bg-size-[100%_var(--hour-height)]',
       'data-[today]:bg-primary-ink/[0.03] data-[editable]:cursor-crosshair',
     ].join(' '),
+    // Horizontal hours share a fluid middle column. The two outside columns size to their slots.
+    dayRows: 'grid grid-cols-[auto_minmax(0,1fr)_auto]',
+    dayStart: 'col-start-1 flex items-center gap-1.5 border-b border-line px-2 text-xs font-medium whitespace-nowrap data-[today]:text-primary-ink',
+    dayEnd: 'flex items-center justify-end border-b border-line text-xs font-medium whitespace-nowrap not-empty:px-2',
+    hourScale: 'sticky top-0 z-20 col-start-2 h-8 border-b border-line bg-surface',
+    hourTick: 'absolute top-1/2 -translate-x-1/2 -translate-y-1/2 font-mono text-[11px] leading-none whitespace-nowrap text-subtle first:translate-x-0 last:-translate-x-full',
+    dayTrack: [
+      'relative h-12 min-w-0 border-b border-line select-none data-[today]:bg-primary-ink/[0.03] data-[editable]:cursor-crosshair',
+      'bg-[linear-gradient(to_right,var(--color-line-soft)_1px,transparent_1px)] bg-size-[calc(100%/var(--hours))_100%]',
+    ].join(' '),
     // (each event sits in its lane; the inner padding keeps lanes and stacked events apart)
     eventWrap: 'group/span z-[1] p-px data-[dragging]:z-10 data-[resizing]:z-10 data-[drawing]:z-10',
     // (a bar over days, in the all-day lane and the month; its height and top come from its lane)
     barWrap: 'group/span z-[1] px-0.5 data-[dragging]:z-10 data-[resizing]:z-10 data-[drawing]:z-10',
     event: [
-      'group/event relative flex size-full cursor-pointer flex-col overflow-hidden rounded-md border px-2 py-1 text-left',
+      'group/event relative flex size-full cursor-pointer flex-col overflow-hidden rounded-md px-2 py-1 text-left @max-[4rem]/hour-event:px-0',
       'text-xs outline-none transition-[box-shadow,opacity,transform] duration-150 ease-out focus-visible:focus-ring',
       // (while dragged it follows the pointer with no easing, then settles into its ghost when dropped)
       'group-data-[dragging]/span:cursor-grabbing group-data-[dragging]/span:opacity-95 group-data-[dragging]/span:shadow-consistent-lg',
@@ -62,12 +73,12 @@ export const eventCalendarTheme = tv({
       'bg-[color-mix(in_srgb,var(--control)_10%,transparent)]',
       'group-data-[dragging]/span:block group-data-[resizing]/span:block',
     ].join(' '),
-    eventTitle: 'min-w-0 shrink-0 truncate leading-4 font-medium',
-    eventTime: 'truncate font-mono text-[11px] leading-4 opacity-75',
+    eventTitle: 'min-w-0 shrink-0 truncate leading-4 font-medium @max-[4rem]/hour-event:hidden @min-[4rem]/hour-event:shrink',
+    eventTime: 'truncate font-mono text-[11px] leading-4 opacity-75 @max-[10rem]/hour-event:hidden',
     // (the bottom strip that pulls the end; the top one pulls the start)
     edge: 'absolute inset-x-0 z-[2] h-1.5 cursor-ns-resize',
     // (the end and start strips of a bar, or of a timeline event)
-    edgeX: 'absolute inset-y-0 z-[2] w-1.5 cursor-ew-resize',
+    edgeX: 'absolute inset-y-0 z-[2] w-1.5 cursor-ew-resize @max-[1.25rem]/hour-event:hidden',
     now: 'pointer-events-none absolute inset-x-0 z-[5] h-0.5 -translate-y-1/2 bg-danger before:absolute before:top-1/2 before:-left-1 before:size-2 before:-translate-y-1/2 before:rounded-full before:bg-danger',
     nowX: 'pointer-events-none absolute inset-y-0 z-[5] w-0.5 -translate-x-1/2 bg-danger',
     // Month
@@ -102,17 +113,25 @@ export const eventCalendarTheme = tv({
     footer: 'flex flex-wrap items-center gap-3 border-t border-line px-3 py-2 text-xs text-subtle',
   },
   variants: {
+    horizontal: {
+      true: {
+        head: 'static @container/calendar-head min-w-0 grid-cols-[auto_repeat(var(--days),minmax(0,1fr))]',
+        dayHeader: 'justify-center overflow-hidden px-0',
+        dayHeaderName: '@max-[36rem]/calendar-head:hidden',
+        eventWrap: '@container/hour-event',
+      },
+    },
     color: Object.fromEntries(Object.entries(controlColors).map(([key, value]) => [key, { event: value }])) as Record<
       keyof typeof controlColors,
       { event: string }
     >,
     variant: {
-      soft: { event: 'border-transparent border-l-[3px] border-l-(--control) bg-[color-mix(in_srgb,var(--control)_14%,var(--color-surface))] text-ink' },
-      solid: { event: 'border-(--control) bg-(--control) text-[color:var(--control-on,white)]' },
-      outline: { event: 'border-(--control) bg-surface text-ink' },
+      soft: { event: 'bg-[color-mix(in_srgb,var(--control)_22%,var(--color-surface))] text-ink' },
+      solid: { event: 'border border-(--control) bg-(--control) text-[color:var(--control-on,white)]' },
+      outline: { event: 'border border-(--control) bg-surface text-ink' },
       striped: {
         event: [
-          'border-(--control) text-ink',
+          'border border-(--control) text-ink',
           'bg-[repeating-linear-gradient(135deg,color-mix(in_srgb,var(--control)_22%,transparent)_0_1px,var(--color-surface)_1px_8px)]',
         ].join(' '),
       },

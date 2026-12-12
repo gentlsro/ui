@@ -332,6 +332,7 @@ export const defaultComponentsConfig = {
       monthEventLimit: 3,
       noHeader: undefined,
       noNowIndicator: undefined,
+      orientation: 'vertical',
       overlap: true,
       readonly: undefined,
       resources: undefined,
