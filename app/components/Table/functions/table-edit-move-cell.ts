@@ -9,10 +9,26 @@ export function tableEditMoveCell(payload: {
   columnIndex: number
   key: string
   shiftKey?: boolean
+  edge?: boolean
   isCardView: boolean
 }) {
   const { rows, columns, key, shiftKey, isCardView } = payload
   let { rowIndex, columnIndex } = payload
+
+  if (rowIndex < 0 || columnIndex < 0 || !columns.length) {
+    return
+  }
+
+  if (key === 'Home' || key === 'End') {
+    const fromEnd = key === 'End'
+    rowIndex = payload.edge ? (fromEnd ? rows.length - 1 : 0) : rowIndex
+    const row = rows[rowIndex]!
+    const column = fromEnd
+      ? columns.findLast(column => tableIsCellEditable(row, column))
+      : columns.find(column => tableIsCellEditable(row, column))
+
+    return column && { row, column, rowIndex, columnIndex: columns.indexOf(column) }
+  }
 
   const step = shiftKey ? -1 : 1
   const sequential = key === 'Tab'
@@ -41,10 +57,7 @@ export function tableEditMoveCell(payload: {
     return
   }
 
-  if (rowIndex < 0 || columnIndex < 0 || !columns.length) {
-    return
-  }
-
+  let destination: { row: IItem, column: typeof columns[number], rowIndex: number, columnIndex: number } | undefined
   while (true) {
     rowIndex += rowStep
     columnIndex += columnStep
@@ -55,13 +68,16 @@ export function tableEditMoveCell(payload: {
     }
 
     if (rowIndex < 0 || rowIndex >= rows.length || columnIndex < 0 || columnIndex >= columns.length) {
-      return
+      return destination
     }
 
     const row = rows[rowIndex]!
     const column = columns[columnIndex]!
     if (tableIsCellEditable(row, column)) {
-      return { row, column, rowIndex, columnIndex }
+      destination = { row, column, rowIndex, columnIndex }
+      if (!payload.edge) {
+        return destination
+      }
     }
   }
 }

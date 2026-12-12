@@ -58,19 +58,22 @@ export function useTableRowEditing(
   }
 
   function handleRowEditKeydown(row: IItem, ev: KeyboardEvent) {
-    if (!isFullRowEdit.value || !isEditingRow(row) || ev.defaultPrevented || ev.isComposing) {
+    if ((!isFullRowEdit.value && !isCardView.value) || !isEditingRow(row) || ev.defaultPrevented || ev.isComposing) {
       return
     }
 
     const target = ev.target
 
-    if (target instanceof Element && tableIsEditorPopupOpen(target)) {
+    if (target instanceof Element && (tableIsEditorPopupOpen(target)
+      || (ev.key === 'Enter' && target.closest('button, a, [role="button"]')))) {
       return
     }
 
     if (ev.key === 'Escape') {
       handleCancelEditCell()
-    } else if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) {
+    } else if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey
+      || (isCardView.value && !isFullRowEdit.value && target instanceof Element
+        && target.closest('.active-edit-cell') && !(target instanceof HTMLTextAreaElement)))) {
       handleSaveCellEditValue()
     } else {
       return
@@ -96,17 +99,22 @@ export function useTableRowEditing(
     return !!control && ev.currentTarget.contains(control)
   }
 
-  function handleSelectCell(
+  async function handleSelectCell(
     rowData: { row: IItem },
     column: IRowColumn,
     ev?: MouseEvent,
   ) {
     if (isFullRowEdit.value || !column.isEditable || isCellControlEvent(ev)) {
-      return
+      return false
     }
 
+    ev?.preventDefault()
+    ev?.stopPropagation()
+
     if (cellEdit.value.length && !tableStore.getCellEdit(rowData.row, column.column.field)) {
-      tableStore.finishCellEdit()
+      if (!tableStore.commitCell()) {
+        return false
+      }
     }
 
     selectedCell.value = {
@@ -114,12 +122,16 @@ export function useTableRowEditing(
       field: column.column.field,
     }
 
-    ev?.preventDefault()
-    ev?.stopPropagation()
+    if (ev instanceof PointerEvent && ev.pointerType === 'touch' && !isTableBooleanCheckbox(column.column)
+      && !tableStore.getCellEdit(rowData.row, column.column.field)) {
+      tableStore.startCellEdit(rowData.row, column.column)
+    }
+
+    return true
   }
 
   // Cell editing
-  function handleEditCell(
+  async function handleEditCell(
     rowData: { row: IItem },
     column: IRowColumn,
     e?: MouseEvent,
@@ -138,12 +150,10 @@ export function useTableRowEditing(
       return
     }
 
-    if (isCardView.value) {
-      if (cellEdit.value.length) {
-        tableStore.saveCellEditValue()
-      }
-    } else {
-      handleSelectCell(rowData, column)
+    if (isCardView.value
+      ? cellEdit.value.length && !await tableStore.finishCellEdit()
+      : !await handleSelectCell(rowData, column)) {
+      return
     }
 
     tableStore.startCellEdit(rowData.row, column.column)
@@ -152,62 +162,46 @@ export function useTableRowEditing(
   // Saving and cancellation
   async function handleSaveCellEditValue() {
     const editedRow = isFullRowEdit.value ? tableStore.editingRow.value : undefined
-    await tableStore.finishCellEdit()
+    const editedCell = cellEdit.value[0]
 
-    if (editedRow && !isEditingRow(editedRow)) {
-      restoreRowFocus(editedRow)
+    if (await tableStore.finishCellEdit()) {
+      if (editedRow) {
+        restoreRowFocus(editedRow)
+      } else if (isCardView.value && editedCell) {
+        restoreCardCellFocus(editedCell)
+      }
     }
   }
 
   function handleCancelEditCell() {
     const editedRow = isFullRowEdit.value ? tableStore.editingRow.value : undefined
-    tableStore.cancelCellEdit()
-    restoreRowFocus(editedRow)
+    const editedCell = cellEdit.value[0]
+    if (tableStore.cancelCellEdit()) {
+      if (editedRow) {
+        restoreRowFocus(editedRow)
+      } else if (isCardView.value && editedCell) {
+        restoreCardCellFocus(editedCell)
+      }
+    }
   }
 
   // Editor focus
-  function restoreRowFocus(editedRow?: IItem) {
-    if (editedRow) {
-      void nextTick(() => {
-        Array.from(tableEl.value?.querySelectorAll<HTMLElement>('.row-edit-btn[data-key]') ?? [])
-          .find(el => el.dataset.key === String(editedRow[rowKey.value]))
-          ?.focus({ preventScroll: true })
-      })
-    }
+  function restoreRowFocus(editedRow: IItem) {
+    void nextTick(() => {
+      Array.from(tableEl.value?.querySelectorAll<HTMLElement>('.row-edit-btn[data-key]') ?? [])
+        .find(el => el.dataset.key === String(editedRow[rowKey.value]))
+        ?.focus({ preventScroll: true })
+    })
   }
 
-  function focusEditCell(row: IItem, column: TableColumn) {
-    const first = cellEdit.value[0]
-    if (first?.row !== row || first.column.field !== column.field) {
-      return
-    }
-
-    const cell = Array.from(tableEl.value?.querySelectorAll<HTMLElement>('.td[data-key][data-field]') ?? [])
-      .find(el => el.dataset.key === String(row[rowKey.value]) && el.dataset.field === column.field)
-    const el = cell?.querySelector<HTMLElement>('.active-edit-cell')
-    // A custom editor can expose a native control as its root rather than a wrapper.
-    const controlEl = el?.matches('input, textarea, select')
-      ? el
-      : el?.querySelector<HTMLElement>('[data-slot="control"], input, textarea, select')
-    const focusEl = controlEl ?? (el?.matches('[tabindex]') ? el : el?.querySelector<HTMLElement>('[tabindex]:not([tabindex="-1"])'))
-
-    focusEl?.focus({ preventScroll: true })
-
-    if ((controlEl instanceof HTMLInputElement || controlEl instanceof HTMLTextAreaElement)
-      && ['text', 'search', 'tel', 'url', 'password', 'textarea'].includes(controlEl.type)) {
-      controlEl.setSelectionRange(controlEl.value.length, controlEl.value.length)
-    }
+  function restoreCardCellFocus({ row, column }: { row: IItem, column: TableColumn }) {
+    void nextTick(() => {
+      Array.from(tableEl.value?.querySelectorAll<HTMLElement>('[data-slot="card-cell"]') ?? [])
+        .find(el => el.dataset.key === String(row[rowKey.value]) && el.dataset.field === column.field)
+        ?.querySelector<HTMLElement>('.edit-btn')
+        ?.focus({ preventScroll: true })
+    })
   }
-
-  watch(cellEdit, async edits => {
-    const first = edits[0]
-    if (!first) {
-      return
-    }
-
-    await nextTick()
-    focusEditCell(first.row, first.column)
-  }, { flush: 'post' })
 
   function handleToggleBoolean(row: IItem, column: IRowColumn) {
     if (!isFullRowEdit.value && column.isEditable && isTableBooleanCheckbox(column.column)) {

@@ -70,22 +70,20 @@ export const tableTheme = tv({
     rowCard: 'relative m-1.5 flex flex-col gap-y-1 overflow-auto rounded-lg bg-surface p-3 shadow-control outline-1 outline-line-soft outline-solid data-[clickable]:cursor-pointer data-[selectable]:cursor-pointer data-[selected]:bg-selected data-[selected]:outline-2 data-[selected]:outline-primary-ink',
     // (a class for every other row; empty by default)
     alternateRow: '',
-    rowActions: 'flex flex-wrap items-center justify-end gap-2 border-line/60 bg-inherit px-1',
+    rowActions: 'flex flex-wrap items-center justify-end gap-2 border-line/60 bg-inherit px-1 in-data-[expanded]:border-b-transparent',
     rowLink: '',
 
     // Cells
-    cell: 'relative flex w-(--colWidth) shrink-0 items-center overflow-hidden border-line/60 px-2 in-data-[expanded]:border-b-transparent data-[cell-selected]:outline-2 data-[cell-selected]:-outline-offset-2 data-[cell-selected]:outline-primary-ink data-[cell-selected]:outline-solid data-[numeric]:justify-end data-[numeric]:tabular-nums',
+    cell: 'relative flex w-(--colWidth) shrink-0 items-center overflow-hidden border-line/60 px-2 in-data-[expanded]:border-b-transparent data-[cell-selected]:not-data-[editing]:focus:outline-2 data-[cell-selected]:not-data-[editing]:focus:-outline-offset-2 data-[cell-selected]:not-data-[editing]:focus:outline-primary-ink data-[cell-selected]:not-data-[editing]:focus:outline-solid data-[numeric]:justify-end data-[numeric]:tabular-nums',
     cellInner: 'truncate py-1 text-[0.8125rem]',
     link: 'truncate text-[0.8125rem] underline decoration-line underline-offset-3 hover:decoration-current',
     cardCell: 'group/cell relative grid min-h-6 w-full grid-cols-[80px_3fr] items-start rounded-custom',
     cardLabel: 'relative min-h-6 truncate pt-1 text-right text-xs text-subtle group-data-[card-editing]/split:in-data-[editable]:text-ink',
     cardValue: 'flex items-center gap-1 self-center overflow-auto px-2 leading-tight',
-    cardEditBtn: 'absolute! top-1/2 right-0 hidden -translate-y-1/2 bg-surface group-hover/cell:flex',
-    cardCancelBtn: 'absolute! top-1/2 right-0 hidden -translate-y-1/2 bg-surface group-data-[editing]/cell:flex',
-    cardSaveBtn: 'bg-surface',
-    // (the edit / copy buttons overlay the value on hover instead of reserving space, which would squeeze narrow
-    // columns; numbers sit on the right, so the buttons move to the left)
-    cellEditBtn: 'absolute top-1/2 right-1 hidden -translate-y-1/2 rounded-md bg-surface text-subtle shadow-sm group-hover/cell:flex group-focus-within/cell:flex in-data-[numeric]:right-auto in-data-[numeric]:left-1',
+    cardEditBtn: 'ml-auto shrink-0 bg-surface pointer-coarse:min-h-9 pointer-coarse:min-w-9',
+    cardCancelBtn: 'shrink-0 bg-surface',
+    cardSaveBtn: 'shrink-0 bg-surface',
+    // The copy button overlays the value on hover. Numbers sit on the right, so the button goes on the left.
     copyBtn: 'absolute top-1/2 right-1 hidden -translate-y-1/2 rounded-md bg-surface shadow-sm group-hover/cell:flex in-data-[numeric]:right-auto in-data-[numeric]:left-1',
 
     // Row detail (as gentl-solid). The toggle in the `_expandable` column turns its chevron down while open (the icon's `rotate-*`); the header's

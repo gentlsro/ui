@@ -132,15 +132,22 @@ const readonly = toRef(props, 'readonly')
 // The listbox in the menu (the List's id + `-listbox`), which the control, a combobox, opens
 const listId = `${inputId}-list`
 
+const controlLabel = computed(() => {
+  const label = props.controlAttrs?.['aria-label'] ?? labelText.value
+
+  return typeof label === 'string' ? label : undefined
+})
+
 const controlAttrs = computed(() => {
   return {
     'role': 'combobox',
     'aria-haspopup': 'listbox',
     'aria-expanded': String(isPickerActive.value),
     'aria-controls': isPickerActive.value ? `${listId}-listbox` : undefined,
-    'aria-label': typeof labelText.value === 'string' ? labelText.value : undefined,
+    'aria-label': controlLabel.value,
     'aria-disabled': props.disabled || undefined,
     'aria-readonly': props.readonly || undefined,
+    ...props.controlAttrs,
   }
 })
 
@@ -443,7 +450,7 @@ if (props.immediateFetch && mergedProps.value.loadData?.fnc) {
         :control-id="inputId"
         :menu-props
         :list-props="mergedProps.listProps"
-        :label
+        :label="label ?? controlLabel"
         :no-menu-match-width
         :reference-el
         :option-key

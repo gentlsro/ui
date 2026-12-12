@@ -16,6 +16,10 @@
     "folderName": "Název složky"
   },
   "table": {
+    "editFailed": "Změny se nepodařilo uložit. Zkuste to znovu.",
+    "editReadOnly": "Toto pole je nyní jen pro čtení. Vaše změny zůstaly zachovány.",
+    "hiddenDraft": "Upravovaný řádek je skrytý. Po jeho zobrazení se obnoví i vaše změny.",
+    "editConflict": "Řádek se během úprav změnil. Zrušte úpravy a znovu jej otevřete s aktuálními hodnotami.",
     "detailsColumn": "Podrobnosti",
     "showDetails": "Zobrazit podrobnosti: {row}",
     "hideDetails": "Skrýt podrobnosti: {row}",

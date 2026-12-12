@@ -147,7 +147,8 @@ function getSplitterLeft(splitter: ITableSplitter) {
 }
 
 .row-actions-header {
-  flex: 0 0 var(--table-row-actions-width, 5.25rem);
+  flex: 0 0 var(--table-row-actions-width, var(--table-default-row-actions-width));
+  width: var(--table-row-actions-width, var(--table-default-row-actions-width));
 
   &[data-frozen] {
     position: sticky;

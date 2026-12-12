@@ -281,6 +281,7 @@ onMounted(() => {
     :class="classes.base"
     :data-separator="separator"
     :data-bordered="bordered || undefined"
+    :data-custom-row-actions="!!slots['row-actions'] || undefined"
     :data-scroll-left="!store.scrollArrivedState.left || undefined"
     :data-scroll-right="!store.scrollArrivedState.right || undefined"
   >
@@ -318,6 +319,58 @@ onMounted(() => {
       </TableTop>
     </slot>
 
+    <div
+      v-if="store.rowSaveError.value"
+      data-slot="edit-error"
+      class="flex shrink-0 items-center gap-2 border-b border-danger/30 bg-danger/10 px-3 py-1.5 text-sm text-danger-ink"
+      role="alert"
+    >
+      <span class="grow wrap-break-word">{{ store.rowSaveError.value }}</span>
+      <Btn
+        v-if="store.blockedEdit.value && store.cellEditMode.value === 'cell'"
+        size="xs"
+        :label="$t('general.cancel')"
+        :disabled="store.isSavingRow.value"
+        @click="store.cancelCellEdit()"
+      />
+    </div>
+
+    <div
+      v-if="store.missingEditRow.value"
+      data-slot="edit-error"
+      class="flex shrink-0 items-center gap-2 border-b border-line px-3 py-1 text-sm"
+      role="status"
+    >
+      <span class="grow">{{ $t('table.hiddenDraft') }}</span>
+      <Btn
+        size="xs"
+        :label="$t('general.cancel')"
+        :disabled="store.isSavingRow.value"
+        @click="store.cancelCellEdit()"
+      />
+    </div>
+
+    <div
+      v-for="(draft, index) in store.failedCellSaves.value"
+      :key="index"
+      data-slot="edit-error"
+      class="flex shrink-0 items-center gap-2 border-b border-danger/30 bg-danger/10 px-3 py-1 text-sm text-danger-ink"
+      role="alert"
+    >
+      <span class="grow wrap-break-word">{{ draft.column._label }} (#{{ draft.key }}) · {{ draft.error }}</span>
+      <Btn
+        size="xs"
+        :label="$t('general.edit')"
+        :disabled="store.isEditingCell.value || !store.getDraftRow(draft)"
+        @click="store.restoreCellDraft(draft)"
+      />
+      <Btn
+        size="xs"
+        :label="$t('general.cancel')"
+        @click="store.discardCellDraft(draft)"
+      />
+    </div>
+
     <!-- Toolbar -->
     <slot
       name="toolbar"
@@ -350,7 +403,7 @@ onMounted(() => {
       :aria-rowcount="store.hasTableRoles.value ? store.gridRowCount.value : undefined"
       :aria-colcount="store.hasTableRoles.value ? store.gridColCount.value : undefined"
       :aria-multiselectable="store.isGrid.value && selectionConfig?.enabled && selectionConfig?.multi || undefined"
-      :aria-busy="store.hasTableRoles.value && isDataLoading || undefined"
+      :aria-busy="store.hasTableRoles.value && (isDataLoading || store.isSavingRow.value || store.hasPendingSaves.value) || undefined"
     >
       <!-- Header -->
       <slot
@@ -536,6 +589,14 @@ onMounted(() => {
 </template>
 
 <style scoped>
+[data-slot='table'] {
+  --table-default-row-actions-width: 3.75rem;
+}
+
+[data-slot='table'][data-custom-row-actions] {
+  --table-default-row-actions-width: 5.25rem;
+}
+
 /* Bordered tables frame the header, rows and totals as one rounded block */
 [data-bordered] > .table-grid > :deep(:is(.table-header, .table-content, .table-empty, .table-totals)) {
   margin-inline: 0.75rem;

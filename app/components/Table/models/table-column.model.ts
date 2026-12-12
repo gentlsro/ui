@@ -277,15 +277,18 @@ export class TableColumn<T = IItem> {
    * The component to use for editing the actual value in the table
    */
   editComponent?: {
-    component: any
+    /** Omit to use the default editor with a custom save handler. */
+    component?: any
     props?: Record<string, any> | ((payload: { row: T, column: TableColumn }) => Record<string, any>)
 
     /**
      * A function that is called when the cell is saved
      *
-     * It must return the new `row` object
+     * Return the new row or a promise for it. A rejection preserves the draft.
      */
-    onSave?: (row: any, column?: TableColumn, originalRow?: any) => any
+    onSave?: (row: any, column?: TableColumn, originalRow?: any) => IItem | Promise<IItem>
+    /** Called after the returned changes pass conflict checks and are applied. */
+    onSaved?: (row: IItem, column: TableColumn) => void
   }
 
   /**
@@ -300,13 +303,13 @@ export class TableColumn<T = IItem> {
    * The default component used for editing
    */
   get _editComponent() {
-    if (this.editComponent) {
+    if (this.editComponent?.component) {
       return this.editComponent
     }
 
     return {
       component: markRaw(DynamicInput),
-      props: { dataType: this.dataType },
+      props: this.editComponent?.props,
     }
   }
 

@@ -3,13 +3,17 @@ import type { useTableStore } from '../stores/table.store'
 
 import { tableIsCellEditable } from './table-is-cell-editable'
 
-export function tableToggleBooleanCell(store: ReturnType<typeof useTableStore>, row: IItem, column: TableColumn) {
+export async function tableToggleBooleanCell(store: ReturnType<typeof useTableStore>, row: IItem, column: TableColumn) {
   if (!tableIsCellEditable(row, column) || (store.cellEdit.value.length && store.cellEditMode.value === 'row')) {
     return
   }
 
-  if (store.cellEdit.value.length) {
-    store.saveCellEditValue()
+  // A rejected draft may differ from the checkbox the user actually clicked.
+  const pending = store.pendingCell(row, column.field)
+  const displayed = pending ? pending.value : column.valueGetter(row)
+
+  if (store.cellEdit.value.length && !(store.isCardView.value ? await store.finishCellEdit() : store.commitCell())) {
+    return
   }
 
   if (!store.isCardView.value) {
@@ -19,7 +23,9 @@ export function tableToggleBooleanCell(store: ReturnType<typeof useTableStore>, 
     }
   }
 
-  store.startCellEdit(row, column)
+  if (!store.startCellEdit(row, column)) {
+    return
+  }
   const edit = store.cellEdit.value[0]
 
   if (!edit) {
@@ -27,11 +33,14 @@ export function tableToggleBooleanCell(store: ReturnType<typeof useTableStore>, 
   }
 
   // Negate the value as the check shows it: a 1 is checked, so it saves false.
-  edit.value = parseBool(edit.value) !== true
-  store.saveCellEditValue()
-  store.cancelCellEdit()
+  edit.value = parseBool(displayed) !== true
+  if (store.isCardView.value) {
+    await store.finishCellEdit()
+  } else {
+    store.commitCell()
+  }
 }
 
 export function isTableBooleanCheckbox(column: TableColumn) {
-  return isBooleanDataType(column.dataType) && !column.editComponent
+  return isBooleanDataType(column.dataType) && !column.editComponent?.component
 }

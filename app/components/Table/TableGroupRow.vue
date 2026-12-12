@@ -339,7 +339,7 @@ function handleToggleClick(ev: MouseEvent) {
       v-if="hasRowActionsColumn"
       data-slot="group-cell"
       :class="[classes.groupCell, classes.rowActions]"
-      :style="{ flex: '0 0 var(--table-row-actions-width, 5.25rem)', marginLeft: 'auto' }"
+      style="flex: 0 0 var(--table-row-actions-width, var(--table-default-row-actions-width)); margin-left: auto"
       :role="hasTableRoles ? (isGrid ? 'gridcell' : 'cell') : undefined"
     />
   </div>

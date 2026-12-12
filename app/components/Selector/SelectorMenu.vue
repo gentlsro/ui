@@ -722,7 +722,10 @@ menuEl.value = {
         <SelectorSearch
           :no-search
           :suppress-auto-focus="suppressSearchFocus"
-          :input-props="listProps.searchConfig?.inputProps?.inputProps"
+          :input-props="{
+            ...(noSearch && typeof label === 'string' && { 'aria-label': label }),
+            ...listProps.searchConfig?.inputProps?.inputProps,
+          }"
           :class="{ 'order-last': isPlacedAbove }"
           @allow-focus="clearSuppressSearchFocus"
           @keydown="handleSearchKeydown"

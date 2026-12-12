@@ -42,6 +42,13 @@ export function useTableCellNavigation(
   // Focus management
   let pendingFocus = false
   let leavingGrid = false
+  let editorFocus: { rowKey: string, field: string, control: HTMLElement } | undefined
+
+  function isRowEditMode() {
+    return store.isEditingCell.value
+      ? store.cellEditMode.value === 'row'
+      : typeof editable.value === 'object' && editable.value.mode === 'row'
+  }
 
   function findSelectedCell() {
     const selected = selectedCell.value
@@ -59,7 +66,9 @@ export function useTableCellNavigation(
     const cells = Array.from(tableEl.value?.querySelectorAll<HTMLElement>('.td[data-editable][data-key][data-field]:not([data-slot="detail"] .td)') ?? [])
 
     const selected = findSelectedCell()
-    const tabStop = isCardView.value ? undefined : selected && cells.includes(selected) ? selected : cells[0]
+    const tabStop = isCardView.value || isRowEditMode()
+      ? undefined
+      : selected && cells.includes(selected) ? selected : cells[0]
 
     for (const cell of cells) {
       cell.tabIndex = cell === tabStop ? 0 : -1
@@ -83,6 +92,85 @@ export function useTableCellNavigation(
     el.scrollIntoView({ block: 'nearest', inline: 'nearest' })
     revealBelowPinned(el)
   }
+
+  function findEditor(key: string, field: string) {
+    const cell = Array.from(tableEl.value?.querySelectorAll<HTMLElement>('.td[data-editing]') ?? [])
+      .find(el => el.dataset.key === key && el.dataset.field === field)
+    const editor = cell?.querySelector<HTMLElement>('.active-edit-cell')
+    const controls = '[data-slot="control"], [role="checkbox"], input:not([type="hidden"], [data-slot="input"][tabindex="-1"]), textarea, select'
+
+    return editor?.matches(controls)
+      ? editor
+      : editor?.querySelector<HTMLElement>(controls)
+        ?? (editor?.matches('[tabindex]') ? editor : editor?.querySelector<HTMLElement>('[tabindex]:not([tabindex="-1"])'))
+  }
+
+  function restoreEditFocus() {
+    if (editorFocus) {
+      findEditor(editorFocus.rowKey, editorFocus.field)?.focus({ preventScroll: true })
+    }
+  }
+
+  let waitingForEditor = false
+
+  function revealEditor() {
+    const first = cellEdit.value[0]
+    if (!first || !waitingForEditor) {
+      return
+    }
+
+    const control = findEditor(String(first.row[rowKey.value]), first.column.field)
+    if (!control) {
+      return
+    }
+
+    waitingForEditor = false
+    control.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    revealBelowPinned(control)
+    control.focus({ preventScroll: true })
+  }
+
+  // Focus once per edit, not once per rendered row or on same-key data refreshes.
+  watch(cellEdit, async ([first], [previous]) => {
+    waitingForEditor = false
+    if (!first || (previous && first.row[rowKey.value] === previous.row[rowKey.value]
+      && first.column.field === previous.column.field)) {
+      return
+    }
+
+    await nextTick()
+    if (cellEdit.value[0] !== first) {
+      return
+    }
+
+    const control = findEditor(String(first.row[rowKey.value]), first.column.field)
+    if (!control) {
+      const index = getRowLineIndex(first.row)
+      const column = visibleColumns.value.findIndex(item => item.field === first.column.field)
+      if (index >= 0 && column >= 0) {
+        waitingForEditor = true
+        virtualScrollEl.value?.scrollTo?.(index)
+        virtualScrollEl.value?.scrollToColumn?.(column)
+        virtualScrollEl.value?.triggerScrollEvent?.()
+      }
+
+      return
+    }
+
+    if (control.contains(document.activeElement)) {
+      return
+    }
+
+    if (store.rowSaveError.value) {
+      control.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      revealBelowPinned(control)
+    }
+    control.focus({ preventScroll: true })
+    if ((control instanceof HTMLInputElement || control instanceof HTMLTextAreaElement)
+      && ['text', 'search', 'tel', 'url', 'password', 'textarea'].includes(control.type)) {
+      control.setSelectionRange(control.value.length, control.value.length)
+    }
+  }, { flush: 'post' })
 
   /** `scrollIntoView` ignores the pinned group row: scroll on until `el` is below it */
   function revealBelowPinned(el: HTMLElement) {
@@ -138,6 +226,11 @@ export function useTableCellNavigation(
   useMutationObserver(tableEl, () => {
     updateTabStop()
     focusSelectedCell()
+    revealEditor()
+
+    if (editorFocus && !editorFocus.control.isConnected && document.activeElement === document.body) {
+      restoreEditFocus()
+    }
   }, {
     childList: true,
     subtree: true,
@@ -145,7 +238,12 @@ export function useTableCellNavigation(
     attributeFilter: ['class', 'data-key', 'data-field', 'data-editable'],
   })
 
-  watch([tableEl, selectedCell, isCardView], updateTabStop, { flush: 'post' })
+  watch([tableEl, selectedCell, isCardView, isRowEditMode], updateTabStop, { flush: 'post' })
+  watch(store.rowSaveError, error => {
+    if (error) {
+      restoreEditFocus()
+    }
+  }, { flush: 'post' })
 
   watch(selectedCell, () => {
     if (selectedCell.value) {
@@ -158,8 +256,11 @@ export function useTableCellNavigation(
   watch(() => cellEdit.value.length, (current, previous) => {
     if (current) {
       pendingFocus = false
-    } else if (previous && selectedCell.value && !leavingGrid) {
-      void revealSelection()
+    } else if (previous) {
+      editorFocus = undefined
+      if (selectedCell.value && !leavingGrid) {
+        void revealSelection()
+      }
     }
 
     leavingGrid = false
@@ -177,24 +278,17 @@ export function useTableCellNavigation(
 
       if (!hasRow || !hasColumn) {
         selectedCell.value = undefined
-        store.cancelCellEdit()
       }
     }
 
-    // Keys can survive a refresh while the objects held by the editors do not.
-    const hasInvalidEdit = cellEdit.value.some(edit => {
-      const isDraft = store.rowEditConfig.value?.isDraft?.(edit.row)
-      const hasRow = isDraft || rows.value.some(row => toRaw(row) === toRaw(edit.row))
-      const hasColumn = visibleColumns.value.some(column => {
-        return column.field === edit.column.field
-          && tableIsCellEditable(edit.row, column)
-      })
-
-      return !hasRow || !hasColumn
-    })
-
-    if (hasInvalidEdit) {
-      store.cancelCellEdit()
+    const editedRow = store.editingRow.value ?? cellEdit.value[0]?.row
+    if (editedRow && !store.rowEditConfig.value?.isDraft?.(editedRow)) {
+      const current = rows.value.find(row => row[rowKey.value] === editedRow[rowKey.value])
+      if (current && toRaw(current) !== toRaw(editedRow)) {
+        store.rebaseCellEdit(current)
+      } else if (!current && !store.isCellEditModified.value && !store.isSavingRow.value) {
+        store.cancelCellEdit()
+      }
     }
   }, { flush: 'sync' })
 
@@ -202,13 +296,20 @@ export function useTableCellNavigation(
   useEventListener(tableEl, 'focusin', (ev: FocusEvent) => {
     const el = ev.target
 
-    if (isCardView.value || !(el instanceof HTMLElement)) {
+    if (!(el instanceof HTMLElement) || el.closest('[data-slot="detail"]')) {
       return
     }
 
     const cell = el.closest<HTMLElement>('.td[data-editable]')
 
     if (!cell) {
+      return
+    }
+
+    if (cell.dataset.editing && cell.dataset.key !== undefined && cell.dataset.field !== undefined) {
+      editorFocus = { rowKey: cell.dataset.key, field: cell.dataset.field, control: el }
+    }
+    if (isCardView.value || isRowEditMode()) {
       return
     }
 
@@ -222,16 +323,16 @@ export function useTableCellNavigation(
   // Starting an edit
   function replaceFocusedInput(text: string) {
     void nextTick(() => {
-      // The editor is mounted by now, but `useTableRowEditing` focuses it one
-      // tick later, so the control cannot be looked up through `activeElement`
+      // The editor mounts one tick before it receives focus.
       const editor = findSelectedCell()?.querySelector('.active-edit-cell')
-      const input = editor?.matches('[data-slot="control"]')
+      const textControl = 'input:not([type="hidden"], [type="checkbox"], [type="radio"]), textarea'
+      const input = editor?.matches(textControl)
         ? editor
-        : editor?.querySelector('[data-slot="control"]')
+        : editor?.querySelector(textControl)
 
       if (
         (input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement)
-        && input.matches('[data-slot="control"]:not([disabled]):not([readonly])')
+        && input.matches(':not([disabled]):not([readonly])')
       ) {
         input.value = text
         input.dispatchEvent(new Event('input', { bubbles: true }))
@@ -244,7 +345,9 @@ export function useTableCellNavigation(
       return false
     }
 
-    store.startCellEdit(row, column)
+    if (!store.startCellEdit(row, column)) {
+      return false
+    }
 
     if (text !== undefined) {
       replaceFocusedInput(text)
@@ -356,8 +459,7 @@ export function useTableCellNavigation(
   }
 
   // Keyboard navigation
-  // Return false when native Tab should move focus out of the table.
-  function moveSelection(ev: KeyboardEvent, target: HTMLElement, rowIndex: number, columnIndex: number) {
+  function moveSelection(ev: KeyboardEvent, rowIndex: number, columnIndex: number) {
     const destination = tableEditMoveCell({
       rows: store.navigableRows.value,
       columns: visibleColumns.value,
@@ -365,69 +467,68 @@ export function useTableCellNavigation(
       columnIndex,
       key: ev.key,
       shiftKey: ev.shiftKey,
+      edge: ev.ctrlKey || ev.metaKey,
       isCardView: isCardView.value,
     })
+    const editing = cellEdit.value.length > 0
+    const leaving = !destination && ev.key === 'Tab'
 
-    if (
-      destination && cellEdit.value.length > 1
-      && cellEdit.value.some(edit => edit.row === destination.row && edit.column.field === destination.column.field)
-    ) {
-      selectedCell.value = {
-        rowKey: destination.row[rowKey.value],
-        field: destination.column.field,
+    if (leaving && !editing) {
+      return false
+    }
+
+    if (editing) {
+      leavingGrid = leaving
+      if (!store.commitCell()) {
+        leavingGrid = false
+
+        return
       }
-
-      void nextTick(() => {
-        findSelectedCell()?.querySelector<HTMLElement>('.active-edit-cell [data-slot="control"], .active-edit-cell [tabindex]')?.focus({ preventScroll: true })
-      })
-
-      return true
     }
 
-    leavingGrid = !destination && ev.key === 'Tab'
-
-    if (cellEdit.value.length) {
-      store.saveCellEditValue()
-      store.cancelCellEdit()
-    }
-
-    // Move to the next cell.
     if (destination) {
       selectedCell.value = { rowKey: destination.row[rowKey.value], field: destination.column.field }
-    } else if (ev.key === 'Tab') {
-      // Focus the cell so native Tab skips the editor's controls.
-      pendingFocus = false
-
-      target.closest('.active-edit-cell')?.querySelectorAll<HTMLElement>('input, textarea, select, button, a, [tabindex]').forEach(el => el.tabIndex = -1)
-      findSelectedCell()?.focus({ preventScroll: true })
-
-      return false
+    } else if (leaving) {
+      const table = tableEl.value
+      const direction = ev.shiftKey ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING
+      const stops = Array.from(document.querySelectorAll<HTMLElement>(
+        'a[href], button, input, select, textarea, [tabindex], [contenteditable="true"]',
+      )).filter(el => table && !table.contains(el) && !el.contains(table)
+        && (table.compareDocumentPosition(el) & direction)
+        && el.tabIndex >= 0 && !el.matches(':disabled') && el.checkVisibility())
+      const next = ev.shiftKey ? stops.at(-1) : stops[0]
+      next?.focus()
     }
 
     return true
   }
 
-  // Keyboard events
-  // Esc also cancels an edit once focus has left the editor (e.g. after clicking
-  // elsewhere). An open menu or dialog gets the key first, as it closes on Esc too
-  useEventListener(document, 'keydown', (ev: KeyboardEvent) => {
-    if (ev.key !== 'Escape' || ev.defaultPrevented || ev.isComposing || !cellEdit.value.length) {
+  // Editable cells handle their own transition. A click elsewhere commits without
+  // reclaiming focus from the destination. A picker can render outside the grid.
+  useEventListener(document, 'click', (ev: MouseEvent) => {
+    const target = ev.target
+    const table = tableEl.value
+    if (!table || !cellEdit.value.length || isRowEditMode() || isCardView.value
+      || !(target instanceof Element)) {
       return
     }
 
-    // Inside the editor, the table and row handlers take care of it
-    if (ev.target instanceof Element && ev.target.closest('.active-edit-cell')) {
+    const popup = target.closest('.floating-element, [popover]')
+    if (popup && !popup.contains(table)) {
       return
     }
 
-    if (document.querySelector('.floating-element')) {
+    if (table.contains(target) && target.closest('.active-edit-cell, .td[data-editable], [data-slot="edit-error"]')) {
       return
     }
 
-    store.cancelCellEdit()
-  })
+    leavingGrid = true
+    if (!store.commitCell()) {
+      leavingGrid = false
+    }
+  }, { capture: true })
 
-  useEventListener(tableEl, 'keydown', (ev: KeyboardEvent) => {
+  function handleKeydown(ev: KeyboardEvent, allowPopupTab = false) {
     const target = ev.target
 
     if (isCardView.value || !(target instanceof HTMLElement) || ev.defaultPrevented || ev.isComposing) {
@@ -458,7 +559,7 @@ export function useTableCellNavigation(
       || (typeof editMode === 'object' && (!editMode.view || editMode.view === 'row'))
 
     const editing = cellEdit.value.length > 0
-    const isRowEdit = editing ? store.cellEditMode.value === 'row' : typeof editMode === 'object' && editMode.mode === 'row'
+    const isRowEdit = isRowEditMode()
 
     // A group row's label cell
     if (enabled && isGrouped.value && target.matches('[data-slot="group-label"][data-group-id]')) {
@@ -482,7 +583,7 @@ export function useTableCellNavigation(
       }
 
       // Let open pickers handle their keys.
-      if (tableIsEditorPopupOpen(target)) {
+      if (tableIsEditorPopupOpen(target) && !allowPopupTab) {
         return
       }
 
@@ -511,15 +612,15 @@ export function useTableCellNavigation(
     } else if (ev.key === 'Escape' && editing) {
       store.cancelCellEdit()
     } else if (editing && ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) {
-      store.saveCellEditValue()
-      store.cancelCellEdit()
-    } else if ((editing && ev.key === 'Enter') || ev.key === 'Tab' || (!editing && ev.key.startsWith('Arrow'))) {
-      if (ev.ctrlKey || ev.metaKey) {
+      store.commitCell()
+    } else if ((editing && ev.key === 'Enter') || ev.key === 'Tab'
+      || (!editing && (ev.key.startsWith('Arrow') || ev.key === 'Home' || ev.key === 'End'))) {
+      if ((ev.ctrlKey || ev.metaKey) && (editing || ev.key === 'Tab')) {
         return
       }
 
       // While grouped, ↑ / ↓ stop on the group row next to the row, and ← from its first cell goes to its group row
-      if (!editing && isGrouped.value && !ev.shiftKey) {
+      if (!editing && isGrouped.value && !ev.shiftKey && !ev.ctrlKey && !ev.metaKey) {
         const line = getRowLineIndex(row)
         const neighbour = ev.key === 'ArrowDown' || ev.key === 'ArrowUp'
           ? itemNextTo(line, ev.key === 'ArrowDown' ? 1 : -1)
@@ -540,7 +641,7 @@ export function useTableCellNavigation(
         }
       }
 
-      if (!moveSelection(ev, target, rowIndex, columnIndex)) {
+      if (!moveSelection(ev, rowIndex, columnIndex)) {
         return
       }
     } else if (!editing && !ev.ctrlKey && !ev.metaKey
@@ -554,5 +655,28 @@ export function useTableCellNavigation(
 
     ev.preventDefault()
     ev.stopPropagation()
+  }
+
+  useEventListener(tableEl, 'keydown', handleKeydown)
+  useEventListener(tableEl, 'keydown', (ev: KeyboardEvent) => {
+    const target = ev.target
+    if (ev.key === 'Tab' && !isRowEditMode() && target instanceof HTMLElement
+      && target.closest('.active-edit-cell') && tableIsEditorPopupOpen(target)) {
+      handleKeydown(ev, true)
+    }
+  }, { capture: true })
+
+  useEventListener(tableEl, 'paste', (ev: ClipboardEvent) => {
+    const selected = selectedCell.value
+    if (!selected || isRowEditMode() || isCardView.value || cellEdit.value.length || ev.target !== findSelectedCell()) {
+      return
+    }
+
+    const text = ev.clipboardData?.getData('text/plain')
+    const row = store.navigableRows.value.find(row => row[rowKey.value] === selected.rowKey)
+    const column = visibleColumns.value.find(column => column.field === selected.field)
+    if (text && !/[\r\n\t]/.test(text) && row && column && startEditing(row, column, text)) {
+      ev.preventDefault()
+    }
   })
 }

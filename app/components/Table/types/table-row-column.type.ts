@@ -9,6 +9,7 @@ export type IRowColumn = {
   valueFormatted: any
   displayComponent: any
   isEditable: boolean
+  saving: boolean
   column: TableColumn
   isNumeric: boolean
   cellStyle: CSSProperties

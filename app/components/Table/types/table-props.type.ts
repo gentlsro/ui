@@ -108,7 +108,8 @@ export type ITableProps<
   freeze?: {
     /**
      * Pin desktop row actions to the right during horizontal scrolling. Default: false.
-     * Actions wrap within 5.25rem. Set `--table-row-actions-width` to change the width.
+     * The default actions use 3.75rem and custom actions use 5.25rem.
+     * Set `--table-row-actions-width` to change the width.
      */
     rowActions?: boolean
   }

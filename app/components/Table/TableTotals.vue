@@ -111,7 +111,7 @@ async function getTotals() {
       <div
         v-if="hasRowActions"
         aria-hidden="true"
-        style="flex: 0 0 var(--table-row-actions-width, 5.25rem)"
+        style="flex: 0 0 var(--table-row-actions-width, var(--table-default-row-actions-width))"
       />
     </div>
   </HorizontalScroller>

@@ -3,7 +3,7 @@
 // unnecessary creation of vue components for each cell and to keep consistency
 // between card and regular views
 
-import { Checkbox, UILink } from '#components'
+import { Checkbox, CurrencyInput, DynamicInput, Field, NumberInput, Selector, UILink } from '#components'
 import { isBooleanDataType, parseBool } from '#imports'
 
 // Types
@@ -18,6 +18,7 @@ import { tableSelectRow } from './functions/table-select-row'
 import { tableIsCellEditable } from './functions/table-is-cell-editable'
 import { isTableBooleanCheckbox } from './functions/table-toggle-boolean-cell'
 import { tableIsNumericColumn } from './functions/table-is-numeric-column'
+import { getInputByDataType } from '../Inputs/DynamicInput/constants/input-by-datatype'
 
 // Composables
 import { useTableRowEditing } from './composables/useTableRowEditing'
@@ -132,6 +133,11 @@ function getRowInsideSlotProps(row: IItem, mode: 'card' | 'row') {
   return { mode, row, index: props.index, customData: customData.value }
 }
 
+function hasSaveError(row: IItem) {
+  return (!!rowSaveError.value && isEditingRow(row))
+    || tableStore.failedCellSaves.value.some(draft => draft.key === row[rowKey.value])
+}
+
 function getRowActions(rowData: typeof rowDataArray.value[number]) {
   const isEditing = isEditingRow(rowData.row)
 
@@ -158,6 +164,17 @@ function getRowActions(rowData: typeof rowDataArray.value[number]) {
   }
 }
 
+function formatCellValue(row: IItem, column: TableColumn, value: unknown) {
+  return formatValue(value, row, {
+    format: column.format,
+    dataType: column.dataType,
+    comparator: column.comparator,
+    localeIso: currentLocaleCode.value,
+    source: { type: 'component', name: 'TableRow' },
+    timeZone: displayTimeZone.value,
+  })
+}
+
 const rowDataArray = computed(() => {
   const rowArray = Array.isArray(props.row)
     ? props.row
@@ -176,15 +193,9 @@ const rowDataArray = computed(() => {
 
           const isEditable = isEditableRow.value && tableIsCellEditable(row, col)
 
-          const cellValue = col.valueGetter(row)
-          const cellFormattedValue = formatValue(cellValue, row, {
-            format: col.format,
-            dataType: col.dataType,
-            comparator: col.comparator,
-            localeIso: currentLocaleCode.value,
-            source: { type: 'component', name: 'TableRow' },
-            timeZone: displayTimeZone.value,
-          })
+          const pending = tableStore.pendingCell(row, col.field)
+          const cellValue = pending ? pending.value : col.valueGetter(row)
+          const cellFormattedValue = formatCellValue(row, col, cellValue)
 
           let displayComponent: any
           if (col.displayComponent) {
@@ -207,6 +218,7 @@ const rowDataArray = computed(() => {
           return {
             id: col.field,
             value: cellValue,
+            saving: !!pending,
             displayComponent,
             valueFormatted: cellFormattedValue,
             column: col,
@@ -321,9 +333,37 @@ function handleDetailRowClick(row: IItem, ev?: MouseEvent) {
 }
 
 function getEditComponentProps(row: IItem, column: IRowColumn) {
-  return typeof column.column._editComponent.props === 'function'
-    ? column.column._editComponent.props({ row, column: column.column })
-    : column.column._editComponent.props
+  const editor = column.column._editComponent
+  const options = typeof editor.props === 'function' ? editor.props({ row, column: column.column }) : editor.props
+  const component = editor.component === DynamicInput
+    ? getInputByDataType(column.column.dataType).component
+    : editor.component
+  const label = column.column._label
+  const fieldEditor = component === Selector || component === Field
+  const compact = !isCardView.value
+
+  return {
+    ...(editor.component === DynamicInput && { dataType: column.column.dataType }),
+    ...options,
+    ...(isTableBooleanCheckbox(column.column) && {
+      label: options?.label ?? formatCellValue(row, column.column, getCellEdit(row, column.column.field)?.value),
+      ui: { label: 'text-[0.8125rem]', box: 'border-solid', ...options?.ui },
+    }),
+    'disabled': isSavingRow.value || !column.isEditable || options?.disabled,
+    'aria-label': options?.['aria-label'] ?? label,
+    ...(fieldEditor
+      ? { controlAttrs: { 'aria-label': label, ...options?.controlAttrs } }
+      : { inputProps: { 'aria-label': label, ...options?.inputProps } }),
+    ...(compact && (component === NumberInput || component === CurrencyInput) && { step: 0 }),
+    ...(compact && component === Selector && {
+      noMenuMatchWidth: options?.noMenuMatchWidth ?? true,
+      menuProps: {
+        offset: 4,
+        ...options?.menuProps,
+        class: ['min-w-[min(11rem,var(--available-width,100vw))]', options?.menuProps?.class],
+      },
+    }),
+  }
 }
 </script>
 
@@ -347,6 +387,7 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
       :class="rowClassArray[idx]"
       :style="rowStyleArray[idx]"
       data-view="card"
+      :data-save-error="hasSaveError(rowData.row) || undefined"
       :data-expanded="isRowExpanded(rowData.row) || undefined"
       :data-key="rowData.rowKey"
       :data-selected="isSelected(rowData.row) || undefined"
@@ -395,7 +436,7 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
           >
             <template v-if="actions.isEditing">
               <Btn
-                size="sm"
+                size="xm"
                 class="row-cancel-btn"
                 preset="CLOSE"
                 icon="i-material-symbols:close-rounded"
@@ -409,7 +450,7 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
               />
 
               <Btn
-                size="sm"
+                size="xm"
                 class="row-save-btn"
                 preset="SAVE"
                 icon="i-material-symbols:check-rounded"
@@ -424,7 +465,7 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
             </template>
             <Btn
               v-else-if="actions.canEdit"
-              size="sm"
+              size="xm"
               class="row-edit-btn"
               :data-key="actions.row[rowKey]"
               icon="i-material-symbols:edit-rounded"
@@ -459,28 +500,6 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
         >
           {{ column.column._label }}
 
-          <!-- Edit button -->
-          <Btn
-            v-if="column.isEditable && !isFullRowEdit"
-            size="xs"
-            class="edit-btn"
-            :class="classes.cardEditBtn"
-            icon="i-material-symbols:edit-rounded"
-            :aria-label="$t('general.edit')"
-            @click.stop.prevent="handleEditCell(rowData, column)"
-          />
-
-          <!-- Cancel edit -->
-          <Btn
-            v-if="column.isEditable && !isFullRowEdit"
-            size="xs"
-            class="cancel-edit-btn"
-            :class="classes.cardCancelBtn"
-            preset="CLOSE"
-            :aria-label="$t('general.cancel')"
-            no-dim
-            @click.stop.prevent="handleCancelEditCell"
-          />
         </span>
 
         <!-- Value -->
@@ -502,6 +521,18 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
               @click.stop
             />
 
+            <Btn
+              v-if="!isFullRowEdit"
+              size="xs"
+              class="cancel-edit-btn"
+              :class="classes.cardCancelBtn"
+              preset="CLOSE"
+              :aria-label="$t('general.cancel')"
+              :disabled="isSavingRow"
+              no-dim
+              @click.stop.prevent="handleCancelEditCell"
+            />
+
             <!-- Save button -->
             <Btn
               v-if="!isFullRowEdit"
@@ -509,6 +540,8 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
               preset="SAVE"
               :aria-label="$t('general.save')"
               :class="classes.cardSaveBtn"
+              :disabled="isSavingRow"
+              :loading="isSavingRow"
               @click.stop.prevent="handleSaveCellEditValue"
             />
           </template>
@@ -562,6 +595,17 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
               {{ column.valueFormatted }}
             </span>
           </slot>
+
+          <Btn
+            v-if="column.isEditable && !isFullRowEdit && !getCellEdit(rowData.row, column.column.field)
+              && !isTableBooleanCheckbox(column.column)"
+            size="xs"
+            class="edit-btn"
+            :class="classes.cardEditBtn"
+            icon="i-material-symbols:edit-rounded"
+            :aria-label="`${$t('general.edit')} ${column.column._label}`"
+            @click.stop.prevent="handleEditCell(rowData, column)"
+          />
         </div>
       </div>
 
@@ -624,6 +668,8 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
     :class="rowClassArray[0]"
     :style="rowStyleArray[0]"
     data-view="row"
+    :data-save-error="hasSaveError(rowDataArray[0].row) || undefined"
+    :data-row-editing="(isFullRowEdit && isEditingRow(rowDataArray[0].row)) || undefined"
     :data-expanded="isRowExpanded(rowDataArray[0].row) || undefined"
     :data-selected="isSelected(rowDataArray[0].row) || undefined"
     :data-selectable="rowDataArray[0].isSelectable || undefined"
@@ -661,7 +707,8 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
       :data-numeric="column.isNumeric || undefined"
       :data-editable="column.isEditable || undefined"
       :data-editing="!!getCellEdit(rowDataArray[0].row, column.column.field) || undefined"
-      :data-cell-selected="isSelectedCell(rowDataArray[0].row, column) || undefined"
+      :aria-busy="column.saving || undefined"
+      :data-cell-selected="(!isFullRowEdit && isSelectedCell(rowDataArray[0].row, column)) || undefined"
       :data-frozen="column.column.field in tableStore.frozenOffsets.value || undefined"
       :data-frozen-edge="column.column.frozen || undefined"
       :tabindex="column.isEditable ? -1 : undefined"
@@ -679,7 +726,7 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
           :is="column.column._editComponent.component"
           :model-value="getCellEdit(rowDataArray[0].row, column.column.field)?.value"
           v-bind="getEditComponentProps(rowDataArray[0].row, column)"
-          size="sm"
+          :size="isTableBooleanCheckbox(column.column) ? 'sm' : 'xs'"
           class="active-edit-cell grow"
           no-border
           @update:model-value="updateCellEditValue(rowDataArray[0].row, column.column.field, $event)"
@@ -741,21 +788,6 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
         </span>
       </slot>
 
-      <Btn
-        v-if="column.isEditable && !isFullRowEdit && !isTableBooleanCheckbox(column.column)
-          && !getCellEdit(rowDataArray[0].row, column.column.field)"
-        size="xs"
-        class="cell-edit-btn"
-        :class="classes.cellEditBtn"
-        icon="i-material-symbols:edit-rounded"
-        :name="`${$t('general.edit')} ${column.column._label}`"
-        :aria-label="`${$t('general.edit')} ${column.column._label}`"
-        :title="$t('general.edit')"
-        tabindex="-1"
-        @click.stop.prevent="handleEditCell(rowDataArray[0], column)"
-        @dblclick.stop.prevent
-      />
-
       <CopyBtn
         v-if="showCopyBtn && !column.column.noCopyBtn && !column.column.isHelperCol
           && !isEditingRow(rowDataArray[0].row) && !getCellEdit(rowDataArray[0].row, column.column.field)"
@@ -774,9 +806,10 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
       :key="actions.row[rowKey]"
     >
       <div
-        v-if="$slots['row-actions'] || actions.canEdit || isFullRowEdit"
+        v-if="$slots['row-actions'] || isFullRowEdit"
         data-slot="row-actions"
         class="row-actions desktop-row-actions"
+        :data-compact="!$slots['row-actions'] || undefined"
         :class="classes.rowActions"
         :data-frozen="freeze?.rowActions || undefined"
         :role="hasTableRoles ? cellRole : undefined"
@@ -791,7 +824,7 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
         >
           <template v-if="actions.isEditing">
             <Btn
-              size="sm"
+              size="xm"
               class="row-cancel-btn"
               preset="CLOSE"
               icon="i-material-symbols:close-rounded"
@@ -805,7 +838,7 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
             />
 
             <Btn
-              size="sm"
+              size="xm"
               class="row-save-btn"
               preset="SAVE"
               icon="i-material-symbols:check-rounded"
@@ -820,7 +853,7 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
           </template>
           <Btn
             v-else-if="actions.canEdit"
-            size="sm"
+            size="xm"
             class="row-edit-btn"
             :data-key="actions.row[rowKey]"
             icon="i-material-symbols:edit-rounded"
@@ -853,8 +886,8 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
 }
 
 .desktop-row-actions {
-  flex: 0 0 var(--table-row-actions-width, 5.25rem);
-  min-width: 0;
+  flex: 0 0 var(--table-row-actions-width, var(--table-default-row-actions-width));
+  width: var(--table-row-actions-width, var(--table-default-row-actions-width));
   margin-left: auto;
 
   &[data-frozen] {
@@ -862,6 +895,11 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
     right: 0;
     z-index: 1;
   }
+}
+
+.desktop-row-actions[data-compact] {
+  column-gap: 0.125rem;
+  padding-inline: 0;
 }
 
 [data-scroll-right] .desktop-row-actions[data-frozen] {
@@ -879,28 +917,74 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
 }
 
 [data-view='row'] .active-edit-cell {
+  width: 100%;
+  min-width: 0;
   --padding: 0 !important;
   --margin: 0 !important;
 
-  :deep(.input-wrapper-border) {
-    background-color: transparent;
+  &:is([data-slot='input-wrapper']),
+  :deep([data-slot='input-wrapper']) {
+    padding: 0;
   }
+
+  :deep(.input-wrapper-border) {
+    border-color: transparent;
+    background-color: transparent;
+    box-shadow: none;
+  }
+
+  :deep(input[data-slot='control']) {
+    width: 100%;
+  }
+
+  :deep(.selector-append) {
+    padding-inline: 0 2px;
+  }
+}
+
+[data-view='row'] .td[data-numeric] .active-edit-cell :deep(input[data-slot='control']) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-view='row'] .td[data-editing]:is(:focus-within, :has(.active-edit-cell[data-state='open'])) {
+  outline: 2px solid var(--color-primary-ink);
+  outline-offset: -2px;
+}
+
+[data-view='row'][data-row-editing],
+[data-view='row']:not([data-row-editing]) .td[data-editing] {
+  background-color: color-mix(in oklab, var(--color-primary-ink) 5%, var(--color-surface));
+}
+
+// Keep the focus outline independent from the save status, including on frozen cells.
+.tr[data-save-error] {
+  background-color: color-mix(in oklab, var(--color-danger) 9%, var(--color-surface));
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: 3px;
+    z-index: 2;
+    pointer-events: none;
+    background-color: var(--color-danger-ink);
+  }
+
+  .td[data-editing] {
+    background-color: inherit;
+  }
+}
+
+[data-view='row'] .active-edit-cell[data-slot='checkbox']:focus-visible {
+  box-shadow: none;
 }
 
 // A hairline instead of the copy button's dotted outline (the copied state keeps its own)
 .copy-btn.\!outline-dotted {
   outline-style: solid !important;
   outline-color: color-mix(in srgb, var(--color-line) 60%, transparent) !important;
-}
-
-// With both buttons, the copy button steps aside
-.cell-edit-btn + .copy-btn {
-  right: 2rem;
-}
-
-.td[data-numeric] > .cell-edit-btn + .copy-btn {
-  right: auto;
-  left: 2rem;
 }
 
 // Whole-row links paint under the cells without changing their pointer layering

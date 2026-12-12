@@ -16,6 +16,10 @@
     "folderName": "Folder name"
   },
   "table": {
+    "editFailed": "Could not save your changes. Try again.",
+    "editReadOnly": "This field is now read-only. Your draft has been kept.",
+    "hiddenDraft": "The edited row is hidden. Your draft will return with the row.",
+    "editConflict": "This row changed while you were editing. Cancel and reopen it to use the latest values.",
     "detailsColumn": "Details",
     "showDetails": "Show details: {row}",
     "hideDetails": "Hide details: {row}",
