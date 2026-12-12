@@ -61,7 +61,7 @@ export function tableMergeColumns(payload: {
       isPropsCol: !!propsCol,
     }
 
-    const filters = col.filters?.map(f => new FilterItem(f)) ?? []
+    const filters = col.filters?.map(f => new FilterItem({ format: col.format, filterFormat: col.filterFormat, customDbQueryFnc: col.customDbQueryFnc, ...f })) ?? []
 
     return new TableColumn({ ...col, filters })
   }).filter(Boolean) as TableColumn<any>[]

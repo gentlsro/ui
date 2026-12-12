@@ -6,9 +6,11 @@ import type { IFormatValueOptions } from '#layers/utilities/app/types/format-val
 import { ComparatorEnum } from '$comparatorEnum'
 
 // Types
+import type { IQueryBuilderRow } from '../../QueryBuilder/types/query-builder-row-props.type'
 import type { ITableProps } from '../types/table-props.type'
 import type { ITableSortItem } from '../types/table-sort-item.type'
 import type { ITableFilterItem } from '../types/table-filter-item.type'
+import type { ITableRangeData } from '../types/table-range.type'
 import type { ITableDistinctData } from '../types/table-distinct-data.type'
 
 // Functions
@@ -433,6 +435,20 @@ export class TableColumn<T = IItem> {
     col: TableColumn<T>,
   ) => Promise<ITableDistinctData[]> | ITableDistinctData[]
 
+  /**
+   * Values (including duplicates) or { min, max, count?, histogram? } before pagination. The range
+   * preview omits this column's editable filters but keeps fixed constraints.
+   * Without a provider only complete local rows are used. Return null for unknown bounds.
+   */
+  getRangeValues?: (context: {
+    search: string
+    queryBuilder: IQueryBuilderRow[]
+    columnFilters: FilterItem<T>[]
+  }) => ITableRangeData | null | Promise<ITableRangeData | null>
+
+  /** One-click inclusive intervals. Use numbers, ISO calendar dates or HH:mm times. */
+  quickFilterRanges?: readonly { label: string, from?: number | string, to?: number | string }[]
+
   // Styling
   /**
    * Style applied to the header cell
@@ -701,6 +717,8 @@ export class TableColumn<T = IItem> {
     this.filterFormat = col.filterFormat
     this.filterLabelFormat = col.filterLabelFormat
     this.getDistinctData = col.getDistinctData
+    this.getRangeValues = col.getRangeValues
+    this.quickFilterRanges = col.quickFilterRanges
     this.valueGetter = col.valueGetter ?? this.valueGetter
     this.filterComponentProps = col.filterComponentProps ?? this.filterComponentProps
 

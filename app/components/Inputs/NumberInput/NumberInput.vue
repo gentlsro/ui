@@ -49,7 +49,8 @@ const mask = computed<MaskedNumber>(() => {
       ? ''
       : separators.value.thousandSeparator,
     radix: separators.value.decimalSeparator,
-    mapToRadix: ['.', ','],
+    // A group separator typed as displayed must not become the decimal point.
+    mapToRadix: ['.', ','].filter(char => char !== separators.value.thousandSeparator),
     scale: props.fractionDigits,
     mask: Number,
     min: props.min,

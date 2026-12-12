@@ -2,6 +2,7 @@
 import type { ITableLayout } from '../types/table-layout.type'
 
 // Functions
+import { tableLayoutQuickFilters } from './table-quick-filter-state'
 import { tableOnLayoutApply } from './table-on-layout-apply'
 import { tableTransformColumns } from './table-transform-columns'
 import { queryBuilderInitializeItems } from '../../QueryBuilder/functions/query-builder-initialize-items'
@@ -18,11 +19,12 @@ export function tableApplyLayout(payload: {
   const store = getStore()
   const {
     internalColumns,
-    state,
+    defaultLayout,
     modifiers,
     queryBuilder: queryBuilderStore,
   } = store
 
+  const reset = !layout
   if (!layout) {
     // We reset filters, query builder, sorting and selection
     queryBuilderStore.value = queryBuilderInitializeItems()
@@ -32,11 +34,13 @@ export function tableApplyLayout(payload: {
         col.clearFilters()
         col.sort = undefined
         col.sortOrder = undefined
-        col.hidden = true
+        col.hidden = store.propsColumns.value?.find(item => item.field === col.field)?.hidden
+          ?? store.apiColumns.value?.find(item => item.field === col.field)?.hidden
+          ?? false
       }
     })
 
-    layout = state.value.layoutDefault
+    layout = defaultLayout.value
   }
 
   const { onLayoutApply = tableOnLayoutApply } = modifiers.value ?? {}
@@ -46,6 +50,16 @@ export function tableApplyLayout(payload: {
     modifiers: modifiers.value,
     getStore: () => store,
   })
+
+  const pins = tableLayoutQuickFilters(_layout?.schema)
+  if ((pins || reset) && (store.features.value?.includes('quickFilters') || store.quickFilters.value)) {
+    store.quickFilters.value = pins ?? [...store.defaultQuickFilters]
+  }
+
+  // A pins-only layout changes the toolbar without touching the current query.
+  if (!reset && pins && new URLSearchParams(_layout?.schema).size === 1) {
+    return false
+  }
 
   const {
     columns,
@@ -59,17 +73,10 @@ export function tableApplyLayout(payload: {
     shouldUrlBeUsed: false,
   })
 
-  // Make sure that if no columns are selected, we fallback to showing all of them
-  // const isAllColumnsHidden = columns.every(col => col.hidden || col.isHelperCol)
-
-  // if (isAllColumnsHidden) {
-  //   columns.forEach(col => {
-  //     col.hidden = false
-  //   })
-  // }
-
   internalColumns.value = columns
   queryBuilderStore.value = queryBuilder.length ? queryBuilder : queryBuilderInitializeItems()
   // A layout without `group=` ungroups, as one without `order=` clears the sort
   store.groupBy.value = groupBy ?? []
+
+  return true
 }

@@ -23,6 +23,13 @@ export const tableTheme = tv({
     topLeft: 'order-10 flex min-h-9.5 shrink-0 items-center',
     // (search and the inline conditions share one row, chips wrap below; the search stays on the first line when the conditions wrap to more lines)
     topCenter: 'order-20 flex min-h-9.5 min-w-0 grow flex-wrap items-start gap-x-2 gap-y-1 *:min-w-0 [&>.scroller-vertical]:grow [&>.scroller-vertical]:basis-48 [&>.table-filter-chips]:basis-full',
+    quickFilter: 'mt-[5px] h-7 max-w-full gap-1 rounded-md border border-dashed border-line px-2 text-xs pointer-coarse:mt-[3px] pointer-coarse:h-8 font-medium text-ink hover:bg-hover data-[state=active]:pr-6 pointer-coarse:data-[state=active]:pr-8 data-[state=active]:border-solid data-[state=active]:border-primary/40 data-[state=active]:bg-primary/10 data-[state=active]:text-primary-ink',
+    quickClear: 'absolute top-[7px] right-px size-6 rounded-md pointer-coarse:top-[3px] pointer-coarse:size-8 text-primary-ink hover:bg-primary/15',
+    quickPreset: 'min-h-6.5 rounded-md px-2 pointer-coarse:min-h-8 border border-line-soft bg-surface-alt text-xs text-ink hover:bg-primary/10 hover:text-primary-ink aria-pressed:border-primary/40 aria-pressed:bg-primary/10 aria-pressed:text-primary-ink',
+    quickRange: 'flex flex-col gap-2 p-2.5 pointer-coarse:gap-3',
+    quickRangeChart: 'mx-2 flex h-10 items-end gap-[2px]',
+    quickRangeBar: 'w-full rounded-t-xs bg-primary-ink/75',
+    quickFilterCount: 'max-w-52 truncate border-l border-primary/25 pl-1.5 text-xs font-medium tabular-nums',
     topRemoveFilters: 'order-30 mt-[3px] shrink-0',
     topExport: 'order-40 mt-[3px] shrink-0',
     topAppend: 'order-50 mt-[3px] flex min-h-8 shrink-0 items-center gap-1',

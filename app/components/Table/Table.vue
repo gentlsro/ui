@@ -68,6 +68,7 @@ const mergedProps = computed(() => {
 })
 
 // Layout
+const quickFilters = defineModel<readonly string[]>('quickFilters')
 const search = defineModel<string>('search', { default: '' })
 const rows = defineModel<T[]>('rows', { default: () => [] })
 const queryBuilder = defineModel<IQueryBuilderRow[]>('queryBuilder', { default: () => [] })
@@ -81,6 +82,7 @@ const collapsedGroups = defineModel<string[]>('collapsedGroups', { default: () =
 const store = useTableStore({
   tableProps: { ...props, ...mergedProps.value },
   storageKey,
+  quickFilters,
   hasRowDetail: !!slots['row-detail'],
   tableId: useId(),
 })
@@ -238,7 +240,7 @@ const hasTop = computed(() => {
     'export',
   ] as TableFeature[]
 
-  return TOP_FEATURES.some(feature => props.features?.includes(feature))
+  return !!quickFilters.value?.length || TOP_FEATURES.some(feature => props.features?.includes(feature))
 })
 
 const hasToolbar = computed(() => {
@@ -294,6 +296,7 @@ onMounted(() => {
         v-if="hasTop"
         v-model:search="searchStore"
         v-model:query-builder="queryBuilderStore"
+        :quick-filters
         :query-builder-props="mergedProps.queryBuilderProps"
         :features
       >

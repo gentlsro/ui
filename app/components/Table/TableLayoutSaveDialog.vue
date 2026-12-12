@@ -5,7 +5,7 @@ import type { ITableSortItem } from './types/table-sort-item.type'
 
 // Store
 import { useTableStore } from './stores/table.store'
-import { tableSaveLayout } from './functions/table-save-layout'
+import { layoutNameTaken, tableSaveLayout } from './functions/table-save-layout'
 import { tableDeleteLayout } from './functions/table-delete-layout'
 import { tableSerializeFilters } from './functions/table-serialize-filters'
 import { tableSerializeSorting } from './functions/table-serialize-sorting'
@@ -24,7 +24,6 @@ const props = defineProps<IProps>()
 const emits = defineEmits<{ (e: 'hide'): void }>()
 
 // Utils
-const route = useRoute()
 const { isLoading, fn } = useFn({
   source: { type: 'component', name: 'TableLayoutSaveDialog' },
 })
@@ -37,6 +36,8 @@ const {
   state,
   customData,
   rowKey,
+  quickFilters,
+  features,
 } = tableStore
 
 // Helpers
@@ -59,6 +60,7 @@ function getUnifiedSchema(schema: string | URLSearchParams) {
     sorting: sortingSerialized,
     select: selectSerialized,
     grouping: tableSerializeGroupBy(groupBy ?? []),
+    quickFilters: new URLSearchParams(schema).has('quickFilters'),
   }
 }
 
@@ -83,20 +85,23 @@ const toSave = ref({
   filters: false,
   sorting: false,
   grouping: false,
+  quickFilters: false,
   isPublic: false,
   isDefault: false,
 })
 
-const urlSearchParams = computed(() => {
-  return new URLSearchParams(route.query as Record<string, string>)
-})
+const duplicateName = computed(() =>
+  saveLayout === tableSaveLayout && layoutNameTaken(state.value.layouts, layout.value),
+)
+const urlSearchParams = tableStore.queryParams
+const canSavePins = computed(() => features.value?.includes('quickFilters') || !!quickFilters.value)
 
 const urlSchema = computed(() => {
   return getUnifiedSchema(urlSearchParams.value)
 })
 
 const canBeSaved = computed(() => {
-  return (toSave.value.columns)
+  return toSave.value.columns || toSave.value.quickFilters
     || (toSave.value.filters && !!(urlSchema.value.filters || urlSchema.value.queryBuilder))
     || (toSave.value.sorting && !!urlSchema.value.sorting)
     || (toSave.value.grouping && !!urlSchema.value.grouping)
@@ -111,6 +116,7 @@ function loadLayout() {
     sorting,
     select,
     grouping,
+    quickFilters: hasPins,
   } = getUnifiedSchema(props.layout?.schema ?? urlSearchParams.value)
 
   toSave.value = {
@@ -118,6 +124,7 @@ function loadLayout() {
     filters: !!filters || !!queryBuilder,
     sorting: !!sorting,
     grouping: !!grouping,
+    quickFilters: !!canSavePins.value && (props.layout ? hasPins : true),
     isPublic: props.layout?.isPublic ?? false,
     isDefault: props.layout?.isDefault ?? false,
   }
@@ -131,18 +138,17 @@ function handleHide() {
 async function handleSave() {
   const { isValid } = validation.validate()
 
-  if (!isValid) {
+  if (!isValid || !layout.value.name?.trim() || duplicateName.value || !canBeSaved.value) {
     return
   }
 
-  const _toSave = Object.entries(toSave.value)
-    .filter(([_, isSaved]) => isSaved)
-    .map(([key]) => key as 'columns' | 'filters' | 'sorting' | 'grouping')
+  const parts = ['columns', 'filters', 'sorting', 'grouping', 'quickFilters'] as const
 
   await saveLayout({
     tablePayload: tableStore.getFetchPayload(),
     layout: layout.value,
-    toSave: _toSave,
+    toSave: parts.filter(part => toSave.value[part]),
+    quickFilters: quickFilters.value,
     layouts: state.value.layouts,
     modifiers: modifiers.value,
     customData: customData.value,
@@ -195,7 +201,7 @@ const headerClass = 'pb-1 text-xs font-medium text-subtle'
       no-shortcuts
       no-edit-controls
       :loading="isLoading"
-      :submit-disabled="!canBeSaved"
+      :submit-disabled="!layout.name?.trim() || duplicateName || !canBeSaved"
       :submit-confirmation="false"
       @submit="handleSave"
     >
@@ -205,6 +211,13 @@ const headerClass = 'pb-1 text-xs font-medium text-subtle'
         stack-label
         class="md:col-span-2"
         :validation-path="{ path: 'name', scope }"
+      />
+
+      <Banner
+        v-if="duplicateName"
+        variant="error"
+        class="md:col-span-2"
+        :label="$t('table.layoutNameTaken')"
       />
 
       <Separator :ui="{ base: 'my-2 md:col-span-2' }" />
@@ -248,6 +261,17 @@ const headerClass = 'pb-1 text-xs font-medium text-subtle'
                 {{ $t('table.emptyFilters') }}
               </span>
             </Tooltip>
+          </template>
+        </Toggle>
+
+        <Toggle
+          v-if="canSavePins"
+          v-model="toSave.quickFilters"
+          class="bg-surface px-2"
+          :label="$t('table.saveQuickFilters')"
+        >
+          <template #prepend>
+            <div class="i-lucide:pin size-4.5 text-subtle" />
           </template>
         </Toggle>
 
@@ -346,7 +370,7 @@ const headerClass = 'pb-1 text-xs font-medium text-subtle'
           class="pt-2"
         >
           <template
-            v-if="layout.id"
+            v-if="!isNil(layout.id)"
             #prepend
           >
             <CrudBtnDelete

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ComparatorEnum } from '$comparatorEnum'
 import { klona } from 'klona/full'
 // Types
 import type { ITableFilterItem } from '../types/table-filter-item.type'
@@ -9,6 +10,15 @@ import type { TableColumn } from '../models/table-column.model'
 // Functions
 import { getDataTypeMeta } from '../../../functions/data-type-meta'
 import { tableFilterValueChangeDebounce } from '../functions/table-filter-value-change-debounce'
+import type { QuickEditor } from '../functions/table-quick-filter'
+import {
+  lowerBound,
+  quickDate,
+  quickEditor,
+  quickNumberLabel,
+  quickNumberOptions,
+  quickUpperBound,
+} from '../functions/table-quick-filter'
 import { tableSetColumnSort } from '../functions/table-set-column-sort'
 
 // Store
@@ -21,10 +31,11 @@ const NON_VALUE_COMPARATORS = getNonValueComparators()
 
 type IProps = {
   column: TableColumn
+  quick?: boolean
 }
 
 // Store
-const { modifiers, internalColumns } = useTableStore()
+const { modifiers, internalColumns, classes, features, quickFilters, getFilterComponent } = useTableStore()
 const { filterValueChangeDebounce = tableFilterValueChangeDebounce } = modifiers.value ?? {}
 
 // Layout
@@ -34,6 +45,89 @@ const column = toRef(props, 'column')
 const columnCopy = ref(klona(column.value))
 const isMenuOpen = ref(false)
 const { focused: isFocusedWithin } = useFocusWithin(filteringEl)
+
+const pinned = computed(() => quickFilters.value?.includes(column.value.field))
+
+function togglePin() {
+  if (props.quick) {
+    isMenuOpen.value = false
+  }
+
+  const fields = quickFilters.value ?? []
+  const field = column.value.field
+  quickFilters.value = pinned.value ? fields.filter(key => key !== field) : [...fields, field]
+}
+
+const activeFilters = computed(() => column.value.filterDbQuery.filter(filter => !filter.nonInteractive))
+
+const { currentLocaleCode, currentLocale } = useLocale()
+const choiceLabels = shallowRef(new Map<string | number, string>())
+const shortcut = computed(() => {
+  const col = column.value
+  if (!props.quick || getFilterComponent.value?.(col, activeFilters.value[0] ?? new FilterItem(col))) {
+    return 'conditions'
+  }
+
+  return quickEditor(col)
+})
+
+// Clearing a condition in the full editor must not swap out the editor mid-edit.
+const editor = ref<QuickEditor>('conditions')
+const quickCount = computed(() => activeFilters.value.length)
+const quickLabel = computed(() => {
+  const col = column.value
+  const filter = activeFilters.value[0]
+  if (!filter) {
+    return ''
+  }
+
+  const mode = shortcut.value
+  if (mode === 'choices') {
+    const ids = filter.value
+
+    if (ids.length > 1) {
+      return ids.length
+    }
+
+    return choiceLabels.value.get(ids[0]) ?? col.filterLabelFormat?.({}, ids[0]) ?? ids[0]
+  }
+  if (mode === 'boolean') {
+    return parseBool(filter.value) ? $t('general.yes') : $t('general.no')
+  }
+  if (mode === 'text') {
+    return filter.value
+  }
+  if (mode === 'conditions') {
+    return quickCount.value
+  }
+
+  const [min, max] = [lowerBound, quickUpperBound(col)].map(op => {
+    const item = activeFilters.value.find(entry => entry.comparator === op)
+    if (!item) {
+      return undefined
+    }
+
+    const locale = currentLocaleCode.value
+    if (mode === 'range') {
+      return quickNumberLabel(col, Number(item.value), locale, quickNumberOptions(col, currentLocale.value))
+    }
+    if (mode === 'time') {
+      return item.value
+    }
+
+    const date = quickDate(item.value, op === ComparatorEnum.LESS_THAN)
+
+    return date?.toLocaleString(locale, col.dataType.startsWith('yearMonth')
+      ? { month: 'short', year: 'numeric' }
+      : { dateStyle: 'medium' })
+  })
+
+  if (!isNil(min) && !isNil(max)) {
+    return min === max ? min : `${min} – ${max}`
+  }
+
+  return !isNil(min) ? `≥ ${min}` : `≤ ${max}`
+})
 
 const isTooltipAccessible = computed(() => {
   const col = column.value
@@ -60,8 +154,9 @@ function handleClick(ev: MouseEvent) {
   const isShift = ev.shiftKey
 
   // When shift is not used, we simply open the menu
-  if (!isShift) {
+  if (props.quick || !isShift) {
     $hide({ all: true, type: 'menu' })
+    editor.value = shortcut.value
     isMenuOpen.value = true
 
     return
@@ -87,10 +182,16 @@ function handleClick(ev: MouseEvent) {
 }
 
 function handleMenuBeforeShow() {
-  columnCopy.value = klona(column.value)
+  if (editor.value === 'conditions') {
+    columnCopy.value = klona(column.value)
+  }
 }
 
 function handleMenuBeforeHide() {
+  if (editor.value !== 'conditions') {
+    return
+  }
+
   // An edit still waiting for its debounce is applied now, so the closed menu keeps no pending change
   if (timeout !== undefined) {
     clearTimeout(timeout)
@@ -164,7 +265,10 @@ onKeyStroke('Enter', ev => {
   <MenuProxy
     v-model="isMenuOpen"
     manual
-    :ui="{ base: 'h-auto max-h-2/3 w-82', content: 'gap-0 p-0' }"
+    :ui="{
+      base: quick && editor !== 'conditions' ? 'h-auto max-h-2/3 w-76 pointer-coarse:w-82' : 'h-auto max-h-2/3 w-82',
+      content: 'gap-0 p-0',
+    }"
     :no-arrow="false"
     no-transition
     dense
@@ -173,6 +277,32 @@ onKeyStroke('Enter', ev => {
   >
     <template #trigger="{ props: triggerProps }">
       <Btn
+        v-if="quick"
+        v-bind="triggerProps"
+        data-slot="quick-filter"
+        :data-filter-field="column.field"
+        :title="quickCount ? String(quickLabel) : undefined"
+        :data-state="quickCount ? 'active' : 'idle'"
+        :ui="{ base: classes.quickFilter }"
+        size="xm"
+        no-uppercase
+        no-dim
+        @click="handleClick"
+      >
+        <span
+          v-if="!quickCount"
+          aria-hidden="true"
+          class="i-lucide:circle-plus size-3.5 shrink-0 text-subtle"
+        />
+        <span class="truncate">{{ column._label }}</span>
+        <span
+          v-if="quickCount"
+          data-slot="quick-filter-count"
+          :class="classes.quickFilterCount"
+        >{{ quickLabel }}</span>
+      </Btn>
+      <Btn
+        v-else
         ref="filterBtnEl"
         class="filter-btn"
         size="xs"
@@ -231,7 +361,10 @@ onKeyStroke('Enter', ev => {
     </template>
 
     <!-- Column header -->
-    <header class="sticky top-0 z-1 flex shrink-0 items-center gap-2 border-b border-line-soft bg-elevated px-3 py-2">
+    <header
+      class="sticky top-0 z-1 flex shrink-0 items-center gap-2 border-b border-line-soft bg-elevated"
+      :class="quick ? 'px-2.5 py-1.5' : 'px-3 py-2'"
+    >
       <span
         class="grid size-5 shrink-0 place-items-center rounded-sm"
         :class="dataTypeMeta.badgeClass"
@@ -245,16 +378,51 @@ onKeyStroke('Enter', ev => {
       <span class="min-w-0 flex-1 truncate text-xs font-semibold text-ink">
         {{ column._label }}
       </span>
+      <Btn
+        v-if="column.filterable && features?.includes('quickFilters')"
+        size="xs"
+        no-uppercase
+        data-slot="pin-filter"
+        :icon="pinned ? 'i-lucide:pin-off' : 'i-lucide:pin'"
+        :label="pinned ? $t('table.unpinFilter') : $t('table.pinFilter')"
+        @click="togglePin"
+      />
     </header>
 
     <TableHeaderColumnSorting
-      v-if="column.sortable"
+      v-if="!quick && column.sortable"
       :column
       :class="{ 'border-b border-line-soft': column.filterable || column.filterDbQuery?.length }"
     />
 
+    <TableQuickFilterRange
+      v-if="editor === 'range'"
+      :column
+      @close="isMenuOpen = false"
+    />
+
+    <TableQuickFilterChoices
+      v-else-if="editor === 'choices'"
+      :column
+      :filter="activeFilters[0]"
+      @labels="choiceLabels = $event"
+    />
+
+    <TableQuickFilterPeriod
+      v-else-if="editor === 'date' || editor === 'time'"
+      :column
+      @close="isMenuOpen = false"
+    />
+
+    <TableQuickFilterSimple
+      v-else-if="editor === 'boolean' || editor === 'text'"
+      :column
+      :filter="activeFilters[0]"
+      @close="isMenuOpen = false"
+    />
+
     <div
-      v-if="column.filterable"
+      v-else-if="column.filterable"
       ref="filteringEl"
       class="contents"
     >

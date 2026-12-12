@@ -13,6 +13,7 @@ import type { ITableExport } from '../types/table-export.type'
 import type { TableColumn } from '../models/table-column.model'
 
 // Functions
+import { tableLayoutQuickFilters, tableQuickFilterFields } from '../functions/table-quick-filter-state'
 import { tableNavigate } from '../functions/table-navigate'
 import { tableTrackNavigation } from '../functions/table-track-navigation'
 import { getListItemKey } from '../../List/functions/helpers'
@@ -61,6 +62,7 @@ type IConfig = {
   // The store handles rows of any type; `Table` types its slots and callbacks with the row type
   tableProps?: ITableProps<any>
   storageKey?: MaybeRefOrGetter<string | null>
+  quickFilters?: Ref<readonly string[] | undefined>
 
   /** The `row-detail` slot is given: rows can open a detail panel */
   hasRowDetail?: boolean
@@ -161,6 +163,9 @@ const [
 
       // State,
       state,
+      defaultLayout,
+      quickFilters,
+      defaultQuickFilters,
       customData,
 
       // Layout
@@ -306,9 +311,6 @@ const [
    * to "silently" set the filters without refetching the data.
    */
   const isSilentChange = refAutoReset(false, 200)
-  const { fn } = useFn({
-    source: { type: 'store', name: 'table' },
-  })
 
   // Data requests have their own abort controller, so superseding one never aborts the meta request
   const { fn: dataFn, abortController: dataAbortController } = useFn({
@@ -363,6 +365,7 @@ const [
   // SECTION State
   const defaultState = {
     columns: [] as ITableStateColumn[],
+    quickFilters: undefined as string[] | undefined,
     layouts: [] as ITableLayout[],
     layoutDefault: undefined as ITableLayout | undefined,
     queryBuilder: [] as IQueryBuilderRow[],
@@ -401,6 +404,15 @@ const [
     state.value = structuredClone(defaultState)
   }
 
+  // VueUse reuses its initial object for every missing key. Keep it pristine.
+  if (toValue(storageKey)) {
+    watch(state, snapshot => {
+      if (toRaw(snapshot) === defaultState) {
+        state.value = structuredClone(defaultState)
+      }
+    }, { immediate: true, flush: 'sync' })
+  }
+
   // Set while the saved state is restored: the sort, filters and page it brings
   // back are no user change, so they neither reset the page nor fetch
   let isRestoringState = false
@@ -416,10 +428,15 @@ const [
 
   const syncStateColumns = useDebounceFn(() => {
     const { getStateColumnData = getStateColumnDataDefault } = modifiers.value ?? {}
-    state.value.queryParams = decodeURIComponent(queryParams.value.toString())
+    state.value.queryParams = queryParams.value.toString()
 
     if (!noState.value) {
       state.value.columns = nonHelperColumns.value.map(getStateColumnData)
+    }
+
+    if (useSavedSchema.value) {
+      // A cleared root group must also survive reload, or the initial preset comes back.
+      state.value.queryBuilder = queryBuilder.value
     }
   }, 50)
 
@@ -489,9 +506,12 @@ const [
 
   // SECTION General
   const noState = ref(tableProps?.noState ?? false)
+  const useSavedSchema = computed(() =>
+    !noState.value && (modifiers.value?.autoSaveSchema ?? uiState.value.table?.autoSaveSchema),
+  )
   const rowKey = ref<string>(tableProps?.rowKey ?? 'id')
   const search = ref(tableProps?.search ?? '')
-  const queryBuilder = ref<IQueryBuilderRow[]>(tableProps?.queryBuilder ?? state.value.queryBuilder ?? [])
+  const queryBuilder = ref<IQueryBuilderRow[]>(tableProps?.queryBuilder ?? (useSavedSchema.value ? state.value.queryBuilder : undefined) ?? [])
   const emptyValue = ref<any>(tableProps?.emptyValue)
   const allowComparatorsOfSameType = ref(tableProps?.allowComparatorsOfSameType ?? false)
   const minimumColumnWidth = ref(tableProps?.minimumColumnWidth ?? 80)
@@ -746,15 +766,34 @@ const [
   const apiColumns = shallowRef<Partial<TableColumn<any>>[]>()
   const propsColumns = shallowRef<TableColumn<any>[]>(tableProps?.columns as TableColumn<any>[])
 
-  const isAutoSaveSchema = computed(() => {
-    // If there is `autoSaveSchema` is set through modifiers, we use that
-    if (!isNil(modifiers.value?.autoSaveSchema)) {
-      return modifiers.value.autoSaveSchema
+  // Server defaults take priority over a locally saved default.
+  const defaultLayout = computed(() => state.value.layoutDefault ?? state.value.layouts?.find(item => item.isDefault))
+
+  // Pins are presentation state. They must not change the data query or reset pagination.
+  const quickFilters = config?.quickFilters ?? ref(tableProps?.quickFilters)
+  const defaultQuickFilters = [...quickFilters.value ?? []]
+  const persistPins = computed(() => !!toValue(storageKey) && useSavedSchema.value)
+
+  // The state object is replaced on hydration and when the storage key changes.
+  // The first response may also supply a default layout.
+  watch([state, () => defaultLayout.value?.schema], ([snapshot, schema], previous) => {
+    if (!features.value?.includes('quickFilters') && !quickFilters.value) {
+      return
     }
 
-    // Otherwise, we fallback to the UI state
-    return uiState.value.table?.autoSaveSchema
-  })
+    const saved = persistPins.value ? tableQuickFilterFields(snapshot.quickFilters) : undefined
+    const replaced = previous[0] && snapshot !== previous[0]
+    const fields = saved ?? tableLayoutQuickFilters(schema) ?? (replaced ? defaultQuickFilters : undefined)
+    if (fields && !isEqual(fields, quickFilters.value ?? [])) {
+      quickFilters.value = [...fields]
+    }
+  }, { immediate: true })
+
+  watch(quickFilters, fields => {
+    if (isStateRestored && persistPins.value && fields && !isEqual(fields, state.value.quickFilters)) {
+      state.value.quickFilters = [...fields]
+    }
+  }, { deep: true })
 
   // Column initialization
   const columnsMerged = computedWithControl(
@@ -764,7 +803,7 @@ const [
       propsColumns: propsColumns.value,
       apiColumns: apiColumns.value,
       stateColumns: state.value.columns,
-      useState: isAutoSaveSchema.value && !noState.value,
+      useState: useSavedSchema.value,
     }),
   )
 
@@ -792,8 +831,8 @@ const [
     // Merge columns from all the sources, remove duplicates
     let cols = columnsMerged
 
-    const defaultSchema = modifiers.value?.defaultSchemaModifyFnc?.(state.value.layoutDefault?.schema ?? '')
-      ?? (state.value.layoutDefault?.schema ?? '')
+    const defaultSchema = modifiers.value?.defaultSchemaModifyFnc?.(defaultLayout.value?.schema ?? '')
+      ?? (defaultLayout.value?.schema ?? '')
 
     // Transform columns
     const {
@@ -814,7 +853,7 @@ const [
 
       // Schema should be used only in case we don't have anything in the state
       // or we don't use the `autoSaveSchema` feature
-      shouldSchemaBeUsed: noState.value || !state.value?.columns?.length || !isAutoSaveSchema.value,
+      shouldSchemaBeUsed: !useSavedSchema.value || !state.value?.columns?.length,
     })
 
     cols = _columns
@@ -840,16 +879,16 @@ const [
         groupBy.value = groupByResult
       }
 
-      if (!noState.value) {
+      if (useSavedSchema.value) {
         state.value.queryBuilder = queryBuilder.value
       }
     } else {
-      queryBuilder.value = state.value.queryBuilder?.length ? state.value.queryBuilder : queryBuilderDefault
+      queryBuilder.value = useSavedSchema.value && state.value.queryBuilder?.length ? state.value.queryBuilder : queryBuilderDefault
 
       // The saved levels (a saved state without `group=` keeps the `v-model:group-by` levels)
       const stateParams = new URLSearchParams(state.value.queryParams ?? '')
 
-      if (!noState.value && stateParams.has('group')) {
+      if (useSavedSchema.value && stateParams.has('group')) {
         groupBy.value = tableParseGroupBy(stateParams.get('group'))
       }
     }
@@ -2058,6 +2097,9 @@ const [
 
     // State,
     state,
+    defaultLayout,
+    quickFilters,
+    defaultQuickFilters,
     customData,
 
     // Layout

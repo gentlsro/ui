@@ -7,6 +7,10 @@ import type { ITableFetchPayload } from '../types/table-fetch-payload.type'
 import { tableSerializeData } from './table-serialize-data'
 import { tableBuildQueryParams } from './table-build-query-params'
 
+export function layoutNameTaken(layouts: ITableLayout[], layout: ITableLayout) {
+  return layouts.some(item => item.id !== layout.id && item.name.trim() === layout.name?.trim())
+}
+
 export async function tableSaveLayout(payload: {
   /**
    * The row key
@@ -26,7 +30,8 @@ export async function tableSaveLayout(payload: {
   /**
    * Which parts of the layout to save
    */
-  toSave?: Array<'columns' | 'filters' | 'sorting' | 'grouping' | ''>
+  toSave?: Array<'columns' | 'filters' | 'sorting' | 'grouping' | 'quickFilters' | ''>
+  quickFilters?: readonly string[]
 
   /**
    * Modifiers for the table functions
@@ -69,9 +74,15 @@ export async function tableSaveLayout(payload: {
     rowKey,
   } = payload
 
+  if (layoutNameTaken(layouts, layout)) {
+    throw new Error('Duplicate table layout name')
+  }
+
+  const existingLayout = layouts.find(item => item.id === layout.id)
+  layout.name = layout.name.trim()
+
   const { buildParams = tableBuildQueryParams } = modifiers ?? {}
   const { tableData } = tablePayload
-  const existingLayout = layouts.find(l => l.name === layout.name)
 
   const {
     filters: filtersSerialized,
@@ -93,7 +104,20 @@ export async function tableSaveLayout(payload: {
     groupBy: toSave?.includes('grouping') ? tablePayload.queryParams?.get('group') ?? undefined : undefined,
   })
 
-  layout.schema = decodeURIComponent(schema.toString())
+  if (toSave?.includes('quickFilters')) {
+    schema.set('quickFilters', JSON.stringify(payload.quickFilters ?? []))
+  }
+
+  layout.schema = schema.toString()
+
+  if (isDefault) {
+    for (const other of layouts) {
+      if (other.isDefault && other !== existingLayout) {
+        other.isDefault = false
+      }
+    }
+  }
+
   layout.isDefault = isDefault
   layout.isPublic = isPublic
 

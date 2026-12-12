@@ -128,10 +128,7 @@ export function tableTransformColumns(payload: {
 
         initialParams = stateParams
       }
-    }
-
-    // Merge with default schema
-    else if (initialSchemaConfig.mergeWith === 'defaultSchema' && defaultSchema) {
+    } else if (initialSchemaConfig.mergeWith === 'defaultSchema' && defaultSchema) {
       const defaultParams = new URLSearchParams(defaultSchema)
 
       if (initialSchemaConfig.mergeFnc) {
@@ -239,10 +236,6 @@ export function tableTransformColumns(payload: {
       // First, we add the predefined filters
       col.filters = col.filtersPredefined ?? []
 
-      // Then, we add the filters from the URL / schema and possibly merge the
-      // filters from the URL / schema with the predefined filters (based on comparator)
-      const toMerge: FilterItem[] = []
-
       col.filters = [
         ...col.filters,
         ...filterItems
@@ -268,31 +261,12 @@ export function tableTransformColumns(payload: {
               value = parseValue(filter.value, col.dataType, parseValueOptions)
             }
 
-            const filterModel = new FilterItem({ ...filter, ...colProps, value })
-
-            // We mark the filter as predefined if it's part of the predefined filters
-            // to later merge them (the values) together and eventually remove the non-predefined filters
-            const isPartOfPredefined = col.filtersPredefined
-              ?.some(f => f.comparator === filter.comparator)
-
-            if (isPartOfPredefined) {
-              filterModel.misc = { isPredefined: true }
-              // toMerge.push(filterModel)
-            }
-
-            return filterModel
+            return new FilterItem({ ...filter, ...colProps, value })
           })
-          .filter(f => !f.misc?.isPredefined),
+          // A fixed minimum and a stricter user minimum may use the same operator.
+          .filter(filter => !col.filtersPredefined?.some(fixed =>
+            fixed.comparator === filter.comparator && isEqual(fixed.value, filter.value))),
       ]
-
-      // We overwrite the values of the filters with the same comparator
-      toMerge.forEach(f => {
-        const filterWithSameComparator = col.filters.find(f2 => f2.comparator === f.comparator)
-
-        if (filterWithSameComparator) {
-          filterWithSameComparator.value = f.value
-        }
-      })
 
       return col
     })

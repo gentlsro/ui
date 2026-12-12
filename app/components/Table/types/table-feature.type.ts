@@ -3,6 +3,7 @@ export type TableFeature
     | 'queryBuilder'
     | 'queryBuilderDialog'
     | 'filterChips'
+    | 'quickFilters' // Allow pinning from column menus. Configured quick filters work without it.
     | 'export'
     | 'autofit'
     | 'freeze'

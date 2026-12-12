@@ -17,8 +17,7 @@ import { cn } from '../../../theme/tv'
 import { inputAddonClass } from '../../InputWrapper/input-wrapper.theme'
 import { NUMBER_STEP_ADDON } from '../NumberInput/number-input-step.theme'
 
-// Constants
-import { CURRENCY_DEFAULT } from '#layers/utilities/app/i18n'
+import { currencySymbol } from './currency-symbol'
 
 defineOptions({ inheritAttrs: false })
 
@@ -45,7 +44,8 @@ const mask = computed<MaskedNumber>(() => {
       ? ''
       : separators.value.thousandSeparator,
     radix: separators.value.decimalSeparator,
-    mapToRadix: ['.', ','],
+    // A group separator typed as displayed must not become the decimal point.
+    mapToRadix: ['.', ','].filter(char => char !== separators.value.thousandSeparator),
     padFractionalZeros: true,
     scale: props.fractionDigits,
     mask: Number,
@@ -188,23 +188,7 @@ function handleBeforeInput(ev: Event) {
   nextTick(() => input.setSelectionRange(input.value.length, input.value.length))
 }
 
-const currency = computed(() => {
-  if (props.noCurrency) {
-    return undefined
-  }
-
-  if (props.currency || !currentLocale.value) {
-    return props.currency ?? CURRENCY_DEFAULT
-  }
-
-  return new Intl.NumberFormat(
-    currentLocale.value.code,
-    { style: 'currency', currency: (currentLocale.value as any).currency },
-  )
-    .formatToParts(1)
-    .find(part => part.type === 'currency')
-    ?.value ?? CURRENCY_DEFAULT
-})
+const currency = computed(() => currencySymbol(props, currentLocale.value))
 
 const currencyVisibility = computed(() => {
   if (!currency.value) {

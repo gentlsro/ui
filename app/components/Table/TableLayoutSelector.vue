@@ -58,9 +58,10 @@ async function handleDelete(layout: any) {
 }
 
 function handleLayoutApply(layout?: ITableLayout) {
-  tableApplyLayout({ layout, getStore: () => store })
+  if (tableApplyLayout({ layout, getStore: () => store })) {
+    onDataFetchQueue.value.push(fitColumns)
+  }
 
-  onDataFetchQueue.value.push(fitColumns)
   $hide()
 }
 

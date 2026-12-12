@@ -18,6 +18,7 @@ export function tableGetLayoutMeta(layout: ITableLayout) {
 
   return {
     hasFilters,
+    hasQuickFilters: params.has('quickFilters'),
     hasSorting,
     hasGrouping,
     hasSelect,

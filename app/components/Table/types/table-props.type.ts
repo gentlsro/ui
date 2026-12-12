@@ -82,6 +82,15 @@ export type ITableProps<
   columns?: TableColumn<any>[]
 
   /**
+   * Ordered column fields to filter next to search. Changing this list keeps
+   * existing filters. Supply getDistinctData on a column for a checkbox list.
+   * Enable the quickFilters feature for pinning. Order and empty selections
+   * follow storageKey, noState and autoSaveSchema. Named layouts can save
+   * the pins independently of the active conditions.
+   */
+  quickFilters?: readonly string[]
+
+  /**
    * Enable editing in both views, or use `view` to limit it to one.
    *
    * Cards edit all editable fields with shared Save/Cancel actions by default.

@@ -2,6 +2,7 @@
 type IProps = {
   hasSelect?: boolean
   hasFilters?: boolean
+  hasQuickFilters?: boolean
   hasSorting?: boolean
   hasGrouping?: boolean
   isPublic?: boolean
@@ -25,6 +26,11 @@ defineProps<IProps>()
       class="i-lucide:funnel size-3"
     />
 
+    <div
+      v-if="hasQuickFilters"
+      class="i-lucide:pin size-3"
+    />
+
     <!-- Sorting -->
     <div
       v-if="hasSorting"
@@ -38,7 +44,7 @@ defineProps<IProps>()
     />
 
     <Separator
-      v-if="(hasSelect || hasFilters || hasSorting || hasGrouping) && (isPublic || isDefault)"
+      v-if="(hasSelect || hasFilters || hasQuickFilters || hasSorting || hasGrouping) && (isPublic || isDefault)"
       vertical
       class="mx-1"
     />
