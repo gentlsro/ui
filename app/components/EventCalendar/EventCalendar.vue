@@ -6,6 +6,7 @@ import type { IEventCalendarProps } from './types/event-calendar-props.type'
 import type {
   EventCalendarView,
   IEventCalendarChange,
+  IEventCalendarDay,
   IEventCalendarEvent,
 } from './types/event-calendar-event.type'
 
@@ -25,7 +26,7 @@ const emits = defineEmits<{
 }>()
 
 defineSlots<{
-  header?: (props: {
+  'header'?: (props: {
     title: string
     view: EventCalendarView
     views: EventCalendarView[]
@@ -36,14 +37,16 @@ defineSlots<{
     next: () => void
     goToday: () => void
   }) => any
-  event?: (props: {
+  'event'?: (props: {
     event: IEventCalendarEvent | undefined
     start: Temporal.ZonedDateTime
     end: Temporal.ZonedDateTime
     timeLabel: string
     action: SpanAction | undefined
   }) => any
-  footer?: (props: { bookedMinutes: number, events: IEventCalendarEvent[] }) => any
+  'day-start'?: (props: IEventCalendarDay) => any
+  'day-end'?: (props: IEventCalendarDay) => any
+  'footer'?: (props: { bookedMinutes: number, events: IEventCalendarEvent[] }) => any
 }>()
 
 // Utils
@@ -244,11 +247,11 @@ const theme = computed(() => eventCalendarTheme())
       :view
       :views
       :days
-      :booked-minutes="bookedMinutes"
-      :set-view="setView"
+      :booked-minutes
+      :set-view
       :previous="() => move(-1)"
       :next="() => move(1)"
-      :go-today="goToday"
+      :go-today
     >
       <div
         data-slot="header"
@@ -339,8 +342,27 @@ const theme = computed(() => eventCalendarTheme())
 
     <EventCalendarHours
       v-else
+      :key="orientation"
       :days
     >
+      <template
+        v-if="$slots['day-start']"
+        #day-start="slotProps"
+      >
+        <slot
+          name="day-start"
+          v-bind="slotProps"
+        />
+      </template>
+      <template
+        v-if="$slots['day-end']"
+        #day-end="slotProps"
+      >
+        <slot
+          name="day-end"
+          v-bind="slotProps"
+        />
+      </template>
       <template
         v-if="$slots.event"
         #event="slotProps"
@@ -360,7 +382,7 @@ const theme = computed(() => eventCalendarTheme())
     >
       <slot
         name="footer"
-        :booked-minutes="bookedMinutes"
+        :booked-minutes
         :events="shownEvents"
       />
     </div>

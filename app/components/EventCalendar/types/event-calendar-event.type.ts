@@ -2,7 +2,7 @@
 import type { ControlColor } from '../../../theme/control'
 
 /**
- * How an event is drawn: `soft` (a tint with a coloured edge), `solid` (filled), `outline` (a frame) or `striped`
+ * Event styles include `soft` (a borderless tint), `solid` (filled), `outline` (a frame) or `striped`
  * (hatched, for time away)
  */
 export type EventCalendarVariant = 'soft' | 'solid' | 'outline' | 'striped'
@@ -69,6 +69,15 @@ export type IEventCalendarEvent = {
 
   /** Anything else the app keeps on the event comes back unchanged */
   [key: string]: any
+}
+
+/** A horizontal row's calendar day in the display zone, including events outside the visible hours */
+export type IEventCalendarDay = {
+  day: Temporal.PlainDate
+  events: IEventCalendarEvent[]
+
+  /** Timed minutes within this day, excluding all-day events */
+  bookedMinutes: number
 }
 
 /** What changed an event */

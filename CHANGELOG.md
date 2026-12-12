@@ -77,6 +77,12 @@ page that handles Archive in `CrudBtns` or `MainBar`: check those before upgradi
   `deletable` Delete removes it; every change is announced. `disabled` events, `readonly`, and timed events cut by
   the shown hours or range stay locked. `change` reports each edit with its action and reason; `#header`, `#event`
   and `#footer` slots and the `ui` slot classes restyle it.
+  The default `soft` events use a stronger tint without a leading border across all calendar views.
+  With `orientation="horizontal"`, day, days and week views put each day on a row. The visible hours fit the
+  available width. Use `#day-start` and `#day-end` for row labels and totals. Both slots receive `day`, `events`
+  and `bookedMinutes` for the whole calendar day in the display zone. Timed entries count even outside the shown
+  hours. Short events keep their drag target when resize handles would cover them. Use Shift and arrow keys
+  to resize them. All-day events appear in the lane above the rows and do not count toward booked minutes.
 - **`ChipInput`**: free values as chips inside the field. Enter or leaving the field adds what was typed,
   Backspace in an empty field removes the last chip, and a pasted list splits on new lines, tabs and `;` (texts also
   on `,`). With a number `dataType`, each value is parsed by the locale and a comma never splits. The Table filter
