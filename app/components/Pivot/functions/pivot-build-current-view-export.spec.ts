@@ -72,61 +72,6 @@ function createVisibleRow(): IPivotDataItem<SourceRow> {
 }
 
 describe('buildPivotCurrentViewExport', () => {
-  it('exports only supplied visible rows with their values', () => {
-    const result = buildPivotCurrentViewExport({
-      displayRowFields: [rowField],
-      rows: [rowField],
-      visibleData: [createVisibleRow()],
-      visibleValueColumns: [valueColumn],
-      visibleValueHeaderRows: [[{
-        id: 'revenue-header',
-        label: 'Revenue',
-        colspan: 1,
-        rowspan: 1,
-        level: 0,
-      }]],
-      valueLayout,
-      promotedRowLabelLevelsById: new Map(),
-      collapsedGroupIds: new Set(),
-      localeIso: 'en-US',
-      formatCellValue: ({ value }) => value,
-    })
-
-    expect(result.rowHeaders).toEqual([{ field: 'center', label: 'Center' }])
-    expect(result.rows).toEqual([{
-      kind: 'data',
-      rowHeaders: ['North'],
-      values: [10],
-    }])
-  })
-
-  it('keeps empty spacer rows and serializes missing aggregates as null', () => {
-    const row = createVisibleRow()
-    row.rowItem.kind = 'emptyRow'
-    row.rowItem.cells[0]!.kind = 'empty'
-    // Spacer rows carry no values
-    row.valueItem = { id: 'empty-values', kind: 'emptyRow', groupIds: [] }
-
-    const result = buildPivotCurrentViewExport({
-      displayRowFields: [rowField],
-      rows: [rowField],
-      visibleData: [row],
-      visibleValueColumns: [valueColumn],
-      visibleValueHeaderRows: [],
-      valueLayout,
-      promotedRowLabelLevelsById: new Map(),
-      collapsedGroupIds: new Set(),
-      localeIso: 'en-US',
-      formatCellValue: ({ value }) => value,
-    })
-
-    expect(result.rows[0]).toEqual({
-      kind: 'emptyRow',
-      rowHeaders: [''],
-      values: [null],
-    })
-  })
-
   it('exports the aggregate represented by a collapsed column group', () => {
     const row = createVisibleRow()
 

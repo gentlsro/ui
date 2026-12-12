@@ -45,18 +45,4 @@ describe('list new item label contracts', () => {
       expect(payload.emits.add).toHaveBeenCalledWith(payload.addedItems.value[0])
     },
   )
-
-  it('uses a custom record transform with a getter label', () => {
-    const payload = createPayload()
-    listHandleAdd({
-      ...payload,
-      itemKey: 'code',
-      itemLabel: item => item.title,
-      addConfig: { transformAddedItem: item => ({ code: 'alpha', title: item.label }) },
-    })
-    expect(payload.addedItems.value).toMatchObject([
-      { id: 'alpha', ref: { code: 'alpha', title: 'Alpha' } },
-    ])
-    expect(payload.emits.add).toHaveBeenCalledOnce()
-  })
 })

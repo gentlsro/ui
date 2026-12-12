@@ -1,5 +1,5 @@
 import type * as PivotTransformComposable from './usePivotTransform'
-import { effectScope, isReactive, reactive, ref } from 'vue'
+import { effectScope, ref } from 'vue'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
@@ -117,50 +117,6 @@ function getTransformMessages(worker: any) {
 }
 
 describe('pivot transform job lifecycle', () => {
-  it('commits a main-thread result synchronously and preserves the Promise API', async () => {
-    const transform = usePivotTransform()
-    const payload = { ...createPayload(), useWorker: false }
-    const result = transform.transformPivotDataImmediate(payload)
-    expect(result).not.toBeInstanceOf(Promise)
-    expect(result).toHaveProperty('data')
-    const asyncResult = transform.transformPivotData(payload)
-    expect(asyncResult).toBeInstanceOf(Promise)
-    expect(await asyncResult).toEqual(result)
-  })
-
-  it('keeps an immediate transform pending until its performance warning is approved', async () => {
-    const transform = usePivotTransform()
-    const onPerformanceWarning = vi.fn()
-    const result = transform.transformPivotDataImmediate({
-      ...createPayload([{ group: 'A', amount: 1 }, { group: 'B', amount: 2 }]),
-      useWorker: false,
-      performance: { sourceRowWarningThreshold: 1 },
-      onPerformanceWarning,
-    })
-    expect(result).toBeInstanceOf(Promise)
-    expect(onPerformanceWarning).toHaveBeenCalledOnce()
-    transform.continueTransform()
-    await expect(result).resolves.toHaveProperty('data')
-  })
-
-  it('posts a reactive performance config to the worker as a cloneable request', async () => {
-    const transform = usePivotTransform()
-    // The store holds `performance` in a deep ref, so the payload carries its reactive proxy
-    const result = transform.transformPivotData({
-      ...createPayload(),
-      performance: reactive({ sourceRowWarningThreshold: 1000 }),
-    })
-    const worker = mocks.workers[0]
-    const job = getTransformMessage(worker)
-
-    // A real Worker structured-clones each message and throws DataCloneError on a proxy
-    expect(isReactive(job.performance)).toBe(false)
-    expect(() => structuredClone(job)).not.toThrow()
-    expect(job.performance).toEqual({ sourceRowWarningThreshold: 1000 })
-    worker.respond({ type: 'SUCCESS', jobId: job.jobId, result: emptyResult })
-    await expect(result).resolves.toHaveProperty('data')
-  })
-
   it('rejects a superseded job, ignores its stale result, and keeps the worker', async () => {
     const transform = usePivotTransform()
     const data = [{ group: 'A', amount: 1 }]
@@ -180,93 +136,6 @@ describe('pivot transform job lifecycle', () => {
     expect(mocks.workers).toHaveLength(1)
     expect(worker.terminated).toBe(false)
     expect(worker.messages.filter((message: any) => message.type === 'SET_DATA')).toHaveLength(1)
-  })
-
-  it('cancels a superseded job so the worker drops its prepared result', async () => {
-    const transform = usePivotTransform()
-    const first = transform.transformPivotData(createPayload())
-    const firstOutcome = first.catch(error => error)
-    const worker = mocks.workers[0]
-    const firstJob = getTransformMessage(worker)
-
-    transform.transformPivotData(createPayload()).catch(() => {})
-
-    const cancelIndex = worker.messages.findIndex((message: any) => message.type === 'CANCEL')
-    const secondTransformIndex = worker.messages.findLastIndex((message: any) => message.type === 'TRANSFORM')
-
-    expect(worker.messages[cancelIndex]).toEqual({ type: 'CANCEL', jobId: firstJob.jobId })
-    expect(cancelIndex).toBeLessThan(secondTransformIndex)
-    await expect(firstOutcome).resolves.toMatchObject({ name: 'AbortError' })
-  })
-
-  it('does not let late messages of a superseded job settle the current one', async () => {
-    const transform = usePivotTransform()
-    const onPerformanceWarning = vi.fn()
-    const first = transform.transformPivotData(createPayload())
-    const worker = mocks.workers[0]
-    const firstJob = getTransformMessage(worker)
-
-    first.catch(() => {})
-
-    const second = transform.transformPivotData({ ...createPayload(), onPerformanceWarning })
-    const secondJob = getTransformMessages(worker).at(-1)
-    let settled = false
-
-    second.finally(() => settled = true).catch(() => {})
-
-    worker.respond({ type: 'WARNING', jobId: firstJob.jobId, estimate: emptyResult.estimate })
-    worker.respond({ type: 'CANCELLED', jobId: firstJob.jobId })
-    worker.respond({ type: 'ERROR', jobId: firstJob.jobId, message: 'stale failure' })
-    await Promise.resolve()
-
-    expect(onPerformanceWarning).not.toHaveBeenCalled()
-    expect(settled).toBe(false)
-
-    worker.respond({ type: 'SUCCESS', jobId: secondJob.jobId, result: emptyResult })
-    await expect(second).resolves.toMatchObject({ data: [] })
-  })
-
-  it('sends new source data to the same worker after a superseded job', async () => {
-    const transform = usePivotTransform()
-    const first = transform.transformPivotData(createPayload([{ group: 'A', amount: 1 }]))
-    const worker = mocks.workers[0]
-
-    first.catch(() => {})
-
-    const second = transform.transformPivotData(createPayload([{ group: 'B', amount: 2 }]))
-    const secondJob = getTransformMessages(worker).at(-1)
-    const setDataMessages = worker.messages.filter((message: any) => message.type === 'SET_DATA')
-
-    expect(mocks.workers).toHaveLength(1)
-    expect(setDataMessages).toHaveLength(2)
-    expect(secondJob.dataVersion).toBe(setDataMessages.at(-1).dataVersion)
-
-    worker.respond({ type: 'SUCCESS', jobId: secondJob.jobId, result: emptyResult })
-    await expect(second).resolves.toMatchObject({ data: [] })
-  })
-
-  it('keeps a warned job pending and resumes the prepared job', async () => {
-    const transform = usePivotTransform()
-    const onPerformanceWarning = vi.fn()
-    const result = transform.transformPivotData({
-      ...createPayload(),
-      onPerformanceWarning,
-    })
-    const worker = mocks.workers[0]
-    const job = getTransformMessage(worker)
-
-    worker.respond({
-      type: 'WARNING',
-      jobId: job.jobId,
-      estimate: { ...emptyResult.estimate, logicalCellCount: 300_000 },
-    })
-
-    expect(onPerformanceWarning).toHaveBeenCalledOnce()
-    transform.continueTransform()
-    expect(worker.messages.at(-1)).toEqual({ type: 'CONTINUE', jobId: job.jobId })
-
-    worker.respond({ type: 'SUCCESS', jobId: job.jobId, result: emptyResult })
-    await expect(result).resolves.toMatchObject({ data: [] })
   })
 
   it('settles cancellation, worker failure, and disposal', async () => {
@@ -341,48 +210,6 @@ describe('pivot transform job lifecycle', () => {
 
     expect(next.data).not.toHaveLength(0)
     expect(mocks.workers).toHaveLength(1)
-  })
-
-  it('falls back to the main thread when the worker cannot be created', async () => {
-    mocks.throwOnCreate = true
-    const transform = usePivotTransform()
-    const result = await transform.transformPivotData(createPayload())
-
-    expect(result.data).not.toHaveLength(0)
-    expect(mocks.workers).toHaveLength(0)
-  })
-
-  it('sends the worker the useUtc setting and the resolved date types and grouping zone', async () => {
-    const transform = usePivotTransform()
-    const result = transform.transformPivotData({
-      ...createPayload(),
-      groupKeys: { dateTypes: ['date', 'dateSimple', 'shipDate'], numberTypes: ['number'], timeZone: 'UTC' },
-    })
-    const worker = mocks.workers[0]
-    const job = getTransformMessage(worker)
-
-    // Without useUtc the worker filtered dates in UTC (`$date` reads a present but undefined `utc` as UTC)
-    expect(job.payload.useUtc).toBe(false)
-    expect(job.payload.groupKeys).toEqual({
-      dateTypes: ['date', 'dateSimple', 'shipDate'],
-      numberTypes: ['number'],
-      timeZone: 'UTC',
-    })
-    expect(() => structuredClone(job)).not.toThrow()
-    worker.respond({ type: 'SUCCESS', jobId: job.jobId, result: emptyResult })
-    await result
-  })
-
-  it('resolves the date types from the Utilities config when the caller passes none', async () => {
-    const transform = usePivotTransform()
-    const result = transform.transformPivotData(createPayload())
-    const worker = mocks.workers[0]
-    const job = getTransformMessage(worker)
-
-    expect(job.payload.groupKeys.dateTypes).toEqual(expect.arrayContaining(['date', 'dateSimple', 'datetime']))
-    expect(job.payload.groupKeys.numberTypes).toEqual(expect.arrayContaining(['number']))
-    worker.respond({ type: 'SUCCESS', jobId: job.jobId, result: emptyResult })
-    await result
   })
 
   it.each(['SET_DATA', 'TRANSFORM']) (

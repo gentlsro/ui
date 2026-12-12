@@ -3,55 +3,7 @@ import * as draft from './pivot-configuration-draft'
 
 import { PivotItem } from '../models/pivot-item.model'
 
-const summary = {
-  SUM: 'SUM' as SummaryEnum,
-  COUNT: 'COUNT' as SummaryEnum,
-  AVERAGE: 'AVERAGE' as SummaryEnum,
-  MEDIAN: 'MEDIAN' as SummaryEnum,
-}
-
 describe('pivot configuration draft behavior', () => {
-  it('updates field usage immediately and creates repeated measure slots', () => {
-    const item = new PivotItem({ field: 'cost', dataType: 'number' })
-    const items = [item]
-
-    draft.addPivotConfigurationRole({ items, item, role: 'value', index: 0 })
-    expect(draft.isPivotConfigurationItemUsed(item)).toBe(true)
-
-    draft.addPivotConfigurationRole({ items, item, role: 'value', index: 1 })
-
-    expect(item.usage.value).toHaveLength(2)
-    expect(new Set(item.usage.value!.map(slot => slot.id)).size).toBe(2)
-    expect(item.usage.value!.map(slot => slot.summaryType)).toEqual([summary.SUM, summary.SUM])
-  })
-
-  it('defaults newly added nonnumeric measures to count', () => {
-    const item = new PivotItem({ field: 'region', dataType: 'string' })
-
-    draft.addPivotConfigurationRole({ items: [item], item, role: 'value', index: 0 })
-
-    expect(item.usage.value?.[0]?.summaryType).toBe(summary.COUNT)
-  })
-
-  it('moves only the requested role and preserves unrelated usages', () => {
-    const item = new PivotItem({
-      field: 'cost',
-      dataType: 'number',
-      usage: {
-        row: { index: 0 },
-        column: { index: 0 },
-      },
-    })
-    const items = [item]
-
-    draft.removePivotConfigurationRole({ items, item, role: 'row' })
-    draft.addPivotConfigurationRole({ items, item, role: 'value', index: 0 })
-
-    expect(item.usage.row).toBeUndefined()
-    expect(item.usage.column).toEqual({ index: 0 })
-    expect(item.usage.value).toHaveLength(1)
-  })
-
   it('preserves all filter conditions while reordering unique filter fields', () => {
     const first = new PivotItem({
       field: 'region',

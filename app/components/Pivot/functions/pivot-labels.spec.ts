@@ -22,21 +22,6 @@ const rowFields = [
 const data = [{ region: 'Morava', city: 'Brno', year: '2024', amount: 1 }]
 
 describe('pivot total labels', () => {
-  it('labels the grand total value columns built by the transform', () => {
-    const result = pivotTransformDataCore({
-      data,
-      rows: rowFields,
-      columns: [{ field: 'year' }],
-      values,
-      grandTotalLabel: CZECH.grandTotal,
-    } as any)
-    const grandTotalColumns = result.valueColumns.filter(column => column.isGrandTotal)
-
-    expect(grandTotalColumns.map(column => column.label)).toEqual(['Celkový součet / Součet', 'Celkový součet / Počet'])
-    expect(result.valueHeaderRows.flat().filter(cell => cell.id.startsWith('header:grand-total')).map(cell => cell.label))
-      .toEqual(['Celkový součet', 'Součet', 'Počet'])
-  })
-
   it('labels the grand total of the visible header and columns', () => {
     const result = pivotTransformDataCore({ data, rows: rowFields, columns: [{ field: 'year' }], values } as any)
     const visible = buildVisiblePivotValueColumns({

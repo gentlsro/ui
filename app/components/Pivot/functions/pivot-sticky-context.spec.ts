@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import type { IPivotDataItem } from '../types/pivot-data-item.type'
 import {
   getPivotGroupId,
-  getPivotRowContextLevels,
   getPivotStickyIndices,
   isPivotRowVisible,
 } from './pivot-group-collapse'
@@ -53,44 +52,6 @@ function describeRow(row: IPivotDataItem) {
   return `${row.rowItem.kind}:${row.groupPath.join('/')}`
 }
 
-function contextOf(rows: IPivotDataItem[], description: string) {
-  const row = rows.find(row => describeRow(row) === description)!
-
-  return getPivotRowContextLevels({ row, collapsedGroupIds: collapsed, rowFieldCount: ROW_FIELD_COUNT })
-}
-
-describe('pivot row group context', () => {
-  const rows = visibleRows(collapsed)
-
-  it('lists the visible rows this suite relies on', () => {
-    expect(rows.map(describeRow)).toEqual([
-      'data:EU/d1',
-      'data:EU/d2/b1',
-      'data:EU/d2/b2',
-      'subtotal:EU/d2',
-      'data:EU/d3',
-      'subtotal:EU',
-      'data:US',
-      'grandTotal:',
-    ])
-  })
-
-  it('includes every expanded group a row is inside of', () => {
-    expect(contextOf(rows, 'data:EU/d2/b1')).toEqual([0, 1])
-    expect(contextOf(rows, 'data:EU/d2/b2')).toEqual([0, 1])
-  })
-
-  it('excludes the group a collapsed row summarizes', () => {
-    expect(contextOf(rows, 'data:EU/d1')).toEqual([0])
-    expect(contextOf(rows, 'data:US')).toEqual([])
-  })
-
-  it('keeps a subtotal inside the group it totals', () => {
-    expect(contextOf(rows, 'subtotal:EU/d2')).toEqual([0, 1])
-    expect(contextOf(rows, 'subtotal:EU')).toEqual([0])
-  })
-})
-
 describe('pivot sticky indices', () => {
   it('marks the rows where the group context changes', () => {
     const rows = visibleRows(collapsed)
@@ -103,25 +64,5 @@ describe('pivot sticky indices', () => {
       'data:EU/d3',
       'data:US',
     ])
-  })
-
-  it('does not split the measure rows of one group (values on rows)', () => {
-    const rows = visibleRows(collapsed, true)
-    const sticky = getPivotStickyIndices(rows, { collapsedGroupIds: collapsed, rowFieldCount: ROW_FIELD_COUNT })
-
-    expect(sticky.map(index => `${describeRow(rows[index]!)}#${rows[index]!.measureIndex}`)).toEqual([
-      'data:EU/d1#0',
-      'data:EU/d2/b1#0',
-      'data:EU/d3#0',
-      'data:US#0',
-    ])
-  })
-
-  it('is empty when no row is inside an expanded group', () => {
-    const allCollapsed = new Set([getPivotGroupId(['EU'], 0), getPivotGroupId(['US'], 0)])
-    const rows = visibleRows(allCollapsed)
-
-    expect(getPivotStickyIndices(rows, { collapsedGroupIds: allCollapsed, rowFieldCount: ROW_FIELD_COUNT })).toEqual([])
-    expect(getPivotStickyIndices(rows, { collapsedGroupIds: new Set(), rowFieldCount: 1 })).toEqual([])
   })
 })

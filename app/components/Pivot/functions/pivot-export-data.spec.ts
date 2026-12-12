@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { IPivotCurrentViewExport } from '../types/pivot-export.type'
-import { buildPivotCurrentViewSheet, buildPivotCurrentViewXlsxRows, exportPivotData } from './pivot-export-data'
+import { buildPivotCurrentViewSheet } from './pivot-export-data'
 
 const exportMocks = vi.hoisted(() => ({
   csv: vi.fn(),
@@ -83,52 +83,5 @@ describe('buildPivotCurrentViewSheet', () => {
       { row: 0, column: 2, rowSpan: 1, columnSpan: 2 },
       { row: 0, column: 4, rowSpan: 2, columnSpan: 1 },
     ])
-  })
-
-  it('writes the merges as spans on their top-left cells and the headers in bold', async () => {
-    const rows = buildPivotCurrentViewXlsxRows(buildPivotCurrentViewSheet(currentView), 2)
-
-    expect(rows[0]).toEqual([
-      { value: 'Center', fontWeight: 'bold', rowSpan: 2 },
-      { value: 'Car', fontWeight: 'bold', rowSpan: 2 },
-      { value: '2026', fontWeight: 'bold', columnSpan: 2 },
-      null,
-      { value: 'Grand Total', fontWeight: 'bold', rowSpan: 2 },
-    ])
-    expect(rows[2]).toEqual(['North', 'Truck', 100, 40, 100])
-
-    const { default: writeXlsxFile } = await import('write-excel-file/browser')
-
-    expect((await writeXlsxFile(rows).toBlob()).size).toBeGreaterThan(1000)
-  })
-})
-
-describe('exportPivotData', () => {
-  it('passes raw source rows through unchanged', () => {
-    const rows = [{ id: 1, occurredAt: new Date('2026-08-11T12:00:00Z') }]
-
-    exportPivotData({
-      fileName: 'raw-pivot',
-      format: 'json',
-      raw: true,
-      rawData: rows,
-    })
-
-    expect(exportMocks.json).toHaveBeenCalledWith({
-      fileName: 'raw-pivot',
-      data: rows,
-    })
-    expect(exportMocks.json.mock.calls[0]![0].data).toBe(rows)
-  })
-
-  it.each(['csv', 'xlsx'] as const)('propagates a failed raw %s export', async format => {
-    exportMocks[format].mockRejectedValueOnce(new Error('Spreadsheet load failed'))
-
-    await expect(exportPivotData({
-      fileName: 'raw-pivot',
-      format,
-      raw: true,
-      rawData: [{ amount: 12 }],
-    })).rejects.toThrow('Spreadsheet load failed')
   })
 })

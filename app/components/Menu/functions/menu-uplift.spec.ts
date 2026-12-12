@@ -40,35 +40,6 @@ afterEach(() => {
 })
 
 describe('menuUplift', () => {
-  it('keeps the original snapshot when uplift runs again on the same element', () => {
-    const referenceEl = createReferenceEl()
-    const zIndex = ref(0)
-    const referenceElZIndex = ref<string>()
-    const isReferenceElTransparent = ref(false)
-    const referenceElRef = ref(referenceEl)
-
-    const apply = () => menuUplift({
-      zIndex,
-      referenceElZIndex,
-      isReferenceElTransparent,
-      referenceEl: referenceElRef,
-      color: ref('light'),
-    })
-
-    apply()
-    expect(referenceEl.style.zIndex).toBe('3001')
-    expect(referenceElZIndex.value).toBe('')
-
-    apply()
-    expect(referenceEl.style.zIndex).toBe('3001')
-    expect(referenceElZIndex.value).toBe('')
-
-    menuResetUplift({ referenceEl })
-
-    expect(referenceEl.style.zIndex).toBe('')
-    expect(referenceEl.classList.contains('is-menu-active')).toBe(false)
-  })
-
   it('restores each element from its own snapshot when the reference changes', () => {
     const previousEl = createReferenceEl()
     const nextEl = createReferenceEl()

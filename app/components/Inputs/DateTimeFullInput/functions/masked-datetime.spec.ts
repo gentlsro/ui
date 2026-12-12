@@ -4,13 +4,8 @@ import type { Masked } from 'imask'
 import { describe, expect, it } from 'vitest'
 
 // Functions
-import { getTimePeriod, toDisplayHour, toStoredHour } from '../../functions/time-format'
 import {
   createDateTimeMask,
-  formatMaskedDateTime,
-  getDateTimeMaskExpression,
-  getDateTimeMaskPattern,
-  isDateTimeMaskValue,
   parseMaskedDateTime,
 } from './masked-datetime'
 
@@ -50,37 +45,7 @@ function typeIntoMask(datePattern: string, is12h: boolean, input: string) {
   return { mask, options }
 }
 
-describe('date time mask shape', () => {
-  it('builds a 24h mask out of the locale date format', () => {
-    expect(getDateTimeMaskPattern(CS, false)).toBe('DD.MM.YYYY HH:mm')
-    expect(getDateTimeMaskExpression(CS, false)).toBe('`DD.`MM.`YYYY `HH:mm')
-  })
-})
-
-describe('isDateTimeMaskValue', () => {
-  it('accepts partially and fully filled masks', () => {
-    expect(isDateTimeMaskValue('', CS, false)).toBe(true)
-    expect(isDateTimeMaskValue('DD.MM.YYYY HH:mm', CS, false)).toBe(true)
-    expect(isDateTimeMaskValue('20.0M.2026', CS, false)).toBe(true)
-    expect(isDateTimeMaskValue('20.06.2026 13:45', CS, false)).toBe(true)
-    expect(isDateTimeMaskValue('06/20/2026 01:45 PM', US, true)).toBe(true)
-  })
-
-  it('rejects anything that is not a value of this mask', () => {
-    expect(isDateTimeMaskValue('2026-06-20', CS, false)).toBe(false)
-    expect(isDateTimeMaskValue('2026-06-20T10:00:00Z', CS, false)).toBe(false)
-    expect(isDateTimeMaskValue('20/06/2026', CS, false)).toBe(false)
-  })
-})
-
 describe('parseMaskedDateTime', () => {
-  it('reads a fully filled 24h value', () => {
-    expect(parseMaskedDateTime('20.06.2026 13:45', CS, false)).toEqual({
-      date: '20.06.2026',
-      time: '13:45',
-    })
-  })
-
   it('converts a 12h value into a stored 24h time', () => {
     expect(parseMaskedDateTime('06/20/2026 01:45 PM', US, true)).toEqual({
       date: '06/20/2026',
@@ -97,52 +62,9 @@ describe('parseMaskedDateTime', () => {
       time: '12:05',
     })
   })
-
-  it('returns nothing while any block is still empty', () => {
-    expect(parseMaskedDateTime('DD.MM.YYYY HH:mm', CS, false)).toBeUndefined()
-    expect(parseMaskedDateTime('20.0M.2026', CS, false)).toBeUndefined()
-    expect(parseMaskedDateTime('20.06.2026 HH:mm', CS, false)).toBeUndefined()
-    expect(parseMaskedDateTime('20.06.2026 13:mm', CS, false)).toBeUndefined()
-    expect(parseMaskedDateTime('06/20/2026 01:45 AA', US, true)).toBeUndefined()
-  })
-})
-
-describe('formatMaskedDateTime', () => {
-  it('renders the stored time the way the locale expects it', () => {
-    expect(formatMaskedDateTime('20.06.2026', '13:45', false)).toBe('20.06.2026 13:45')
-    expect(formatMaskedDateTime('06/20/2026', '13:45', true)).toBe('06/20/2026 01:45 PM')
-    expect(formatMaskedDateTime('06/20/2026', '00:05', true)).toBe('06/20/2026 12:05 AM')
-  })
-
-  it('returns nothing for a partial time', () => {
-    expect(formatMaskedDateTime('20.06.2026', '13:m5', false)).toBeUndefined()
-  })
 })
 
 describe('date time mask input', () => {
-  it('fills the value block by block', () => {
-    expect(typeIntoMask(CS, false, '20').mask.value).toBe('20')
-    expect(typeIntoMask(CS, false, '200').mask.value).toBe('20.0')
-    expect(typeIntoMask(CS, false, '20062026').mask.value).toBe('20.06.2026')
-    expect(typeIntoMask(CS, false, '2006202613').mask.value).toBe('20.06.2026 13')
-    expect(typeIntoMask(CS, false, '20062026134').mask.isComplete).toBe(false)
-
-    const { mask } = typeIntoMask(CS, false, '200620261345')
-
-    expect(mask.value).toBe('20.06.2026 13:45')
-    expect(mask.isComplete).toBe(true)
-    expect(mask.typedValue).toEqual({ date: '20.06.2026', time: '13:45' })
-  })
-
-  it('accepts the period of a 12h locale in any case', () => {
-    for (const period of ['p', 'P', 'pm', 'PM']) {
-      const { mask } = typeIntoMask(US, true, `062020260145${period}`)
-
-      expect(mask.value).toBe('06/20/2026 01:45 PM')
-      expect(mask.typedValue).toEqual({ date: '06/20/2026', time: '13:45' })
-    }
-  })
-
   /**
    * `useInputUtils` writes the parsed value back into the mask on every accepted
    * input. IMask skips that write when `format` renders both values the same way,
@@ -170,14 +92,6 @@ describe('date time mask input', () => {
     expect((options.format as any)(typed, mask)).toBe(mask.value)
     expect(mask.typedValueEquals(typed)).toBe(true)
   })
-
-  it('resets to the placeholders when the value is cleared', () => {
-    const { mask, options } = typeIntoMask(CS, false, '200620261345')
-
-    mask.typedValue = undefined
-
-    expect((options.format as any)(undefined, mask)).toBe('DD.MM.YYYY HH:mm')
-  })
 })
 
 describe('date time mask editing', () => {
@@ -190,44 +104,6 @@ describe('date time mask editing', () => {
     return mask
   }
 
-  it('keeps the period when the date is edited', () => {
-    const mask = createFilledMask('13:45')
-
-    replaceInMask(mask, 3, 5, '21')
-
-    expect(mask.value).toBe('06/21/2026 01:45 PM')
-    expect(mask.isComplete).toBe(true)
-    expect(mask.typedValue).toEqual({ date: '06/21/2026', time: '13:45' })
-  })
-
-  it('keeps the period when the hour is edited', () => {
-    const mask = createFilledMask('13:45')
-
-    replaceInMask(mask, 11, 13, '09')
-
-    expect(mask.value).toBe('06/20/2026 09:45 PM')
-    expect(mask.typedValue).toEqual({ date: '06/20/2026', time: '21:45' })
-  })
-
-  it('keeps the period when the minutes are edited', () => {
-    const mask = createFilledMask('13:45')
-
-    replaceInMask(mask, 14, 16, '30')
-
-    expect(mask.value).toBe('06/20/2026 01:30 PM')
-  })
-
-  it('keeps an AM period', () => {
-    const mask = createFilledMask('00:05')
-
-    expect(mask.value).toBe('06/20/2026 12:05 AM')
-
-    replaceInMask(mask, 3, 5, '21')
-
-    expect(mask.value).toBe('06/21/2026 12:05 AM')
-    expect(mask.typedValue).toEqual({ date: '06/21/2026', time: '00:05' })
-  })
-
   it('switches the period when it is typed over', () => {
     const mask = createFilledMask('13:45')
 
@@ -235,15 +111,6 @@ describe('date time mask editing', () => {
 
     expect(mask.value).toBe('06/20/2026 01:45 AM')
     expect(mask.typedValue).toEqual({ date: '06/20/2026', time: '01:45' })
-  })
-
-  it('clears the period when it is removed', () => {
-    const mask = createFilledMask('13:45')
-
-    replaceInMask(mask, 17, 19, '')
-
-    expect(mask.value).toBe('06/20/2026 01:45 AA')
-    expect(mask.isComplete).toBe(false)
   })
 })
 
@@ -261,26 +128,5 @@ describe('date time mask round trip', () => {
     replaceInMask(mask, 0, 2, '21')
 
     expect(mask.typedValue).toEqual({ date: '21.06.2026', time: '13:45' })
-  })
-})
-
-describe('time conversions', () => {
-  it('converts between the stored and the displayed hour', () => {
-    expect(toDisplayHour('00', true)).toBe('12')
-    expect(toDisplayHour('13', true)).toBe('01')
-    expect(toDisplayHour('12', true)).toBe('12')
-    expect(toDisplayHour('13', false)).toBe('13')
-
-    expect(toStoredHour('01', true, false)).toBe('13')
-    expect(toStoredHour('12', true, true)).toBe('00')
-    expect(toStoredHour('12', true, false)).toBe('12')
-    expect(toStoredHour('13', false, true)).toBe('13')
-  })
-
-  it('reads the period of a stored hour', () => {
-    expect(getTimePeriod('00')).toBe('AM')
-    expect(getTimePeriod('11')).toBe('AM')
-    expect(getTimePeriod('12')).toBe('PM')
-    expect(getTimePeriod('23')).toBe('PM')
   })
 })

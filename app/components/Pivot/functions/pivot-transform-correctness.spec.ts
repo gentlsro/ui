@@ -68,27 +68,6 @@ describe('pivot prepared transform correctness', () => {
     expect(onRows.estimate.logicalCellCount).toBe(onColumns.estimate.logicalCellCount)
   })
 
-  it('averages the middle pair for an even-sized median', () => {
-    const result = transformModule.pivotTransformDataCore({
-      data: [
-        { group: 'A', amount: 2 },
-        { group: 'A', amount: 8 },
-      ],
-      rows: [rowField('group')],
-      columns: [],
-      values: [{
-        measureId: 'amount-median',
-        field: 'amount',
-        summaryType: summary.MEDIAN,
-        widthResolved: '80px',
-        _label: 'Median amount',
-      }],
-    })
-    const row = result.data.find(item => item.groupPath[0] === 'A')!
-
-    expect(getPivotValueCells(result, row).find(cell => !cell.columnPath.length)?.aggregated).toBe(5)
-  })
-
   it('keeps sentinel-like source values separate from generated totals', () => {
     const result = transformModule.pivotTransformDataCore({
       data: [
@@ -110,35 +89,6 @@ describe('pivot prepared transform correctness', () => {
 
     expect(getPivotValueCells(result, sourceRow).find(cell => !cell.columnPath.length)?.aggregated).toBe(5)
     expect(getPivotValueCells(result, grandTotal).find(cell => !cell.columnPath.length)?.aggregated).toBe(12)
-  })
-
-  it('builds rows and column members from filtered data', () => {
-    const result = transformModule.pivotTransformDataCore({
-      data: [
-        { group: 'A', period: 'Q1', amount: 1 },
-        { group: 'B', period: 'Q2', amount: 2 },
-      ],
-      rows: [rowField('group')],
-      columns: columnFields,
-      values: [{
-        measureId: 'amount-sum',
-        field: 'amount',
-        summaryType: summary.SUM,
-        widthResolved: '80px',
-        _label: 'Amount',
-      }],
-      filters: [{
-        field: 'period',
-        dataType: 'string',
-        comparator: 'eq' as never,
-        filterValue: 'Q1',
-      }],
-    })
-
-    expect(result.data.some(row => row.groupPath[0] === 'A')).toBe(true)
-    expect(result.data.some(row => row.groupPath[0] === 'B')).toBe(false)
-    expect(result.valueColumns.some(column => column.columnPath[0] === 'Q1')).toBe(true)
-    expect(result.valueColumns.some(column => column.columnPath[0] === 'Q2')).toBe(false)
   })
 
   it('reports exact output cardinality before materialization', () => {

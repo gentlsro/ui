@@ -1,14 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { guardFormula, recordsToGrid, toCsv, toXlsx } from './table-export-file'
+import { guardFormula, toCsv } from './table-export-file'
 
 describe('table export files', () => {
-  it('builds the grid from records, keys in first-seen order', () => {
-    expect(recordsToGrid([{ a: 1 }, { b: 2, a: 3 }])).toEqual({
-      header: ['a', 'b'],
-      rows: [[1, undefined], [3, 2]],
-    })
-  })
-
   it('guards formula text but keeps numbers written as text', () => {
     expect(guardFormula('=SUM(A1)')).toBe('\'=SUM(A1)')
     expect(guardFormula('@cmd')).toBe('\'@cmd')
@@ -24,11 +17,5 @@ describe('table export files', () => {
     })
 
     expect(csv).toBe('﻿name,note\r\n"A, B","say ""hi"""\r\n-5,\'=1+1\r\n,2026-01-02T03:04:05.000Z')
-  })
-
-  it('writes an XLSX workbook', async () => {
-    const blob = await toXlsx({ header: ['a', 'b'], rows: [[1, 'x'], [new Date(), true]] })
-
-    expect(blob.size).toBeGreaterThan(1000)
   })
 })

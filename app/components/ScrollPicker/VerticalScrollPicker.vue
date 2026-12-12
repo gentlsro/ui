@@ -262,7 +262,8 @@ defineExpose({
     position: relative;
     height: var(--frame-height);
     overflow: hidden;
-    border: 1px solid light-dark(rgb(var(--color-border-rgb, 212 212 212)), rgb(var(--color-border-rgb, 82 82 82)));
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-line);
     border-radius: var(--radius-custom);
   }
 
@@ -314,7 +315,8 @@ defineExpose({
     left: 0;
     width: 100%;
     height: calc(50% - var(--item-height) / 2);
-    background-color: rgb(255 255 255 / 0.8);
+    background-color: var(--color-surface);
+    opacity: 0.8;
     pointer-events: none;
 
     &--top {
@@ -329,9 +331,5 @@ defineExpose({
       border-bottom-right-radius: 0.5rem;
     }
   }
-}
-
-.dark .scroll-picker__shade {
-  background-color: color-mix(in srgb, var(--color-darker) 90%, transparent);
 }
 </style>
