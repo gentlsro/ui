@@ -1178,7 +1178,7 @@ onBeforeUnmount(() => {
               tabindex="0"
               data-role="row"
               :data-field="String(item.field)"
-              class="pivot-configuration__item group/item relative flex min-h-7.5 shrink-0 cursor-grab items-center gap-1.5 rounded-custom border border-line-soft bg-elevated px-1 py-0.5 pl-0.5 shadow-2xs transition-colors select-none hover:border-line focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-primary"
+              class="pivot-configuration__item group/item relative flex min-h-7.5 shrink-0 cursor-grab touch-none items-center gap-1.5 rounded-custom border border-line-soft bg-elevated px-1 py-0.5 pl-0.5 shadow-2xs transition-colors select-none hover:border-line focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-primary"
               :class="{ 'opacity-40': isDragged('row', String(item.field)) }"
               @keydown="handleEntryKeydown($event, 'row', item)"
             >
@@ -1273,7 +1273,7 @@ onBeforeUnmount(() => {
               tabindex="0"
               data-role="column"
               :data-field="String(item.field)"
-              class="pivot-configuration__item group/item relative flex min-h-7.5 shrink-0 cursor-grab items-center gap-1.5 rounded-custom border border-line-soft bg-elevated px-1 py-0.5 pl-0.5 shadow-2xs transition-colors select-none hover:border-line focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-primary"
+              class="pivot-configuration__item group/item relative flex min-h-7.5 shrink-0 cursor-grab touch-none items-center gap-1.5 rounded-custom border border-line-soft bg-elevated px-1 py-0.5 pl-0.5 shadow-2xs transition-colors select-none hover:border-line focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-primary"
               :class="{ 'opacity-40': isDragged('column', String(item.field)) }"
               @keydown="handleEntryKeydown($event, 'column', item)"
             >
@@ -1377,7 +1377,7 @@ onBeforeUnmount(() => {
                 data-role="value"
                 :data-field="String(entry.item.field)"
                 :data-measure-id="entry.id"
-                class="pivot-configuration__item group/item relative flex min-h-7.5 shrink-0 cursor-grab items-center gap-1.5 rounded-custom border border-line-soft bg-elevated px-1 py-0.5 pl-0.5 shadow-2xs transition-colors select-none hover:border-line focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-primary"
+                class="pivot-configuration__item group/item relative flex min-h-7.5 shrink-0 cursor-grab touch-none items-center gap-1.5 rounded-custom border border-line-soft bg-elevated px-1 py-0.5 pl-0.5 shadow-2xs transition-colors select-none hover:border-line focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-primary"
                 :class="{ 'opacity-40': isDragged('value', entry.id) }"
                 @keydown="handleEntryKeydown($event, 'value', entry.item, entry.id)"
               >
@@ -1536,7 +1536,7 @@ onBeforeUnmount(() => {
               tabindex="0"
               data-role="filter"
               :data-field="String(item.field)"
-              class="pivot-configuration__item group/item relative flex min-h-7.5 shrink-0 cursor-grab items-center gap-1.5 rounded-custom border border-line-soft bg-elevated px-1 py-0.5 pl-0.5 shadow-2xs transition-colors select-none hover:border-line focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-primary"
+              class="pivot-configuration__item group/item relative flex min-h-7.5 shrink-0 cursor-grab touch-none items-center gap-1.5 rounded-custom border border-line-soft bg-elevated px-1 py-0.5 pl-0.5 shadow-2xs transition-colors select-none hover:border-line focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-primary"
               :class="{ 'opacity-40': isDragged('filter', String(item.field)) }"
               @keydown="handleEntryKeydown($event, 'filter', item)"
             >

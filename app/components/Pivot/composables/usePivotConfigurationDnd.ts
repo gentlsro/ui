@@ -100,6 +100,8 @@ export function usePivotConfigurationDnd(options: {
       let entry: HTMLElement | undefined
 
       const { release } = attachPointerDrag(list, {
+        // A swipe browses the field list. Assigned entries reserve the gesture for immediate dragging.
+        touchHold: list.dataset.role === 'all' ? 250 : undefined,
         accepts: event => {
           const target = event.target instanceof Element ? event.target : undefined
           entry = target?.closest<HTMLElement>(ENTRY_SELECTOR) ?? undefined
