@@ -2,7 +2,7 @@ import { tv } from '../../theme/tv'
 
 /**
  * The Skeleton look. The animations (`wave`, `blink`, `pulse`) are drawn by the component's own CSS, keyed on
- * `data-variant`. The `ui` prop merges over these slots: a class that conflicts with a default replaces it
+ * `data-variant`: `wave` sweeps one viewport-wide shine over every skeleton, `blink` fades the bar to 40% and back. The `ui` prop merges over these slots: a class that conflicts with a default replaces it
  * (`:ui="{ base: 'bg-selected' }"`)
  */
 export const skeletonTheme = tv({
@@ -12,7 +12,7 @@ export const skeletonTheme = tv({
   variants: {
     variant: {
       wave: { base: 'z-1 overflow-hidden' },
-      blink: { base: 'z-1 overflow-hidden' },
+      blink: {},
       pulse: {},
     },
   },
