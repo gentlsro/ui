@@ -190,6 +190,7 @@ defineExpose({
     <div
       v-if="title"
       :id="`${listId}-title`"
+      data-slot="wheel-title"
       class="scroll-picker__title"
     >
       {{ title }}
@@ -250,6 +251,9 @@ defineExpose({
     align-items: center;
     justify-content: center;
     height: 2rem;
+    color: var(--color-subtle);
+    font-size: var(--text-xs);
+    font-weight: 600;
     padding-inline: 0.5rem;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -288,6 +292,7 @@ defineExpose({
     display: flex;
     align-items: center;
     justify-content: center;
+    font-weight: 400;
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
 
     height: var(--item-height);

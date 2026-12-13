@@ -59,7 +59,7 @@ const ui = computed(() => numberInputStepTheme({ size: props.size }))
       tabindex="-1"
       size="auto"
       no-hover-effect
-      class="number-input__step-btn text-ca"
+      class="number-input__step-btn text-muted"
       :class="ui.button()"
       data-slot="increment"
       data-testid="number-input-increment"
@@ -69,9 +69,15 @@ const ui = computed(() => numberInputStepTheme({ size: props.size }))
       @click.stop
     >
       <template #icon>
-        <div
-          class="btn-icon i-lucide:plus"
-          :class="ui.icon()"
+        <span
+          class="i-material-symbols:arrow-drop-up-rounded"
+          :class="ui.caret()"
+          aria-hidden="true"
+        />
+        <span
+          class="i-lucide:plus"
+          :class="ui.touch()"
+          aria-hidden="true"
         />
       </template>
     </Btn>
@@ -80,7 +86,7 @@ const ui = computed(() => numberInputStepTheme({ size: props.size }))
       tabindex="-1"
       size="auto"
       no-hover-effect
-      class="number-input__step-btn text-ca"
+      class="number-input__step-btn text-muted"
       :class="ui.button()"
       data-slot="decrement"
       data-testid="number-input-decrement"
@@ -90,9 +96,15 @@ const ui = computed(() => numberInputStepTheme({ size: props.size }))
       @click.stop
     >
       <template #icon>
-        <div
-          class="btn-icon i-lucide:minus"
-          :class="ui.icon()"
+        <span
+          class="i-material-symbols:arrow-drop-down-rounded"
+          :class="ui.caret()"
+          aria-hidden="true"
+        />
+        <span
+          class="i-lucide:minus"
+          :class="ui.touch()"
+          aria-hidden="true"
         />
       </template>
     </Btn>

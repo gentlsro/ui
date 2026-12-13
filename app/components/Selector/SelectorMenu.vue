@@ -615,7 +615,8 @@ function handleHeightChange(height: number) {
 
 const contentStyle = computed(() => {
   return {
-    ...(!useSheet.value && contentHeight.value ? { height: `${contentHeight.value}px` } : {}),
+    // Without rows the empty listbox grows into any previous explicit height. Let the empty state size itself.
+    ...(!useSheet.value && rows.value.length && contentHeight.value ? { height: `${contentHeight.value}px` } : {}),
     ...(props.menuProps?.maxHeight ? { '--selector-menu-max-height': props.menuProps.maxHeight } : {}),
   }
 })
@@ -628,7 +629,7 @@ const contentProps = computed(() => ({
   'align': requestedPlacement.value.align,
   'sideOffset': props.menuProps?.offset ?? (isWidthMatched.value ? 0 : 8),
   'class': [
-    'selector-menu flex flex-col overflow-hidden rounded-custom border-line-soft bg-elevated p-0 shadow-popover outline-none',
+    'selector-menu flex flex-col overflow-hidden rounded-custom border-line bg-surface p-0 shadow-lg shadow-black/10 outline-none',
     {
       'border': !props.noBorder || !isWidthMatched.value || useSheet.value,
       'is-menu-width-matched w-(--anchor-width)': isWidthMatched.value && !useSheet.value,

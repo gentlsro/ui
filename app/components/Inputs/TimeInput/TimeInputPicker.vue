@@ -181,6 +181,7 @@ defineExpose({
     v-model="isPickerActive"
     manual
     class="h-auto! w-80 max-w-80! min-w-60!"
+    :ui="{ content: 'gap-2 p-2 text-sm' }"
     position="top"
     placement="bottom-start"
     :reference-target
@@ -219,13 +220,15 @@ defineExpose({
       </div>
     </template>
 
-    <!-- Scrollers -->
+    <!-- The touch fields already label each wheel. Keep the hidden titles as listbox names. -->
     <div
       class="flex items-center justify-center gap-x-2"
+      :class="{ '[&_[data-slot=wheel-title]]:hidden!': usedTouch }"
       @mousedown.stop.prevent
     >
       <VerticalScrollPicker
         ref="hourEl"
+        :title="$t('general.hour', 1)"
         :model-value="localizedTimeParts.hh"
         class="flex-1"
         :items="hourOptions"
@@ -233,6 +236,7 @@ defineExpose({
       />
       <VerticalScrollPicker
         ref="minuteEl"
+        :title="$t('general.minute', 1)"
         :model-value="localizedTimeParts.mm"
         class="flex-1"
         :items="minuteOptions"
@@ -243,6 +247,7 @@ defineExpose({
       <div
         v-if="is12h"
         class="flex w-12 flex-col"
+        :class="{ 'pt-8': !usedTouch }"
       >
         <Btn
           no-press-effect
@@ -252,7 +257,7 @@ defineExpose({
         >
           <template #label>
             <div
-              class="font-mono transition-transform duration-200"
+              class="font-mono text-sm transition-transform duration-200"
               :class="[
                 !isAm ? 'font-thin' : 'font-bold',
                 { 'scale-65': !isAm },
@@ -271,7 +276,7 @@ defineExpose({
         >
           <template #label>
             <div
-              class="font-mono transition-transform duration-200"
+              class="font-mono text-sm transition-transform duration-200"
               :class="[isAm ? 'font-thin scale-65' : 'font-bold']"
             >
               {{ $t('general.pm') }}
@@ -291,7 +296,7 @@ defineExpose({
         <span class="px-1 text-xs text-muted">{{ $t('general.shortcuts') }}</span>
         <HorizontalScroller
           arrows="inside"
-          class="h-9 rounded-custom bg-surface"
+          class="h-8 rounded-custom bg-surface"
           :ui="{
             contentClass: ({ defaults }) => `${defaults.base} items-center justify-between gap-1 px-1`,
             arrowClass: () => 'w-6! bg-surface [&>button]:text-muted',
@@ -307,7 +312,7 @@ defineExpose({
             <Chip
               :label="shortcut.label"
               center
-              class="min-w-14 border border-line bg-transparent text-muted"
+              :ui="{ base: 'h-5 min-w-[3.375rem] rounded-sm border-line bg-transparent text-muted', label: 'font-normal' }"
             />
           </button>
         </HorizontalScroller>

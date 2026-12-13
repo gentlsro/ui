@@ -8,13 +8,13 @@ import { tv } from '../../theme/tv'
 export const menuTheme = tv({
   slots: {
     base: [
-      'fixed top-0 left-0 z-(--zIndex) flex max-h-[95%] max-w-[95vw] grow flex-col rounded-lg border border-line-soft bg-elevated',
-      'shadow-popover',
+      'fixed top-0 left-0 z-(--zIndex) flex max-h-[95%] max-w-[95vw] grow flex-col rounded-custom border border-line bg-surface text-sm',
+      'shadow-lg shadow-black/10',
     ].join(' '),
     overlay: 'fixed inset-0 z-(--zIndex) bg-transparent transition-[background-color] duration-(--transitionDuration) ease-out data-[state=open]:bg-scrim',
-    arrow: 'absolute -z-1 size-2 rotate-45 border-line-soft bg-elevated',
+    arrow: 'absolute -z-1 size-2 rotate-45 border-line bg-surface',
     // (as dense as the items: the title lines up with their labels, the close button with their right edge)
-    header: 'flex min-h-9 shrink-0 items-center gap-2 rounded-t-lg border-b border-line-soft py-1 pr-1 pl-3.5 text-[0.8125rem] leading-5 font-semibold text-ink',
+    header: 'flex min-h-9 shrink-0 items-center gap-2 rounded-t-custom border-b border-line-soft py-1 pr-1 pl-3.5 text-[0.8125rem] leading-5 font-semibold text-ink',
     title: 'm-0 grow',
     close: 'self-start text-subtle hover:text-ink',
     content: 'relative flex min-h-0 max-h-[inherit] grow flex-col gap-1 overflow-auto rounded-custom bg-inherit p-1',

@@ -113,6 +113,10 @@ page that handles Archive in `CrudBtns` or `MainBar`: check those before upgradi
 
 ### Changed
 
+- Selector popovers shrink when a search has no results. Menus use the surface background and a clearer edge.
+- TimeInput labels the hour and minute wheels and uses smaller numbers and shortcuts.
+- NumberInput and CurrencyInput use filled carets with a mouse and keep the wide minus and plus buttons on touch screens.
+
 - Buttons keep their labels visible during loading when an icon is present. Text-only buttons keep the full overlay.
 - DeleteBtn is an icon-only trigger by default. It accepts button attributes, a custom trigger and confirmation
   content. CrudBtnDelete remains available with its labeled default. Archive and restore use matching confirmations.
