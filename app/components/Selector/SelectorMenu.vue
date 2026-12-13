@@ -28,7 +28,7 @@ type IProps = Pick<
   ISelectorProps,
   | 'listProps' | 'menuProps' | 'label' | 'noMenuMatchWidth' | 'optionKey'
   | 'optionLabel' | 'emitKey' | 'noFilter' | 'noSort' | 'clearable' | 'multi'
-  | 'loadData' | 'clearOptionsOnMenuHide' | 'noSearch' | 'noBorder'
+  | 'loadData' | 'clearOptionsOnMenuHide' | 'noSearch' | 'noBorder' | 'variant'
 >
 & {
   referenceEl?: any
@@ -118,6 +118,7 @@ const isWidthMatched = computed(() => !props.noMenuMatchWidth)
 
 const listProps = computed(() => {
   const own = props.listProps ?? {}
+  const separateField = props.variant === 'filled' && isWidthMatched.value && !useSheet.value && !props.noSearch
 
   return {
     ...own,
@@ -126,7 +127,11 @@ const listProps = computed(() => {
     ...(props.noSort ? { sortingConfig: { enabled: false } } : {}),
     ui: {
       ...own.ui,
-      search: cn('shrink-0 border-line-soft p-0', isPlacedAbove.value ? 'border-t' : 'border-b', own.ui?.search),
+      search: cn(
+        'shrink-0 border-line-soft p-0',
+        separateField ? 'border-y' : isPlacedAbove.value ? 'border-t' : 'border-b',
+        own.ui?.search,
+      ),
       content: cn('py-2', own.ui?.content),
     },
   } as IListProps

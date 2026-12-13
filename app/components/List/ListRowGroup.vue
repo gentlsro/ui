@@ -9,7 +9,7 @@ type IProps = {
 const props = defineProps<IProps>()
 
 // Store
-const { classes, emits, itemFocusedIdx } = useListStore()
+const { classes, emits } = useListStore()
 
 function handleClick() {
   emits.value.groupClick(props.item)
@@ -25,7 +25,6 @@ function handleClick() {
     :class="classes.group"
     :style="{ '--level': item.groupIdx }"
     :data-id="item.id"
-    @mouseenter="itemFocusedIdx = -1"
     @click="handleClick"
   >
     <slot>

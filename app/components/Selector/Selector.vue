@@ -496,6 +496,7 @@ if (props.immediateFetch && mergedProps.value.loadData?.fnc) {
         :menu-props
         :list-props="mergedProps.listProps"
         :label="label ?? controlLabel"
+        :variant="props.variant"
         :no-border="!outlined"
         :no-menu-match-width
         :reference-el

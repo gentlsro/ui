@@ -6,7 +6,6 @@ import type { IVirtualScrollEvent } from '../VirtualScroller/types/virtual-scrol
 
 // Store
 import { useListStore } from './stores/list.store'
-import { useListKeyboard } from './composables/useListKeyboard'
 import { useListCombobox } from './composables/useListCombobox'
 
 type IProps = Pick<
@@ -29,6 +28,8 @@ const {
   classes,
   listEl,
   listItems,
+  itemFocusedIdx,
+  isItemDisabled,
   listboxId,
   activeDescendantId,
   selectionConfig,
@@ -40,8 +41,6 @@ const {
   addedItemById,
   fetchAndSetData,
 } = useListStore()
-
-const { handleMouseEnter, handleMouseLeave } = useListKeyboard({ onSubmit: () => {} })
 
 // In a combobox, its list part is the listbox and its options carry the highlight
 const combobox = useListCombobox()
@@ -63,11 +62,11 @@ const listboxAttrs = computed(() => {
 })
 
 /**
- * The pointer highlights the row under it: one delegated listener on the listbox, so any `rowComponent` (even one
- * with a fragment root) and every recycled virtual row are covered without per-row listeners
+ * A filter or keyboard scroll can swap out the row under a stationary pointer and fire mouseover.
+ * Only actual pointer movement should take over the keyboard highlight, including on virtual rows.
  */
-function handlePointerOver(ev: MouseEvent) {
-  if (props.noHover || combobox) {
+function handlePointerMove(ev: PointerEvent) {
+  if (props.noHover || combobox || ev.pointerType === 'touch') {
     return
   }
 
@@ -75,11 +74,7 @@ function handlePointerOver(ev: MouseEvent) {
   const index = Number(rowEl?.dataset.index ?? -1)
   const row = listItems.value[index]
 
-  if (row) {
-    handleMouseEnter(row, index)
-  } else {
-    handleMouseLeave()
-  }
+  itemFocusedIdx.value = row && !isGroupRow(row) && !isItemDisabled(row) ? index : -1
 }
 
 // `aria-posinset` / `aria-setsize`: the virtual rows' place among the items, group headers left out
@@ -136,7 +131,7 @@ function isAddedRow(row?: IListItem | IGroupRow) {
         class="list-content"
         :fetch-more="isFetchMore"
         :class="classes.content"
-        @mouseover="handlePointerOver"
+        @pointermove="handlePointerMove"
         @virtual-scroll="handleVirtualScroll"
         @change:content-size="$emit('change:contentSize', $event)"
       >

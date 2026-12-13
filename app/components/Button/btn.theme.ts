@@ -40,7 +40,7 @@ export const btnTheme = tv({
     round: { true: { base: 'rounded-full' } },
     rounded: { true: { base: 'rounded-custom' } },
     outlined: { true: { base: 'border border-line bg-surface shadow-control hover:border-field-border-hover' } },
-    stacked: { true: { base: 'flex-col items-center justify-center py-1' } },
+    stacked: { true: { base: 'flex-col items-center justify-center gap-y-1 py-1.5', label: 'py-0' } },
     disabled: { true: { base: 'cursor-not-allowed *:cursor-not-allowed' } },
     disableStyle: { filled: {}, flat: {} },
     // Pressing pushes the button in (a slight shrink) and deepens its tint: scale and opacity, so the compositor

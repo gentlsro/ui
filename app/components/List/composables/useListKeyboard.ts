@@ -66,11 +66,6 @@ export function useListKeyboard(config: { onSubmit: () => void }) {
   const typeahead = createTypeahead()
   const combobox = useListCombobox()
 
-  /**
-   * After a key press the rows move under a resting pointer: its hover must not take the highlight back right away
-   */
-  let hoverPausedUntil = 0
-
   function isSkipped(index: number) {
     const item = listItems.value[index]
 
@@ -117,7 +112,6 @@ export function useListKeyboard(config: { onSubmit: () => void }) {
 
   function highlight(index: number) {
     itemFocusedIdx.value = index
-    hoverPausedUntil = Date.now() + 50
 
     if (index < 0) {
       return
@@ -131,16 +125,6 @@ export function useListKeyboard(config: { onSubmit: () => void }) {
     } else {
       listEl.value?.scrollTo(index, { align: 'auto' })
     }
-  }
-
-  function handleMouseEnter(item: any, index: number) {
-    if (!('isGroup' in item) && !isItemDisabled(item) && Date.now() > hoverPausedUntil) {
-      itemFocusedIdx.value = index
-    }
-  }
-
-  function handleMouseLeave() {
-    itemFocusedIdx.value = -1
   }
 
   /**
@@ -224,8 +208,6 @@ export function useListKeyboard(config: { onSubmit: () => void }) {
   }
 
   return {
-    handleMouseEnter,
-    handleMouseLeave,
     handleKey,
   }
 }

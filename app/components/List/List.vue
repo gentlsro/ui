@@ -115,7 +115,7 @@ onMounted(() => {
   }
 })
 const focusTask = useRafTask((selected: unknown) => {
-  if (containerEl.value?.isConnected) {
+  if (containerEl.value?.isConnected && !search.value) {
     const itemKey = getListItemKey(selected, props.itemKey)
     const itemIdx = listItems.value?.findIndex(item => item.id === itemKey)
     itemFocusedIdx.value = itemIdx

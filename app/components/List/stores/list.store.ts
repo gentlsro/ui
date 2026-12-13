@@ -299,6 +299,8 @@ function createStore(injectionKey?: string) {
       hasExactMatch.value = false
     }
 
+    let committedQuery: string | undefined
+
     function rebuildItems() {
       const request = ++transformRequest
       pendingTransformCommit = undefined
@@ -307,6 +309,7 @@ function createStore(injectionKey?: string) {
       if (searchesRemotely.value && isTooShort(query)) {
         clearCandidate()
         itemsGrouped.value = []
+        itemFocusedIdx.value = -1
         isTransforming.value = false
 
         return
@@ -377,19 +380,23 @@ function createStore(injectionKey?: string) {
         itemsGrouped.value = res.items
         isTransforming.value = false
 
-        // Prefocus first item non-group item if out of bounds or
-        const isNothingFocused = itemFocusedIdx.value === -1
-        const isOutOfBounds = itemFocusedIdx.value > listItems.value.length - 1
-        const isGroupFocused = 'isGroup' in (listItems.value[itemFocusedIdx.value] ?? {})
+        // A row index belongs to one result set. Keep keyboard navigation across pages of the same search.
+        const newSearch = committedQuery !== query
+        committedQuery = query
+        const current = listItems.value[itemFocusedIdx.value]
+        if (!newSearch && current && !('isGroup' in current) && !isItemDisabled(current)) {
+          return
+        }
 
-        const shouldFocusFirstItem = searchConfig.value?.focusFirstOnSearch === 'always'
+        const focusFirst = searchConfig.value?.focusFirstOnSearch === 'always'
           || (searchConfig.value?.focusFirstOnSearch === 'when-focused' && isFocusedWithin.value)
 
-        if (shouldFocusFirstItem && (isNothingFocused || isOutOfBounds || isGroupFocused)) {
-          const firstSelectableIndex = listItems.value.findIndex(item => {
-            return !('isGroup' in item) && !isItemDisabled(item)
-          })
-          itemFocusedIdx.value = firstSelectableIndex
+        itemFocusedIdx.value = focusFirst
+          ? listItems.value.findIndex(item => !('isGroup' in item) && !isItemDisabled(item))
+          : -1
+
+        if (newSearch && focusFirst) {
+          listEl.value?.scrollToTop()
         }
       }
 

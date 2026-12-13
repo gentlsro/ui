@@ -113,6 +113,7 @@ page that handles Archive in `CrudBtns` or `MainBar`: check those before upgradi
 
 ### Changed
 
+- Notifications show status through the icon and a countdown clipped to the bottom corners. The left stripe is gone.
 - Selector popovers shrink when a search has no results. Menus use the surface background and a clearer edge.
 - TimeInput labels the hour and minute wheels and uses smaller numbers and shortcuts.
 - NumberInput and CurrencyInput use filled carets with a mouse and keep the wide minus and plus buttons on touch screens.
@@ -207,6 +208,8 @@ page that handles Archive in `CrudBtns` or `MainBar`: check those before upgradi
 
 ### Fixed
 
+- List highlights the first enabled result on a new search and ignores hover events from rows moving under a stationary pointer.
+- Stacked buttons have even vertical padding. Filled Selectors separate the search from the field when attached.
 - Table column selection in a Dialog: Escape closes only the drawer, `/` and Ctrl/⌘+Enter work, Tab in its
   lists no longer closes the Dialog and Ctrl/⌘+Enter no longer submits the Form around the table. The drawer
   stacks above the Dialog, and a tooltip, toast or unrelated menu no longer blocks its shortcuts: only a menu or

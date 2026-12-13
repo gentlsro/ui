@@ -178,6 +178,7 @@ const ui = computed(() => {
       <!-- Icon -->
       <div
         data-slot="icon"
+        aria-hidden="true"
         :class="ui.icon"
       />
 
@@ -249,6 +250,7 @@ const ui = computed(() => {
     <div
       v-if="canCountDown"
       data-slot="progress"
+      aria-hidden="true"
       :class="ui.progress"
     >
       <div

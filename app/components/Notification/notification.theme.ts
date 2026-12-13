@@ -23,25 +23,22 @@ export const notificationsTheme = tv({
 })
 
 /**
- * One notification. Its type colours the left accent pill, icon and bottom countdown bar (`currentColor`), while the
+ * One notification. Its type colours the icon and bottom countdown bar (`currentColor`), while the
  * card uses the elevated surface and ink/muted typography. `data-type` on the root carries the type for selectors
  * outside the component
  */
 export const notificationRowTheme = tv({
   slots: {
-    base: [
-      'relative flex w-84 max-w-full flex-col gap-2 rounded-lg border border-line-soft bg-elevated py-3 pr-3 pl-4.5 shadow-popover md:w-96',
-      'before:pointer-events-none before:absolute before:top-2.5 before:bottom-2.5 before:left-1.5 before:w-[3px] before:rounded-full before:bg-current before:content-[""]',
-    ].join(' '),
+    base: 'relative flex w-84 max-w-full flex-col gap-2 rounded-lg border border-line-soft bg-elevated p-3 shadow-popover md:w-96',
     titleRow: 'flex w-full items-start gap-2.5',
-    icon: 'mt-0.5 size-5 shrink-0',
+    icon: 'size-5 shrink-0',
     title: 'flex min-w-0 flex-1 flex-col gap-0.5',
     titleText: 'max-w-full text-sm leading-5 font-semibold break-words text-ink',
     close: '-mt-0.5 -mr-1 shrink-0 text-subtle hover:text-ink',
     subtitle: 'text-[13px] leading-snug break-words text-muted',
     subtitleItem: 'text-muted',
-    progress: 'pointer-events-none absolute inset-x-0 bottom-0 h-0.5 overflow-hidden rounded-b-lg',
-    progressBar: 'h-full bg-current/55',
+    progress: 'pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]',
+    progressBar: 'absolute bottom-0 left-0 h-0.5 bg-current/55',
     counter: 'absolute -top-2 -right-2 z-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-neutral px-1.5 text-[11px] font-semibold tabular-nums text-white shadow-sm ring-2 ring-elevated',
   },
   variants: {
