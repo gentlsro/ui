@@ -35,9 +35,13 @@ export const crudEditBtnTheme = tv({
 /** Classes for the CrudEditBtn's parts, merged over `crudEditBtnTheme` */
 export type ICrudEditBtnUi = Partial<Record<keyof typeof crudEditBtnTheme.slots, string>>
 
-/** The confirmation uses the trigger's name on desktop and a titled dialog on small screens. */
+/**
+ * The confirmation uses the trigger's name on desktop and a titled dialog on small screens. `trigger` keeps a button
+ * that its row only shows on hover on screen while its confirmation is open (important, so it beats the row's rule)
+ */
 export const crudConfirmationTheme = tv({
   slots: {
+    trigger: 'aria-expanded:flex! aria-expanded:visible!',
     base: 'h-auto w-60 min-w-0',
     icon: 'mx-auto mt-1 size-8 shrink-0',
     confirmationText: 'px-2 py-1 text-center text-sm text-ink',

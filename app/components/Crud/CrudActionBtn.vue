@@ -59,6 +59,7 @@ const ui = computed(() => {
 
   return {
     icon: theme.icon(),
+    trigger: theme.trigger(),
     menu: {
       ...own,
       base: theme.base({ class: own?.base }),
@@ -112,6 +113,7 @@ function confirm() {
       >
         <Btn
           v-bind="mergeProps(button, $attrs, triggerProps)"
+          :class="ui.trigger"
           :data-cy="action === 'delete' ? 'delete-button' : undefined"
         >
           <slot />
