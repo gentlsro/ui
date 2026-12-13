@@ -363,18 +363,18 @@ defineExpose({
           :focus="focus"
         />
 
-        <InputClearBtn
-          v-if="hasClearableBtn"
-          :clear-confirmation
-          :size
-          @clear="clear()"
-        />
-
         <div
           v-if="!noPickerIcon && !readonly && !disabled"
           data-slot="picker-icon"
           class="i-lucide:calendar"
           :class="PICKER_ICON_CLASS"
+        />
+
+        <InputClearBtn
+          v-if="hasClearableBtn"
+          :clear-confirmation
+          :size
+          @clear="clear()"
         />
       </div>
     </template>

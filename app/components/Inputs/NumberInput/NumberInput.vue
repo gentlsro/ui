@@ -250,18 +250,18 @@ defineExpose({
           :focus="focus"
         />
 
-        <InputClearBtn
-          v-if="hasClearableBtn"
-          :clear-confirmation
-          :size
-          @clear="clear()"
-        />
-
         <!-- Step -->
         <NumberInputStep
           v-if="hasStep"
           v-bind="props"
           v-model="originalModel"
+        />
+
+        <InputClearBtn
+          v-if="hasClearableBtn"
+          :clear-confirmation
+          :size
+          @clear="clear()"
         />
       </div>
     </template>

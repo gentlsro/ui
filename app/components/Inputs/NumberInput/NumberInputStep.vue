@@ -69,12 +69,8 @@ const ui = computed(() => numberInputStepTheme({ size: props.size }))
     >
       <template #icon>
         <div
-          class="btn-icon i-lucide:chevron-up"
-          :class="ui.caret()"
-        />
-        <div
           class="btn-icon i-lucide:plus"
-          :class="ui.touchIcon()"
+          :class="ui.icon()"
         />
       </template>
     </Btn>
@@ -93,12 +89,8 @@ const ui = computed(() => numberInputStepTheme({ size: props.size }))
     >
       <template #icon>
         <div
-          class="btn-icon i-lucide:chevron-down"
-          :class="ui.caret()"
-        />
-        <div
           class="btn-icon i-lucide:minus"
-          :class="ui.touchIcon()"
+          :class="ui.icon()"
         />
       </template>
     </Btn>

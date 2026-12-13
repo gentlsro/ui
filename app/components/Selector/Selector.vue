@@ -310,12 +310,13 @@ watch(
 )
 
 // Styles: the shell's parts, with the frame of an open menu merged into its border
+const outlined = computed(() => !props.noBorder && (props.variant ?? 'outlined') === 'outlined')
 const theme = computed(() => {
   const isJoined = isPickerActive.value && !props.noMenuMatchWidth
 
   return selectorTheme({
     size: props.size,
-    open: isPickerActive.value,
+    open: isPickerActive.value && outlined.value,
     wrap: !props.useScroller,
     joined: isJoined ? (placement.value.startsWith('top') ? 'top' : 'bottom') : undefined,
   })
@@ -447,13 +448,6 @@ if (props.immediateFetch && mergedProps.value.loadData?.fnc) {
         class="selector-append"
         :class="addonClass"
       >
-        <InputClearBtn
-          v-if="hasClearButton"
-          :clear-confirmation
-          :size
-          @clear="handleClear"
-        />
-
         <slot
           v-if="!noAppend"
           name="append"
@@ -471,6 +465,13 @@ if (props.immediateFetch && mergedProps.value.loadData?.fnc) {
             aria-hidden="true"
           />
         </slot>
+
+        <InputClearBtn
+          v-if="hasClearButton"
+          :clear-confirmation
+          :size
+          @clear="handleClear"
+        />
       </div>
     </template>
 
@@ -495,6 +496,7 @@ if (props.immediateFetch && mergedProps.value.loadData?.fnc) {
         :menu-props
         :list-props="mergedProps.listProps"
         :label="label ?? controlLabel"
+        :no-border="!outlined"
         :no-menu-match-width
         :reference-el
         :option-key

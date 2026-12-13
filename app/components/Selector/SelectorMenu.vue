@@ -28,7 +28,7 @@ type IProps = Pick<
   ISelectorProps,
   | 'listProps' | 'menuProps' | 'label' | 'noMenuMatchWidth' | 'optionKey'
   | 'optionLabel' | 'emitKey' | 'noFilter' | 'noSort' | 'clearable' | 'multi'
-  | 'loadData' | 'clearOptionsOnMenuHide' | 'noSearch'
+  | 'loadData' | 'clearOptionsOnMenuHide' | 'noSearch' | 'noBorder'
 >
 & {
   referenceEl?: any
@@ -628,8 +628,9 @@ const contentProps = computed(() => ({
   'align': requestedPlacement.value.align,
   'sideOffset': props.menuProps?.offset ?? (isWidthMatched.value ? 0 : 8),
   'class': [
-    'selector-menu flex flex-col overflow-hidden rounded-custom border border-line-soft bg-elevated p-0 shadow-popover outline-none',
+    'selector-menu flex flex-col overflow-hidden rounded-custom border-line-soft bg-elevated p-0 shadow-popover outline-none',
     {
+      'border': !props.noBorder || !isWidthMatched.value || useSheet.value,
       'is-menu-width-matched w-(--anchor-width)': isWidthMatched.value && !useSheet.value,
       'is-no-search': props.noSearch,
       'w-full sm:max-w-xl sm:mx-auto rounded-t-xl rounded-b-none': useSheet.value,

@@ -289,7 +289,7 @@ defineExpose({
         <span class="px-1 text-xs text-muted">{{ $t('general.shortcuts') }}</span>
         <HorizontalScroller
           arrows="inside"
-          class="h-9 rounded-custom border border-line bg-surface"
+          class="h-9 rounded-custom bg-surface"
           :ui="{
             contentClass: ({ defaults }) => `${defaults.base} items-center justify-between gap-1 px-1`,
             arrowClass: () => 'w-6! bg-surface [&>button]:text-muted',

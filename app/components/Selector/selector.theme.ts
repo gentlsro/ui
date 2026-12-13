@@ -1,4 +1,5 @@
 import { tv } from '../../theme/tv'
+import { INPUT_ICON_SIZE } from '../InputWrapper/input-wrapper.theme'
 
 /**
  * What the Selector adds to the input shell (`inputWrapperTheme`, whose slots its `ui` also takes): the selected
@@ -15,10 +16,10 @@ export const selectorTheme = tv({
   },
   variants: {
     size: {
-      xs: { dropdownIcon: 'size-3' },
-      sm: { dropdownIcon: 'size-3.5' },
-      md: { dropdownIcon: 'size-4' },
-      lg: {},
+      xs: { dropdownIcon: INPUT_ICON_SIZE.xs },
+      sm: { dropdownIcon: INPUT_ICON_SIZE.sm },
+      md: { dropdownIcon: INPUT_ICON_SIZE.md },
+      lg: { dropdownIcon: INPUT_ICON_SIZE.lg },
     },
     open: { true: { border: 'border-primary-ink/50' } },
     // (a chip never gets wider than the field: its label truncates instead, down to the chip's own `min-w-*` from

@@ -425,13 +425,6 @@ defineExpose({
           :focus="focus"
         />
 
-        <InputClearBtn
-          v-if="hasClearableBtn"
-          :clear-confirmation
-          :size
-          @clear="clear()"
-        />
-
         <div
           v-if="!noPickerIcon && !readonly && !disabled"
           data-slot="picker-icon"
@@ -439,6 +432,13 @@ defineExpose({
           :class="PICKER_ICON_CLASS"
           @mousedown="handlePickerIconClick"
           @click.stop.prevent
+        />
+
+        <InputClearBtn
+          v-if="hasClearableBtn"
+          :clear-confirmation
+          :size
+          @clear="clear()"
         />
       </div>
     </template>

@@ -1,7 +1,7 @@
 import { tv } from '../../../theme/tv'
 
 /**
- * The step buttons of NumberInput and CurrencyInput. With a mouse they are two carets stacked at the end of the
+ * The step buttons of NumberInput and CurrencyInput. With a mouse the + and − stack at the end of the
  * field; on a touch screen (`pointer: coarse`) − and + side by side, each a finger wide (44 px) and as tall as the
  * field
  */
@@ -9,16 +9,14 @@ export const numberInputStepTheme = tv({
   slots: {
     base: 'flex w-4 shrink flex-col pointer-coarse:w-auto pointer-coarse:shrink-0 pointer-coarse:flex-row-reverse pointer-coarse:self-stretch',
     button: 'touch-none pointer-coarse:h-auto pointer-coarse:w-11 pointer-coarse:self-stretch pointer-coarse:rounded-none pointer-coarse:border-l pointer-coarse:border-line',
-    caret: 'pointer-coarse:hidden',
-    // (the same size on every field: a finger target, not a caret)
-    touchIcon: 'hidden size-4 pointer-coarse:block',
+    icon: 'pointer-coarse:size-4',
   },
   variants: {
     size: {
-      xs: { caret: 'size-2.5' },
-      sm: { caret: 'size-3' },
-      md: { caret: 'size-4' },
-      lg: { caret: 'size-4' },
+      xs: { icon: 'size-2.5' },
+      sm: { icon: 'size-3' },
+      md: { icon: 'size-4' },
+      lg: { icon: 'size-4' },
     },
   },
   defaultVariants: { size: 'md' },

@@ -113,6 +113,10 @@ page that handles Archive in `CrudBtns` or `MainBar`: check those before upgradi
 
 ### Changed
 
+- Clear sits at the far right of the field, after dropdowns, calendars and number steps. Number and currency steps use plus and minus on desktop and touch.
+- Selector matches the size of Clear and the dropdown icon. Attached menus extend the outline only on outlined fields.
+- TimeInput keeps the shortcut buttons outlined and removes the extra border around the strip.
+
 - **Table** shows reload progress directly below the column headers.
 - **TreeDms** gives new files and folders a taller name field and a compact cancel button.
 - **TimeInput** uses transparent wheels, a scrollable shortcut strip and a trailing clear action.

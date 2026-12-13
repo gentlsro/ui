@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { INPUT_ICON_SIZE } from '../InputWrapper/input-wrapper.theme'
+
 type IProps = {
   clearConfirmation?: string
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'auto'
@@ -21,20 +23,10 @@ function handleClick() {
   }
 }
 
-// (in a field, a small one's icon follows the field: `data-size` on its wrapper)
-const ICON_SIZES = {
-  xs: 'size-3.5',
-  sm: 'size-5',
-  md: 'size-6',
-  lg: 'size-7',
-} as const
-
-const iconClass = computed(() => {
-  return [
-    'i-lucide:x group-data-[size=sm]/wrapper:size-4',
-    ICON_SIZES[props.size as keyof typeof ICON_SIZES],
-  ]
-})
+const iconClass = computed(() => [
+  'i-lucide:x group-data-[size=sm]/wrapper:size-4',
+  INPUT_ICON_SIZE[props.size as keyof typeof INPUT_ICON_SIZE],
+])
 </script>
 
 <template>
@@ -43,7 +35,7 @@ const iconClass = computed(() => {
     :aria-label="$t('general.clear')"
     v-bind="$attrs"
     :icon="iconClass"
-    class="text-ca pointer-coarse:min-h-8 pointer-coarse:min-w-8"
+    class="min-w-6 text-muted pointer-coarse:min-h-8 pointer-coarse:min-w-8"
     size="auto"
     tabindex="-1"
     data-slot="clear"

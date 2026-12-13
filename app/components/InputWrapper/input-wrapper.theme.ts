@@ -141,3 +141,11 @@ export type IInputWrapperUi = Partial<Record<keyof typeof inputWrapperTheme.slot
 export function inputAddonClass(ui?: IInputWrapperUi) {
   return inputWrapperTheme().addon({ class: ui?.addon })
 }
+
+/** Lucide glyphs beside the field value, including the selector chevrons and Clear. */
+export const INPUT_ICON_SIZE = {
+  xs: 'size-3.5',
+  sm: 'size-4',
+  md: 'size-5',
+  lg: 'size-6',
+} as const

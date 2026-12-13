@@ -205,16 +205,16 @@ watch(
         data-slot="addon"
         :class="appendClass"
       >
+        <div
+          data-slot="picker-icon"
+          :class="pickerIconClass"
+        />
+
         <InputClearBtn
           v-if="clearable && model && !readonly && !disabled"
           :clear-confirmation
           :size
           @clear="handleClear"
-        />
-
-        <div
-          data-slot="picker-icon"
-          :class="pickerIconClass"
         />
       </div>
     </template>
