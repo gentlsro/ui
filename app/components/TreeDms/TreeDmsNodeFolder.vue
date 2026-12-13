@@ -25,6 +25,9 @@ const { nodeEditing, isLoadingByNodeId, hasNodeIcon, isCurrentlyAddingItem, clas
 
 // Layout
 const inputEl = useTemplateRef('inputEl')
+
+// One line, as a file's name: a long name scrolls into view on hover
+useHoverTextScroll(inputEl)
 const triggerKey = ref(0)
 
 const node = defineModel<ITreeNode<T>>('node', { required: true })
@@ -156,7 +159,7 @@ defineExpose({ focus, select })
       autocapitalize="off"
       spellcheck="false"
       tabindex="0"
-      :class="[classes.name, { 'line-clamp-2': nodeEditing?.id !== node.id }]"
+      :class="[classes.name, { truncate: nodeEditing?.id !== node.id }]"
       :data-editing="nodeEditing?.id === node.id || undefined"
       :role="nodeEditing?.id === node.id ? 'textbox' : undefined"
       :aria-label="nodeEditing?.id === node.id ? $t('file.folderName') : undefined"
