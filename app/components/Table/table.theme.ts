@@ -121,7 +121,7 @@ export const tableTheme = tv({
     totals: 'shrink-0',
     // (the totals' row inside its scroller)
     totalsRow: 'flex shrink-0 grow',
-    totalsCell: 'flex w-(--colWidth) shrink-0 border-t border-line/60 bg-surface p-2 text-[0.8125rem] font-semibold data-[numeric]:justify-end data-[numeric]:tabular-nums data-[label]:justify-start dark:bg-darker',
+    totalsCell: 'flex w-(--colWidth) shrink-0 border-t border-line/60 bg-surface p-2 text-[0.8125rem] font-semibold data-[numeric]:justify-end data-[numeric]:tabular-nums data-[label]:justify-start',
     totalsInner: 'flex items-center gap-2',
     totalsLabel: 'font-medium text-subtle',
 
@@ -147,7 +147,7 @@ export const tableTheme = tv({
     progress: 'pointer-events-none absolute inset-x-0 top-0 z-20 h-0.5 bg-linear-to-r from-primary-ink/40 via-primary-ink to-primary-ink',
     skeleton: 'min-h-0 grow overflow-hidden',
     // (rows are not interactive while loading)
-    skeletonRow: 'relative flex h-9 bg-surface dark:bg-darker',
+    skeletonRow: 'relative flex h-9 bg-surface',
     skeletonBar: 'h-3 max-w-60 rounded-full',
   },
   variants: {
