@@ -11,7 +11,7 @@ export const tooltipTheme = tv({
     base: 'fixed top-0 right-auto bottom-auto left-0 m-0 overflow-visible max-w-[min(var(--available-width,92vw),92vw)] rounded-custom border border-line bg-surface px-2 py-1 text-[0.8125rem] text-ink',
     arrow: 'absolute size-2 rotate-45 border-line bg-inherit',
     content: 'flex max-w-60 flex-col gap-[2px]',
-    title: 'text-sm font-semibold',
+    title: 'text-sm',
     description: 'text-xs leading-tight text-muted',
   },
   variants: {
@@ -23,8 +23,10 @@ export const tooltipTheme = tv({
     },
     // (inside a Btn the bubble would inherit its weight and case)
     plainFont: { true: { base: 'font-normal normal-case leading-normal' } },
+    // A title stands out only over a description; alone, it reads as a plain label
+    withDescription: { true: { title: 'font-semibold' } },
   },
-  defaultVariants: { side: 'top', plainFont: false },
+  defaultVariants: { side: 'top', plainFont: false, withDescription: false },
 })
 
 /** Classes for the Tooltip's parts, merged over `tooltipTheme` */
