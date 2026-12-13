@@ -10,9 +10,6 @@ import type { TableColumn } from '../../models/table-column.model'
 // Functions
 import { getAvailableComparators } from '../../functions/get-available-comparators'
 
-// Store
-import { useTableStore } from '../../stores/table.store'
-
 type IProps = {
   column: TableColumn
   modifyFnc?: (filter: ITableFilterItem, debounceMs?: number) => void
@@ -23,9 +20,6 @@ const props = defineProps<IProps>()
 
 // Constants
 const BOOLEANISH_COMPARATORS = getBooleanishComparators()
-
-// Store
-const { internalColumns } = useTableStore()
 
 // Layout
 const isMounted = ref(false)
@@ -124,11 +118,13 @@ function handleRemoveFilter(filter: FilterItem) {
   column.value.filters = column.value.filters.filter(f => f.id !== filter.id)
 }
 
+// Like removing one condition, clearing edits only the draft and lets the menu sync the column;
+// writing the column in the same tick left the menu showing the cleared conditions
 function handleClearFilter() {
-  column.value.clearFilters()
-  const col = internalColumns.value.find(col => col.field === column.value.field)
+  const removed = interactiveFilters.value
 
-  col?.clearFilters()
+  column.value.clearFilters()
+  removed.forEach(filter => props.removeFnc?.(filter as ITableFilterItem))
 }
 
 onMounted(() => {
