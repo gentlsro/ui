@@ -245,6 +245,19 @@ function createStore(injectionKey?: string) {
       ]
     })
 
+    // One loader at a time. Rows on screen keep their place and the search
+    // field spins (the rows are refreshing); with no rows, or no visible
+    // search, the loader takes the rows' place in the body.
+    const loaderSlot = computed<'body' | 'search' | undefined>(() => {
+      if (!isLoading.value) {
+        return undefined
+      }
+
+      const isSearchVisible = !!searchConfig.value?.enabled && !searchConfig.value?.hidden
+
+      return isSearchVisible && listItems.value.length ? 'search' : 'body'
+    })
+
     function isTooShort(query?: string) {
       return (query ?? '').trim().length < (searchConfig.value?.minChars ?? 0)
     }
@@ -700,6 +713,7 @@ function createStore(injectionKey?: string) {
       itemLabel,
       isLoading,
       isTransforming,
+      loaderSlot,
       abortController,
       isRequestLoading,
       handleRequestFn: fn,

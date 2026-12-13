@@ -21,6 +21,7 @@ const {
   classes,
   searchEl,
   isLoading,
+  loaderSlot,
   items,
   addItemArk,
   listboxId,
@@ -63,7 +64,7 @@ const inputProps = computed(() => {
           ref="searchEl"
           v-model="search"
           class="grow"
-          :loading="isLoading"
+          :loading="loaderSlot === 'search'"
           autofocus
           v-bind="searchConfig?.inputProps"
           :input-props

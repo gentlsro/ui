@@ -19,7 +19,7 @@ const emit = defineEmits<{
 }>()
 
 // Store
-const { classes, isLoading, search, addItemArk } = useListStore()
+const { classes, loaderSlot, search, addItemArk } = useListStore()
 const uiStore = useUIStore()
 
 const validation = computed(() => addItemArk.getMeta('search'))
@@ -96,7 +96,7 @@ function handleInputPointerDown(ev: Event) {
       />
 
       <LoaderInline
-        v-if="isLoading"
+        v-if="loaderSlot === 'search'"
         data-slot="loading"
         size="xs"
         class="shrink-0"

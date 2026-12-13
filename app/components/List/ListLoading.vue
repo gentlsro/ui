@@ -2,16 +2,12 @@
 // Store
 import { useListStore } from './stores/list.store'
 
-const { classes, isLoading, isTransforming, listItems, searchConfig } = useListStore()
-
-const isSearchVisible = computed(() => {
-  return !!searchConfig.value?.enabled && !searchConfig.value?.hidden
-})
+const { classes, loaderSlot } = useListStore()
 </script>
 
 <template>
   <div
-    v-if="(isLoading && (!listItems.length || !isSearchVisible)) || (isTransforming && !listItems.length)"
+    v-if="loaderSlot === 'body'"
     data-slot="loading"
     class="list-loading"
     :class="classes.loading"
