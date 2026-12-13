@@ -113,6 +113,10 @@ page that handles Archive in `CrudBtns` or `MainBar`: check those before upgradi
 
 ### Changed
 
+- **List** shows the local result count beside the clear button while searching. Group headers and the proposed
+  new item are excluded. Remote lists omit the count. The loading row uses the compact inline dots.
+- **Toggle** follows the selected corner shape on both the track and thumb. The default switch remains round.
+
 - **Plural forms (Utilities):** the i18n config now sets custom `pluralRules`
   (`app/i18n/plural-rules.ts`), which changes the form `$t(key, n)` picks. Czech three-form messages are
   `1 | 2–4 | 0 and 5+`, and a fraction takes the second form ("2,5 hodiny"); English is `singular | plural`, and a

@@ -160,6 +160,7 @@ defineExpose(listGetExposed(() => emits('submit')))
       <ListSearch
         v-if="isSearchInputVisible"
         v-model:search="search"
+        :dense
         :search-config="mergedProps.searchConfig"
       >
         <template #right>

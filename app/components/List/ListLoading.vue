@@ -16,6 +16,6 @@ const isSearchVisible = computed(() => {
     class="list-loading"
     :class="classes.loading"
   >
-    <LoaderBlock size="md" />
+    <LoaderInline size="xs" />
   </div>
 </template>

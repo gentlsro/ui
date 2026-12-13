@@ -5,7 +5,7 @@ import type { IListProps } from './types/list-props.type'
 // Store
 import { useListStore } from './stores/list.store'
 
-type IProps = Pick<IListProps, 'search' | 'searchConfig'>
+type IProps = Pick<IListProps, 'search' | 'searchConfig' | 'dense'>
 
 const props = defineProps<IProps>()
 
@@ -17,7 +17,16 @@ defineSlots<{
 }>()
 
 // Store
-const { classes, searchEl, isLoading, items, addItemArk, listboxId, activeDescendantId } = useListStore()
+const {
+  classes,
+  searchEl,
+  isLoading,
+  items,
+  addItemArk,
+  listboxId,
+  activeDescendantId,
+  resultCount,
+} = useListStore()
 
 // Layout
 const search = defineModel<string>('search')
@@ -60,7 +69,20 @@ const inputProps = computed(() => {
           :input-props
           :validation="addItemArk.getMeta('search')"
           data-cy="list-search"
-        />
+        >
+          <template
+            v-if="resultCount"
+            #append
+          >
+            <span
+              data-slot="count"
+              :class="classes.count"
+              role="status"
+            >
+              {{ dense ? `${resultCount.shown}/${resultCount.total}` : $t('list.resultCount', resultCount) }}
+            </span>
+          </template>
+        </SearchInput>
 
         <Btn
           size="sm"

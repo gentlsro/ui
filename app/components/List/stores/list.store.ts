@@ -274,6 +274,20 @@ function createStore(injectionKey?: string) {
       return [...items.value, ...addedItems.value.map(item => item.ref)]
         .filter(item => !isHiddenByItemKey.value[getListItemKey(item, itemKey.value)])
     })
+    // Count the filtered data before virtualization, excluding group headers and the proposed add row.
+    const resultCount = computed(() => {
+      if (
+        !filterSearch.value?.trim() || loadData.value?.fnc || noFilter.value
+        || isLoading.value || searchError.value !== undefined || !itemsGrouped.value
+      ) {
+        return
+      }
+
+      const shown = itemsGrouped.value.reduce((n, row) => 'isGroup' in row ? n : n + 1, 0)
+
+      return { shown, total: visibleItems.value.length }
+    })
+
     const transformListItems = useListItemsTransformer(() => ({
       items: visibleItems.value,
       fuseOptions: fuseOptions.value,
@@ -698,6 +712,7 @@ function createStore(injectionKey?: string) {
       // Search
       search,
       searchError,
+      resultCount,
       loadError,
       loadErrorKind,
       belowMinimum,

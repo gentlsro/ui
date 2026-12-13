@@ -347,6 +347,7 @@
     "upcoming": "Čeká"
   },
   "list": {
+    "resultCount": "{shown} z {total}",
     "loadError": "Položky se nepodařilo načíst",
     "loadMoreError": "Další položky se nepodařilo načíst",
     "retry": "Zkusit znovu"

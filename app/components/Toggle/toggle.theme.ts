@@ -8,8 +8,8 @@ import { tv } from '../../theme/tv'
 export const toggleTheme = tv({
   slots: {
     base: 'relative flex cursor-pointer items-center gap-1.5 rounded-custom outline-none select-none [-webkit-tap-highlight-color:transparent] focus-visible:focus-ring',
-    track: 'relative flex shrink-0 items-center self-start rounded-full border border-transparent transition-colors duration-150',
-    bullet: 'relative flex items-center justify-center rounded-full bg-white shadow-xs ease-out [transition:translate_0.16s,box-shadow_0.15s]',
+    track: 'relative flex shrink-0 items-center self-start rounded-[var(--toggle-radius,9999px)] border border-transparent transition-colors duration-150',
+    bullet: 'relative flex items-center justify-center rounded-[var(--toggle-bullet-radius,9999px)] bg-white shadow-xs ease-out [transition:translate_0.16s,box-shadow_0.15s]',
     icon: '',
     label: 'pr-2 text-ink',
     // (the hover tint over the whole control)

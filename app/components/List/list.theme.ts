@@ -28,7 +28,8 @@ export const listTheme = tv({
     moveHandle: 'mt-[2px] flex shrink-0 cursor-grab touch-none items-center justify-center self-start pt-2 pr-1 text-muted data-[hidden]:hidden data-[placeholder]:invisible group-data-[dragging]/row:cursor-grabbing',
     moveHandleIcon: 'i-lucide:grip-vertical size-4 cursor-move',
     checkbox: 'pointer-events-none shrink-0 self-start',
-    loading: 'flex items-center justify-center py-3',
+    count: 'shrink-0 px-1 text-xs whitespace-nowrap text-subtle tabular-nums',
+    loading: 'flex shrink-0 items-center justify-center py-1.5',
     noData: 'px-3 pt-2 pb-4 text-xs text-muted',
     // (a failed load: in place of the rows when there are none, else below them; `data-inline` below rows)
     loadError: 'flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 pt-2 pb-4 text-xs text-danger-ink data-[inline]:pb-2',

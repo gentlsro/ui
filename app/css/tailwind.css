@@ -71,7 +71,7 @@
  * Corner shapes (CSS `corner-shape`). Inside a `data-corner-shape` scope every corner is drawn with `--corner-shape`
  * (`squircle`, `superellipse(1.5)`, `bevel`, …) and the radius tokens grow by `--corner-scale`, since a squircle at the
  * same radius looks sharper than a round corner. Full rounding is a choice of its own (`round` Btn, `pill` ButtonGroup,
- * toggles, avatars, dots), so `rounded-full` stays a true pill or circle: the utility below adds to Tailwind's, so it
+ * avatars, dots), so `rounded-full` stays a true pill or circle: the utility below adds to Tailwind's, so it
  * follows every variant (`md:rounded-full` is a pill from `md` up and shaped below it). An app shapes pills too with
  * `--corner-shape-full`; scoped CSS with `border-radius: 9999px` / `50%` uses `corner-round`. Overlays with
  * `rounded-[inherit]` take their parent's shape. Browsers without `corner-shape` change nothing: round corners at the
@@ -88,6 +88,8 @@
 @supports (corner-shape: squircle) {
   [data-corner-shape] {
     --radius-custom: calc(var(--corner-radius) * var(--corner-scale, 1));
+    --toggle-radius: var(--radius-custom);
+    --toggle-bullet-radius: max(0px, var(--radius-custom) - 2px);
     --radius-xs: calc(0.125rem * var(--corner-scale, 1));
     --radius-sm: calc(0.25rem * var(--corner-scale, 1));
     --radius-md: calc(0.375rem * var(--corner-scale, 1));

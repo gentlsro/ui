@@ -347,6 +347,7 @@
     "upcoming": "Upcoming"
   },
   "list": {
+    "resultCount": "{shown} of {total}",
     "loadError": "The items could not be loaded",
     "loadMoreError": "More items could not be loaded",
     "retry": "Retry"
