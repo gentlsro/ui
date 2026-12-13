@@ -23,28 +23,30 @@ export type UseOverlayPresentationOptions = {
 export const MIN_POPOVER_HEIGHT_DESKTOP = 420
 export const MIN_POPOVER_HEIGHT_TOUCH = 720
 
+// Created on first mount and disposed with the last overlay. Measuring visualViewport
+// can force layout, so share both the initial read and the resize listeners.
+const useSharedViewport = createSharedComposable(() => {
+  const size = shallowReactive({ width: 0, height: 0 })
+
+  function sync() {
+    const vv = window.visualViewport
+    size.width = Math.round(vv?.width ?? window.innerWidth)
+    size.height = Math.round(vv?.height ?? window.innerHeight)
+  }
+
+  sync()
+  useEventListener(window, 'resize', sync)
+  useEventListener(window.visualViewport, 'resize', sync)
+
+  return { size, sync }
+})
+
 export function useOverlayPresentation(options: UseOverlayPresentationOptions = {}) {
   const uiStore = useUIStore()
   const isMounted = ref(false)
-
-  // Track visualViewport (falls back to window.inner* / SSR viewport guess)
   const viewportWidth = ref(uiStore.width)
   const viewportHeight = ref(uiStore.height)
-
-  function syncViewport() {
-    if (!import.meta.client) {
-      return
-    }
-
-    const vv = window.visualViewport
-    viewportWidth.value = Math.round(vv?.width ?? window.innerWidth)
-    viewportHeight.value = Math.round(vv?.height ?? window.innerHeight)
-  }
-
-  if (import.meta.client) {
-    useEventListener(window, 'resize', syncViewport)
-    useEventListener(window.visualViewport, 'resize', syncViewport)
-  }
+  let syncViewport: (() => void) | undefined
 
   const isTouch = computed(() => isTouchPrimary(uiStore.lastPointerDownType))
 
@@ -89,7 +91,7 @@ export function useOverlayPresentation(options: UseOverlayPresentationOptions = 
     () => !!toValue(options.isOpen),
     open => {
       if (open) {
-        syncViewport()
+        syncViewport?.()
         lockedPresentation.value = isMounted.value ? livePresentation.value : null
       } else {
         lockedPresentation.value = null
@@ -99,10 +101,18 @@ export function useOverlayPresentation(options: UseOverlayPresentationOptions = 
   )
 
   onMounted(() => {
+    const viewport = useSharedViewport()
+    syncViewport = viewport.sync
+
+    // Keep per-overlay writable refs and update them before an opening overlay locks.
+    watchSyncEffect(() => {
+      viewportWidth.value = viewport.size.width
+      viewportHeight.value = viewport.size.height
+    })
     isMounted.value = true
-    syncViewport()
 
     if (toValue(options.isOpen)) {
+      syncViewport()
       lockedPresentation.value = livePresentation.value
     }
   })
