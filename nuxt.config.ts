@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs'
 import { createResolver } from 'nuxt/kit'
 
 const { resolve } = createResolver(import.meta.url)
-const utilitiesRevision = '15a39a80d66bfed6ba06a05dd2d0d74b72a4d1a3'
+const utilitiesRevision = 'a43493e719a4bae4d01771f9031845c4f2b77434'
 const hasUtilitiesLib = existsSync(resolve('../Utilities/nuxt.config.ts'))
 
 export default defineNuxtConfig({
