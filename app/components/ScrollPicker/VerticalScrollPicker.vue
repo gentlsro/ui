@@ -234,8 +234,6 @@ defineExpose({
       </div>
 
       <div class="scroll-picker__indicator" />
-      <div class="scroll-picker__shade scroll-picker__shade--top" />
-      <div class="scroll-picker__shade scroll-picker__shade--bottom" />
     </div>
   </div>
 </template>
@@ -262,7 +260,7 @@ defineExpose({
     position: relative;
     height: var(--frame-height);
     overflow: hidden;
-    border: 1px solid light-dark(rgb(var(--color-border-rgb, 212 212 212)), rgb(var(--color-border-rgb, 82 82 82)));
+    border: 1px solid var(--color-line);
     border-radius: var(--radius-custom);
   }
 
@@ -283,7 +281,7 @@ defineExpose({
   }
 
   &__scroller:focus-visible + &__indicator {
-    border-color: var(--color-primary);
+    border-color: var(--color-primary-ink);
   }
 
   &__item {
@@ -294,44 +292,24 @@ defineExpose({
 
     height: var(--item-height);
     scroll-snap-align: center;
+    color: var(--color-subtle);
+
+    &[aria-selected='true'] {
+      color: var(--color-ink);
+      font-weight: 600;
+    }
   }
 
   &__indicator {
     position: absolute;
     left: 0;
     width: 100%;
-    border-block: 2px solid
-      light-dark(rgb(var(--color-border-rgb, 212 212 212)), rgb(var(--color-border-rgb, 82 82 82)));
+    border-block: 1px solid var(--color-line);
     pointer-events: none;
 
     top: 50%;
     height: var(--item-height);
     transform: translateY(-50%);
   }
-
-  &__shade {
-    position: absolute;
-    left: 0;
-    width: 100%;
-    height: calc(50% - var(--item-height) / 2);
-    background-color: rgb(255 255 255 / 0.8);
-    pointer-events: none;
-
-    &--top {
-      top: 0;
-      border-top-left-radius: 0.5rem;
-      border-top-right-radius: 0.5rem;
-    }
-
-    &--bottom {
-      bottom: 0;
-      border-bottom-left-radius: 0.5rem;
-      border-bottom-right-radius: 0.5rem;
-    }
-  }
-}
-
-.dark .scroll-picker__shade {
-  background-color: color-mix(in srgb, var(--color-darker) 90%, transparent);
 }
 </style>

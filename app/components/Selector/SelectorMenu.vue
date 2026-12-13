@@ -124,8 +124,11 @@ const listProps = computed(() => {
     ...(props.emitKey ? { selectionConfig: { emitKey: true } } : {}),
     ...(props.noFilter ? { searchConfig: { enabled: false } } : {}),
     ...(props.noSort ? { sortingConfig: { enabled: false } } : {}),
-    // The rows keep a gap on the side away from the field
-    ui: { ...own.ui, content: cn(isPlacedAbove.value ? 'pt-2' : 'pb-2', own.ui?.content) },
+    ui: {
+      ...own.ui,
+      search: cn('shrink-0 border-line-soft p-0', isPlacedAbove.value ? 'border-t' : 'border-b', own.ui?.search),
+      content: cn('py-2', own.ui?.content),
+    },
   } as IListProps
 })
 

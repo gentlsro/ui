@@ -181,12 +181,13 @@ defineExpose({ focus, select })
     <!-- Cancel create -->
     <Btn
       v-if="node.ref.__isNew"
-      size="auto"
+      size="xs"
+      icon="i-lucide:x"
       class="cancel-btn"
       :class="classes.cancelBtn"
-      :label="$t('general.cancel')"
-      :ui="{ labelClass: ({ defaults }) => `${defaults.base} ${classes.cancelBtnLabel}` }"
-      @mousedown.stop.prevent="handleCancel"
+      :aria-label="$t('general.cancel')"
+      @mousedown.stop.prevent
+      @click.stop="handleCancel"
     />
 
     <slot

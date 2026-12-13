@@ -14,19 +14,19 @@ export const treeDmsTheme = tv({
     actions: 'ml-auto flex shrink-0 items-center gap-0.5!',
     // (a file or folder node's content)
     item: 'flex items-center gap-x-2 gap-y-0.5',
-    icon: 'mt-px size-5 shrink-0 self-start',
+    icon: 'size-5 shrink-0',
     // (the name, edited in place)
     // (named or renamed in place, it shows as a text box with its placeholder: empty, it would be a blank gap)
     name: [
       'relative overflow-hidden rounded-custom px-1 text-sm outline-none [&[contenteditable="true"]]:cursor-text',
-      'data-editing:min-w-0 data-editing:grow data-editing:bg-surface data-editing:px-1.5',
-      'data-editing:outline-1 data-editing:-outline-offset-1 data-editing:outline-primary data-editing:outline-solid',
+      'data-editing:h-7 data-editing:min-w-0 data-editing:flex-1 data-editing:rounded-sm data-editing:bg-surface data-editing:px-2 data-editing:leading-7 data-editing:whitespace-nowrap data-editing:text-ink',
+      'data-editing:outline-1 data-editing:-outline-offset-1 data-editing:outline-primary-ink data-editing:outline-solid',
       'data-editing:empty:before:pointer-events-none data-editing:empty:before:text-faint',
       'data-editing:empty:before:content-[attr(aria-placeholder)]',
     ].join(' '),
     // (cancels creating a new item)
-    cancelBtn: 'mr-1 ml-auto shrink-0 self-start bg-surface px-1.5 text-danger-ink',
-    cancelBtnLabel: 'px-1.5 text-[0.625rem]!',
+    cancelBtn: 'mr-1 shrink-0 text-subtle hover:text-ink',
+    cancelBtnLabel: '',
     // (the context menu's delete confirmation)
     confirm: 'relative flex max-w-60 flex-col gap-2 p-4',
     confirmIcon: 'i-material-symbols:warning-rounded size-8 text-danger-ink',

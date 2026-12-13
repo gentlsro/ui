@@ -113,6 +113,11 @@ page that handles Archive in `CrudBtns` or `MainBar`: check those before upgradi
 
 ### Changed
 
+- **Table** shows reload progress directly below the column headers.
+- **TreeDms** gives new files and folders a taller name field and a compact cancel button.
+- **TimeInput** uses transparent wheels, a scrollable shortcut strip and a trailing clear action.
+- **Selector** uses a flat search row with a trailing search or clear icon.
+
 - **List** shows the local result count beside the clear button while searching. Group headers and the proposed
   new item are excluded. Remote lists omit the count. The loading row uses the compact inline dots.
 - **Toggle** follows the selected corner shape on both the track and thumb. The default switch remains round.

@@ -242,7 +242,7 @@ defineExpose({
       <!-- AM/PM -->
       <div
         v-if="is12h"
-        class="flex w-12 flex-col pt-8"
+        class="flex w-12 flex-col"
       >
         <Btn
           size="sm"
@@ -281,30 +281,35 @@ defineExpose({
 
     <!-- Shortcuts -->
     <slot name="shortcuts">
-      <Field
-        v-if="shortcuts"
-        :label="$t('general.shortcuts')"
-        has-content
-        class="pt-4"
-        :ui="{ control: 'px-1.5 py-1' }"
+      <div
+        v-if="shortcuts?.length"
+        data-slot="shortcuts"
+        class="flex min-w-0 flex-col gap-1 pt-2"
       >
+        <span class="px-1 text-xs text-muted">{{ $t('general.shortcuts') }}</span>
         <HorizontalScroller
-          class="h-9"
-          :ui="{ contentClass: ({ defaults }) => `${defaults.base} items-center gap-x-1 px-2` }"
-          arrows="outside"
+          arrows="inside"
+          class="h-9 rounded-custom border border-line bg-surface"
+          :ui="{
+            contentClass: ({ defaults }) => `${defaults.base} items-center justify-between gap-1 px-1`,
+            arrowClass: () => 'w-6! bg-surface [&>button]:text-muted',
+          }"
         >
-          <Chip
+          <button
             v-for="(shortcut, idx) in shortcuts"
             :key="idx"
-            :label="shortcut.label"
-            ripple
-            center
-            class="cursor-pointer text-center text-muted"
-            :class="is12h ? 'min-w-22' : 'min-w-14'"
+            type="button"
+            class="shrink-0 cursor-pointer rounded-sm focus-visible:focus-ring-inset"
             @click="setValue(shortcut.value, 'both')"
-          />
+          >
+            <Chip
+              :label="shortcut.label"
+              center
+              class="min-w-14 border border-line bg-transparent text-muted"
+            />
+          </button>
         </HorizontalScroller>
-      </Field>
+      </div>
     </slot>
   </MenuProxy>
 </template>

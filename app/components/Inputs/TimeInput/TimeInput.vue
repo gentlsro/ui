@@ -390,13 +390,6 @@ defineExpose({
           :focus="focus"
         />
 
-        <InputClearBtn
-          v-if="hasClearableBtn"
-          :clear-confirmation
-          :size
-          @clear="clear()"
-        />
-
         <template v-if="!readonly && !disabled">
           <!-- AM / PM switch -->
           <Btn
@@ -404,7 +397,7 @@ defineExpose({
             :label="isAm ? $t('general.am') : $t('general.pm')"
             size="xs"
             tabindex="-1"
-            class="shrink self-end text-ca"
+            class="shrink-0 text-muted"
             :class="{ 'mr-2': noIcon }"
             @click.stop.prevent="setAmPm(!isAm)"
             @mousedown.stop.prevent=""
@@ -417,6 +410,13 @@ defineExpose({
             :class="PICKER_ICON_CLASS"
           />
         </template>
+
+        <InputClearBtn
+          v-if="hasClearableBtn"
+          :clear-confirmation
+          :size
+          @clear="clear()"
+        />
       </div>
     </template>
 

@@ -421,6 +421,15 @@ onMounted(() => {
         />
       </slot>
 
+      <!-- A zero-height anchor follows custom and wrapping headers without displacing rows. -->
+      <div
+        class="relative h-0 shrink-0"
+        :class="{ 'mx-3': bordered }"
+        aria-hidden="true"
+      >
+        <TableProgress />
+      </div>
+
       <!-- Content -->
       <TableContent
         v-if="(rows?.length || (isServerGrouped && bodyItems.length)) && !isMetaLoading"
@@ -564,8 +573,6 @@ onMounted(() => {
 
     <!-- Loading -->
     <TableLoading v-if="isInitialLoad && !hasSkeleton" />
-
-    <TableProgress />
 
     <TableMeasurement
       v-for="request in measurementRequests"

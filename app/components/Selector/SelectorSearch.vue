@@ -74,15 +74,9 @@ function handleInputPointerDown(ev: Event) {
     :class="[classes.search, { 'sr-only': props.noSearch }]"
   >
     <div
-      class="group/search flex items-center gap-2 rounded-custom border border-field-border bg-surface-muted/60 px-2.5 transition-[color,background-color,border-color,box-shadow] focus-within:border-primary focus-within:bg-surface focus-within:ring-3 focus-within:ring-focus-halo data-[invalid]:border-danger data-[invalid]:focus-within:border-danger data-[invalid]:focus-within:ring-danger/20"
+      class="flex items-center gap-2 px-4 data-[invalid]:text-danger-ink"
       :data-invalid="hasError || undefined"
     >
-      <div
-        data-slot="search-icon"
-        class="i-lucide:search size-4 shrink-0 text-subtle transition-colors group-data-[invalid]/search:text-danger-ink"
-        aria-hidden="true"
-      />
-
       <ComboboxInput
         :autofocus="shouldFocusSearch"
         :inputmode="props.noSearch ? 'none' : undefined"
@@ -92,7 +86,7 @@ function handleInputPointerDown(ev: Event) {
         :aria-invalid="hasError || undefined"
         :aria-describedby="hasError ? errorId : undefined"
         data-cy="list-search"
-        class="h-8 min-w-0 flex-1 bg-transparent text-sm text-ink placeholder:text-subtle outline-none"
+        class="h-10 min-w-0 flex-1 bg-transparent text-sm font-normal text-ink placeholder:text-subtle outline-none aria-invalid:text-danger-ink"
         :class="{ 'sr-only': props.noSearch }"
         v-bind="inputProps"
         @focus="handleInputFocus"
@@ -101,10 +95,10 @@ function handleInputPointerDown(ev: Event) {
         @keydown="$emit('keydown', $event)"
       />
 
-      <LoaderBlock
+      <LoaderInline
         v-if="isLoading"
         data-slot="loading"
-        size="h-4 w-4"
+        size="xs"
         class="shrink-0"
       />
 
@@ -113,10 +107,22 @@ function handleInputPointerDown(ev: Event) {
         type="button"
         tabindex="-1"
         data-slot="clear"
-        class="i-lucide:x size-3.5 shrink-0 text-subtle hover:text-ink"
+        class="-mr-1 flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-sm text-subtle hover:bg-hover hover:text-ink"
         :aria-label="$t('general.clear')"
-        @mousedown.prevent
-        @click="search = ''"
+        @pointerdown.stop.prevent
+        @mousedown.stop.prevent
+        @click.stop="search = ''"
+      >
+        <span
+          class="i-lucide:x size-4"
+          aria-hidden="true"
+        />
+      </button>
+      <div
+        v-else
+        data-slot="search-icon"
+        class="i-lucide:search size-4 shrink-0 text-subtle"
+        aria-hidden="true"
       />
     </div>
 
@@ -124,7 +130,7 @@ function handleInputPointerDown(ev: Event) {
       v-if="hasError"
       :id="errorId"
       data-slot="error"
-      class="flex items-center gap-1.5 px-0.5 pt-0.5 text-xs font-medium text-danger-ink"
+      class="flex items-center gap-1.5 px-4 pb-1 text-xs font-medium text-danger-ink"
       aria-live="polite"
     >
       <span
