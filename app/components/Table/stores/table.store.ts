@@ -183,6 +183,7 @@ const [
       loadData,
       queryBuilderProps,
       columnSelectionDialogProps,
+      columnSelectionDrawerProps,
       autofitConfig,
       features,
       paginationConfig,
@@ -495,6 +496,7 @@ const [
   const loadData = ref<ITableProps['loadData']>(tableProps?.loadData)
   const queryBuilderProps = ref(tableProps?.queryBuilderProps) as Ref<ITableProps['queryBuilderProps']>
   const columnSelectionDialogProps = ref(tableProps?.columnSelectionDialogProps) as Ref<ITableProps['columnSelectionDialogProps']>
+  const columnSelectionDrawerProps = ref(tableProps?.columnSelectionDrawerProps) as Ref<ITableProps['columnSelectionDrawerProps']>
   const autofitConfig = ref<ITableProps['autoFit']>(tableProps?.autoFit)
   const features = ref<ITableProps['features']>(tableProps?.features ?? [])
   // Query restoration and the page-size picker both write to this table's copy.
@@ -2137,6 +2139,7 @@ const [
     loadData,
     queryBuilderProps,
     columnSelectionDialogProps,
+    columnSelectionDrawerProps,
     autofitConfig,
     features,
     paginationConfig,

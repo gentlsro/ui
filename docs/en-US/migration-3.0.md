@@ -180,6 +180,35 @@ Table, Tabs, Toggle, Tooltip, Tree, TreeDms, VirtualScroller and YearMonthSelect
 more: its parts have no default classes, so `class` and `style` on it do the job. Icon and Link have no `ui` either:
 they draw nothing of their own beyond the classes you give them.
 
+### ProgressBar box
+
+`ProgressBar`'s root is now a wrapper that can hold a caption row and a value at the end; the bar's box is the
+`track` part. Set the thickness with `size` (`xs` 4px, `sm` 8px, `md` 24px, `lg` 32px, the default) instead of a
+height class on the component, and move box classes from `ui.base` to `ui.track`:
+
+```vue
+<!-- Before -->
+<ProgressBar :progress class="h-6!" :ui="{ base: 'rounded-full' }" />
+
+<!-- After -->
+<ProgressBar :progress size="md" :ui="{ track: 'rounded-full' }" />
+```
+
+`progress`, `label` and `color` work as before. `min` and `max` set the scale (`aria-valuenow` is the real value),
+`progress: null` or `indeterminate` shows an unknown duration, and `caption`, `labelPosition`, `buffer`, `striped`,
+`segments` and `thresholds` are new.
+
+A `label` formatter still receives `progress` as a number or `undefined` (never `null`), so a
+`(progress?: number) => string` formatter keeps compiling. While the bar is indeterminate it receives `undefined`. A
+second argument carries the resolved `value`, `percent`, `min`, `max` and `indeterminate`:
+
+```vue
+<ProgressBar
+  :progress
+  :label="(progress, { indeterminate, percent }) => indeterminate ? 'Preparing…' : `${percent}%`"
+/>
+```
+
 ### Button theme slots
 
 `Btn` supports `base`, `icon`, `label`, `focusHelper`, `loading` (the overlay) and
@@ -476,6 +505,11 @@ and `#layers/utilities/shared/utils/merge`.
 - **Table roles.** The header, rows and totals sit in a new `.table-grid` element (`data-slot="grid"`) with
   `role="table"` or `role="grid"`. CSS and tests that took them as direct children of the Table root select through
   `.table-grid`. A custom `empty` slot renders inside the table: give it `role="row"` and a cell.
+- **Column selection drawer.** The column selection opens in a right-side drawer, not a dialog. Pass drawer props
+  (`width`, `closeOnClickOutside`, `ui`, …) in `columnSelectionDrawerProps`. `columnSelectionDialogProps` is
+  deprecated: its `title`, `persistent`, `noTransition`, `ignoreClickOutside` and `beforeHideFnc` still apply, the
+  other dialog props are ignored. Tests find it with `[data-slot="column-selection-drawer"]` instead of
+  `dialog[open]`.
 - **Export.** XLSX goes through `write-excel-file`, loaded on export. `buildPivotCurrentViewSheet` returns
   `{ rows, merges }` instead of a SheetJS sheet, and CSV dates are ISO strings.
 - **Already on 2.3** (see the [CHANGELOG](../../CHANGELOG.md)): `semiFrozen` and `TableCell.vue` are removed,

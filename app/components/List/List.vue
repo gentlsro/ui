@@ -11,6 +11,7 @@ import { listGetExposed } from './functions/list-get-exposed'
 import { useListKeyboard } from './composables/useListKeyboard'
 import { useListCombobox } from './composables/useListCombobox'
 import { getListItemKey } from './functions/helpers/get-list-item-key'
+import { getListSelectedValues } from './functions/helpers/get-list-selected-values'
 
 // Store
 import { LIST_ID_KEY, useListStore } from './stores/list.store'
@@ -36,6 +37,9 @@ const {
   listEl,
   search,
   searchError,
+  loadError,
+  retryLoad,
+  selectionConfig,
   selection,
   isFirstFetch,
   isDragging,
@@ -104,9 +108,7 @@ if (mergedProps.value.loadData?.fnc && isImmediate) {
 
 // We want to scroll to the selected item when the list is mounted
 onMounted(() => {
-  const _selection = Array.isArray(selection.value)
-    ? selection.value
-    : [selection.value].filter(value => !isNil(value))
+  const _selection = getListSelectedValues(selection.value, selectionConfig.value?.emptyValue)
 
   if (_selection.length === 1) {
     focusTask.schedule(_selection[0])
@@ -125,6 +127,12 @@ const focusTask = useRafTask((selected: unknown) => {
 watch(searchError, error => {
   if (error !== undefined) {
     emits('error:search', error)
+  }
+})
+
+watch(loadError, error => {
+  if (error !== undefined) {
+    emits('error:load', error)
   }
 })
 
@@ -205,7 +213,7 @@ defineExpose(listGetExposed(() => emits('submit')))
 
     <!-- No data -->
     <slot
-      v-if="!isLoading && !listItems?.length && searchError === undefined"
+      v-if="!isLoading && !listItems?.length && searchError === undefined && loadError === undefined"
       name="noData"
     >
       <ListNoData
@@ -223,6 +231,16 @@ defineExpose(listGetExposed(() => emits('submit')))
         variant="error"
         :label="$t('general.errorOccured')"
       />
+    </slot>
+
+    <!-- A failed `loadData.fnc`: in place of the rows when there are none, else below them -->
+    <slot
+      v-if="loadError !== undefined && !isLoading"
+      name="load-error"
+      :error="loadError"
+      :retry="retryLoad"
+    >
+      <ListLoadError />
     </slot>
 
     <!-- Loading -->

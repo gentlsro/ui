@@ -36,10 +36,75 @@
   --text-3xl--line-height: 2.25rem;
   --text-4xl--line-height: 2.5rem;
 
-  --radius-custom: 0.4375rem;
+  /* (from `--corner-radius`, so a `data-corner-shape` scope can scale it: set that one to change the default) */
+  --radius-custom: var(--corner-radius);
   --shadow-consistent: 0px 0px 12px 8px rgba(0, 0, 0, 0.05);
   --shadow-control: 0 1px 2px rgb(15 23 42 / 0.04);
   --shadow-popover: 0 8px 24px -6px rgb(15 23 42 / 0.12), 0 2px 6px -2px rgb(15 23 42 / 0.06);
+}
+
+/* The base of `rounded-custom` (`--radius-custom`) */
+:root {
+  --corner-radius: 0.4375rem;
+}
+
+/*
+ * Label text trimmed to the capitals and the baseline (CSS `text-box`), so a single-line label centres on its letters
+ * whatever the font's built-in spacing (Poppins sits about 1px high without it). The box shrinks to the cap height, so
+ * descenders and accents reach past it: an element that hides overflow clips them, use `text-trim-ellipsis` there. Not
+ * for inputs, wrapping text or controls whose height comes from padding. An app turns it off with
+ * `--label-text-box: normal`; browsers without `text-box` keep today's rendering.
+ */
+@utility text-trim {
+  text-box: var(--label-text-box, trim-both cap alphabetic);
+}
+
+/* (`truncate` for a trimmed label: it clips only sideways, so descenders and accents stay visible) */
+@utility text-trim-ellipsis {
+  text-box: var(--label-text-box, trim-both cap alphabetic);
+  overflow-x: clip;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/*
+ * Corner shapes (CSS `corner-shape`). Inside a `data-corner-shape` scope every corner is drawn with `--corner-shape`
+ * (`squircle`, `superellipse(1.5)`, `bevel`, …) and the radius tokens grow by `--corner-scale`, since a squircle at the
+ * same radius looks sharper than a round corner. Full rounding is a choice of its own (`round` Btn, `pill` ButtonGroup,
+ * toggles, avatars, dots), so `rounded-full` stays a true pill or circle: the utility below adds to Tailwind's, so it
+ * follows every variant (`md:rounded-full` is a pill from `md` up and shaped below it). An app shapes pills too with
+ * `--corner-shape-full`; scoped CSS with `border-radius: 9999px` / `50%` uses `corner-round`. Overlays with
+ * `rounded-[inherit]` take their parent's shape. Browsers without `corner-shape` change nothing: round corners at the
+ * normal radius.
+ */
+@utility rounded-full {
+  corner-shape: var(--corner-shape-full, round);
+}
+
+@utility corner-round {
+  corner-shape: var(--corner-shape-full, round);
+}
+
+@supports (corner-shape: squircle) {
+  [data-corner-shape] {
+    --radius-custom: calc(var(--corner-radius) * var(--corner-scale, 1));
+    --radius-xs: calc(0.125rem * var(--corner-scale, 1));
+    --radius-sm: calc(0.25rem * var(--corner-scale, 1));
+    --radius-md: calc(0.375rem * var(--corner-scale, 1));
+    --radius-lg: calc(0.5rem * var(--corner-scale, 1));
+    --radius-xl: calc(0.75rem * var(--corner-scale, 1));
+    --radius-2xl: calc(1rem * var(--corner-scale, 1));
+    --radius-3xl: calc(1.5rem * var(--corner-scale, 1));
+  }
+
+  /* (no specificity, so a component can still choose its own shape) */
+  :where([data-corner-shape], [data-corner-shape] *) {
+    corner-shape: var(--corner-shape, round);
+  }
+
+  :where([data-corner-shape] .rounded-\[inherit\]) {
+    corner-shape: inherit;
+  }
 }
 
 /*

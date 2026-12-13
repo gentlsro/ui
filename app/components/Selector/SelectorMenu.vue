@@ -180,6 +180,7 @@ function isSelected(row: IListItem) {
     item: row,
     selection: store.selection.value,
     itemKey: store.itemKey.value,
+    emptyValue: store.selectionConfig.value?.emptyValue,
   })
 }
 
@@ -230,7 +231,26 @@ provideLocal(LIST_COMBOBOX_KEY, {
 
 const controller = createComboboxController<string, boolean>()
 
-function handleQueryChange(text: string, details: { reason: string, cancel: () => void }) {
+// The input's text. It is the search, except while an input method composes (a Japanese conversion, a dead key's
+// accent): the field shows the composed text, the search (filtering, loading) waits for the committed one
+const query = ref(search.value ?? '')
+
+watch(search, value => {
+  query.value = value ?? ''
+}, { flush: 'sync' })
+
+// A composition cut short by closing the menu leaves its text in the query while the search did not change (still
+// empty): the menu opens again showing the search
+watch(isPickerActive, isActive => {
+  if (!isActive) {
+    query.value = search.value ?? ''
+  }
+}, { flush: 'sync' })
+
+function handleQueryChange(
+  text: string,
+  details: { reason: string, composing?: boolean, cancel: () => void },
+) {
   // The query is the search: the combobox's own requests (the picked label) are refused
   if (details.reason !== 'input-change' || props.noSearch) {
     details.cancel()
@@ -238,7 +258,11 @@ function handleQueryChange(text: string, details: { reason: string, cancel: () =
     return
   }
 
-  search.value = text
+  query.value = text
+
+  if (!details.composing) {
+    search.value = text
+  }
 }
 
 /**
@@ -649,7 +673,7 @@ menuEl.value = {
     :multiple="!!multi"
     :value="comboValue"
     :item-to-label
-    :query="noSearch ? '' : (search ?? '')"
+    :query="noSearch ? '' : query"
     :open="isPickerActive"
     :auto-highlight="search ? true : 'selected'"
     :dismissible="!menuProps?.persistent"

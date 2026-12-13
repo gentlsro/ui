@@ -10,6 +10,7 @@ import type { TableFeature } from './table-feature.type'
 import type { ISelection } from '../../../types/selection.type'
 import type { ITableFetchPayload } from './table-fetch-payload.type'
 import type { IDialogProps } from '../../Dialog/types/dialog-props.type'
+import type { IDrawerProps } from '../../Drawer/types/drawer-props.type'
 import type { IQueryBuilderProps } from '../../QueryBuilder/types/query-builder-props.type'
 import type { IVirtualScrollEvent } from '../../VirtualScroller/types/virtual-scroll-event.type'
 import type { IVirtualScrollerProps } from '../../VirtualScroller/types/virtual-scroller-props.type'
@@ -72,9 +73,19 @@ export type ITableProps<
   breakpoint?: number
 
   /**
-   * The props that should be passed to the column selection `Dialog`
+   * @deprecated The column selection opens in a right-side `Drawer`: use
+   * `columnSelectionDrawerProps`. Only `title`, `persistent` (no closing on an
+   * outside press), `noTransition`, `ignoreClickOutside` and `beforeHideFnc`
+   * still apply; the other `Dialog` props are ignored.
    */
   columnSelectionDialogProps?: Partial<IDialogProps>
+
+  /**
+   * The props passed to the column selection `Drawer` (`width`, `side`,
+   * `closeOnClickOutside`, `resizableConfig`, `ui`, …); the drawer opens on the
+   * right, full height and resizable by default
+   */
+  columnSelectionDrawerProps?: Partial<Omit<IDrawerProps, 'modelValue'>>
 
   /**
    * Definition of the table columns

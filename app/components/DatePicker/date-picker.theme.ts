@@ -14,7 +14,7 @@ export const datePickerTheme = tv({
     nav: 'flex w-full items-center gap-1 px-2 pt-1',
     navBtn: 'size-8 shrink-0 p-0',
     month: 'grow capitalize',
-    year: 'h-8 w-16 rounded border-0 bg-transparent text-center text-[13px] text-inherit outline-none focus-visible:focus-ring-inset',
+    year: 'h-8 w-16 rounded-sm border-0 bg-transparent text-center text-[13px] text-inherit outline-none focus-visible:focus-ring-inset',
     // (the days and the month or year choices, stacked in one cell; calendar sits inside a `contents` wrapper so it carries col/row-start directly)
     body: 'grid *:col-start-1 *:row-start-1',
     calendar: 'col-start-1 row-start-1 touch-pan-y',

@@ -135,7 +135,7 @@ useDrawerLayer({
   el: () => drawerEl.value,
   isOpen: () => model.value,
   closeOnPressOutside: () => props.closeOnClickOutside,
-  closeOnEscape: () => isAbsolute.value,
+  closeOnEscape: () => props.closeOnEscape ?? isAbsolute.value,
   ignore: () => props.ignoreClickOutside,
   onClose: () => {
     model.value = false
@@ -185,26 +185,32 @@ useDrawerLayer({
 
 <style scoped lang="scss">
 .drawer {
-  /* `visibility` flips at the end of the slide out (and at the start of the slide in);
+  /* `visibility` flips at the end of the slide out (delayed) and at once when
+     it opens, so its content can take the focus right away;
      Tailwind 4's `translate-*` slides through `translate` */
   transition:
     opacity ease-out 200ms,
     translate ease-out 200ms,
     transform ease-out 200ms,
     width ease-out 200ms,
-    visibility 200ms;
+    visibility 0s 200ms;
+
+  &.is-open {
+    transition-delay: 0s;
+  }
 
   &.is-no-transition {
     transition: none;
   }
 
-  /* The width follows the pointer while resizing, so it must not transition */
+  /* The width follows the pointer while resizing (only while open), so it
+     must not transition */
   &.is-resizing {
     transition:
       opacity ease-out 200ms,
       translate ease-out 200ms,
       transform ease-out 200ms,
-      visibility 200ms;
+      visibility 0s;
   }
 
   /* A closed drawer is only faded and slid away; hiding it also takes its

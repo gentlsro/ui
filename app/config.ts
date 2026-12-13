@@ -5,6 +5,22 @@ import { BUTTON_PRESET } from './components/Button/constants/button-preset.const
 import { PIVOT_DEFAULT_PERFORMANCE } from './components/Pivot/constants/pivot-performance.constant'
 
 export const defaultComponentsConfig = {
+  // Anchored menu button
+  anchoredMenuBtn: {
+    props: {
+      placement: 'bottom-start',
+      size: undefined,
+      btnProps: undefined,
+      menuProps: undefined,
+      title: undefined,
+      btnHidden: undefined,
+      noClose: undefined,
+      noTransition: undefined,
+      ui: {},
+    },
+    merge: ['ui', 'btnProps', 'menuProps'],
+  },
+
   // Badge
   badge: {
     props: {
@@ -374,6 +390,7 @@ export const defaultComponentsConfig = {
       absolute: undefined,
       absoluteBreakpoint: undefined,
       closeOnClickOutside: false,
+      closeOnEscape: undefined,
       breakpoint: 'md',
       fullHeight: undefined,
       mode: 'fixed',
@@ -933,6 +950,9 @@ export const defaultComponentsConfig = {
       color: 'primary',
       label: undefined,
       progress: undefined,
+      min: 0,
+      max: 100,
+      size: 'lg',
       ui: {},
     },
     merge: ['ui'],
@@ -1215,9 +1235,7 @@ export const defaultComponentsConfig = {
     props: {
       bordered: false,
       allowComparatorsOfSameType: false,
-      columnSelectionDialogProps: {
-        position: 'top',
-      },
+      columnSelectionDrawerProps: {},
       minimumColumnWidth: 80,
       breakpoint: 600,
       editable: false,
@@ -1270,6 +1288,7 @@ export const defaultComponentsConfig = {
     merge: [
       'autoFit',
       'columnSelectionDialogProps',
+      'columnSelectionDrawerProps',
       'modifiers',
       'selectionConfig',
       'queryBuilderProps',
@@ -1324,6 +1343,28 @@ export const defaultComponentsConfig = {
       required: undefined,
       size: 'md',
       stackLabel: true,
+      ui: {},
+    },
+    merge: ['ui'],
+  },
+
+  // Timeline
+  timeline: {
+    props: {
+      orientation: 'vertical',
+      loop: true,
+      feed: undefined,
+      busy: undefined,
+      hasMore: undefined,
+      align: 'start',
+      timePlacement: 'stacked',
+      variant: 'outline',
+      size: 'md',
+      headingLevel: undefined,
+      timeZone: undefined,
+      relativeTo: undefined,
+      formatTime: undefined,
+      controller: undefined,
       ui: {},
     },
     merge: ['ui'],

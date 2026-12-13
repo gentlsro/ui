@@ -10,7 +10,7 @@ type IUseDrawerLayerOptions = {
   closeOnPressOutside: () => boolean | undefined
 
   /**
-   * Escape closes the drawer (it covers the page, like a sheet)
+   * Escape closes the drawer (when no menu or dialog is open above it)
    */
   closeOnEscape: () => boolean | undefined
 
@@ -41,7 +41,7 @@ export function useDrawerLayer(options: IUseDrawerLayerOptions) {
     onDismiss: reason => {
       const shouldClose = reason === 'escape-key'
         ? options.closeOnEscape()
-        : reason === 'outside-press' && options.closeOnPressOutside() && !isOverlayOpenAbove(options.el())
+        : reason === 'outside-press' && options.closeOnPressOutside() && !isLayerOpenAbove(options.el())
 
       if (shouldClose) {
         options.onClose()
@@ -54,7 +54,6 @@ export function useDrawerLayer(options: IUseDrawerLayerOptions) {
  * The stack closes every layer the press is outside of, the drawer too when a
  * menu opened above it; like before, that press only closes the menu
  */
-function isOverlayOpenAbove(el: HTMLElement | null | undefined) {
-  return !!el && [...document.querySelectorAll('.floating-element')]
-    .some(overlay => !el.contains(overlay) && !overlay.contains(el))
+function isLayerOpenAbove(el: HTMLElement | null | undefined) {
+  return !!el && hasLayerAbove(el)
 }

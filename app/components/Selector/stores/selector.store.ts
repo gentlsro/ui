@@ -3,6 +3,8 @@ import type { NonUndefined } from 'utility-types'
 import type { IMenuProxyExpose } from '../../MenuProxy/types/menu-proxy-props.type'
 import type { ISelectorProps } from '../types/selector-props.type'
 
+import { createSelectorOptionCache } from '../functions/selector-option-cache'
+
 export const SELECTOR_ID_KEY = Symbol('__selectorId')
 
 type IConfig = {
@@ -24,19 +26,16 @@ function createStore(injectionKey?: string) {
     const menuEl = ref<IMenuProxyExpose>()
     const options = ref<NonUndefined<ISelectorProps['options']>>([])
 
-    const optionByKey = computed(() => {
-      return [...addedItems.value ?? [], ...options.value].reduce((agg, option) => {
-        if ('_isCreate' in option) {
-          const key = get(option.ref, optionKey.value)
-          agg[key] = option.ref
-        } else {
-          const key = get(option, optionKey.value)
-          agg[key] = option
-        }
-
-        return agg
-      }, { ...initialMap.value })
-    })
+    // Labels of the selected keys survive a remote search or cleared options (see `createSelectorOptionCache`)
+    const resolveOptionByKey = createSelectorOptionCache()
+    const optionByKey = computed(() => resolveOptionByKey({
+      options: options.value,
+      addedItems: addedItems.value,
+      initialMap: initialMap.value,
+      value: model.value,
+      optionKey: optionKey.value,
+      emptyValue: props?.emptyValue,
+    }))
 
     // Picker
     const isPickerActive = ref(false)

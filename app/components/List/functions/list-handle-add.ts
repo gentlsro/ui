@@ -35,10 +35,11 @@ export function listHandleAdd(payload: {
   const {
     noLocalAdd,
     keepAddedItems,
-    transformAddedItem = (item: IItem) => {
+    transformAddedItem = () => {
       if (isNewItem) {
         const obj: IItem = {}
 
+        // The row's normalized label: the candidate's record keeps it under the `itemLabel` key
         set(obj, itemKey, item.label)
         // A label getter has no writable key. Custom record shapes can use
         // transformAddedItem; the default new record keeps the standard label.
@@ -68,9 +69,8 @@ export function listHandleAdd(payload: {
   _item._isCreate = true
   _item._isNew = false
 
-  // Multi
   if (isMulti) {
-    // Remove
+    // Multi: remove
     if (isSelected) {
       emits.remove(_item)
 
@@ -79,10 +79,8 @@ export function listHandleAdd(payload: {
       }
 
       addedItems.value = addedItems.value.filter(i => i.id !== _item.id)
-    }
-
-    // Add
-    else if (!isAddedItem) {
+    } else if (!isAddedItem) {
+      // Add
       emits.add(_item)
 
       if (noLocalAdd) {
@@ -91,11 +89,8 @@ export function listHandleAdd(payload: {
 
       addedItems.value = [...addedItems.value, _item]
     }
-  }
-
-  // Single
-  else {
-    // Remove
+  } else {
+    // Single: remove
     if (isSelected) {
       emits.remove(_item)
 
@@ -104,10 +99,8 @@ export function listHandleAdd(payload: {
       }
 
       addedItems.value = []
-    }
-
-    // Add
-    else if (!isAddedItem) {
+    } else if (!isAddedItem) {
+      // Add
       emits.add(_item)
 
       if (noLocalAdd) {

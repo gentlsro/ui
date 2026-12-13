@@ -1,6 +1,7 @@
 import type { IUIState } from './ui-state.type'
 
 // Component types
+import type { IAnchoredMenuBtnProps } from '../components/AnchoredMenuBtn/types/anchored-menu-btn-props.type'
 import type { IBadgeProps } from '../components/Badge/types/badge-props.type'
 import type { IBannerProps } from '../components/Banner/types/banner-props.type'
 import type { IBreadcrumbsProps } from '../components/Breadcrumbs/types/breadcrumbs-props.type'
@@ -69,6 +70,7 @@ import type { ITabsProps } from '../components/Tabs/types/tabs-props.type'
 import type { ITextAreaInputProps } from '../components/Inputs/TextArea/types/text-area-props.type'
 import type { ITextInputProps } from '../components/Inputs/TextInput/types/text-input-props.type'
 import type { ITimeInputProps } from '../components/Inputs/TimeInput/types/time-input-props.type'
+import type { ITimelineProps } from '../components/Timeline/types/timeline-props.type'
 import type { IToggleProps } from '../components/Toggle/types/toggle-props.type'
 import type { ITooltipProps } from '../components/Tooltip/types/tooltip-props.type'
 import type { ITreeProps } from '../components/Tree/types/tree-props.type'
@@ -85,6 +87,7 @@ type IConfigItem<T> = {
 }
 
 export type IUIConfig = {
+  anchoredMenuBtn: IConfigItem<IAnchoredMenuBtnProps>
   badge: IConfigItem<IBadgeProps>
   banner: IConfigItem<IBannerProps>
   button: IConfigItem<IBtnProps>
@@ -167,6 +170,7 @@ export type IUIConfig = {
   textArea: IConfigItem<ITextAreaInputProps>
   textInput: IConfigItem<ITextInputProps>
   timeInput: IConfigItem<ITimeInputProps>
+  timeline: IConfigItem<ITimelineProps>
   toggle: IConfigItem<IToggleProps>
   tooltip: IConfigItem<ITooltipProps>
   tree: IConfigItem<ITreeProps>

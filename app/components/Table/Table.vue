@@ -105,6 +105,7 @@ const {
   modifiers,
   queryBuilderProps,
   columnSelectionDialogProps,
+  columnSelectionDrawerProps,
   queryBuilder: queryBuilderStore,
   search: searchStore,
   visibleColumns,
@@ -143,6 +144,7 @@ const loadDataRef = computed(() => mergedProps.value.loadData)
 const modifiersRef = computed(() => mergedProps.value.modifiers)
 const queryBuilderPropsRef = computed(() => mergedProps.value.queryBuilderProps)
 const columnSelectionDialogPropsRef = computed(() => mergedProps.value.columnSelectionDialogProps)
+const columnSelectionDrawerPropsRef = computed(() => mergedProps.value.columnSelectionDrawerProps)
 const selectionConfigRef = computed(() => mergedProps.value.selectionConfig)
 const autofitConfigRef = computed(() => mergedProps.value.autoFit)
 
@@ -154,6 +156,7 @@ syncRefs(modifiersRef, modifiers, { immediate: false })
 syncRefs(toRef(props, 'exportData', TABLE_EXPORTS_DEFAULT), exportData)
 syncRefs(queryBuilderPropsRef, queryBuilderProps)
 syncRefs(columnSelectionDialogPropsRef, columnSelectionDialogProps)
+syncRefs(columnSelectionDrawerPropsRef, columnSelectionDrawerProps)
 syncRefs(toRef(props, 'allowComparatorsOfSameType'), allowComparatorsOfSameType)
 syncRef(rows, rowsStore, { direction: 'both' })
 syncRefs(toRef(props, 'minimumColumnWidth'), minimumColumnWidth)

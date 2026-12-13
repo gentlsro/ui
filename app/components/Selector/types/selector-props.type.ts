@@ -10,7 +10,7 @@ import type { IDialogProps } from '../../Dialog/types/dialog-props.type'
 import type { IInputWrapperUi } from '../../InputWrapper/input-wrapper.theme'
 import type { ISelectorUi } from '../selector.theme'
 
-export type ISelectorProps = Omit<IFieldProps, 'ui'> & {
+export type ISelectorProps = Omit<IFieldProps, 'ui' | 'name'> & {
   /**
    * Whether the Selector can be cleared -> will emit `emptyValue`
    */
@@ -62,8 +62,17 @@ export type ISelectorProps = Omit<IFieldProps, 'ui'> & {
 
   /**
    * Whether to preselect the first option
+   *
+   * Once: when the first options come while the value is empty, also when they come later (`immediateFetch`, the
+   * parent's `options`). Clearing the value does not pick again, nor do options loaded for the open menu
    */
   preselectFirst?: boolean
+
+  /**
+   * The name a native form submits the value under: one hidden input per selected option's key (`optionKey`, also
+   * without `emitKey`) and none when empty, as a `<select>` does
+   */
+  name?: string
 
   /**
    * Initial map of options

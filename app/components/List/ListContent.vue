@@ -35,6 +35,7 @@ const {
   isDragging,
   isFetchMore,
   hasMore,
+  loadError,
   dragMeta,
   addedItemById,
   fetchAndSetData,
@@ -99,7 +100,8 @@ function handleVirtualScroll(ev: IVirtualScrollEvent) {
   const _listItems = listItems.value ?? []
   const nearEnd = _listItems.length - visibleEndItem.index - 1 < FETCH_MORE_THRESHOLD
 
-  if (nearEnd && hasMore.value) {
+  // After a failed page, scrolling does not ask again: the retry in the error row does
+  if (nearEnd && hasMore.value && loadError.value === undefined) {
     const lastVisibleItem = _listItems[visibleEndItem.index] as IListItem
 
     fetchAndSetData({ isFetchMore: true, lastVisibleItem })

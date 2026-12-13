@@ -97,6 +97,7 @@ const isSelected = computed(() => {
     item: item.value,
     selection: selection.value,
     itemKey: itemKey.value,
+    emptyValue: selectionConfig.value?.emptyValue,
   })
 })
 
@@ -203,7 +204,7 @@ onBeforeUnmount(() => {
     :data-index="index"
     :data-selected="isSelected"
     data-slot="row"
-    :data-selectable="selectionConfig?.enabled || undefined"
+    :data-selectable="selectionConfig?.enabled || isNew || undefined"
     :data-disabled="isDisabled || undefined"
     :data-checkbox="selectionConfig?.useCheckbox || undefined"
     :data-multi="selectionConfig?.multi || undefined"

@@ -51,9 +51,45 @@ export type IHideableOptions = {
 
 export type IHideableLayer = {
   el: HTMLElement
+
+  /** The element bound as the layer (`el` may be a wrapper around it) */
+  layerEl: HTMLElement
+
   type: IHideableOptions['type']
   hide: IHideableOptions['hide']
   isClosed?: boolean
+}
+
+/** The elements of every layer bound through `useLayer`, oldest first */
+let layerEls: HTMLElement[] = []
+
+/**
+ * Whether a layer opened after the one `el` sits in is still on the page (a
+ * menu or dialog opened from it, not an unrelated tooltip or toast). Without
+ * a layer around `el`, any layer counts as above it.
+ */
+export function hasLayerAbove(el: Element) {
+  const index = layerEls.findLastIndex(layerEl => layerEl.contains(el))
+
+  return index < layerEls.length - 1
+}
+
+/**
+ * The overlay `$hide()` knows, opened last up to the layer `el` sits in: the
+ * one to hide every overlay after (`ignoreUntilEl`), so only those opened
+ * above `el` close. A drawer in a dialog is no `.floating-element`, yet the
+ * dialog stays open.
+ */
+export function getHideableLayerBelow(el: Element) {
+  const index = layerEls.findLastIndex(layerEl => layerEl.contains(el))
+
+  if (index === -1) {
+    return undefined
+  }
+
+  const layersBelow = layerEls.slice(0, index + 1)
+
+  return getHideableLayers().findLast(layer => layersBelow.includes(layer.layerEl))?.el
 }
 
 /** The overlays on the page that `$hide()` can close, oldest first */
@@ -90,6 +126,11 @@ export function useLayer(options: ILayerOptions) {
       contains: target => !!options.contains?.(target) || isInLaterOverlay(el, target),
     }))
 
+    layerEls = [...layerEls, el]
+    onCleanup(() => {
+      layerEls = layerEls.filter(layerEl => layerEl !== el)
+    })
+
     if (options.hideable) {
       onCleanup(addHideableLayer(el, options.hideable))
     }
@@ -99,6 +140,7 @@ export function useLayer(options: ILayerOptions) {
 function addHideableLayer(el: HTMLElement, options: IHideableOptions) {
   const layer: IHideableLayer = {
     el: options.el?.() ?? el,
+    layerEl: el,
     type: options.type,
     hide: options.hide,
   }

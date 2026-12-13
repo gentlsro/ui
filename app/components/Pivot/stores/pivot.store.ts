@@ -69,10 +69,32 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
     const performance = ref(props?.performance) as Ref<IPivotProps<T>['performance']>
     const ui = ref(props?.ui)
 
-    const config = initRef({
+    const modelConfig = initRef({
       propName: 'config',
       props,
       defaultValue: {},
+    }) as Ref<IPivotProps<T>['config']>
+
+    // A configuration the drawer shows live before Apply. The Pivot renders it; the `items` and `config` models keep
+    // the applied one, so the app sees no in-between layouts and Cancel restores the applied one
+    const preview = shallowRef<{ items: PivotItem<T>[], config: IPivotProps<T>['config'] }>()
+    // Whether the latest preview was skipped because it would raise the performance warning (Apply still asks)
+    const isPreviewPaused = shallowRef(false)
+
+    // While a preview shows, writes from the Pivot itself (a row resize, a filter menu) read and change what it shows,
+    // so they go to the preview: the models change only on Apply and never receive the draft. Cancel drops them with
+    // the preview (a resized row keeps its width through `rowLayoutWidths`)
+    const config = computed({
+      get: () => preview.value ? preview.value.config : modelConfig.value,
+      set: value => {
+        if (preview.value) {
+          preview.value = { ...preview.value, config: value }
+
+          return
+        }
+
+        modelConfig.value = value
+      },
     }) as Ref<IPivotProps<T>['config']>
 
     // Utils
@@ -155,11 +177,28 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
       defaultValue: payload?.initialData ?? [],
     }) as Ref<T[]>
 
-    const items = initRef({
+    const modelItems = initRef({
       propName: 'items',
       props,
       defaultValue: [],
     }) as Ref<PivotItem<T>[]>
+
+    const items = computed({
+      get: () => preview.value ? preview.value.items : modelItems.value,
+      set: value => {
+        if (preview.value) {
+          preview.value = { ...preview.value, items: value }
+
+          return
+        }
+
+        modelItems.value = value
+      },
+    }) as Ref<PivotItem<T>[]>
+
+    // The applied configuration, whatever the Pivot shows (the drawer starts its draft from it)
+    const appliedItems = computed(() => modelItems.value)
+    const appliedConfig = computed(() => modelConfig.value)
 
     const rows = computed({
       get() {
@@ -453,6 +492,28 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
     const sourceDataVersion = shallowRef(0)
     let recomputeGeneration = 0
     let lastCompletedTransformKey = ''
+    // The transform key (source data version and layout) of the applied models that rendered, or whose performance
+    // warning the user continued past: Cancel shows them again without asking only for this exact key, so new data
+    // that arrived during a preview asks again. `undefined` while the applied models never rendered (declined)
+    let renderedAppliedKey: string | undefined
+    // Whether the latest transform restores the applied models (signature changes wait for it, see `recomputeIfStale`)
+    let isRestoring = false
+    // The owner's scope stopped and took the transform worker with it: nothing transforms any more
+    let isDisposed = false
+
+    tryOnScopeDispose(() => {
+      isDisposed = true
+      recomputeGeneration++
+    })
+
+    type IPreviewBase = {
+      state: IPivotState
+      isFirstRender: boolean
+    }
+
+    // The applied layout's collapsed groups when the first preview started, for Cancel to bring back. Kept until
+    // a restore or Apply succeeds, so a preview started while a restore still runs returns to the same groups
+    let previewBase: IPreviewBase | undefined
 
     function getAggregationKey(signature: string) {
       return `${sourceDataVersion.value}:${signature}`
@@ -462,11 +523,25 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
       return `${getAggregationKey(aggregation)}:${projection}`
     }
 
+    /**
+     * `commit` writes the candidate to the models (Apply), `preview` only shows it and skips a result that would raise
+     * the performance warning, `restore` shows the models again (Cancel) with the collapsed groups of `base` and without
+     * asking, as they rendered before
+     */
     async function runTransform(payload?: {
       candidateItems?: PivotItem<T>[]
       candidateConfig?: IPivotProps<T>['config']
-      commitConfiguration?: boolean
+      mode?: 'commit' | 'preview' | 'restore'
+      base?: IPreviewBase
     }) {
+      if (isDisposed) {
+        return false
+      }
+
+      const mode = payload?.mode
+      const base = mode === 'restore' ? payload?.base : undefined
+      // A default transform shows the models unless a preview is on screen
+      const rendersModel = mode === 'commit' || mode === 'restore' || (!mode && !preview.value)
       const candidateItems = payload?.candidateItems ?? items.value
       const candidateConfig = payload?.candidateConfig ?? config.value
       const candidateRows = getPivotItemsBySingleUsage(candidateItems, 'row')
@@ -481,17 +556,20 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
       const generation = ++recomputeGeneration
       const nextLayoutSignature = getPivotLayoutSignature(candidateItems)
       const hierarchyChanged = nextLayoutSignature !== pivotLayoutSignature.value
-      const nextState: IPivotState = hierarchyChanged
-        ? {
-            collapsedGroupIds: new Set<string>(),
-            collapsedColumnGroupIds: new Set<string>(),
-          }
-        : {
-            collapsedGroupIds: new Set(state.value.collapsedGroupIds),
-            collapsedColumnGroupIds: new Set(state.value.collapsedColumnGroupIds),
-          }
-      const nextIsFirstRender = shallowRef(hierarchyChanged || isFirstRender.value)
+      // A restore brings back its own collapsed groups; a new hierarchy starts with none collapsed
+      const keptState = base?.state ?? (hierarchyChanged ? undefined : state.value)
+      const nextState: IPivotState = {
+        collapsedGroupIds: new Set<string>(keptState?.collapsedGroupIds),
+        collapsedColumnGroupIds: new Set<string>(keptState?.collapsedColumnGroupIds),
+      }
+      // (as a first render, a restore would replace the groups it brings back with the initial ones)
+      const nextIsFirstRender = shallowRef(!base && (hierarchyChanged || isFirstRender.value))
 
+      // A restore of the applied models as they rendered goes on without asking; one with new data asks
+      const isRestoreApproved = mode === 'restore' && transformKey === renderedAppliedKey
+      let isRestoreAsked = false
+
+      isRestoring = mode === 'restore'
       isTransforming.value = true
       performanceWarning.value = undefined
       transformError.value = undefined
@@ -516,7 +594,24 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
           // changes and standalone CSR retain automatic worker selection.
           useWorker: import.meta.server || nuxtApp.isHydrating ? false : undefined,
           onPerformanceWarning: estimate => {
-            if (generation === recomputeGeneration) {
+            if (generation !== recomputeGeneration) {
+              return
+            }
+
+            // (after the transform starts waiting for the decision, which it does right after this call)
+            if (mode === 'preview') {
+              isPreviewPaused.value = true
+              queueMicrotask(() => cancelPendingTransform('Pivot preview skipped.'))
+            } else if (isRestoreApproved) {
+              queueMicrotask(() => continuePendingTransform())
+            } else {
+              // The applied models wait for the user's decision (an Apply's candidate is not applied yet)
+              if (!mode && rendersModel) {
+                renderedAppliedKey = undefined
+              }
+
+              isRestoreAsked = mode === 'restore'
+
               performanceWarning.value = estimate
             }
           },
@@ -527,14 +622,27 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
           return false
         }
 
-        if (payload?.commitConfiguration) {
-          items.value = candidateItems
-          config.value = candidateConfig
+        if (mode === 'commit') {
+          preview.value = undefined
+          modelItems.value = candidateItems
+          modelConfig.value = candidateConfig
+        } else if (mode === 'preview') {
+          preview.value = { items: candidateItems, config: candidateConfig }
+        } else if (mode === 'restore') {
+          preview.value = undefined
+        }
+
+        if (mode === 'commit' || mode === 'restore') {
+          previewBase = undefined
+        }
+
+        if (rendersModel) {
+          renderedAppliedKey = transformKey
         }
 
         pivotLayoutSignature.value = nextLayoutSignature
         state.value = nextState
-        isFirstRender.value = nextIsFirstRender.value
+        isFirstRender.value = base ? base.isFirstRender : nextIsFirstRender.value
         data.value = result.data
         valueColumns.value = result.valueColumns
         valueHeaderRows.value = result.valueHeaderRows
@@ -551,6 +659,11 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
         return true
       } catch (error) {
         if (error instanceof DOMException && error.name === 'AbortError') {
+          // The user declined the warning of a restore with new data: the applied models show without rows
+          if (isRestoreAsked && generation === recomputeGeneration) {
+            showUnrenderedModels(base)
+          }
+
           return false
         }
 
@@ -562,6 +675,7 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
       } finally {
         if (generation === recomputeGeneration) {
           isTransforming.value = false
+          isRestoring = false
         }
       }
     }
@@ -570,14 +684,134 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
       return runTransform()
     }
 
-    function applyConfiguration(payload: {
+    function recomputeIfStale() {
+      if (getTransformKey(aggregationSignature.value, projectionSignature.value) !== lastCompletedTransformKey) {
+        void recomputeData()
+      }
+    }
+
+    /** Supersedes the transform in flight without starting another */
+    function stopTransform(message: string) {
+      recomputeGeneration++
+      isRestoring = false
+      cancelPendingTransform(message)
+      isTransforming.value = false
+    }
+
+    function previewConfiguration(payload: {
       items: PivotItem<T>[]
       config: IPivotProps<T>['config']
     }) {
+      previewBase ??= {
+        state: {
+          collapsedGroupIds: new Set(state.value.collapsedGroupIds),
+          collapsedColumnGroupIds: new Set(state.value.collapsedColumnGroupIds),
+        },
+        isFirstRender: isFirstRender.value,
+      }
+      isPreviewPaused.value = false
+
       return runTransform({
         candidateItems: payload.items,
         candidateConfig: payload.config,
-        commitConfiguration: true,
+        mode: 'preview',
+      })
+    }
+
+    /**
+     * The applied models never rendered (the user declined their performance warning): show them as they were, without
+     * rows, instead of building the layout the user declined
+     */
+    function showUnrenderedModels(base?: IPreviewBase) {
+      stopTransform('Pivot preview discarded.')
+      preview.value = undefined
+      previewBase = undefined
+      pivotLayoutSignature.value = getPivotLayoutSignature(modelItems.value)
+      state.value = base?.state ?? { collapsedGroupIds: new Set(), collapsedColumnGroupIds: new Set() }
+      isFirstRender.value = base?.isFirstRender ?? true
+      data.value = []
+      valueColumns.value = []
+      valueHeaderRows.value = []
+      columnTree.value = []
+      columnGroupKeys.value = []
+      hasTransformResult.value = false
+      performanceWarning.value = undefined
+      // Settled as declined: only a new Apply or new data asks again
+      renderedAppliedKey = undefined
+      lastCompletedTransformKey = getTransformKey(
+        getPivotAggregationSignature(modelItems.value),
+        getPivotProjectionSignature(modelItems.value, modelConfig.value),
+      )
+    }
+
+    // Back to the applied configuration (Cancel, closing the drawer, or a draft reset to it)
+    async function discardPreview() {
+      const base = previewBase
+
+      isPreviewPaused.value = false
+
+      if (isDisposed) {
+        return false
+      }
+
+      // Nothing shown yet: supersede a preview still in flight
+      if (!preview.value) {
+        if (base) {
+          previewBase = undefined
+          stopTransform('Pivot preview discarded.')
+        }
+
+        return false
+      }
+
+      if (renderedAppliedKey === undefined) {
+        showUnrenderedModels(base)
+
+        return true
+      }
+
+      const restored = await runTransform({
+        candidateItems: modelItems.value,
+        candidateConfig: modelConfig.value,
+        mode: 'restore',
+        base,
+      })
+
+      // Data or Pivot writes that arrived while restoring waited for it
+      if (restored) {
+        recomputeIfStale()
+      }
+
+      return restored
+    }
+
+    async function applyConfiguration(payload: {
+      items: PivotItem<T>[]
+      config: IPivotProps<T>['config']
+    }) {
+      isPreviewPaused.value = false
+
+      // The preview on screen is this configuration: only the models are left to write
+      const key = getTransformKey(
+        getPivotAggregationSignature(payload.items),
+        getPivotProjectionSignature(payload.items, payload.config),
+      )
+
+      if (preview.value && key === lastCompletedTransformKey && !isTransforming.value) {
+        preview.value = undefined
+        previewBase = undefined
+        renderedAppliedKey = key
+        modelItems.value = payload.items
+        modelConfig.value = payload.config
+
+        return true
+      }
+
+      // (a declined performance warning returns to the drawer, where Cancel still restores the applied layout)
+      return runTransform({
+        candidateItems: payload.items,
+        candidateConfig: payload.config,
+        mode: 'commit',
       })
     }
 
@@ -615,14 +849,12 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
 
     watch(sourceData, () => sourceDataVersion.value++, { flush: 'sync' })
 
-    watch(
-      [sourceDataVersion, aggregationSignature, projectionSignature],
-      ([, aggregation, projection]) => {
-        if (getTransformKey(aggregation, projection) !== lastCompletedTransformKey) {
-          recomputeData()
-        }
-      },
-    )
+    watch([sourceDataVersion, aggregationSignature, projectionSignature], () => {
+      // A restore under way shows the applied models next and checks again once it has
+      if (!isRestoring) {
+        recomputeIfStale()
+      }
+    })
 
     // A paused transform must render its warning so the user can continue it.
     function initialize() {
@@ -649,6 +881,7 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
       collapseConfig,
       performance,
       config,
+      appliedConfig,
       ui,
 
       // Utils
@@ -663,6 +896,7 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
       performanceWarning,
       hasTransformResult,
       isConfigurationOpen,
+      isPreviewPaused,
       transformError,
       fn,
 
@@ -691,6 +925,8 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
       fetchAndSetData,
       recomputeData,
       applyConfiguration,
+      previewConfiguration,
+      discardPreview,
       continueTransform,
       cancelTransform,
       returnToConfiguration,
@@ -701,6 +937,7 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
 
       // Pivot config
       items,
+      appliedItems,
       rows,
       displayRowFields,
       displayRowFieldCount,

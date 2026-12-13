@@ -83,6 +83,16 @@ const preset = computed(() => {
   return presets[props.preset as keyof typeof presets] ?? null
 })
 
+// A single-line label is trimmed to its capitals so it centres on its letters in any font. A wrapping (`noTruncate`),
+// stacked or `auto`-sized label is not: its height would shrink (an `auto` button has no minimum height)
+const labelOverflowClass = computed(() => {
+  if (props.noTruncate) {
+    return 'overflow-hidden'
+  }
+
+  return props.stacked || props.size === 'auto' ? 'truncate' : 'text-trim-ellipsis'
+})
+
 // Styled below, a container query per size
 const labelBreakpointClass = computed(() => {
   const hasLabel = label.value || slots.label
@@ -254,7 +264,7 @@ const rootLabel = computed(() => {
           v-if="label"
           data-slot="label"
           class="btn-label"
-          :class="[appearance.labelClass, noTruncate ? 'overflow-hidden' : 'truncate']"
+          :class="[appearance.labelClass, labelOverflowClass]"
           :style="appearance.labelStyle"
         >
           {{ label }}
@@ -272,7 +282,7 @@ const rootLabel = computed(() => {
         v-if="label"
         data-slot="label"
         class="btn-label"
-        :class="[appearance.labelClass, noTruncate ? 'overflow-hidden' : 'truncate']"
+        :class="[appearance.labelClass, labelOverflowClass]"
         :style="appearance.labelStyle"
       >
         {{ label }}
@@ -375,7 +385,7 @@ const rootLabel = computed(() => {
           v-if="label"
           data-slot="label"
           class="btn-label"
-          :class="[appearance.labelClass, noTruncate ? 'overflow-hidden' : 'truncate']"
+          :class="[appearance.labelClass, labelOverflowClass]"
           :style="appearance.labelStyle"
         >
           {{ label }}
@@ -393,7 +403,7 @@ const rootLabel = computed(() => {
         v-if="label"
         data-slot="label"
         class="btn-label"
-        :class="[appearance.labelClass, noTruncate ? 'overflow-hidden' : 'truncate']"
+        :class="[appearance.labelClass, labelOverflowClass]"
         :style="appearance.labelStyle"
       >
         {{ label }}

@@ -35,7 +35,7 @@
     "rowsFound": "Rows: {count}",
     "noSavedLayouts": "No saved layouts yet",
     "totalsLabel": "Total",
-    "export": "Export | Exporty",
+    "export": "Export | Exports",
     "tooManyData": "The table is optimized for ~100,000 rows of data. A higher number of data may cause issues.",
     "searchPossibleInColumns": "Search is possible in columns",
     "nonSearchableColumnsInfo": "For filtering other columns, please use the table filter",
@@ -99,6 +99,10 @@
     "columnOptions": "Options for {column}",
     "columnFiltersHint": "Filters that were created via column filtering",
     "columnsSelected": "Selected columns",
+    "columnsVisible": "{visible} of {total} visible",
+    "unsavedChanges": "{count} unsaved",
+    "searchHint": "search",
+    "applyHint": "apply",
     "layout": {},
     "layoutDelete": "Delete layout",
     "nonInteractiveFilter": "Filtered manually",
@@ -237,7 +241,8 @@
     "back": "Back",
     "menu": "Menu",
     "home": "Home",
-    "language": "Language"
+    "language": "Language",
+    "loadMore": "Load more"
   },
   "eventCalendar": {
     "previous": "Previous days",
@@ -297,6 +302,8 @@
     "configurePivot": "Configure pivot",
     "fieldsCount": "{count} fields",
     "unsavedChanges": "{count} unsaved",
+    "previewPaused": "Preview paused",
+    "previewPausedHint": "This layout is large, so it is not previewed. Apply renders it.",
     "searchFields": "Search fields",
     "inUse": "In use",
     "available": "Available",
@@ -333,5 +340,15 @@
     "valueChanged": "Value changed",
     "originalValue": "Original value",
     "newValue": "New value"
+  },
+  "timeline": {
+    "complete": "Complete",
+    "current": "Current",
+    "upcoming": "Upcoming"
+  },
+  "list": {
+    "loadError": "The items could not be loaded",
+    "loadMoreError": "More items could not be loaded",
+    "retry": "Retry"
   }
 }

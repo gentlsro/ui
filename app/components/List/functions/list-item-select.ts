@@ -5,7 +5,7 @@ import type { IListItemToAdd } from '../types/list-item-to-add.type'
 
 // Functions
 import { listHandleAdd } from './list-handle-add'
-import { getListItemEmitValue, getListItemKey } from './helpers'
+import { getListItemEmitValue, getListItemKey, getListSelectedValues } from './helpers'
 
 // Components
 import type { ISearchInputExpose } from '../../Inputs/TextInput/types/search-input-expose.type'
@@ -19,6 +19,31 @@ export function shouldListPickFocusSearch(
   searchConfig: IListProps['searchConfig'],
 ) {
   return pointerType === 'mouse' && searchConfig?.inputProps?.autofocus !== false
+}
+
+/**
+ * With the selection off, the "new item" row only adds the item (`add:item`, kept in `addedItems` unless
+ * `noLocalAdd`); the added items add up as in a multi selection. The search is cleared afterwards
+ */
+export function listItemAdd(payload: {
+  item: IListItemToAdd
+  addedItems: Ref<IListItemToAdd[]>
+  addConfig: IListProps['addConfig']
+  emits: IListEmitFncs
+  itemKey?: string
+  itemLabel?: IListProps['itemLabel']
+  searchInput: ISearchInputExpose | undefined
+  validation: IValidation
+}) {
+  const { item, validation, searchInput, ...rest } = payload
+
+  if (!validation.validate().isValid) {
+    return
+  }
+
+  listHandleAdd({ ...rest, item, isMulti: true, isSelected: false, isNewItem: true })
+  validation.reset()
+  nextTick(() => searchInput?.clear(true))
 }
 
 export async function listItemSelect(payload: {
@@ -62,33 +87,27 @@ export async function listItemSelect(payload: {
   const isEmitKey = !!selectionConfig?.emitKey
   const isMulti = selectionConfig?.multi
   const isClearable = isNil(clearable) ? true : clearable
-
-  const model = Array.isArray(selection.value)
-    ? selection.value
-    : selection.value ? [selection.value] : []
+  const emptyValue = selectionConfig?.emptyValue
+  const model = getListSelectedValues(selection.value, emptyValue)
 
   // Unselect
   if (isSelected) {
     emits.unselect(item)
 
     if (isMulti) {
-      selection.value = model.filter(s => getListItemKey(s, itemKey) !== item.id)
-    }
+      const remaining = model.filter(s => getListItemKey(s, itemKey) !== item.id)
 
-    // When the single selection is clearable, we just remove it
-    else if (isClearable) {
-      selection.value = undefined
-    }
-
-    // When the single selection is not clearable, we want to trigger the `selection`
-    // event to potentially hide `Menu` or similar
-    else {
+      selection.value = remaining.length || emptyValue === undefined ? remaining : emptyValue
+    } else if (isClearable) {
+      // When the single selection is clearable, it becomes the `emptyValue`
+      selection.value = emptyValue
+    } else {
+      // When the single selection is not clearable, we want to trigger the `selection`
+      // event to potentially hide `Menu` or similar
       emits.select(item)
     }
-  }
-
-  // Select
-  else {
+  } else {
+    // Select
     if ('_isNew' in item) {
       const { isValid } = validation.validate()
 

@@ -39,6 +39,14 @@ export type IDrawerProps = {
   closeOnClickOutside?: boolean
 
   /**
+   * Whether Escape closes the drawer (only when no menu or dialog is open
+   * above it)
+   *
+   * @default undefined => only an absolutely positioned drawer closes
+   */
+  closeOnEscape?: boolean
+
+  /**
    * Selectors of the elements that should not trigger the close event when clicking outside
    */
   ignoreClickOutside?: string[]

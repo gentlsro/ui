@@ -78,7 +78,7 @@ export type ICheckboxProps = {
 
   /**
    * Classes for the parts, merged over `checkboxTheme`: `base` (the root), `box`, `input`, `check`, `dash`, `label`.
-   * One that conflicts with a default replaces it (`{ box: 'rounded-full' }` drops `rounded`). A part given here
+   * One that conflicts with a default replaces it (`{ box: 'rounded-full' }` drops `rounded-sm`). A part given here
    * replaces that part's class from the app config (`checkbox.props.ui`)
    */
   ui?: ICheckboxUi

@@ -105,9 +105,28 @@ page that handles Archive in `CrudBtns` or `MainBar`: check those before upgradi
   `hasPrev`. Every part is styleable through `ui` with `is-active`, `is-completed`, `is-upcoming`, `is-error`
   and `is-disabled` state selectors. Steps register through `provide` / `inject` (no slot VNode inspection), so
   the server renders the full navigation and the structure stays compatible with Vue Vapor.
+- **Drawer `closeOnEscape`**: Escape closes a drawer that is not absolutely positioned too (by default only an
+  absolute one closes). Escape reaches it only while no menu or dialog is open above it.
+- **`listKeyboardOptionsKey`** (from `List/composables/useListKeyboard`): `provide` it with
+  `{ hideOnTab: false }` so Tab in the Lists below only moves the focus instead of closing the overlay they are in,
+  or with `{ submitForm: false }` so Ctrl/Cmd+Enter does not submit the enclosing Form.
 
 ### Changed
 
+- **Plural forms (Utilities):** the i18n config now sets custom `pluralRules`
+  (`app/i18n/plural-rules.ts`), which changes the form `$t(key, n)` picks. Czech three-form messages are
+  `1 | 2–4 | 0 and 5+`, and a fraction takes the second form ("2,5 hodiny"); English is `singular | plural`, and a
+  three-form English message picks its second form for every count but 1. A two-form message is singular | plural in
+  both. A three-form message with count 0 no longer picks its first form (vue-i18n's default): in Czech it picks the
+  last form. Apps with `zero | one | many` messages must reorder them or handle 0 separately.
+- **Table column selection opens in a right-side drawer** (like the Pivot configuration) instead of a dialog: a
+  header with the unsaved-change count and Close, the available and selected column lists side by side (tabs below
+  560px), and Reset / Cancel / Apply in the footer. Changes still wait for Apply; Escape, Cancel and a press outside
+  drop them, `/` focuses the search and Ctrl/⌘+Enter applies. Configure it with the new
+  `columnSelectionDrawerProps`. `columnSelectionDialogProps` is deprecated: only its `title`, `persistent`,
+  `noTransition`, `ignoreClickOutside` and `beforeHideFnc` still apply; `columnSelectionDrawerProps.title` wins
+  over its `title`. Opening puts the focus in the search, closing from inside gives it back to the trigger. Tests
+  that found the dialog use `[data-slot="column-selection-drawer"]`.
 - **Table defaults:** no zebra rows, a white header in light mode, lighter borders, and the
   column menu button only shows on hover (or while the column is sorted / filtered).
 - **Numeric columns are right-aligned**: `decimal`, `currency`, `percent` and every type in
@@ -162,6 +181,48 @@ page that handles Archive in `CrudBtns` or `MainBar`: check those before upgradi
 
 ### Fixed
 
+- Table column selection in a Dialog: Escape closes only the drawer, `/` and Ctrl/⌘+Enter work, Tab in its
+  lists no longer closes the Dialog and Ctrl/⌘+Enter no longer submits the Form around the table. The drawer
+  stacks above the Dialog, and a tooltip, toast or unrelated menu no longer blocks its shortcuts: only a menu or
+  dialog opened above it does. One Escape closes it once (`beforeHideFnc` runs once), and the configured `width`
+  follows `columnSelectionDrawerProps` changes. Below 560px its tabs follow the tabs pattern (arrow keys, Home /
+  End, linked panels).
+- Focusing an input in a drawer that sits in a Dialog no longer closes the Dialog; only the overlays opened above
+  the drawer close. Drawers decide "a menu is open above me" from the layer stack, so a press outside a drawer in a
+  Dialog closes it.
+- Escape or Enter while composing text (IME) no longer closes or applies the Pivot configuration.
+
+- List: a failed `loadData.fnc` call no longer looks like an empty result. Every failure (first page, next page,
+  `refresh({ reloadData: true })`, remote search) is caught, emitted as the new `error:load` event and shown with
+  Retry: in place of "No data" when there are no rows, below the rows when there are (a failed next page keeps the
+  loaded rows and stops asking for more until Retry). The message is announced (`role="alert"`). Replace it with the
+  `load-error` slot (`{ error, retry }`) and style it with `ui.loadError` (`data-slot="load-error"`, `data-inline`
+  below rows). A failed remote search now emits `error:load` instead of `error:search`; `error:search` and the
+  `search-error` slot are for a failing `searchConfig.fnc` only. New strings: `list.loadError`,
+  `list.loadMoreError`, `list.retry`. Only a failed next page says that more items could not be loaded; a failed
+  refresh or remote search that keeps the rows says the items could not be loaded.
+- List: `selectionConfig.emptyValue` is applied: a selection that becomes empty (clearing a single selection,
+  unselecting the last item of a multi selection) is set to `emptyValue` instead of `undefined` / `[]`, and a
+  selection equal to `emptyValue` counts as empty everywhere (the rows' selected state, the next pick, the model
+  built): with `emptyValue: 0`, the row keyed `0` is not shown selected after clearing, and an array `emptyValue`
+  is not extended by the next pick. Without `emptyValue` nothing changes.
+- List: with `addConfig.enabled` and the selection off, choosing the new-item row adds the item (`add:item`, kept in
+  `addedItems` unless `noLocalAdd`) and clears the search. Before, it did nothing. The default new record takes the
+  row's label also with a custom `itemLabel` (before, `itemLabel: 'name'` added a record without key and label).
+- Selector: selected options keep their labels when the options no longer hold them (a remote search replaced
+  them, `clearOptionsOnMenuHide` cleared them). Before, a multi `emitKey` Selector showed a chip's raw key.
+- Selector: while an input method composes (a Japanese conversion, a dead key's accent), the search field shows the
+  text but the search (filtering, `loadData`) waits until the text is committed.
+- Selector: `name` submits the value to a native form: one hidden input per selected option's key (`optionKey`, also
+  without `emitKey`), none when empty, as a `<select>` does. Before, it only set an attribute on the control.
+- Selector: `preselectFirst` also picks when the options come after setup (the parent passes them later). It still
+  picks once: not after the value is cleared, and not from options loaded for the open menu. A multi Selector now
+  preselects `[first]` instead of a single value. Options the parent adds in place (`options.push(...)`) count too.
+- Selector: closing the menu while an input method composes no longer keeps the composed text: the search field
+  shows the search when the menu opens again.
+- Pivot: Cancel after the data changed during a configuration preview asks again when the restored layout raises
+  the performance warning. Before, a layout that had rendered once was restored without asking, also with much
+  larger data.
 - Tooltip: a press closes a hover tooltip until the pointer leaves, so it never covers the menu the press opened;
   touch never opens a hover tooltip, keyboard focus still does.
 - Dialog: a dialog with `noOverlay` leaves the page's scroll unlocked, and the page reserves the scrollbar's

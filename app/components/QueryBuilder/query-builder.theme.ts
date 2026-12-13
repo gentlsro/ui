@@ -88,7 +88,7 @@ export const queryBuilderTheme = tv({
     editor: 'flex min-w-[min(17.5rem,calc(100vw-2rem))] max-w-full flex-col gap-2 p-3',
     editorHeader: 'flex items-center justify-between gap-4 text-xs font-medium text-subtle',
     editorHint: 'flex items-center gap-1 font-normal',
-    editorKbd: 'inline-flex h-4.5 items-center rounded border border-line bg-surface-alt px-1 font-sans text-[10px] leading-none',
+    editorKbd: 'inline-flex h-4.5 items-center rounded-sm border border-line bg-surface-alt px-1 font-sans text-[10px] leading-none',
 
     // Inputs
     booleanInput: 'flex flex-wrap items-center gap-1 p-[3px]',

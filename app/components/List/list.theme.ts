@@ -30,6 +30,8 @@ export const listTheme = tv({
     checkbox: 'pointer-events-none shrink-0 self-start',
     loading: 'flex items-center justify-center py-3',
     noData: 'px-3 pt-2 pb-4 text-xs text-muted',
+    // (a failed load: in place of the rows when there are none, else below them; `data-inline` below rows)
+    loadError: 'flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 pt-2 pb-4 text-xs text-danger-ink data-[inline]:pb-2',
     // (the line between rows where a dragged row lands, in a virtual list)
     dropIndicator: 'pointer-events-none absolute top-0 right-0 left-3 z-1 h-0.5 bg-primary-ink [transform:translateY(calc(var(--translateY)*1px))]',
     dropIndicatorIcon: 'relative -left-3 size-4 rounded-custom bg-surface text-primary-ink',

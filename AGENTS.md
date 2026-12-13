@@ -86,7 +86,7 @@ From a prepared Nuxt host, run `bun run catalog Btn` or `bun run catalog --searc
 If the host has no catalog script, run `bun <Utilities directory>/scripts/catalog.mjs` with the same arguments.
 Check `propDetails`, `models`, `eventSignatures`, `slots` and `uiCallbacks` before composing a component. Defaults are source expressions before host overrides. Inspect the source for any `unresolved` entries.
 
-This layer has 261 components (including internal files) and 71 callable or constructable exports. Pass several names in one command to share compiler work.
+This layer has 269 components (including internal files) and 71 callable or constructable exports. Pass several names in one command to share compiler work.
 
 - `Btn` ([source](app/components/Button/Btn.vue))
 - `Checkbox` ([source](app/components/Checkbox/Checkbox.vue))
@@ -99,5 +99,5 @@ This layer has 261 components (including internal files) and 71 callable or cons
 - `bun run catalog --recipe ui/validated-form` — Validate text, a selection and a file together with Zod and focus the first invalid field.
 - `bun run catalog --recipe ui/ark-form` — Validate nested address fields with ArkType and a named form scope.
 
-<!-- API digest 50edeeded94625e5c81d3c8d3c5df3ac63571f74ee28c62a2415baf8911fcf1c -->
+<!-- API digest fa226afb93da0daed56ae3e7297a52fe4f5651ec338077267d4568f97b70b75e -->
 <!-- gentl-catalog:end -->

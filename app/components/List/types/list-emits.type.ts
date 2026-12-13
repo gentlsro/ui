@@ -7,7 +7,10 @@ export type IListEmits = {
   (e: 'update:search', value: IListProps['search']): void
   (e: 'update:addedItems', value: IListProps['addedItems']): void
   (e: 'update:selection', value: IListProps['selection']): void
+  /** The `searchConfig.fnc` (local search) failed */
   (e: 'error:search', error: unknown): void
+  /** A `loadData.fnc` call failed: the first page, the next page, a refresh or a remote search */
+  (e: 'error:load', error: unknown): void
   (e: 'submit'): void
   (e: 'select:item', item: IListItem): void
   (e: 'unselect:item', item: IListItem): void

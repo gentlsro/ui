@@ -6,6 +6,8 @@ export type IListSlots = {
   'noData'?: () => any
   'loading'?: () => any
   'search-error'?: (props: { error: unknown }) => any
+  /** A failed `loadData.fnc` call; `retry` repeats it */
+  'load-error'?: (props: { error: unknown, retry: () => Promise<void> }) => any
   'move-handle'?: () => any
 
   'search': (props: {

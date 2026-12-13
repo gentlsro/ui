@@ -68,9 +68,12 @@ const SUMMARY_OPTIONS = [
 
 const {
   title,
-  items,
-  config,
+  appliedItems,
+  appliedConfig,
   applyConfiguration,
+  previewConfiguration,
+  discardPreview,
+  isPreviewPaused,
   cancelTransform,
   transformError,
   performanceWarning,
@@ -198,15 +201,16 @@ function clonePivotItem(item: PivotItem<T>) {
   return clone
 }
 
+// From the applied models, not what the Pivot shows: a preview Cancel is still restoring may be on screen
 function resetDraftItems() {
-  const seeded = items.value.map(clonePivotItem)
+  const seeded = appliedItems.value.map(clonePivotItem)
   normalizePivotMeasureIds(seeded)
   normalizePivotConfigurationUsage(seeded)
 
   draftItems.value = seeded
-  draftValuesOnRows.value = !!config.value?.valuesOnRows
+  draftValuesOnRows.value = !!appliedConfig.value?.valuesOnRows
   appliedItemsSnapshot.value = seeded.map(clonePivotItem)
-  appliedValuesOnRowsSnapshot.value = !!config.value?.valuesOnRows
+  appliedValuesOnRowsSnapshot.value = !!appliedConfig.value?.valuesOnRows
   pickingRole.value = null
   expandedMeasureId.value = null
 }
@@ -587,27 +591,76 @@ function handleClose() {
   emit('close')
 }
 
-async function handleSubmit() {
-  normalizeDraftUsage()
+// The Pivot shows the draft as it changes; the models change only on Apply, and closing without it restores them.
+// Edits come in bursts (a drop moves several usages), so the preview waits for a short pause
+const PREVIEW_DELAY_MS = 150
+let previewTimer: ReturnType<typeof setTimeout> | undefined
+// While Apply waits (e.g. for its performance warning), a preview would supersede it and dismiss the warning
+let isApplying = false
 
-  // Draft is the source of truth on apply; re-clone so we never submit shared
-  // reactive usage references from the live `items` computed.
+function cancelScheduledPreview() {
+  clearTimeout(previewTimer)
+  previewTimer = undefined
+}
+
+function previewDraft() {
+  previewTimer = undefined
+
+  if (!props.isOpen) {
+    return
+  }
+
+  // A draft back at the applied configuration shows the applied one again
+  if (!changeCount.value) {
+    void discardPreview()
+
+    return
+  }
+
+  void previewConfiguration(getDraftConfiguration())
+}
+
+// The draft as the Pivot takes it: cloned (no reactive usage shared with the draft) and normalized
+function getDraftConfiguration() {
   const nextItems = draftItems.value.map(clonePivotItem)
+  normalizePivotConfigurationUsage(nextItems)
 
-  const applied = await applyConfiguration({
+  return {
     items: nextItems,
     config: {
-      ...config.value,
+      ...appliedConfig.value,
       valuesOnRows: draftValuesOnRows.value,
     },
-  })
+  }
+}
 
-  if (applied) {
-    emit('submit')
+watch([draftItems, draftValuesOnRows], () => {
+  cancelScheduledPreview()
+
+  if (!isApplying) {
+    previewTimer = setTimeout(previewDraft, PREVIEW_DELAY_MS)
+  }
+}, { deep: true })
+
+async function handleSubmit() {
+  cancelScheduledPreview()
+  isApplying = true
+
+  try {
+    if (await applyConfiguration(getDraftConfiguration())) {
+      emit('submit')
+    }
+  } finally {
+    isApplying = false
   }
 }
 
 function handleGlobalKeydown(event: KeyboardEvent) {
+  // Escape and Enter while composing (IME) belong to the composition
+  if (event.isComposing || event.keyCode === 229) {
+    return
+  }
+
   if (!props.isOpen || performanceWarning.value) {
     return
   }
@@ -661,7 +714,10 @@ useEventListener(typeof window !== 'undefined' ? window : undefined, 'keydown', 
 
 watch(() => props.isOpen, async isOpen => {
   if (!isOpen) {
+    cancelScheduledPreview()
     cancelTransform()
+    // (after Apply there is no preview left: this only restores a configuration closed without it)
+    void discardPreview()
     pickingRole.value = null
     expandedMeasureId.value = null
 
@@ -681,7 +737,9 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  cancelScheduledPreview()
   cancelTransform()
+  void discardPreview()
 })
 </script>
 
@@ -720,6 +778,19 @@ onBeforeUnmount(() => {
           aria-hidden="true"
         />
         {{ $t('pivot.unsavedChanges', { count: changeCount }) }}
+      </span>
+
+      <span
+        v-if="isPreviewPaused && changeCount > 0"
+        data-slot="preview-paused"
+        class="inline-flex h-5.5 shrink-0 items-center gap-1 rounded-full bg-info/12 px-2 text-[0.6875rem] font-medium text-info-ink"
+        :title="$t('pivot.previewPausedHint')"
+      >
+        <span
+          class="i-lucide:pause size-3"
+          aria-hidden="true"
+        />
+        {{ $t('pivot.previewPaused') }}
       </span>
 
       <Btn

@@ -2,7 +2,7 @@
   "file": {
     "self": "Soubor | Soubory",
     "add": "Přidat soubor | Přidat soubory",
-    "upload": "Nahrát soubor kliknutím zde nebo přetažením soubor | Nahrát soubory kliknutím zde nebo přetažením souborů",
+    "upload": "Nahrát soubor kliknutím zde nebo přetažením souboru | Nahrát soubory kliknutím zde nebo přetažením souborů",
     "download": "Stáhnout soubor",
     "added": "Soubor k nahrání",
     "added2": "Přidaný soubor | Přidané soubory",
@@ -67,7 +67,7 @@
     "freezeColumn": "Ukotvit sloupec {column}",
     "addFilter": "Přidat podmínku",
     "removeAllFilters": "Odebrat všechny filtry",
-    "export": "Exporty",
+    "export": "Export | Exporty",
     "removeQueryBuilderFilters": "Odebrat filtry",
     "layoutSave": "Uložit rozložení tabulky",
     "layoutNameTaken": "Tento název už používá jiné rozložení.",
@@ -93,6 +93,10 @@
     "columnFilters": "Filtry sloupců",
     "columnFiltersHint": "Filtry vytvořené pomocí filtrování sloupců",
     "columnsSelected": "Zvolené sloupce",
+    "columnsVisible": "{visible} z {total} zobrazeno",
+    "unsavedChanges": "{count} neuloženo",
+    "searchHint": "hledat",
+    "applyHint": "použít",
     "emptyFilters": "Prázdné filtry",
     "emptySorting": "Řzaení není nastaveno",
     "exactFilter": "přesný",
@@ -237,7 +241,8 @@
     "back": "Zpět",
     "menu": "Menu",
     "home": "Domů",
-    "language": "Jazyk"
+    "language": "Jazyk",
+    "loadMore": "Načíst další"
   },
   "eventCalendar": {
     "previous": "Předchozí dny",
@@ -297,6 +302,8 @@
     "configurePivot": "Konfigurace pivotu",
     "fieldsCount": "{count} polí",
     "unsavedChanges": "{count} neuloženo",
+    "previewPaused": "Náhled pozastaven",
+    "previewPausedHint": "Rozložení je velké, proto se nezobrazuje v náhledu. Vykreslí ho tlačítko Aplikovat.",
     "searchFields": "Hledat pole",
     "inUse": "Použité",
     "available": "Dostupné",
@@ -333,5 +340,15 @@
     "valueChanged": "Hodnota změněna",
     "originalValue": "Původní hodnota",
     "newValue": "Nová hodnota"
+  },
+  "timeline": {
+    "complete": "Dokončeno",
+    "current": "Probíhá",
+    "upcoming": "Čeká"
+  },
+  "list": {
+    "loadError": "Položky se nepodařilo načíst",
+    "loadMoreError": "Další položky se nepodařilo načíst",
+    "retry": "Zkusit znovu"
   }
 }

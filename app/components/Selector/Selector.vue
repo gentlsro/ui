@@ -14,6 +14,7 @@ import { useInputValidationUtils } from '../Inputs/functions/useInputValidationU
 // Store
 import { SELECTOR_ID_KEY, useSelectorStore } from './stores/selector.store'
 import { selectorTransformOptions } from './functions/selector-transform-options'
+import { getSelectorValueKeys } from './functions/selector-option-cache'
 import { getListItemEmitValue, getListItemKey } from '../List/functions/helpers'
 
 // Theme
@@ -78,6 +79,13 @@ const {
 } = useSelectorStore({ props })
 
 const mergedProps = computed(() => getComponentMergedProps('selector', props))
+
+// The selected options' keys: a native form gets one hidden input per key under `name`, as from a `<select>`
+const selectedKeys = computed(() => getSelectorValueKeys({
+  value: model.value,
+  optionKey: props.optionKey ?? 'id',
+  emptyValue: props.emptyValue,
+}))
 
 // Field
 const {
@@ -205,17 +213,22 @@ function handleKeydown(ev: KeyboardEvent) {
   handleFocusOrClick(ev)
 }
 
-// Options
-syncRef(
-  optionsOriginal,
+// Options: the parent's options become the internal ones, also when the parent changes its array in place (`push`),
+// and the internal ones (loaded by `immediateFetch`) go back to the parent. Each side ignores the write it causes
+const { ignoreUpdates: ignoreOptionsUpdates } = watchIgnorable(
   options,
-  {
-    immediate: true,
-    direction: 'both',
-    transform: {
-      ltr: left => selectorTransformOptions(left, props),
-    },
-  },
+  items => ignoreOptionsOriginalUpdates(() => {
+    optionsOriginal.value = items
+  }),
+  { flush: 'sync' },
+)
+
+const { ignoreUpdates: ignoreOptionsOriginalUpdates } = watchIgnorable(
+  optionsOriginal,
+  items => ignoreOptionsUpdates(() => {
+    options.value = selectorTransformOptions(items, props)
+  }),
+  { immediate: true, deep: 1, flush: 'sync' },
 )
 
 const hasClearButton = computed(() => {
@@ -255,26 +268,46 @@ const menuProps = computed(() => {
   return _menuProps
 })
 
-// Preselect first
-function preselectFirst() {
-  const isEmpty = isNil(model.value)
-    || model.value === props.emptyValue
-    || model.value === ''
+// Preselect first: once, when the first options come while the value is empty (at setup, after `immediateFetch` or
+// when the parent passes them later). A value set first, or options loaded for the open menu (the user is choosing),
+// end it, so clearing the value never picks again
+let isPreselectSettled = !props.preselectFirst
 
-  if (props.preselectFirst && isEmpty) {
+watch(
+  [options, model],
+  () => {
+    if (isPreselectSettled) {
+      return
+    }
+
+    if (selectedKeys.value.length) {
+      isPreselectSettled = true
+
+      return
+    }
+
     const firstOption = options.value[0]
 
-    if (firstOption) {
-      model.value = getListItemEmitValue(firstOption, {
-        emitKey: props.emitKey,
-        itemKey: props.optionKey,
-        itemByKey: { [getListItemKey(firstOption, props.optionKey)]: firstOption },
-      })
+    if (!firstOption) {
+      return
     }
-  }
-}
 
-preselectFirst()
+    isPreselectSettled = true
+
+    if (isPickerActive.value) {
+      return
+    }
+
+    const value = getListItemEmitValue(firstOption, {
+      emitKey: props.emitKey,
+      itemKey: props.optionKey,
+      itemByKey: { [getListItemKey(firstOption, props.optionKey)]: firstOption },
+    })
+
+    model.value = props.multi ? [value] : value
+  },
+  { immediate: true },
+)
 
 // Styles: the shell's parts, with the frame of an open menu merged into its border
 const theme = computed(() => {
@@ -325,7 +358,6 @@ if (props.immediateFetch && mergedProps.value.loadData?.fnc) {
     }
 
     options.value = res.items
-    preselectFirst()
   })
 }
 </script>
@@ -440,6 +472,18 @@ if (props.immediateFetch && mergedProps.value.loadData?.fnc) {
           />
         </slot>
       </div>
+    </template>
+
+    <!-- Native form value: outside the content slot, so it is there before the menu mounts and with a custom content -->
+    <template v-if="name">
+      <input
+        v-for="key in selectedKeys"
+        :key
+        type="hidden"
+        :name
+        :value="key"
+        :disabled
+      >
     </template>
 
     <!-- Menu -->

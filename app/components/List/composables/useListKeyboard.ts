@@ -7,6 +7,28 @@ import { useListCombobox } from './useListCombobox'
 // Provide / Inject
 import { formSubmitKey } from '../../Form/provide/form.provide'
 
+export type IListKeyboardOptions = {
+  /**
+   * Tab closes the overlay the List is in (`$hide()`)
+   *
+   * @default true
+   */
+  hideOnTab?: boolean
+
+  /**
+   * Ctrl/Cmd+Enter also submits the enclosing Form
+   *
+   * @default true
+   */
+  submitForm?: boolean
+}
+
+/**
+ * Changes how the Lists inside a container handle keys: a drawer that is no
+ * overlay of its own and applies on Ctrl/Cmd+Enter keeps Tab and that key
+ */
+export const listKeyboardOptionsKey: InjectionKey<IListKeyboardOptions> = Symbol('__listKeyboardOptions')
+
 /** How far each navigation key moves the highlight; PageUp/PageDown past an end wrap to the other one */
 const STEPS: Record<string, number> = {
   ArrowDown: 1,
@@ -27,6 +49,7 @@ export function useListKeyboard(config: { onSubmit: () => void }) {
 
   // Injections
   const formSubmit = inject(formSubmitKey, () => {})
+  const keyboardOptions = inject(listKeyboardOptionsKey, {})
 
   // Store
   const {
@@ -140,7 +163,7 @@ export function useListKeyboard(config: { onSubmit: () => void }) {
     switch (ev.key) {
       case 'Tab':
         // A combobox closes as the focus leaves its input
-        if (!combobox) {
+        if (!combobox && keyboardOptions.hideOnTab !== false) {
           $hide()
         }
 
@@ -153,7 +176,7 @@ export function useListKeyboard(config: { onSubmit: () => void }) {
 
           // Inside the `<form>` the key bubbles to the Form's own Ctrl+Enter handler; a teleported List (a menu)
           // reaches its Form only through the injected submit
-          if (!target?.closest('form')) {
+          if (!target?.closest('form') && keyboardOptions.submitForm !== false) {
             formSubmit()
           }
         } else if (!isOwnControl && !combobox) {

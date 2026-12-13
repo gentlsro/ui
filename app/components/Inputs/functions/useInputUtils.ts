@@ -375,7 +375,10 @@ export function useInputUtils(options: IInputUtilsOptions) {
       const shouldHideFloating = !props.noHideFloating
 
       if (shouldHideFloating && (isFocusEvent || isSelectEvent)) {
-        const inputMenu = inputElement.value?.closest('.floating-element')
+        // Only the overlays opened above the one the input is in (a menu, or a
+        // drawer that sits in a dialog)
+        const input = inputElement.value
+        const inputMenu = input && (getHideableLayerBelow(input) ?? input.closest('.floating-element'))
 
         $hide({ all: true, ignoreUntilEl: props.hideUntilEl ?? inputMenu })
       }

@@ -265,7 +265,7 @@ function handleOpenLightbox() {
         v-else-if="isUploading"
         :label="progress => `${$t('file.uploading')} · ${formatNumber(progress)}%`"
         :progress="uploadProgress"
-        class="h-6! w-full"
+        size="md"
       />
 
       <!-- Uploaded - Download button -->

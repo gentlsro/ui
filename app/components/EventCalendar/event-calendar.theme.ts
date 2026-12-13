@@ -96,7 +96,7 @@ export const eventCalendarTheme = tv({
     ].join(' '),
     // (the week's track, under the day numbers; bars sit in lanes from its top)
     monthTrack: 'absolute inset-x-0 top-8 bottom-0 select-none data-[editable]:cursor-crosshair',
-    monthMore: 'absolute bottom-0.5 z-[2] truncate rounded px-1 text-left text-[11px] font-medium text-subtle outline-none hover:bg-hover hover:text-ink focus-visible:focus-ring',
+    monthMore: 'absolute bottom-0.5 z-[2] truncate rounded-sm px-1 text-left text-[11px] font-medium text-subtle outline-none hover:bg-hover hover:text-ink focus-visible:focus-ring',
     // Timeline
     timeline: 'grid min-w-fit grid-cols-[10rem_auto]',
     timelineCorner: 'sticky top-0 left-0 z-30 border-r border-b border-line bg-surface',

@@ -13,7 +13,7 @@ import { useListDragAndDrop } from '../composables/useListDragAndDrop'
 import { getListItemKey } from '../functions/helpers'
 import { listFetchData } from '../functions/list-fetch-data'
 import { useListItemsTransformer } from '../functions/build-list-items'
-import { listItemSelect, shouldListPickFocusSearch } from '../functions/list-item-select'
+import { listItemAdd, listItemSelect, shouldListPickFocusSearch } from '../functions/list-item-select'
 import { listHandleAddSearch } from '../functions/list-handle-add-search'
 import { isListItemSelected } from '../functions/helpers/is-list-item-selected'
 import { getListDefaultSortBy } from '../functions/helpers/get-list-default-sort-by'
@@ -36,6 +36,8 @@ function createStore(injectionKey?: string) {
     let disposed = false
     let pendingTransformCommit: (() => void) | undefined
     const searchError = shallowRef<unknown>()
+    // Every failed `loadData.fnc` call (first page, next page, refresh, remote search)
+    const loadError = shallowRef<unknown>()
     const isTransforming = ref(false)
     onScopeDispose(() => {
       disposed = true
@@ -397,14 +399,34 @@ function createStore(injectionKey?: string) {
     }) as Ref<IListProps['selection']>
 
     function handleSelect(item?: IListItem | IListItemToAdd) {
-      if (!item || !selectionConfig.value?.enabled || isItemDisabled(item)) {
+      if (!item || isItemDisabled(item)) {
         return
       }
 
+      const isNewItem = '_isNew' in item && !!item._isNew
+
       // A stale row may still receive a click during a search or schema change.
-      if ('_isNew' in item && item._isNew && (
+      if (isNewItem && (
         !addConfig.value?.enabled || item !== preAddedItem.value || item.label !== search.value
       )) {
+        return
+      }
+
+      // Without selection, the "new item" row still adds the item
+      if (!selectionConfig.value?.enabled) {
+        if (isNewItem) {
+          listItemAdd({
+            item: item as IListItemToAdd,
+            addedItems,
+            addConfig: addConfig.value,
+            emits: emits.value,
+            itemKey: itemKey.value,
+            itemLabel: itemLabel.value,
+            searchInput: searchEl.value,
+            validation,
+          })
+        }
+
         return
       }
 
@@ -417,6 +439,7 @@ function createStore(injectionKey?: string) {
           item,
           selection: selection.value,
           itemKey: itemKey.value,
+          emptyValue: selectionConfig.value?.emptyValue,
         }),
         itemKey: itemKey.value,
         itemLabel: itemLabel.value,
@@ -436,6 +459,14 @@ function createStore(injectionKey?: string) {
     const hasMore = ref(false)
     const isFetchMore = ref(false)
     const totalRows = ref(0)
+    // Which load failed: the first page (load, refresh, remote search) or the next page
+    const loadErrorKind = ref<'initial' | 'more'>('initial')
+
+    function shouldSkipFetch(payload?: { isFetchMore?: boolean, force?: boolean }) {
+      const shouldFetch = !payload?.isFetchMore || hasMore.value
+
+      return !payload?.force && (isLoading.value || !shouldFetch)
+    }
 
     async function fetchData(payload?: {
       isFetchMore?: boolean
@@ -447,10 +478,7 @@ function createStore(injectionKey?: string) {
        */
       force?: boolean
     }) {
-      const shouldFetch = !payload?.isFetchMore
-        || (payload.isFetchMore && hasMore.value)
-
-      if (!payload?.force && (isLoading.value || !shouldFetch)) {
+      if (shouldSkipFetch(payload)) {
         return
       }
 
@@ -477,15 +505,34 @@ function createStore(injectionKey?: string) {
       force?: boolean
     }) {
       const stalePage = payload?.isFetchMore && loadedSearch.value !== search.value
-      if (searchesRemotely.value && (belowMinimum.value || stalePage)) {
+      const isStaleSearch = searchesRemotely.value && (belowMinimum.value || stalePage)
+
+      // Clear a failure only once a request actually starts
+      if (isStaleSearch || shouldSkipFetch(payload)) {
         return
       }
       isFetchMore.value = hasMore.value && !!payload?.isFetchMore
       const requestedSearch = search.value
-      const res = await fetchData(payload)
+      const isSuperseded = () => disposed || (searchesRemotely.value && requestedSearch !== search.value)
+      let res: Awaited<ReturnType<typeof fetchData>>
+
+      // A request starts: a retry shows the loader instead of the previous failure
+      loadError.value = undefined
+
+      try {
+        res = await fetchData(payload)
+      } catch (error) {
+        // The failure is shown by the List (and emitted as `error:load`); the rows already loaded stay
+        if (!isSuperseded()) {
+          loadErrorKind.value = payload?.isFetchMore ? 'more' : 'initial'
+          loadError.value = error ?? new Error('List load failed')
+        }
+
+        return
+      }
 
       // Nothing was fetched (skipped or superseded request) ~ keep the current data
-      if (!res || disposed || (searchesRemotely.value && requestedSearch !== search.value)) {
+      if (!res || isSuperseded()) {
         return
       }
 
@@ -493,6 +540,11 @@ function createStore(injectionKey?: string) {
       totalRows.value = res.totalRows ?? 0
       hasMore.value = res?.hasMore
       items.value = res.items ? [...res.items] : []
+    }
+
+    /** Repeats the load that failed: the next page when fetching more failed, else the first page */
+    function retryLoad() {
+      return fetchAndSetData({ isFetchMore: loadErrorKind.value === 'more', force: true })
     }
 
     const debouncedFetchAndSetData = useDebounceFn(fetchAndSetData, () => {
@@ -505,7 +557,7 @@ function createStore(injectionKey?: string) {
       abortController.value?.abort()
     })
 
-    watch([search, belowMinimum], ([query, tooShort]) => {
+    watch([search, belowMinimum], ([, tooShort]) => {
       clearCandidate()
       debouncedFetchAndSetData.cancel()
       if (!searchesRemotely.value) {
@@ -515,17 +567,15 @@ function createStore(injectionKey?: string) {
       // Invalidate immediately, even during the next request's debounce.
       abortController.value?.abort()
       if (tooShort) {
+        loadError.value = undefined
         loadedSearch.value = undefined
         hasMore.value = false
 
         return
       }
 
-      debouncedFetchAndSetData({ isFetchMore: false, force: true }).catch(error => {
-        if (!disposed && query === search.value) {
-          searchError.value = error
-        }
-      })
+      // `fetchAndSetData` keeps its own failure in `loadError`
+      void debouncedFetchAndSetData({ isFetchMore: false, force: true })
     })
 
     // Focusing
@@ -648,6 +698,8 @@ function createStore(injectionKey?: string) {
       // Search
       search,
       searchError,
+      loadError,
+      loadErrorKind,
       belowMinimum,
       searchEl,
       hasExactMatch,
@@ -690,6 +742,7 @@ function createStore(injectionKey?: string) {
       isFetchMore,
       fetchData,
       fetchAndSetData,
+      retryLoad,
 
       // D'n'D
       createDraggable,

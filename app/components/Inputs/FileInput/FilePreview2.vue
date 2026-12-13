@@ -258,7 +258,7 @@ const downloadUrl = computed(() => {
   height: 100%;
   max-width: 20rem;
   border: 1px dotted light-dark(rgb(var(--color-border-rgb, 212 212 212)), rgb(var(--color-border-rgb, 82 82 82)));
-  border-radius: 0.75rem;
+  border-radius: var(--radius-xl);
   color: light-dark(rgb(var(--color-text-muted-rgb, 82 82 82)), rgb(var(--color-text-muted-rgb, 163 163 163)));
 
   &__filename {
@@ -309,7 +309,7 @@ const downloadUrl = computed(() => {
     overflow: auto;
 
     img {
-      border-radius: 0.75rem;
+      border-radius: var(--radius-xl);
       object-fit: cover;
       object-position: center;
     }
@@ -336,7 +336,7 @@ const downloadUrl = computed(() => {
     justify-content: center;
     gap: 0.5rem;
     padding: 0.5rem;
-    border-radius: 0.75rem;
+    border-radius: var(--radius-xl);
     background-color: white;
   }
 
