@@ -13,8 +13,9 @@ export const breadcrumbsTheme = tv({
     list: 'flex shrink-0 items-center gap-0.5 p-0',
     item: 'flex shrink-0 items-center gap-0.5',
     separator: 'size-3.5 shrink-0 text-subtle',
-    // (the crumb's Btn: its own scoped colour and `sm` padding would win without `!`)
-    link: 'shrink-0 px-1.5! text-ink!',
+    // (the crumb's Btn: its own scoped colour and `sm` padding would win without `!`. Its label a pixel lower: the 14px
+    // home icon hangs below the shorter capitals' baseline, so centred text reads high beside it)
+    link: 'shrink-0 px-1.5! text-ink! [&_[data-slot=label]]:translate-y-px',
   },
 })
 
