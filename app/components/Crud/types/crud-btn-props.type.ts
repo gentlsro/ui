@@ -1,8 +1,9 @@
-import type { AllowedComponentProps } from 'vue'
+import type { AllowedComponentProps, CSSProperties } from 'vue'
 
 // Types
 import type { NavigationTarget } from '../../../types/navigation-target.type'
 import type { IBtnProps } from '../../Button/types/btn-props.type'
+import type { IMenuConfirmationProps } from '../../MenuConfirmation/types/menu-confirmation-props.type'
 import type { CrudAction } from './crud-action.type'
 
 // Theme
@@ -39,6 +40,15 @@ export type ICrudBtnProps = {
    * When true, the label will not be shown
    */
   noLabel?: boolean
+}
+
+export type ICrudConfirmationProps = ICrudBtnProps & {
+  /** Run immediately without opening the confirmation. */
+  noConfirm?: boolean
+  /** Overrides the localized question shown under the action icon. */
+  confirmationText?: string
+  /** Panel and confirm button overrides. */
+  menuProps?: IMenuConfirmationProps & { class?: ClassType, style?: CSSProperties }
 }
 
 export type ICrudBtnsProps = {

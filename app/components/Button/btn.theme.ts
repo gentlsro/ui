@@ -3,12 +3,12 @@ import { tv } from '../../theme/tv'
 /** Shared by native buttons and links. Slot classes override the resolved variants. */
 export const btnTheme = tv({
   slots: {
-    base: 'relative flex items-center select-none transition-colors duration-150 [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none]',
+    base: 'relative flex items-center select-none data-[loading]:cursor-wait transition-colors duration-150 [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none]',
     icon: 'flex shrink-0',
     label: 'max-w-full tracking-[-0.006em]',
     // (the hover tint over the whole button, its border included: the component measures the border)
     focusHelper: 'pointer-events-none absolute inset-0 z-3 cursor-pointer rounded-[inherit] group-hover/btn:bg-current group-hover/btn:opacity-8',
-    loading: 'absolute top-0 left-0 z-4 flex size-full cursor-wait items-center justify-center rounded-[inherit] bg-surface opacity-95',
+    loading: 'absolute top-0 left-0 z-4 flex size-full cursor-wait items-center justify-center rounded-[inherit]',
     loader: '',
   },
   variants: {
@@ -24,6 +24,13 @@ export const btnTheme = tv({
       left: { base: 'justify-start', label: 'text-left' },
       center: { base: 'justify-center', label: 'text-center' },
       right: { base: 'justify-end', label: 'text-right' },
+    },
+    hasIcon: {
+      true: {
+        base: 'data-[loading]:opacity-70 data-[loading]:[&>[data-slot=icon-box]>:not([data-slot=loading])]:invisible',
+        loader: 'max-h-full max-w-full',
+      },
+      false: { loading: 'bg-surface opacity-95' },
     },
     hasLabel: { true: {}, false: { base: 'px-0' } },
     interactive: { true: { base: 'cursor-pointer' } },
@@ -56,7 +63,7 @@ export const btnTheme = tv({
     { disabled: true, disableStyle: 'filled', class: { base: 'border-transparent bg-hover text-faint shadow-none' } },
     { disabled: true, disableStyle: 'flat', class: { base: 'opacity-40!' } },
   ],
-  defaultVariants: { size: 'md' },
+  defaultVariants: { size: 'md', hasIcon: false },
 })
 
 export type BtnSize = keyof typeof btnTheme.variants.size

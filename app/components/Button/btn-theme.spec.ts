@@ -39,6 +39,25 @@ describe('btn theme overrides', () => {
     }
   })
 
+  it.each([undefined, '/example'])('keeps a slotted icon in place under the loader for to=%s', async to => {
+    const button = await mountSuspended(Btn, {
+      props: { label: 'Save', to },
+      slots: { icon: '<svg />' },
+    })
+
+    try {
+      const icon = button.get('[data-slot="icon-box"] svg').element
+      await button.setProps({ loading: true })
+      expect(button.get('[data-slot="icon-box"] svg').element).toBe(icon)
+      expect(button.find('[data-slot="icon-box"] [data-slot="loading"]').exists()).toBe(true)
+      expect(button.get('[data-slot="label"]').text()).toBe('Save')
+      await button.setProps({ loading: false })
+      expect(button.find('[data-slot="loading"]').exists()).toBe(false)
+    } finally {
+      button.unmount()
+    }
+  })
+
   it('updates both loading parts and restores size variants when overrides are removed', async () => {
     const button = await mountSuspended(Btn, {
       props: { loading: true, ui: { loading: 'opacity-50', loader: 'size-7' } },

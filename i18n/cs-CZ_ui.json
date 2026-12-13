@@ -1,4 +1,8 @@
 {
+  "crud": {
+    "archiveItem": "Archivovat tuto položku?",
+    "restoreItem": "Obnovit tuto položku?"
+  },
   "file": {
     "self": "Soubor | Soubory",
     "add": "Přidat soubor | Přidat soubory",

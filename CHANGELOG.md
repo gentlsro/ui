@@ -113,6 +113,11 @@ page that handles Archive in `CrudBtns` or `MainBar`: check those before upgradi
 
 ### Changed
 
+- Buttons keep their labels visible during loading when an icon is present. Text-only buttons keep the full overlay.
+- DeleteBtn is an icon-only trigger by default. It accepts button attributes, a custom trigger and confirmation
+  content. CrudBtnDelete remains available with its labeled default. Archive and restore use matching confirmations.
+- Touch number and currency fields separate the increment button from Clear.
+
 - List and Tree use ScrollArea overlay scrollbars that appear on hover or scroll. The rows keep their width.
 - Collapse keeps the same default header height while loading.
 - Date and time pickers, steppers, segmented controls, tabs, pagination, scroll arrows and tree and pivot expanders

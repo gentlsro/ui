@@ -34,3 +34,20 @@ export const crudEditBtnTheme = tv({
 
 /** Classes for the CrudEditBtn's parts, merged over `crudEditBtnTheme` */
 export type ICrudEditBtnUi = Partial<Record<keyof typeof crudEditBtnTheme.slots, string>>
+
+/** The confirmation uses the trigger's name on desktop and a titled dialog on small screens. */
+export const crudConfirmationTheme = tv({
+  slots: {
+    base: 'h-auto w-60 min-w-0',
+    icon: 'mx-auto mt-1 size-8 shrink-0',
+    confirmationText: 'px-2 py-1 text-center text-sm text-ink',
+    confirmBtn: 'w-full',
+  },
+  variants: {
+    action: {
+      delete: { icon: 'i-lucide:triangle-alert text-danger-ink', confirmBtn: 'bg-danger-strong text-white' },
+      archive: { icon: 'i-lucide:archive text-primary-ink' },
+      restore: { icon: 'i-lucide:archive-restore text-primary-ink' },
+    },
+  },
+})

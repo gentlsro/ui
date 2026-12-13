@@ -373,7 +373,7 @@ const headerClass = 'pb-1 text-xs font-medium text-subtle'
             v-if="!isNil(layout.id)"
             #prepend
           >
-            <CrudBtnDelete
+            <DeleteBtn
               :label="$t('table.layoutDelete')"
               @delete="handleDelete"
             />

@@ -5,6 +5,8 @@ import type { IFloatingUIProps } from '../../../types/floating-ui-props.type'
 import type { BREAKPOINTS } from '../../../constants/breakpoints'
 
 export type IMenuProxyProps = IFloatingUIProps & {
+  /** Compact dialog title and accessible name for a popover without a visible header. */
+  dialogTitle?: string
   breakpoint?: keyof typeof BREAKPOINTS
 }
 

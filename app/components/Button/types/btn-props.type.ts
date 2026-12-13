@@ -116,7 +116,7 @@ export type IBtnProps<T extends CustomPresets = Record<string, never>> = IBtnNav
   noPressEffect?: boolean
 
   /**
-   * When true, the button will not have an uppercase text
+   * Preserve the supplied casing (default). Set to false to uppercase the label.
    */
   noUppercase?: boolean
 

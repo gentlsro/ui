@@ -13,13 +13,14 @@ function isPressable(props: Pick<IBtnProps, 'disabled' | 'loading' | 'noPressEff
   return !props.disabled && !props.loading && !props.noPressEffect
 }
 
-export function resolveBtnTheme(props: Omit<ButtonStyleProps, 'hasLabel'>, hasLabel: boolean) {
+export function resolveBtnTheme(props: Omit<ButtonStyleProps, 'hasLabel'>, hasLabel: boolean, hasIcon = false) {
   return btnTheme({
     size: props.size ?? 'md',
     align: props.align,
     hasLabel,
+    hasIcon,
     interactive: !props.disabled,
-    uppercase: !props.noUppercase,
+    uppercase: props.noUppercase === false,
     bold: !props.noBold,
     dimmed: !props.noDim,
     round: !!props.round,

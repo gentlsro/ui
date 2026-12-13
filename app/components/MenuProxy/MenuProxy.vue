@@ -51,7 +51,8 @@ const triggerProps = computed(() => ({
 }))
 
 // (the trigger's `aria-controls` points at the panel)
-const panelAttrs = { id: panelId, role: 'dialog' }
+// Only Menu needs a dialog role. The compact panel already lives inside a native dialog.
+const panelAttrs = { id: panelId }
 
 const target = computed(() => props.target ?? triggerEl.value ?? undefined)
 const referenceTarget = computed(() => props.referenceTarget ?? triggerEl.value ?? undefined)
@@ -95,7 +96,6 @@ const dialogForwardedProps = reactivePick(props, [
   'noTransition',
   'persistent',
   'position',
-  'title',
   'transitionClass',
   'transitionDuration',
   'trigger',
@@ -143,9 +143,11 @@ defineExpose({
   <Menu
     v-if="isMenu"
     ref="menuProxyEl"
-    v-bind="mergeProps(menuForwardedProps, $attrs, $slots.trigger ? panelAttrs : {})"
     v-model="model"
     v-model:virtual-dimensions="virtualDimensions"
+    :role="$slots.trigger ? 'dialog' : undefined"
+    :aria-label="dialogTitle"
+    v-bind="mergeProps(menuForwardedProps, $attrs, $slots.trigger ? panelAttrs : {})"
     :target
     :reference-target
     :ui="mergedProps.ui"
@@ -196,6 +198,7 @@ defineExpose({
     ref="menuProxyEl"
     v-bind="mergeProps(dialogForwardedProps, $attrs, $slots.trigger ? panelAttrs : {})"
     v-model="model"
+    :title="dialogTitle ?? title"
     :target="manual ? undefined : target"
     :ui="mergedProps.ui"
     :no-overlay

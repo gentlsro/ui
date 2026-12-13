@@ -129,15 +129,16 @@ defineExpose({
       @save="$emit('save')"
     />
 
-    <CrudBtnDelete
+    <DeleteBtn
       v-if="availableActions.delete && !availableActions.restore"
+      :label="$t('general.delete')"
       v-bind="crudBtnProps"
       @delete="$emit('delete')"
     >
       <template #confirmation>
         <slot name="delete-confirmation" />
       </template>
-    </CrudBtnDelete>
+    </DeleteBtn>
 
     <CrudBtnArchive
       v-if="availableActions.archive || availableActions.restore"

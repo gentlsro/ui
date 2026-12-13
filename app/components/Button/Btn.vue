@@ -53,9 +53,7 @@ const rootProps = computed(() => {
 })
 
 function handleRootClick(ev: MouseEvent) {
-  // The loading overlay only catches pointer clicks. Keyboard activation and
-  // implicit form submission click the root itself, so cancel them here too
-  // (prevents double submits and navigation while loading).
+  // The label stays visible while the icon spins. Block pointer, keyboard and implicit submit on the root.
   if (props.loading) {
     ev.preventDefault()
     ev.stopPropagation()
@@ -143,9 +141,12 @@ onMounted(() => {
   nextTick(syncFocusHelperInset)
 })
 
+const iconValue = computed(() => props.icon || preset.value?.icon)
+const hasIcon = computed(() => !!(iconValue.value || slots.icon))
+
 const appearance = computed(() => {
   const ui = mergedProps.value.ui
-  const theme = resolveBtnTheme(props, !!(label.value || slots.label))
+  const theme = resolveBtnTheme(props, !!(label.value || slots.label), hasIcon.value)
 
   const loaderSize = theme.loader()
 
@@ -175,10 +176,6 @@ const appearance = computed(() => {
     loaderStyle: ui?.loaderStyle?.(),
     loaderSize: loaderSize || undefined,
   }
-})
-
-const iconValue = computed(() => {
-  return props.icon || preset.value?.icon
 })
 
 const resolvedIcon = computed(() => {
@@ -232,24 +229,49 @@ const rootLabel = computed(() => {
     :style="appearance.containerStyle"
     @click="handleRootClick"
   >
-    <slot name="icon">
-      <IconRenderer
-        v-if="resolvedIcon.name"
-        :name="resolvedIcon.name"
-        data-slot="icon"
-        class="btn-icon"
-        :class="[resolvedIcon.classes, appearance.iconClass]"
-        :style="appearance.iconStyle"
-      />
+    <span
+      v-if="hasIcon || loading"
+      :class="hasIcon ? 'relative inline-flex shrink-0 items-center justify-center' : 'contents'"
+      :data-slot="hasIcon ? 'icon-box' : undefined"
+    >
+      <slot name="icon">
+        <IconRenderer
+          v-if="resolvedIcon.name"
+          :name="resolvedIcon.name"
+          data-slot="icon"
+          class="btn-icon"
+          :class="[resolvedIcon.classes, appearance.iconClass]"
+          :style="appearance.iconStyle"
+        />
+
+        <div
+          v-else-if="iconValue"
+          data-slot="icon"
+          class="btn-icon"
+          :class="[resolvedIcon.classes, appearance.iconClass]"
+          :style="appearance.iconStyle"
+        />
+      </slot>
 
       <div
-        v-else-if="iconValue"
-        data-slot="icon"
-        class="btn-icon"
-        :class="[resolvedIcon.classes, appearance.iconClass]"
-        :style="appearance.iconStyle"
-      />
-    </slot>
+        v-if="loading"
+        data-slot="loading"
+        class="btn-loading"
+        :class="appearance.loadingClass"
+        :style="appearance.loadingStyle"
+        @click.stop.prevent
+      >
+        <Loader
+          :variant="loaderVariant"
+          :color="loadingColor ?? (hasIcon ? 'fill-current' : undefined)"
+          :size="appearance.loaderSize"
+          data-slot="loader"
+          class="btn-loader"
+          :ui="{ base: appearance.loaderClass }"
+          :style="appearance.loaderStyle"
+        />
+      </div>
+    </span>
 
     <span
       v-if="labelBreakpointClass"
@@ -305,26 +327,6 @@ const rootLabel = computed(() => {
         {{ tooltip?.label }}
       </slot>
     </Tooltip>
-
-    <!-- Loading -->
-    <div
-      v-if="loading"
-      data-slot="loading"
-      class="btn-loading"
-      :class="appearance.loadingClass"
-      :style="appearance.loadingStyle"
-      @click.stop.prevent
-    >
-      <Loader
-        :variant="loaderVariant"
-        :color="loadingColor"
-        :size="appearance.loaderSize"
-        data-slot="loader"
-        class="btn-loader"
-        :ui="{ base: appearance.loaderClass }"
-        :style="appearance.loaderStyle"
-      />
-    </div>
 
     <!-- Hover focus helper -->
     <span
@@ -353,24 +355,49 @@ const rootLabel = computed(() => {
     :style="appearance.containerStyle"
     @click="handleRootClick"
   >
-    <slot name="icon">
-      <IconRenderer
-        v-if="resolvedIcon.name"
-        :name="resolvedIcon.name"
-        data-slot="icon"
-        class="btn-icon"
-        :class="[resolvedIcon.classes, appearance.iconClass]"
-        :style="appearance.iconStyle"
-      />
+    <span
+      v-if="hasIcon || loading"
+      :class="hasIcon ? 'relative inline-flex shrink-0 items-center justify-center' : 'contents'"
+      :data-slot="hasIcon ? 'icon-box' : undefined"
+    >
+      <slot name="icon">
+        <IconRenderer
+          v-if="resolvedIcon.name"
+          :name="resolvedIcon.name"
+          data-slot="icon"
+          class="btn-icon"
+          :class="[resolvedIcon.classes, appearance.iconClass]"
+          :style="appearance.iconStyle"
+        />
+
+        <div
+          v-else-if="iconValue"
+          data-slot="icon"
+          class="btn-icon"
+          :class="[resolvedIcon.classes, appearance.iconClass]"
+          :style="appearance.iconStyle"
+        />
+      </slot>
 
       <div
-        v-else-if="iconValue"
-        data-slot="icon"
-        class="btn-icon"
-        :class="[resolvedIcon.classes, appearance.iconClass]"
-        :style="appearance.iconStyle"
-      />
-    </slot>
+        v-if="loading"
+        data-slot="loading"
+        class="btn-loading"
+        :class="appearance.loadingClass"
+        :style="appearance.loadingStyle"
+        @click.stop.prevent
+      >
+        <Loader
+          :variant="loaderVariant"
+          :color="loadingColor ?? (hasIcon ? 'fill-current' : undefined)"
+          :size="appearance.loaderSize"
+          data-slot="loader"
+          class="btn-loader"
+          :ui="{ base: appearance.loaderClass }"
+          :style="appearance.loaderStyle"
+        />
+      </div>
+    </span>
 
     <span
       v-if="labelBreakpointClass"
@@ -426,26 +453,6 @@ const rootLabel = computed(() => {
         {{ tooltip?.label }}
       </slot>
     </Tooltip>
-
-    <!-- Loading -->
-    <div
-      v-if="loading"
-      data-slot="loading"
-      class="btn-loading"
-      :class="appearance.loadingClass"
-      :style="appearance.loadingStyle"
-      @click.stop.prevent
-    >
-      <Loader
-        :variant="loaderVariant"
-        :color="loadingColor"
-        :size="appearance.loaderSize"
-        data-slot="loader"
-        class="btn-loader"
-        :ui="{ base: appearance.loaderClass }"
-        :style="appearance.loaderStyle"
-      />
-    </div>
 
     <!-- Hover focus helper -->
     <span

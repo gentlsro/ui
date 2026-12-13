@@ -7,7 +7,7 @@ import { tv } from '../../../theme/tv'
  */
 export const numberInputStepTheme = tv({
   slots: {
-    base: 'flex w-4 shrink flex-col pointer-coarse:w-auto pointer-coarse:shrink-0 pointer-coarse:flex-row-reverse pointer-coarse:self-stretch',
+    base: 'flex w-4 shrink flex-col pointer-coarse:w-auto pointer-coarse:shrink-0 pointer-coarse:flex-row-reverse pointer-coarse:self-stretch pointer-coarse:not-last:border-r pointer-coarse:border-line',
     button: 'touch-none pointer-coarse:h-auto pointer-coarse:w-11 pointer-coarse:self-stretch pointer-coarse:rounded-none pointer-coarse:border-l pointer-coarse:border-line',
     icon: 'pointer-coarse:size-4',
   },

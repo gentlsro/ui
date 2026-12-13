@@ -1,4 +1,8 @@
 {
+  "crud": {
+    "archiveItem": "Archive this item?",
+    "restoreItem": "Restore this item?"
+  },
   "file": {
     "self": "File | Files",
     "add": "Add file | Add files",

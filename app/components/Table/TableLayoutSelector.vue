@@ -179,28 +179,16 @@ const actionClass = 'rounded-md font-medium text-muted hover:bg-hover hover:text
             @click.stop.prevent="handleLayoutEdit(row.ref)"
           />
 
-          <!-- CrudBtnDelete renders a fragment (button and confirmation), so it cannot take a listener or `size`:
-               the wrapper keeps the click from also applying the layout -->
+          <!-- Keep the press from also applying the layout. -->
           <span
             class="contents"
             @click.stop.prevent
           >
-            <CrudBtnDelete
-              :btn-props="{ size: 'xs' }"
+            <DeleteBtn
+              size="xs"
               :loading="isLoading"
-              :menu-props="{ title: '' }"
               @delete="handleDelete(row.ref)"
-            >
-              <template #confirmation>
-                <div class="flex items-center justify-center">
-                  <div class="i-material-symbols:warning-rounded size-8 text-danger-ink" />
-                </div>
-
-                <span class="px-3 py-1 text-center text-xs text-subtle">
-                  {{ $t('general.deleteItemConfirmation') }}
-                </span>
-              </template>
-            </CrudBtnDelete>
+            />
           </span>
         </div>
 
