@@ -76,6 +76,7 @@ function handleToggleCollapse() {
 
 <template>
   <Btn
+    no-press-effect
     :aria-label="ariaLabel"
     :aria-expanded="collapseBtnClass === 'visible' ? String(!isCollapsed) : undefined"
     tabindex="-1"

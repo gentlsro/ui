@@ -79,6 +79,7 @@ const options = computed(() => {
   >
     <Btn
       v-if="view === 'years'"
+      no-press-effect
       size="auto"
       icon="i-lucide:chevron-left size-5"
       :class="theme.pageBtn({ class: ui?.pageBtn })"
@@ -105,6 +106,7 @@ const options = computed(() => {
           <Btn
             v-for="option in options"
             :key="option.value"
+            no-press-effect
             no-uppercase
             size="auto"
             data-slot="choice"
@@ -122,6 +124,7 @@ const options = computed(() => {
 
     <Btn
       v-if="view === 'years'"
+      no-press-effect
       size="auto"
       icon="i-lucide:chevron-right size-5"
       :class="theme.pageBtn({ class: ui?.pageBtn })"

@@ -187,6 +187,7 @@ const yearBtnStyle = computed(() => {
   >
     <!-- Previous btn -->
     <Btn
+      no-press-effect
       size="auto"
       icon="i-lucide:chevron-left"
       :aria-label="$t('dateSelectors.previousYear')"
@@ -214,6 +215,7 @@ const yearBtnStyle = computed(() => {
 
     <!-- Next btn -->
     <Btn
+      no-press-effect
       size="auto"
       icon="i-lucide:chevron-right"
       :aria-label="$t('dateSelectors.nextYear')"
@@ -239,6 +241,7 @@ const yearBtnStyle = computed(() => {
         :style="menuContainerStyle"
       >
         <Btn
+          no-press-effect
           tabindex="-1"
           size="xs"
           icon="i-lucide:chevron-up"
@@ -253,6 +256,7 @@ const yearBtnStyle = computed(() => {
         <Btn
           v-for="year in yearOptions"
           :key="year"
+          no-press-effect
           size="sm"
           tabindex="-1"
           name="year"
@@ -268,6 +272,7 @@ const yearBtnStyle = computed(() => {
         </Btn>
 
         <Btn
+          no-press-effect
           tabindex="-1"
           size="xs"
           icon="i-lucide:chevron-down"

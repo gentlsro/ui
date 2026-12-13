@@ -31,6 +31,7 @@ const segmentedBtnProps = {
   noBold: true,
   noDim: true,
   noHoverEffect: true,
+  noPressEffect: true,
   ripple: false,
 } as const
 

@@ -119,77 +119,86 @@ function isAddedRow(row?: IListItem | IGroupRow) {
 
 <template>
   <!-- `list-content` is a hook: it carries no style of its own -->
-  <VirtualScroller
+  <ScrollArea
     v-if="listItems?.length"
-    v-bind="{ ...scrollerConfig, ...listboxAttrs }"
-    ref="listEl"
-    :rows="listItems"
-    data-slot="content"
-    :data-dense="dense || undefined"
-    class="list-content"
-    :fetch-more="isFetchMore"
-    :class="classes.content"
-    @mouseover="handlePointerOver"
-    @virtual-scroll="handleVirtualScroll"
-    @change:content-size="$emit('change:contentSize', $event)"
+    orientation="vertical"
+    class="grow"
+    :ui="{ scrollbar: 'group-data-[dragging]/list:invisible' }"
   >
-    <template #default="slotProps">
-      <template v-if="slotProps.row">
-        <slot
-          name="item-row"
-          :row="slotProps.row"
-          :index="slotProps.index"
-          :is-group="isGroupRow(slotProps.row)"
-          :is-last="slotProps.index === listItems.length - 1"
-        >
-          <!-- Group -->
-          <ListRowGroup
-            v-if="isGroupRow(slotProps.row)"
-            :item="slotProps.row"
-          >
+    <template #viewport="{ bind }">
+      <VirtualScroller
+        v-bind="{ ...scrollerConfig, ...listboxAttrs }"
+        ref="listEl"
+        :bind-scroll-area="bind"
+        :rows="listItems"
+        data-slot="content"
+        :data-dense="dense || undefined"
+        class="list-content"
+        :fetch-more="isFetchMore"
+        :class="classes.content"
+        @mouseover="handlePointerOver"
+        @virtual-scroll="handleVirtualScroll"
+        @change:content-size="$emit('change:contentSize', $event)"
+      >
+        <template #default="slotProps">
+          <template v-if="slotProps.row">
             <slot
-              name="item-group"
+              name="item-row"
               :row="slotProps.row"
               :index="slotProps.index"
-            />
-          </ListRowGroup>
+              :is-group="isGroupRow(slotProps.row)"
+              :is-last="slotProps.index === listItems.length - 1"
+            >
+              <!-- Group -->
+              <ListRowGroup
+                v-if="isGroupRow(slotProps.row)"
+                :item="slotProps.row"
+              >
+                <slot
+                  name="item-group"
+                  :row="slotProps.row"
+                  :index="slotProps.index"
+                />
+              </ListRowGroup>
 
-          <!-- Item -->
-          <ListRowItem
-            v-else
-            :item="slotProps.row"
-            :index="slotProps.index"
-            :position="positions[slotProps.index] ?? 0"
-            :count="itemCount"
-            :reorderable
-            :is-last="slotProps.index === listItems.length - 1"
-            :disabled-fnc
-            :move-handle-target
-            :move-handle-takes-space
-          >
-            <template #default="{ isDisabled, isSelected, isNew }">
-              <slot
-                name="item"
-                :row="slotProps.row"
+              <!-- Item -->
+              <ListRowItem
+                v-else
+                :item="slotProps.row"
                 :index="slotProps.index"
-                :is-disabled
-                :is-selected
-                :is-new
-                :is-added="isAddedRow(slotProps.row)"
-              />
-            </template>
+                :position="positions[slotProps.index] ?? 0"
+                :count="itemCount"
+                :reorderable
+                :is-last="slotProps.index === listItems.length - 1"
+                :disabled-fnc
+                :move-handle-target
+                :move-handle-takes-space
+              >
+                <template #default="{ isDisabled, isSelected, isNew }">
+                  <slot
+                    name="item"
+                    :row="slotProps.row"
+                    :index="slotProps.index"
+                    :is-disabled
+                    :is-selected
+                    :is-new
+                    :is-added="isAddedRow(slotProps.row)"
+                  />
+                </template>
 
-            <template #move-handle>
-              <slot name="move-handle" />
-            </template>
-          </ListRowItem>
-        </slot>
-      </template>
-    </template>
+                <template #move-handle>
+                  <slot name="move-handle" />
+                </template>
+              </ListRowItem>
+            </slot>
+          </template>
+        </template>
 
-    <!-- Drop indicator -->
-    <template #inner>
-      <ListDropIndicator v-if="dragMeta.isVirtualScroll" />
+        <!-- Drop indicator -->
+        <template #inner>
+          <ListDropIndicator v-if="dragMeta.isVirtualScroll" />
+        </template>
+      </VirtualScroller>
     </template>
-  </VirtualScroller>
+  </ScrollArea>
 </template>

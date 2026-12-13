@@ -130,7 +130,7 @@ const ui = computed(() => {
         <!-- Loader -->
         <LoaderBlock
           v-if="loading"
-          size="h-6 w-6"
+          size="size-5"
         />
 
         <!-- Expand icon -->

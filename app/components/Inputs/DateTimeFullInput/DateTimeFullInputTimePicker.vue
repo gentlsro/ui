@@ -199,6 +199,7 @@ defineExpose({ sync })
         :class="[!denseWheels && 'absolute left-full top-1/2 -translate-y-1/2 ml-2']"
       >
         <Btn
+          no-press-effect
           size="sm"
           :ripple="false"
           @click="setPeriod(true)"
@@ -217,6 +218,7 @@ defineExpose({ sync })
         </Btn>
 
         <Btn
+          no-press-effect
           size="sm"
           :ripple="false"
           @click="setPeriod(false)"

@@ -85,6 +85,7 @@ const monthBtnStyle = computed(() => {
     <Btn
       v-for="m in months"
       :key="m.idx"
+      no-press-effect
       :label="formatDate(m.date, utc ? 'utcMonth' : 'month')"
       size="sm"
       no-uppercase

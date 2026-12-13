@@ -113,6 +113,10 @@ page that handles Archive in `CrudBtns` or `MainBar`: check those before upgradi
 
 ### Changed
 
+- List and Tree use ScrollArea overlay scrollbars that appear on hover or scroll. The rows keep their width.
+- Collapse keeps the same default header height while loading.
+- Date and time pickers, steppers, segmented controls, tabs, pagination, scroll arrows and tree and pivot expanders
+  keep their size when pressed. Month and year highlights switch immediately. Action buttons still give press feedback.
 - Clear sits at the far right of the field, after dropdowns, calendars and number steps. Number and currency steps use plus and minus on desktop and touch.
 - Selector matches the size of Clear and the dropdown icon. Attached menus extend the outline only on outlined fields.
 - TimeInput keeps the shortcut buttons outlined and removes the extra border around the strip.

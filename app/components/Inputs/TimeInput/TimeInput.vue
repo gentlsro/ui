@@ -394,6 +394,7 @@ defineExpose({
           <!-- AM / PM switch -->
           <Btn
             v-if="is12h"
+            no-press-effect
             :label="isAm ? $t('general.am') : $t('general.pm')"
             size="xs"
             tabindex="-1"

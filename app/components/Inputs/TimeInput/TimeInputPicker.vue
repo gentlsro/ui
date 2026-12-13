@@ -245,6 +245,7 @@ defineExpose({
         class="flex w-12 flex-col"
       >
         <Btn
+          no-press-effect
           size="sm"
           :ripple="false"
           @click="setPeriod(true)"
@@ -263,6 +264,7 @@ defineExpose({
         </Btn>
 
         <Btn
+          no-press-effect
           size="sm"
           :ripple="false"
           @click="setPeriod(false)"

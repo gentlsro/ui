@@ -4,6 +4,7 @@
 import { createScrollAreaController, scrollArea } from '@ui-sdk/core/scroll-area'
 import type { ScrollAreaOptions } from '@ui-sdk/core/scroll-area'
 import { usePrimitive } from '@ui-sdk/vue/primitive'
+import { mergeProps } from 'vue'
 
 // Types
 import type { IScrollAreaProps } from './types/scroll-area-props.type'
@@ -30,7 +31,7 @@ const sdk = usePrimitive(scrollArea, (): ScrollAreaOptions => ({
   controller,
 }))
 
-const viewportEl = useTemplateRef<HTMLDivElement>('viewportEl')
+const viewportEl = shallowRef<HTMLDivElement | null>(null)
 
 const hasVertical = computed(() => props.orientation !== 'horizontal')
 const hasHorizontal = computed(() => props.orientation !== 'vertical')
@@ -68,6 +69,22 @@ const ui = computed(() => {
   }
 })
 
+// A virtualizer needs its own refs on the same two elements. Let the SDK compose
+// them with its refs so there is still only one scroll target and one tab stop.
+function bind(part: 'viewport' | 'content', setElement?: (el: HTMLDivElement | null) => void) {
+  const style = part === 'viewport' ? viewportStyle.value : contentStyle.value
+
+  function ref(el: HTMLDivElement | null) {
+    if (part === 'viewport') {
+      viewportEl.value = el
+    }
+
+    setElement?.(el)
+  }
+
+  return mergeProps(sdk.slot(part, undefined, { ref }), { class: ui.value[part], style })
+}
+
 // Public API
 defineExpose({
   /** The scrolling element (the viewport) */
@@ -86,20 +103,16 @@ defineExpose({
     v-bind="sdk.slot('root')"
     :class="ui.base"
   >
-    <div
-      ref="viewportEl"
-      v-bind="sdk.slot('viewport')"
-      :class="ui.viewport"
-      :style="viewportStyle"
+    <slot
+      name="viewport"
+      :bind
     >
-      <div
-        v-bind="sdk.slot('content')"
-        :class="ui.content"
-        :style="contentStyle"
-      >
-        <slot />
+      <div v-bind="bind('viewport')">
+        <div v-bind="bind('content')">
+          <slot />
+        </div>
       </div>
-    </div>
+    </slot>
 
     <div
       v-for="bar in bars"

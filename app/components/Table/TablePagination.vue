@@ -22,13 +22,13 @@ const pages = computed(() => {
 
   // We are currently on the first or second page
   // -> [1, 2, 3, ..., pageCount]
-  else if (isFirstPage.value) {
+  if (isFirstPage.value) {
     return [1, 2, 3, Number.POSITIVE_INFINITY, totalPages.value]
   }
 
   // We are currently on the last or second to last page
   // -> [1, ..., pageCount - 2, pageCount - 1, pageCount]
-  else if (isLastPage.value || currentPage.value === totalPages.value - 1) {
+  if (isLastPage.value || currentPage.value === totalPages.value - 1) {
     return [
       1,
       Number.POSITIVE_INFINITY,
@@ -40,15 +40,13 @@ const pages = computed(() => {
 
   // We are currently on some page in between
   // -> [currentPage - 1, currentPage, currentPage + 1, ..., pageCount]
-  else {
-    return [
-      currentPage.value - 1,
-      currentPage.value,
-      currentPage.value + 1,
-      Number.POSITIVE_INFINITY,
-      totalPages.value,
-    ]
-  }
+  return [
+    currentPage.value - 1,
+    currentPage.value,
+    currentPage.value + 1,
+    Number.POSITIVE_INFINITY,
+    totalPages.value,
+  ]
 })
 
 // Styles
@@ -65,6 +63,7 @@ const elClass = computed(() => [
     <!-- First page -->
     <Btn
       :disabled="isFirstPage"
+      no-press-effect
       size="xm"
       disable-style="flat"
       class="pagination-el"
@@ -77,6 +76,7 @@ const elClass = computed(() => [
     <!-- Previous page -->
     <Btn
       :disabled="isFirstPage"
+      no-press-effect
       size="xm"
       disable-style="flat"
       class="pagination-el"
@@ -93,6 +93,7 @@ const elClass = computed(() => [
     >
       <Btn
         v-if="page !== Infinity"
+        no-press-effect
         size="xm"
         :label="page"
         class="pagination-el"
@@ -112,6 +113,7 @@ const elClass = computed(() => [
     <!-- Next page -->
     <Btn
       :disabled="isLastPage"
+      no-press-effect
       size="xm"
       icon="i-lucide:chevron-right"
       :aria-label="$t('table.nextPage')"
@@ -123,6 +125,7 @@ const elClass = computed(() => [
     <!-- Last page -->
     <Btn
       :disabled="isLastPage"
+      no-press-effect
       size="xm"
       disable-style="flat"
       class="pagination-el"

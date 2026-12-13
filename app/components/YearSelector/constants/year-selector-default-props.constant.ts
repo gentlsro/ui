@@ -42,7 +42,7 @@ export const YEAR_SELECTOR_DEFAULT_PROPS = {
 
       return {
         selected,
-        all: selected,
+        all: `transition-none ${selected}`,
       } as const
     },
   },

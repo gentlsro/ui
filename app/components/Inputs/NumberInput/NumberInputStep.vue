@@ -55,6 +55,7 @@ const ui = computed(() => numberInputStepTheme({ size: props.size }))
     :class="ui.base()"
   >
     <Btn
+      no-press-effect
       tabindex="-1"
       size="auto"
       no-hover-effect
@@ -75,6 +76,7 @@ const ui = computed(() => numberInputStepTheme({ size: props.size }))
       </template>
     </Btn>
     <Btn
+      no-press-effect
       tabindex="-1"
       size="auto"
       no-hover-effect

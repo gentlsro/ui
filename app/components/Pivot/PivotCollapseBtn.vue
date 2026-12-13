@@ -63,6 +63,7 @@ onMounted(() => {
     icon="i-lucide:chevron-right !h-4.5 !w-4.5"
     class="pivot-collapse-btn shrink-0 p-0.5!"
     :class="{ 'rotate-90': !isCollapsed }"
+    no-press-effect
     size="auto"
     :ripple="false"
     :aria-label="isCollapsed ? $t('pivot.expandGroup') : $t('pivot.collapseGroup')"

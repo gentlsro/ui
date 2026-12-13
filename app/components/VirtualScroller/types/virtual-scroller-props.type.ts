@@ -9,6 +9,9 @@ export type IVirtualScrollerColumn = {
 }
 
 export type IVirtualScrollerProps<T, C extends IVirtualScrollerColumn = TableColumn<T>> = {
+  /** Bind the viewport and content of an enclosing ScrollArea to the virtualizer's own elements. */
+  bindScrollArea?: (part: 'viewport' | 'content', ref: (el: HTMLDivElement | null) => void) => Record<string, unknown>
+
   /** Columns available to the row slot and optional horizontal virtualization. */
   columns?: C[]
 

@@ -140,6 +140,7 @@ const monthBtnStyle = computed(() => {
   >
     <!-- Previous -->
     <Btn
+      no-press-effect
       size="auto"
       icon="i-lucide:chevron-left"
       :aria-label="$t('dateSelectors.previousMonth')"
@@ -152,6 +153,7 @@ const monthBtnStyle = computed(() => {
     <!-- Current month -->
     <Btn
       ref="monthBtn"
+      no-press-effect
       size="sm"
       no-uppercase
       :label="formatDate(shownValue, utc ? 'utcMonth' : 'month', timeZone)"
@@ -161,6 +163,7 @@ const monthBtnStyle = computed(() => {
 
     <!-- Next -->
     <Btn
+      no-press-effect
       size="auto"
       icon="i-lucide:chevron-right"
       :aria-label="$t('dateSelectors.nextMonth')"
@@ -186,6 +189,7 @@ const monthBtnStyle = computed(() => {
           <Btn
             v-for="m in months"
             :key="m.idx"
+            no-press-effect
             :label="formatDate(m.date, utc ? 'utcMonth' : 'month')"
             no-uppercase
             size="sm"

@@ -63,6 +63,7 @@ function finishYear() {
     <div class="flex min-w-0 grow items-center">
       <!-- Previous -->
       <Btn
+        no-press-effect
         size="auto"
         :class="theme.navBtn({ class: ui?.navBtn })"
         icon="i-lucide:chevron-left size-5"
@@ -73,6 +74,7 @@ function finishYear() {
 
       <!-- Label -->
       <Btn
+        no-press-effect
         size="sm"
         no-uppercase
         data-slot="month"
@@ -85,6 +87,7 @@ function finishYear() {
 
       <!-- Next -->
       <Btn
+        no-press-effect
         size="auto"
         :class="theme.navBtn({ class: ui?.navBtn })"
         icon="i-lucide:chevron-right size-5"
@@ -98,6 +101,7 @@ function finishYear() {
     <div class="flex shrink-0 items-center">
       <!-- Previous -->
       <Btn
+        no-press-effect
         size="auto"
         :class="theme.navBtn({ class: ui?.navBtn })"
         icon="i-lucide:chevron-left size-5"
@@ -108,6 +112,7 @@ function finishYear() {
 
       <Btn
         v-if="isTouch"
+        no-press-effect
         size="auto"
         class="h-8 w-16 p-0"
         :label="String(year)"
@@ -143,6 +148,7 @@ function finishYear() {
 
       <!-- Next -->
       <Btn
+        no-press-effect
         size="auto"
         :class="theme.navBtn({ class: ui?.navBtn })"
         icon="i-lucide:chevron-right size-5"

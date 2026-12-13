@@ -121,6 +121,7 @@ defineExpose({
       <Btn
         name="scroll-top"
         :disabled="arrivedState.top"
+        no-press-effect
         :aria-label="$t('general.previous')"
         size="xs"
         class="self-center"
@@ -151,6 +152,7 @@ defineExpose({
       <Btn
         name="scroll-bottom"
         :disabled="arrivedState.bottom"
+        no-press-effect
         :aria-label="$t('general.next')"
         size="xs"
         class="self-center"

@@ -1,4 +1,5 @@
 <script setup lang="ts" generic="T, C extends IVirtualScrollerColumn = TableColumn<T>">
+import { mergeProps } from 'vue'
 import type { CSSProperties } from 'vue'
 import type { IVirtualScrollEvent } from './types/virtual-scroll-event.type'
 import type { IVirtualScrollerColumn, IVirtualScrollerProps } from './types/virtual-scroller-props.type'
@@ -35,8 +36,17 @@ defineSlots<{
 }>()
 
 // Viewport and data
-const virtualScrollEl = useTemplateRef<HTMLDivElement>('virtualScrollEl')
-const contentEl = useTemplateRef<HTMLDivElement>('contentEl')
+const virtualScrollEl = shallowRef<HTMLDivElement | null>(null)
+const contentEl = shallowRef<HTMLDivElement | null>(null)
+
+function setViewport(el: HTMLDivElement | null) {
+  virtualScrollEl.value = el
+}
+
+function setContent(el: HTMLDivElement | null) {
+  contentEl.value = el
+}
+
 const viewport = useElementSize(virtualScrollEl)
 const contentSize = useElementSize(contentEl)
 const isMounted = ref(false)
@@ -440,9 +450,8 @@ function getRowStyle(item: VirtualItem) {
 
 <template>
   <div
-    ref="virtualScrollEl"
     tabindex="0"
-    v-bind="$attrs"
+    v-bind="mergeProps(bindScrollArea?.('viewport', setViewport) ?? { ref: setViewport }, $attrs)"
     data-slot="virtual-scroller"
     :data-virtual="isMounted && isVirtual || undefined"
     class="virtual-scroll"
@@ -450,7 +459,7 @@ function getRowStyle(item: VirtualItem) {
     @keydown="handleKeydown"
   >
     <div
-      ref="contentEl"
+      v-bind="bindScrollArea?.('content', setContent) ?? { ref: setContent }"
       data-slot="content"
       class="virtual-scroll__content"
       :class="classes.content"

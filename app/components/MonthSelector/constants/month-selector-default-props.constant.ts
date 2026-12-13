@@ -46,11 +46,11 @@ export const MONTH_SELECTOR_DEFAULT_PROPS = {
     },
 
     monthBtnClass() {
-      const base = 'capitalize'
+      const base = 'capitalize transition-none'
 
       // States (via CSS selectors)
       const selected = '[&.is-selected]:bg-primary [&.is-selected]:text-on-primary'
-      const current = '[&.is-current]:border-2 [&.is-current]:border-ca'
+      const current = '[&.is-current]:inset-ring-2 [&.is-current]:inset-ring-subtle'
 
       return {
         base,
@@ -61,4 +61,3 @@ export const MONTH_SELECTOR_DEFAULT_PROPS = {
     },
   },
 }
-

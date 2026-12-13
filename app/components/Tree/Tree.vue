@@ -137,61 +137,70 @@ onMounted(() => initialization)
     </slot>
 
     <!-- The tree: focus stays on it, `aria-activedescendant` names the node the keyboard is on -->
-    <VirtualScroller
+    <ScrollArea
       v-if="!loading && !isInitializing"
-      :id="treeId"
-      ref="scrollerEl"
-      v-bind="mergedProps.scrollerConfig"
-      role="tree"
-      :aria-label="ariaLabel"
-      :aria-labelledby="ariaLabelledby"
-      :aria-multiselectable="selectionConfig?.enabled && selectionConfig?.multi ? 'true' : undefined"
-      :aria-activedescendant="activeDescendantId"
-      data-tree-content
-      class="tree__content"
-      :class="classes.content"
-      :rows="nodesVisible"
-      row-key="id"
-      :row-height="mergedProps.scrollerConfig?.rowHeight"
+      orientation="vertical"
+      class="grow"
+      :ui="{ scrollbar: 'peer-data-[dragging]/tree:invisible' }"
     >
-      <template #default="{ row, index }">
-        <TreeNode
-          :node="row"
-          :index
-          :connectors
-          :node-el
+      <template #viewport="{ bind }">
+        <VirtualScroller
+          :id="treeId"
+          ref="scrollerEl"
+          :bind-scroll-area="bind"
+          v-bind="mergedProps.scrollerConfig"
+          role="tree"
+          :aria-label="ariaLabel"
+          :aria-labelledby="ariaLabelledby"
+          :aria-multiselectable="selectionConfig?.enabled && selectionConfig?.multi ? 'true' : undefined"
+          :aria-activedescendant="activeDescendantId"
+          data-tree-content
+          class="tree__content"
+          :class="classes.content"
+          :rows="nodesVisible"
+          row-key="id"
+          :row-height="mergedProps.scrollerConfig?.rowHeight"
         >
-          <template
-            v-if="$slots.node"
-            #content
-          >
-            <slot
-              name="node"
+          <template #default="{ row, index }">
+            <TreeNode
               :node="row"
               :index
-            />
+              :connectors
+              :node-el
+            >
+              <template
+                v-if="$slots.node"
+                #content
+              >
+                <slot
+                  name="node"
+                  :node="row"
+                  :index
+                />
+              </template>
+            </TreeNode>
           </template>
-        </TreeNode>
-      </template>
 
-      <!-- Drop indicator -->
-      <template #inner-content>
-        <TreeDropIndicator v-if="dndConfig?.enabled" />
-      </template>
+          <!-- Drop indicator -->
+          <template #inner-content>
+            <TreeDropIndicator v-if="dndConfig?.enabled" />
+          </template>
 
-      <template
-        v-if="nodesVisible.length === 0 || $slots['content-inner']"
-        #inner
-      >
-        <slot
-          v-if="nodesVisible.length === 0 && !loading && !searchError"
-          name="no-data"
-        >
-          <TreeNoData />
-        </slot>
-        <slot name="content-inner" />
+          <template
+            v-if="nodesVisible.length === 0 || $slots['content-inner']"
+            #inner
+          >
+            <slot
+              v-if="nodesVisible.length === 0 && !loading && !searchError"
+              name="no-data"
+            >
+              <TreeNoData />
+            </slot>
+            <slot name="content-inner" />
+          </template>
+        </VirtualScroller>
       </template>
-    </VirtualScroller>
+    </ScrollArea>
 
     <slot
       v-if="loading || isInitializing"

@@ -131,6 +131,7 @@ defineExpose({
         name="scroll-left"
         :disabled="arrivedState.left"
         :tabindex="arrowTabindex"
+        no-press-effect
         :aria-label="$t('general.previous')"
         size="xs"
         class="self-center"
@@ -163,6 +164,7 @@ defineExpose({
         name="scroll-right"
         :disabled="arrivedState.right"
         :tabindex="arrowTabindex"
+        no-press-effect
         :aria-label="$t('general.next')"
         size="xs"
         class="self-center"

@@ -190,6 +190,7 @@ function getLabel(tab: ITabProps) {
       >
         <Btn
           :icon="tab.props.icon"
+          no-press-effect
           :label="getLabel(tab.props) ?? tab.name"
           v-bind="getButtonProps(tab, idx)"
         />
