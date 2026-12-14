@@ -22,6 +22,7 @@ import {
 import { tableSetColumnSort } from '../functions/table-set-column-sort'
 
 // Store
+import { tableSlotsKey } from '../provide/table.provide'
 import { useTableStore } from '../stores/table.store'
 
 const props = defineProps<IProps>()
@@ -44,6 +45,7 @@ const filterBtnEl = useTemplateRef('filterBtnEl')
 const column = toRef(props, 'column')
 const columnCopy = ref(klona(column.value))
 const isMenuOpen = ref(false)
+const tableSlots = injectLocal(tableSlotsKey)
 const { focused: isFocusedWithin } = useFocusWithin(filteringEl)
 
 const pinned = computed(() => quickFilters.value?.includes(column.value.field))
@@ -440,6 +442,11 @@ onKeyStroke('Enter', ev => {
       variant="info"
       icon-center
       class="m-3"
+    />
+    <component
+      :is="tableSlots['column-menu']"
+      v-if="!quick && isMenuOpen && tableSlots?.['column-menu']"
+      :column
     />
   </MenuProxy>
 </template>
