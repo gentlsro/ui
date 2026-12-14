@@ -204,12 +204,13 @@
   --color-control-light: #e5e5e5;
   --color-control-dark: #404040;
   --color-control-darker: #171717;
-  /* Semantic status colours (WCAG AA ink/fill pairs for Banner, Badge, ProgressBar). */
-  --color-info-hover: #075985;
+  /* Semantic status colours (WCAG AA ink/fill pairs for Banner, Badge, ProgressBar). A hover darkens its own fill, as
+     a theme scope does, so it keeps the hue of whatever colour the app configures. */
+  --color-info-hover: color-mix(in srgb, var(--color-info) 85%, black);
   --color-info-ink: light-dark(#0369a1, #38bdf8);
-  --color-positive-hover: #166534;
+  --color-positive-hover: color-mix(in srgb, var(--color-positive) 85%, black);
   --color-positive-ink: light-dark(#15803d, #4ade80);
-  --color-warning-hover: #92400e;
+  --color-warning-hover: color-mix(in srgb, var(--color-warning) 85%, black);
   --color-warning-ink: light-dark(#b45309, #fbbf24);
   /* The inline QueryBuilder's bracket colours by level, cycled (gentl's QUERY_BUILDER_LEVEL_COLORS without red, which
      says "not"): its rails, And / Or and +. Text at least 4.5:1 on the surface in both schemes. */
