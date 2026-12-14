@@ -207,8 +207,15 @@ const comboValue = computed(() => {
  * A pick (Enter, a press): the List's selection rules decide (deselect, added items, events)
  */
 function choose(row?: IListItem) {
-  if (row) {
-    listStore.value?.handleSelect(row)
+  if (!row) {
+    return
+  }
+
+  listStore.value?.handleSelect(row)
+
+  // A multi selection's added item keeps its text selected: the next one types over it
+  if (props.multi && '_isNew' in row) {
+    nextTick(() => listEl.value?.element?.parentElement?.querySelector<HTMLInputElement>('input[data-cy="list-search"]')?.select())
   }
 }
 
