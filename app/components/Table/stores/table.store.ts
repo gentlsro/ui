@@ -39,7 +39,6 @@ import { queryBuilderInitializeItems } from '../../QueryBuilder/functions/query-
 
 // Theme
 import { getTableClasses } from '../table.theme'
-import { tableSelectRow } from '../functions/table-select-row'
 import { TABLE_GROUP_ITEM, TABLE_GROUP_KEY_PREFIX, TABLE_GROUP_MORE_ITEM, TABLE_GROUP_MORE_KEY_PREFIX } from '../functions/table-group-line'
 import { tableGroupLines } from '../functions/table-group-model'
 import type { ITableGroupLine, ITableGroupLines } from '../functions/table-group-model'
@@ -249,6 +248,9 @@ const [
       // Selection
       selection,
       selectionByKey,
+      selectionDraft,
+      isRowSelected,
+      selectRows,
 
       // Editing
       rowEditConfig,
@@ -1083,6 +1085,74 @@ const [
       return agg
     }, {} as Record<string, boolean>)
   })
+
+  /**
+   * A range of rows being selected over the checkboxes (a drag): the rows show `selected` until the range is applied
+   * through `selectRows`. Keys are selection keys
+   */
+  const selectionDraft = shallowRef<{ keys: Set<string>, selected: boolean }>()
+
+  /** Whether a row shows as selected, a running range included */
+  function isRowSelected(row: IItem) {
+    const config = selectionConfig.value
+    const itemKey = String(getListItemKey(row, config?.selectionKey ?? rowKey.value))
+    const draft = selectionDraft.value
+
+    if (draft?.keys.has(itemKey) && !config?.disabled?.(row)) {
+      return draft.selected
+    }
+
+    return !!selectionByKey.value[itemKey]
+  }
+
+  /**
+   * Selects or deselects rows that can be selected, each through `onSelect` (which may refuse), and changes the
+   * selection once
+   */
+  async function selectRows(rowsToSelect: IItem[], selected: boolean) {
+    const config = selectionConfig.value
+
+    if (!config?.enabled || !config.multi) {
+      return
+    }
+
+    const key = config.selectionKey ?? rowKey.value
+    const changed: IItem[] = []
+
+    for (const row of rowsToSelect) {
+      if (config.disabled?.(row) || !!selectionByKey.value[getListItemKey(row, key)] === selected) {
+        continue
+      }
+
+      if (await config.onSelect?.({ row, selection, isSet: false }) === false) {
+        continue
+      }
+
+      changed.push(row)
+    }
+
+    if (!changed.length) {
+      return
+    }
+
+    const model: unknown[] = Array.isArray(selection.value)
+      ? selection.value
+      : isNil(selection.value) ? [] : [selection.value]
+
+    // Compared as strings, like `selectionByKey` (a selection restored from the URL holds `'1'` for row `1`). The model
+    // is read after the awaits: a row another action selected meanwhile is not added twice
+    if (selected) {
+      const modelKeys = new Set(model.map(item => String(getListItemKey(item, key))))
+      const added = changed.filter(row => !modelKeys.has(String(getListItemKey(row, key))))
+
+      if (added.length) {
+        selection.value = [...model, ...added.map(row => config.emitKey ? getListItemKey(row, key) : row)]
+      }
+    } else {
+      const changedKeys = new Set(changed.map(row => String(getListItemKey(row, key))))
+      selection.value = model.filter(item => !changedKeys.has(String(getListItemKey(item, key))))
+    }
+  }
   // !SECTION
 
   // SECTION Editing
@@ -1907,27 +1977,9 @@ const [
     return selectedCount === selectable.length ? 'all' : 'some'
   }
 
-  /** Selects or deselects a group's loaded rows that can be selected, each through `onSelect` (which may refuse) */
+  /** Selects or deselects a group's loaded rows that can be selected (`selectRows`) */
   async function selectGroup(group: ITableGroup, selected: boolean) {
-    const config = selectionConfig.value
-
-    if (!config?.enabled || !config.multi) {
-      return
-    }
-
-    const key = config.selectionKey ?? rowKey.value
-
-    for (const row of group.rows.filter(row => !config.disabled?.(row))) {
-      if (!!selectionByKey.value[getListItemKey(row, key)] !== selected) {
-        await tableSelectRow({
-          row,
-          selection,
-          selectionConfig: config,
-          rowKey: rowKey.value,
-          selectionByKey: selectionByKey.value,
-        })
-      }
-    }
+    await selectRows(group.rows, selected)
   }
 
   /** The count as the group row shows it ("Rows: 9", "Rows: 14+", "On this page: 9"), `continued` included */
@@ -2205,6 +2257,9 @@ const [
     // Selection
     selection,
     selectionByKey,
+    selectionDraft,
+    isRowSelected,
+    selectRows,
 
     // Editing
     rowEditConfig,
@@ -2253,6 +2308,14 @@ const [
   }
 })
 
+/**
+ * The Table's store. A Table (called with its config) always provides its own, so a Table in another one's slot (a
+ * row detail) does not take over the outer Table's store; its parts consume the nearest one
+ */
 export function useTableStore(payload?: IConfig) {
-  return useConsumeTableStore() ?? useProvideTableStore(payload)
+  if (payload) {
+    return useProvideTableStore(payload)
+  }
+
+  return useConsumeTableStore() ?? useProvideTableStore()
 }

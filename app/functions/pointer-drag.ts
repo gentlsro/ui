@@ -8,8 +8,11 @@ export type IPointerDragOptions = {
   /** Whether a press may start a drag (a press on a button inside an entry may not). Default: any primary press. */
   accepts?: (event: PointerEvent) => boolean
 
-  /** The element the floating copy is made of. Default: the element the drag is attached to. */
-  preview?: () => HTMLElement
+  /**
+   * The element the floating copy is made of, or `false` for no copy (a drag that paints over what it passes).
+   * Default: the element the drag is attached to.
+   */
+  preview?: (() => HTMLElement) | false
 
   /** The drag starts (the pointer moved past the threshold); return `false` to let the press go. */
   onStart?: (point: IDragPoint) => boolean | void
@@ -22,6 +25,12 @@ export type IPointerDragOptions = {
    * pointer were on its edge. Without it only the scrollers under the pointer scroll.
    */
   scroller?: () => HTMLElement | null | undefined
+
+  /**
+   * `'y'`: auto-scroll only up and down, for a drag along a column that sits at the scroller's left or right edge (a
+   * pinned column would otherwise scroll the rows sideways). Needs `scroller`. Default: both axes.
+   */
+  autoScrollAxis?: 'y'
 
   /** Adjusts the floating copy once made (strip the row's state, add a class). */
   decorate?: (copy: HTMLElement) => void
@@ -216,19 +225,26 @@ export function attachPointerDrag(el: HTMLElement, options: IPointerDragOptions)
         started = true
         getSelection()?.removeAllRanges()
         releaseSelection = lockSelection(el.ownerDocument)
-        preview = bindDragPreview(options.preview?.() ?? el, point)
-        // A virtual row's own transform would offset the copy, which sits at the row's box already.
-        preview.el.style.transform = 'none'
-        preview.el.style.boxShadow = 'var(--shadow-lg, 0 10px 15px -3px rgb(0 0 0 / 0.1))'
-        options.decorate?.(preview.el)
+
+        if (options.preview !== false) {
+          preview = bindDragPreview(options.preview?.() ?? el, point)
+          // A virtual row's own transform would offset the copy, which sits at the row's box already.
+          preview.el.style.transform = 'none'
+          preview.el.style.boxShadow = 'var(--shadow-lg, 0 10px 15px -3px rgb(0 0 0 / 0.1))'
+          options.decorate?.(preview.el)
+        }
+
         scroll = createAutoScroll({ edge: 40, speed: 12, ignore: () => preview?.el })
         document.addEventListener('scroll', onAnyScroll, { capture: true, passive: true })
       },
       onMove: ({ x, y }) => {
         point = { x, y }
         preview?.move(x, y)
-        const edge = toEdge(point, options.scroller?.())
-        scroll?.update(edge.x, edge.y)
+        const scroller = options.scroller?.()
+        const edge = toEdge(point, scroller)
+        const box = options.autoScrollAxis === 'y' ? scroller?.getBoundingClientRect() : undefined
+
+        scroll?.update(box ? box.left + box.width / 2 : edge.x, edge.y)
         options.onMove(point)
       },
       onEnd: (_event, canceled) => {

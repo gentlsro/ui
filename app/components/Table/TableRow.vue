@@ -55,12 +55,6 @@ function handleCopyBtnFormat(value: any) {
   }
 }
 
-function isSelected(row: IItem) {
-  const key = selectionConfig.value?.selectionKey ?? rowKey.value
-
-  return selectionByKey.value[get(row, key)]
-}
-
 // Store
 const tableStore = useTableStore()
 const {
@@ -68,6 +62,7 @@ const {
   selection,
   selectionByKey,
   selectionConfig,
+  isRowSelected,
   rowsColumnCount,
   isCardView,
   cellEdit,
@@ -390,7 +385,7 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
       :data-save-error="hasSaveError(rowData.row) || undefined"
       :data-expanded="isRowExpanded(rowData.row) || undefined"
       :data-key="rowData.rowKey"
-      :data-selected="isSelected(rowData.row) || undefined"
+      :data-selected="isRowSelected(rowData.row) || undefined"
       :data-selectable="rowData.isSelectable || undefined"
       :data-clickable="rowClickable || undefined"
       :data-editable="isEditableRow || undefined"
@@ -560,7 +555,7 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
             <Checkbox
               v-else-if="column.id === '_selectable'"
               :aria-label="$t('table.selectRow')"
-              :model-value="isSelected(rowData.row)"
+              :model-value="isRowSelected(rowData.row)"
               size="sm"
               :readonly="!rowData.isSelectable"
               no-hover-effect
@@ -671,7 +666,7 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
     :data-save-error="hasSaveError(rowDataArray[0].row) || undefined"
     :data-row-editing="(isFullRowEdit && isEditingRow(rowDataArray[0].row)) || undefined"
     :data-expanded="isRowExpanded(rowDataArray[0].row) || undefined"
-    :data-selected="isSelected(rowDataArray[0].row) || undefined"
+    :data-selected="isRowSelected(rowDataArray[0].row) || undefined"
     :data-selectable="rowDataArray[0].isSelectable || undefined"
     :data-clickable="rowClickable || undefined"
     :data-editable="isEditableRow || undefined"
@@ -680,7 +675,7 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
     :role="hasTableRoles ? 'row' : undefined"
     :aria-rowindex="hasTableRoles ? gridFirstRowIndex + index + detailOffsetBefore(index) : undefined"
     :aria-level="hasTableRoles && isGrid && isGrouped ? groupLevels.length + 1 : undefined"
-    :aria-selected="isGrid && selectionConfig?.enabled ? (isSelected(rowDataArray[0].row) ? 'true' : 'false') : undefined"
+    :aria-selected="isGrid && selectionConfig?.enabled ? (isRowSelected(rowDataArray[0].row) ? 'true' : 'false') : undefined"
     @click="handleRowClick({ row: rowDataArray[0].row, ev: $event })"
     @keydown="handleRowEditKeydown(rowDataArray[0].row, $event)"
     @mouseover="handleCellHover"
@@ -752,7 +747,7 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
         <Checkbox
           v-else-if="column.id === '_selectable'"
           :aria-label="$t('table.selectRow')"
-          :model-value="isSelected(rowDataArray[0].row)"
+          :model-value="isRowSelected(rowDataArray[0].row)"
           size="sm"
           :readonly="!rowDataArray[0].isSelectable"
           no-hover-effect
@@ -1008,6 +1003,11 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
   }
 
   :deep(:is(a, button, input, select, textarea, label, [role='button'], [contenteditable])) {
+    pointer-events: auto;
+  }
+
+  // The selection checkbox (a `div[role="checkbox"]`); a read-only boolean one leaves the press to the link
+  > .td[data-field='_selectable'] :deep([role='checkbox']) {
     pointer-events: auto;
   }
 }

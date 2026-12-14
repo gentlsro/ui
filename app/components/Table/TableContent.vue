@@ -7,6 +7,7 @@ import type { IVirtualScrollEvent } from '../VirtualScroller/types/virtual-scrol
 // Store
 import { useTableStore } from './stores/table.store'
 import { useTableCellNavigation } from './composables/useTableCellNavigation'
+import { useTableSelectionRange } from './composables/useTableSelectionRange'
 
 // Components
 import VirtualScroller from '../VirtualScroller/VirtualScroller.vue'
@@ -187,6 +188,7 @@ watch(cellEdit, (current, previous) => {
 }, { flush: 'post' })
 
 useTableCellNavigation(tableStore, toRef(props, 'editable'))
+useTableSelectionRange(tableStore)
 </script>
 
 <template>

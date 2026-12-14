@@ -68,7 +68,8 @@ export async function tableSelectRow(payload: {
   // Unselect
   if (isSelected) {
     if (isMulti) {
-      selection.value = model.filter(s => getListItemKey(s, key) !== itemKey)
+      // As strings, like `selectionByKey`: a selection restored from the URL holds `'1'` for row `1`
+      selection.value = model.filter(s => String(getListItemKey(s, key)) !== String(itemKey))
     } else {
       selection.value = undefined
     }
