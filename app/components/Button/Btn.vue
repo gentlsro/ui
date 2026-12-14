@@ -82,13 +82,14 @@ const preset = computed(() => {
 })
 
 // A single-line label is trimmed to its capitals so it centres on its letters in any font. A wrapping (`noTruncate`),
-// stacked or `auto`-sized label is not: its height would shrink (an `auto` button has no minimum height)
+// stacked or `auto`-sized label is not: its height would shrink (an `auto` button has no minimum height). Either clips only
+// sideways, so descenders under a tight line height stay visible
 const labelOverflowClass = computed(() => {
   if (props.noTruncate) {
     return 'overflow-hidden'
   }
 
-  return props.stacked || props.size === 'auto' ? 'truncate' : 'text-trim-ellipsis'
+  return props.stacked || props.size === 'auto' ? 'overflow-x-clip text-ellipsis whitespace-nowrap' : 'text-trim-ellipsis'
 })
 
 // Styled below, a container query per size
