@@ -924,6 +924,17 @@ const [
     }
   }, { immediate: true })
 
+  // Selection or the detail toggle switched on or off after the columns were set (a playground preset, a toggle in
+  // the app): add or drop their helper columns, keeping the other columns as they are
+  watch(
+    [() => !!selectionConfig.value?.enabled, () => hasRowDetail.value && rowDetailConfig.value?.toggle !== 'none'],
+    ([, hasDetailToggle]) => {
+      const cols = internalColumns.value.filter(col => col.field !== '_selectable' && col.field !== TABLE_DETAIL_FIELD)
+
+      internalColumns.value = extendColumns(cols, { selectionConfig: selectionConfig.value, hasDetailToggle })
+    },
+  )
+
   // Resolves once the saved state set aside while hydrating is restored, so the
   // first request loads the saved state instead of the defaults
   const stateRestored = savedState

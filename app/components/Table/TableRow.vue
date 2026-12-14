@@ -788,7 +788,7 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
           && !isEditingRow(rowDataArray[0].row) && !getCellEdit(rowDataArray[0].row, column.column.field)"
         size="sm"
         class="copy-btn"
-        :class="classes.copyBtn"
+        :ui="{ base: classes.copyBtn }"
         :model-value="column.valueFormatted"
         no-text
         :transform="handleCopyBtnFormat"
