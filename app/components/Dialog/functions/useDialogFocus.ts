@@ -48,7 +48,7 @@ export function useDialogFocus(payload: {
     }
 
     // A field focused after a touch would bring up the virtual keyboard over the dialog
-    const fieldEl = uiStore.lastPointerDownType === 'touch'
+    const fieldEl = props.noAutofocus || uiStore.lastPointerDownType === 'touch'
       ? undefined
       : getTabbableEls(contentEl.value ?? dialogEl).find(el => el.matches('.control:not([readonly])'))
 

@@ -38,6 +38,11 @@ export type IDialogProps = {
   modelValue?: boolean
 
   /**
+   * When true, the `Dialog` itself takes the focus as it opens instead of its first field
+   */
+  noAutofocus?: boolean
+
+  /**
    * When true, the bounce animation will not be shown
    */
   noBounce?: boolean
