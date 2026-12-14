@@ -231,7 +231,7 @@ onBeforeUnmount(() => shared.release(owner))
 // Styles (the bubble's own parts, `base` and `arrow`, are drawn by the TooltipHost with the side it lands on)
 const ui = computed(() => {
   const own = mergedProps.value?.ui
-  const theme = tooltipTheme({ withDescription: !!mergedProps.value?.content?.description })
+  const theme = tooltipTheme({ withDescription: !!props.content?.description })
 
   return {
     content: theme.content({ class: own?.content }),
