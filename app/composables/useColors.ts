@@ -79,9 +79,13 @@ export function useColors() {
       return { backgroundColor: color }
     }
 
+    // (a theme-toned checkerboard: a light one glares on a dark surface)
+    const a = 'light-dark(#ffffff, #1b1f28)'
+    const b = 'light-dark(#e5e9ef, #2a303c)'
+
     return {
-      backgroundColor: '#f8fafc',
-      backgroundImage: 'conic-gradient(#d1d5db 25%, #f8fafc 0 50%, #d1d5db 0 75%, #f8fafc 0)',
+      backgroundColor: a,
+      backgroundImage: `conic-gradient(${b} 25%, ${a} 0 50%, ${b} 0 75%, ${a} 0)`,
       backgroundSize: '12px 12px',
     }
   }
