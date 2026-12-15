@@ -74,6 +74,11 @@ export type IInputProps = IInputWrapperProps & {
   allowIncompleteMaskValue?: boolean
 
   /**
+   * Value pushed into the input when pressing Tab while the input is empty
+   */
+  placeholderPrefill?: string
+
+  /**
    * The props that should be passed to the input tag (<input>)
    */
   inputProps?: IItem

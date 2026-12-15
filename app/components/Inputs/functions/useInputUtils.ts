@@ -253,6 +253,32 @@ export function useInputUtils(options: IInputUtilsOptions) {
   }
 
   function handleKeydown(ev: KeyboardEvent) {
+    if (
+      ev.key === 'Tab'
+      && !ev.shiftKey
+      && !ev.ctrlKey
+      && !ev.metaKey
+      && !ev.altKey
+      && !ev.isComposing
+      && !props.readonly
+      && !props.disabled
+      && props.placeholderPrefill
+      && isEmpty.value
+    ) {
+      ev.preventDefault()
+      setTypedValue(props.placeholderPrefill)
+      syncTypedWithModel()
+      nextTick(() => {
+        const input = inputElement.value
+        if (input && 'setSelectionRange' in input) {
+          const len = input.value.length
+          input.setSelectionRange(len, len)
+        }
+      })
+
+      return
+    }
+
     // A read-only input has no draft: finalizing its mask would write its display-rounded value
     if (!isEmitOnBlur() || ev.isComposing || props.readonly || props.disabled) {
       return
