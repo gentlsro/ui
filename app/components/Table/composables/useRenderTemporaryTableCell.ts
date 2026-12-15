@@ -47,6 +47,11 @@ export function useRenderTemporaryTableCell() {
 
     try {
       await nextTick()
+      // Measured in the fallback font while the web font loads, every fitted column comes out too narrow
+      if (document.fonts.status !== 'loaded') {
+        await document.fonts.ready
+      }
+
       if (disposed) {
         return undefined
       }
