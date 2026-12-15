@@ -62,7 +62,7 @@ function getSplitterLeft(splitter: ITableSplitter) {
   >
     <div
       data-slot="header-row"
-      :class="[classes.headerRow, isCardView && 'ml-1 gap-1']"
+      :class="[classes.headerRow, isCardView && 'ml-1 w-0 flex-wrap gap-1']"
       :role="hasTableRoles ? 'row' : undefined"
       :aria-rowindex="hasTableRoles ? 1 : undefined"
     >
