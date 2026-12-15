@@ -504,7 +504,7 @@ export function useTableCellNavigation(
   }
 
   // Editable cells handle their own transition. A click elsewhere commits without
-  // reclaiming focus from the destination. A picker can render outside the grid.
+  // reclaiming focus from the destination. A picker, or an editor's drawer, can render outside the grid.
   useEventListener(document, 'click', (ev: MouseEvent) => {
     const target = ev.target
     const table = tableEl.value
@@ -513,7 +513,7 @@ export function useTableCellNavigation(
       return
     }
 
-    const popup = target.closest('.floating-element, [popover]')
+    const popup = target.closest('.floating-element, [popover], .drawer')
     if (popup && !popup.contains(table)) {
       return
     }
