@@ -106,7 +106,8 @@ const hourSource = computed<HourSpan[]>(() => {
     }
 
     const startMinute = item.start.hour * 60 + item.start.minute
-    const endMinute = item.end.toPlainDate().since(item.firstDay).days * 1440 + item.end.hour * 60 + item.end.minute
+    // (an event shorter than a minute keeps one, or it would round away and could not be opened)
+    const endMinute = Math.max(startMinute + 1, item.end.toPlainDate().since(item.firstDay).days * 1440 + item.end.hour * 60 + item.end.minute)
     const from = Math.max(startMinute, firstMinute.value)
     const to = Math.min(endMinute, lastMinute.value)
 

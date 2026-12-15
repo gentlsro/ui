@@ -118,7 +118,8 @@ export const eventCalendarTheme = tv({
         head: 'static @container/calendar-head min-w-0 grid-cols-[auto_repeat(var(--days),minmax(0,1fr))]',
         dayHeader: 'justify-center overflow-hidden px-0',
         dayHeaderName: '@max-[36rem]/calendar-head:hidden',
-        eventWrap: '@container/hour-event',
+        // (a short event on a day row stays wide enough to see and click)
+        eventWrap: '@container/hour-event min-w-3',
       },
     },
     color: Object.fromEntries(Object.entries(controlColors).map(([key, value]) => [key, { event: value }])) as Record<
