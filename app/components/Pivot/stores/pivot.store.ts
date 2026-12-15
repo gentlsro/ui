@@ -62,6 +62,8 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
   const injectionState = createInjectionState((payload?: IConfig<T>) => {
     const { props } = payload ?? {}
     const nuxtApp = useNuxtApp()
+    // (a Pivot inside `<ClientOnly>` has no server rows to match, though it mounts while the page still hydrates)
+    const isClientOnly = inject(Symbol.for('nuxt:client-only'), false)
 
     // Configs
     const loadData = ref(props?.loadData)
@@ -592,7 +594,7 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
           groupKeys: { ...groupKeyTypes, timeZone: getPivotDateTimeZone(candidateItems) },
           // SSR and its first client pass must commit the same rows. Later
           // changes and standalone CSR retain automatic worker selection.
-          useWorker: import.meta.server || nuxtApp.isHydrating ? false : undefined,
+          useWorker: import.meta.server || (nuxtApp.isHydrating && !isClientOnly) ? false : undefined,
           onPerformanceWarning: estimate => {
             if (generation !== recomputeGeneration) {
               return
