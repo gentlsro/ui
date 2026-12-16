@@ -1,7 +1,84 @@
+type PaddingProp = 'padding-left' | 'padding-right'
+
+type CompensatedElement = {
+  el: HTMLElement
+  prop: PaddingProp
+  prevValue: string
+  prevPriority: string
+}
+
 let lockCount = 0
 let startY = 0
 let startScrollTop = 0
 let scrollEl: HTMLElement | null = null
+let compensatedElements: CompensatedElement[] = []
+
+function getVerticalScrollbarWidth(el: HTMLElement) {
+  const style = getComputedStyle(el)
+  const borderLeft = Number.parseFloat(style.borderLeftWidth) || 0
+  const borderRight = Number.parseFloat(style.borderRightWidth) || 0
+
+  return Math.max(0, Math.round(el.offsetWidth - el.clientWidth - borderLeft - borderRight))
+}
+
+function compensateScrollbar(el: HTMLElement, scrollbarWidth: number) {
+  if (scrollbarWidth <= 0) {
+    return
+  }
+
+  const style = getComputedStyle(el)
+  const prop: PaddingProp = style.direction === 'rtl' ? 'padding-left' : 'padding-right'
+  const computedPadding = Number.parseFloat(style.getPropertyValue(prop)) || 0
+
+  compensatedElements.push({
+    el,
+    prop,
+    prevValue: el.style.getPropertyValue(prop),
+    prevPriority: el.style.getPropertyPriority(prop),
+  })
+
+  el.style.setProperty(prop, `${computedPadding + scrollbarWidth}px`, 'important')
+}
+
+function applyScrollbarCompensation() {
+  const rootEl = document.documentElement
+  const rootScrollbarWidth = Math.max(0, Math.round(window.innerWidth - rootEl.clientWidth))
+
+  if (rootScrollbarWidth > 0) {
+    compensateScrollbar(rootEl, rootScrollbarWidth)
+    rootEl.style.setProperty('--dialog-scroll-lock-gutter', `${rootScrollbarWidth}px`)
+  } else if (document.body) {
+    const bodyScrollbarWidth = getVerticalScrollbarWidth(document.body)
+
+    if (bodyScrollbarWidth > 0) {
+      compensateScrollbar(document.body, bodyScrollbarWidth)
+    }
+  }
+
+  const innerScrollers = document.querySelectorAll<HTMLElement>('.page-wrapper, .page-wrapper__content')
+
+  innerScrollers.forEach(el => {
+    const scrollbarWidth = getVerticalScrollbarWidth(el)
+
+    if (scrollbarWidth > 0) {
+      compensateScrollbar(el, scrollbarWidth)
+    }
+  })
+}
+
+function clearScrollbarCompensation() {
+  document.documentElement.style.removeProperty('--dialog-scroll-lock-gutter')
+
+  for (const { el, prop, prevValue, prevPriority } of compensatedElements) {
+    if (prevValue) {
+      el.style.setProperty(prop, prevValue, prevPriority)
+    } else {
+      el.style.removeProperty(prop)
+    }
+  }
+
+  compensatedElements = []
+}
 
 function isIos() {
   return /iP(?:ad|hone|od)/.test(navigator.userAgent)
@@ -93,6 +170,7 @@ export function lockDialogBackgroundScroll() {
   lockCount++
 
   if (lockCount === 1) {
+    applyScrollbarCompensation()
     document.documentElement.classList.add('is-dialog-open')
     addIosTouchLock()
   }
@@ -107,6 +185,7 @@ export function unlockDialogBackgroundScroll() {
 
   if (lockCount === 0) {
     document.documentElement.classList.remove('is-dialog-open')
+    clearScrollbarCompensation()
     removeIosTouchLock()
   }
 }
