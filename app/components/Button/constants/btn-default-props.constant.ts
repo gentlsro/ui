@@ -179,7 +179,7 @@ export const BTN_DEFAULT_PROPS = {
     },
 
     loadingClass() {
-      const base = 'absolute flex flex-center fit top-0 left-0 z-4 bg-white dark:bg-dark opacity-95 rounded-inherit cursor-wait'
+      const base = 'absolute flex flex-center inset-0 z-4 bg-white dark:bg-dark opacity-95 rounded-inherit cursor-wait'
 
       return {
         base,

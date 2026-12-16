@@ -169,22 +169,24 @@ const focusHelperClass = computed(() => {
   })
 })
 
-// The helper inherits the button's outer border radius, so it must cover the
-// border box too; `inset-0` would place it inside the border where that radius
-// is too large and leaves gaps in the corners. CSS cannot read the border width
-// (it often comes from consumer classes), so measure it once after mount.
-const focusHelperInset = ref<CSSProperties>()
+// The focus helper and the loading overlay inherit the button's outer border
+// radius, so they must cover the border box too; `inset-0` would place them
+// inside the border where that radius is too large, leaving the border visible
+// around them with gaps in the corners. CSS cannot read the border width (it
+// often comes from consumer classes), so measure it after mount and whenever
+// loading starts.
+const borderBoxInset = ref<CSSProperties>()
 
-function syncFocusHelperInset() {
+function syncBorderBoxInset() {
   const el = element.value
 
-  if (props.noHoverEffect || !el) {
+  if (!el) {
     return
   }
 
   const style = getComputedStyle(el)
 
-  focusHelperInset.value = {
+  borderBoxInset.value = {
     top: `-${style.borderTopWidth}`,
     right: `-${style.borderRightWidth}`,
     bottom: `-${style.borderBottomWidth}`,
@@ -193,11 +195,19 @@ function syncFocusHelperInset() {
 }
 
 onMounted(() => {
-  nextTick(syncFocusHelperInset)
+  if (!props.noHoverEffect || props.loading) {
+    nextTick(syncBorderBoxInset)
+  }
+})
+
+watch(() => props.loading, isLoading => {
+  if (isLoading) {
+    syncBorderBoxInset()
+  }
 })
 
 const focusHelperStyle = computed(() => {
-  return [focusHelperInset.value, mergedProps.value?.ui?.focusHelperStyle?.()]
+  return [borderBoxInset.value, mergedProps.value?.ui?.focusHelperStyle?.()]
 })
 
 // Styles - loading
@@ -208,7 +218,7 @@ const loadingClass = computed(() => {
 })
 
 const loadingStyle = computed(() => {
-  return mergedProps.value?.ui?.loadingStyle?.()
+  return [borderBoxInset.value, mergedProps.value?.ui?.loadingStyle?.()]
 })
 
 // Styles - loader
