@@ -439,6 +439,11 @@ function handleOpenChange(next: boolean, details: { reason: string, event?: Even
     return
   }
 
+  // The press closes only the menu, not the dialog, drawer or menu the Selector is in
+  if (!next && details.reason === 'outside-press' && details.event) {
+    takeOutsidePress(details.event)
+  }
+
   isFocusLeaving = !next && details.reason === 'focus-out'
   isPickerActive.value = next
   isFocusLeaving = false

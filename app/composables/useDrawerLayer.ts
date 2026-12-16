@@ -41,19 +41,11 @@ export function useDrawerLayer(options: IUseDrawerLayerOptions) {
     onDismiss: reason => {
       const shouldClose = reason === 'escape-key'
         ? options.closeOnEscape()
-        : reason === 'outside-press' && options.closeOnPressOutside() && !isLayerOpenAbove(options.el())
+        : reason === 'outside-press' && options.closeOnPressOutside()
 
       if (shouldClose) {
         options.onClose()
       }
     },
   })
-}
-
-/**
- * The stack closes every layer the press is outside of, the drawer too when a
- * menu opened above it; like before, that press only closes the menu
- */
-function isLayerOpenAbove(el: HTMLElement | null | undefined) {
-  return !!el && hasLayerAbove(el)
 }

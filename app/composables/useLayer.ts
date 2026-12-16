@@ -15,9 +15,9 @@ export type ILayerOptions = {
   el: () => HTMLElement | null | undefined
 
   /**
-   * Escape (when this is the topmost layer) or a press outside this layer and
-   * every layer opened above it asks it to close. Only asks: a persistent
-   * overlay may stay open.
+   * Escape or a press outside, when this is the topmost layer, asks it to
+   * close. Only asks: a persistent overlay may stay open, and the press is
+   * still taken, so the layers under it stay open too.
    */
   onDismiss: (reason: ILayerDismissReason, event: Event) => void
 
@@ -107,9 +107,25 @@ function pruneHideableLayers() {
 }
 
 /**
+ * Outside presses a layer has already taken. The stack dismisses every layer a
+ * press is outside of, from the top, with the same event; the topmost one takes
+ * it and the layers under it stay open, as in 2.3: a press outside a Selector's
+ * menu in a dialog closes the menu, the next press the dialog.
+ */
+const handledOutsidePresses = new WeakSet<Event>()
+
+/**
+ * Takes an outside press for a popup outside `useLayer` (a ui-sdk popup such as
+ * the Selector's menu), so the layers under it leave the press alone
+ */
+export function takeOutsidePress(event: Event) {
+  handledOutsidePresses.add(event)
+}
+
+/**
  * Puts an overlay into the one layer stack that every Gentl overlay shares
  * (`@ui-sdk/core`'s, so ui-sdk popups join it too): Escape goes to the
- * topmost layer, and an outside press closes the layers above it in order.
+ * topmost layer, and so does an outside press.
  */
 export function useLayer(options: ILayerOptions) {
   if (!import.meta.client) {
@@ -122,7 +138,17 @@ export function useLayer(options: ILayerOptions) {
     }
 
     onCleanup(bindLayer(el, {
-      onDismiss: options.onDismiss,
+      onDismiss: (reason, event) => {
+        if (reason === 'outside-press') {
+          if (handledOutsidePresses.has(event)) {
+            return
+          }
+
+          handledOutsidePresses.add(event)
+        }
+
+        options.onDismiss(reason, event)
+      },
       contains: target => !!options.contains?.(target) || isInLaterOverlay(el, target),
     }))
 
