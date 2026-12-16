@@ -145,6 +145,7 @@ function handleComparatorChange(comparator: ComparatorEnum) {
     :readonly="!editable"
     :list-props="{ hiddenItems: usedComparators }"
     no-sort
+    :clearable="false"
     data-cy="comparator"
     @update:model-value="handleComparatorChange"
   >

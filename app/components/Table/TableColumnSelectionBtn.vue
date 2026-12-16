@@ -321,7 +321,7 @@ function handleRemove(idx: number) {
               <div class="columns__locked-icon" />
 
               <span grow>
-                {{ col.label }}
+                {{ typeof col.label === 'function' ? col.label() : col.label }}
               </span>
             </div>
           </div>
