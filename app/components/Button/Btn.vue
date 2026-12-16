@@ -115,22 +115,24 @@ defineExpose({
   getElement: () => element.value,
 })
 
-// The helper inherits the button's outer border radius, so it must cover the
-// border box too; `inset-0` would place it inside the border where that radius
-// is too large and leaves gaps in the corners. CSS cannot read the border width
-// (it often comes from consumer classes), so measure it once after mount.
-const focusHelperInset = ref<CSSProperties>()
+// The focus helper and, without an icon, the loading cover inherit the
+// button's outer border radius, so they must cover the border box too;
+// `inset-0` would place them inside the border where that radius is too large,
+// leaving the border visible around them with gaps in the corners. CSS cannot
+// read the border width (it often comes from consumer classes), so measure it
+// after mount and whenever loading starts.
+const borderBoxInset = ref<CSSProperties>()
 
-function syncFocusHelperInset() {
+function syncBorderBoxInset() {
   const el = element.value
 
-  if (props.noHoverEffect || !el) {
+  if (!el) {
     return
   }
 
   const style = getComputedStyle(el)
 
-  focusHelperInset.value = {
+  borderBoxInset.value = {
     top: `-${style.borderTopWidth}`,
     right: `-${style.borderRightWidth}`,
     bottom: `-${style.borderBottomWidth}`,
@@ -139,7 +141,15 @@ function syncFocusHelperInset() {
 }
 
 onMounted(() => {
-  nextTick(syncFocusHelperInset)
+  if (!props.noHoverEffect || props.loading) {
+    nextTick(syncBorderBoxInset)
+  }
+})
+
+watch(() => props.loading, isLoading => {
+  if (isLoading) {
+    syncBorderBoxInset()
+  }
 })
 
 const iconValue = computed(() => props.icon || preset.value?.icon)
@@ -170,9 +180,10 @@ const appearance = computed(() => {
     labelClass: resolve('label', ui?.labelClass),
     labelStyle: { ...ui?.labelStyleObj, ...ui?.labelStyle?.() },
     focusHelperClass: resolve('focusHelper', ui?.focusHelperClass),
-    focusHelperStyle: [focusHelperInset.value, ui?.focusHelperStyle?.()],
+    focusHelperStyle: [borderBoxInset.value, ui?.focusHelperStyle?.()],
     loadingClass: resolve('loading', ui?.loadingClass),
-    loadingStyle: ui?.loadingStyle?.(),
+    // (with an icon, the loading cover sits in the icon box, not over the border)
+    loadingStyle: [hasIcon.value ? undefined : borderBoxInset.value, ui?.loadingStyle?.()],
     loaderClass: resolve('loader', ui?.loaderClass),
     loaderStyle: ui?.loaderStyle?.(),
     loaderSize: loaderSize || undefined,

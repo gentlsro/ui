@@ -6,9 +6,10 @@ export const btnTheme = tv({
     base: 'relative flex items-center select-none data-[loading]:cursor-wait transition-colors duration-150 [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none]',
     icon: 'flex shrink-0',
     label: 'max-w-full tracking-[-0.006em]',
-    // (the hover tint over the whole button, its border included: the component measures the border)
+    // (the hover tint and, without an icon, the loading cover span the whole button, its border
+    // included: the component measures the border)
     focusHelper: 'pointer-events-none absolute inset-0 z-3 cursor-pointer rounded-[inherit] group-hover/btn:bg-current group-hover/btn:opacity-8',
-    loading: 'absolute top-0 left-0 z-4 flex size-full cursor-wait items-center justify-center rounded-[inherit]',
+    loading: 'absolute inset-0 z-4 flex cursor-wait items-center justify-center rounded-[inherit]',
     loader: '',
   },
   variants: {
