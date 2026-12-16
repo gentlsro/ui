@@ -29,6 +29,9 @@ defineSlots<{
     start: Temporal.ZonedDateTime
     end: Temporal.ZonedDateTime
     timeLabel: string
+
+    /** Too short for more than one line: title and time sit side by side */
+    compact: boolean
     action: SpanAction | undefined
   }) => any
 }>()

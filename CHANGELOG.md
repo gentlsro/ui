@@ -76,7 +76,9 @@ page that handles Archive in `CrudBtns` or `MainBar`: check those before upgradi
   its end, the arrows across move it to another day, week or row, Enter or Space emits `eventClick`, and with
   `deletable` Delete removes it; every change is announced. `disabled` events, `readonly`, and timed events cut by
   the shown hours or range stay locked. `change` reports each edit with its action and reason; `#header`, `#event`
-  and `#footer` slots and the `ui` slot classes restyle it.
+  and `#footer` slots and the `ui` slot classes restyle it. `#event` gets `compact` when the event is too short for
+  more than one line; content taller than an event fades out at its bottom, and tinted and outlined events mark their
+  start with a bar in their colour.
   The default `soft` events use a stronger tint without a leading border across all calendar views.
   With `orientation="horizontal"`, day, days and week views put each day on a row. The visible hours fit the
   available width. Use `#day-start` and `#day-end` for row labels and totals. Both slots receive `day`, `events`

@@ -56,7 +56,7 @@ export const eventCalendarTheme = tv({
     // (a bar over days, in the all-day lane and the month; its height and top come from its lane)
     barWrap: 'group/span z-[1] px-0.5 data-[dragging]:z-10 data-[resizing]:z-10 data-[drawing]:z-10',
     event: [
-      'group/event relative flex size-full cursor-pointer flex-col overflow-hidden rounded-md px-2 py-1 text-left @max-[4rem]/hour-event:px-0',
+      'group/event relative flex size-full cursor-pointer flex-col overflow-hidden rounded-md px-2 pt-1 text-left @max-[4rem]/hour-event:px-0',
       'text-xs outline-none transition-[box-shadow,opacity,transform] duration-150 ease-out focus-visible:focus-ring',
       // (while dragged it follows the pointer with no easing, then settles into its ghost when dropped)
       'group-data-[dragging]/span:cursor-grabbing group-data-[dragging]/span:opacity-95 group-data-[dragging]/span:shadow-consistent-lg',
@@ -64,8 +64,15 @@ export const eventCalendarTheme = tv({
       'group-data-[resizing]/span:shadow-consistent-md group-data-[drawing]/span:opacity-80',
       // (an event that can change takes every touch, so a finger drags it instead of scrolling the day)
       'touch-none data-[disabled]:cursor-default data-[disabled]:touch-auto',
-      // (too short for two lines: title and time side by side)
-      'data-[compact]:flex-row data-[compact]:items-center data-[compact]:gap-1.5 data-[compact]:py-0',
+      'data-[compact]:pt-0',
+    ].join(' '),
+    // (what the event shows, the #event slot or the title and time; it fills the event and fades out over its bottom padding, so
+    // only content taller than the event dims and looks cut on purpose. Too short for two lines: one row, centred while it fits,
+    // its top line kept when it doesn't, and no fade, which would only dim that line)
+    eventContent: [
+      'flex min-h-0 min-w-0 grow flex-col overflow-hidden pb-1 group-data-[compact]/event:pb-0',
+      '[mask-image:linear-gradient(to_bottom,#000_calc(100%_-_10px),transparent)]',
+      'group-data-[compact]/event:flex-row group-data-[compact]/event:items-center-safe group-data-[compact]/event:gap-1.5 group-data-[compact]/event:[mask-image:none]',
     ].join(' '),
     // (the dragged event's place on the grid; hidden until a drag)
     ghost: [
@@ -127,12 +134,13 @@ export const eventCalendarTheme = tv({
       { event: string }
     >,
     variant: {
-      soft: { event: 'bg-[color-mix(in_srgb,var(--control)_22%,var(--color-surface))] text-ink' },
+      // (a tinted event marks its start with a bar in its colour, so events back to back stay apart)
+      soft: { event: 'border-l-3 border-(--control) bg-[color-mix(in_srgb,var(--control)_22%,var(--color-surface))] pl-1.5 text-ink' },
       solid: { event: 'border border-(--control) bg-(--control) text-[color:var(--control-on,white)]' },
-      outline: { event: 'border border-(--control) bg-surface text-ink' },
+      outline: { event: 'border border-l-3 border-(--control) bg-surface pl-1.5 text-ink' },
       striped: {
         event: [
-          'border border-(--control) text-ink',
+          'border border-l-3 border-(--control) pl-1.5 text-ink',
           'bg-[repeating-linear-gradient(135deg,color-mix(in_srgb,var(--control)_22%,transparent)_0_1px,var(--color-surface)_1px_8px)]',
         ].join(' '),
       },

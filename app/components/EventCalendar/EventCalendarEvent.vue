@@ -48,6 +48,9 @@ defineSlots<{
     start: Temporal.ZonedDateTime
     end: Temporal.ZonedDateTime
     timeLabel: string
+
+    /** Too short for more than one line: title and time sit side by side */
+    compact: boolean
     action: SpanAction | undefined
   }) => any
 }>()
@@ -73,28 +76,34 @@ const ui = computed(() => context.ui.value)
     :class="context.eventClass(item)"
     :style="[context.eventStyle(item), context.dragStyleOf(spanId)]"
   >
-    <slot
-      name="event"
-      :event="item?.event"
-      :start
-      :end
-      :time-label="timeLabel"
-      :action
+    <span
+      data-slot="event-content"
+      :class="theme.eventContent({ class: ui?.eventContent })"
     >
-      <span
-        data-slot="event-title"
-        :class="theme.eventTitle({ class: ui?.eventTitle })"
+      <slot
+        name="event"
+        :event="item?.event"
+        :start
+        :end
+        :time-label="timeLabel"
+        :compact
+        :action
       >
-        {{ item?.event.title ?? $t('eventCalendar.newEvent') }}
-      </span>
-      <span
-        v-if="timeLabel"
-        data-slot="event-time"
-        :class="theme.eventTime({ class: ui?.eventTime })"
-      >
-        {{ timeLabel }}
-      </span>
-    </slot>
+        <span
+          data-slot="event-title"
+          :class="theme.eventTitle({ class: ui?.eventTitle })"
+        >
+          {{ item?.event.title ?? $t('eventCalendar.newEvent') }}
+        </span>
+        <span
+          v-if="timeLabel"
+          data-slot="event-time"
+          :class="theme.eventTime({ class: ui?.eventTime })"
+        >
+          {{ timeLabel }}
+        </span>
+      </slot>
+    </span>
 
     <!-- Resize handles -->
     <template v-if="!locked">
