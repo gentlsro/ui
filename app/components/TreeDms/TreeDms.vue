@@ -164,6 +164,7 @@ const getParentNode: NonUndefined<ITreeProps<T>['dndConfig']>['getParentNode'] =
           v-model:search="search"
           :search-config
           :actions-config
+          :toggles-in-search="togglesInSearch && searchConfig?.enabled"
           :label
         >
           <template

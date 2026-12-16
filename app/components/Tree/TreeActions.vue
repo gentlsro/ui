@@ -9,7 +9,7 @@ import { treeExpandAll } from './functions/tree-expand-all'
 // Store
 import { useTreeStore } from './stores/tree.store'
 
-type IProps = Pick<ITreeProps<T>, 'actionsConfig'>
+type IProps = Pick<ITreeProps<T>, 'actionsConfig'> & { hideToggles?: boolean }
 
 defineProps<IProps>()
 
@@ -28,6 +28,7 @@ const { classes } = store
 
     <!-- Collapse all -->
     <Btn
+      v-if="!hideToggles"
       icon="i-lucide:list-chevrons-down-up size-3.75!"
       size="xs"
       class="text-subtle hover:text-ink"
@@ -39,6 +40,7 @@ const { classes } = store
 
     <!-- Expand all -->
     <Btn
+      v-if="!hideToggles"
       icon="i-lucide:list-chevrons-up-down size-3.75!"
       size="xs"
       class="text-subtle hover:text-ink"

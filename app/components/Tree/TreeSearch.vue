@@ -34,7 +34,14 @@ defineExpose({
       data-tree-search
       :ui="{ base: 'min-w-0 flex-1' }"
       v-bind="searchConfig?.inputProps"
-    />
+    >
+      <template
+        v-if="$slots.append"
+        #append
+      >
+        <slot name="append" />
+      </template>
+    </SearchInput>
 
     <slot name="actions">
       <TreeActions

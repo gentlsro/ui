@@ -13,6 +13,9 @@ export type ITreeDmsProps<T extends IItem = IItem> = {
    */
   label?: string | (() => string)
 
+  /** Show collapse all and expand all inside the search field when available. */
+  togglesInSearch?: boolean
+
   /**
    * The key to use for the file items
    */

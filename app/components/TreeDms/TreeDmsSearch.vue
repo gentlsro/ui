@@ -7,7 +7,7 @@ import { useTreeStore } from '../Tree/stores/tree.store'
 import { useTreeDmsStore } from './stores/tree-dms.store'
 
 type IProps = Pick<ITreeProps<T>, 'search' | 'searchConfig' | 'actionsConfig'>
-  & { label?: string | (() => string) }
+  & { label?: string | (() => string), togglesInSearch?: boolean }
 
 const props = defineProps<IProps>()
 defineEmits<{
@@ -67,6 +67,7 @@ async function handleCreateItem(type: string) {
     <TreeActions
       v-if="actionsConfig?.enabled"
       :actions-config
+      :hide-toggles="togglesInSearch"
       :class="classes.actions"
     >
       <template #append>
@@ -102,5 +103,12 @@ async function handleCreateItem(type: string) {
     v-model:search="search"
     :search-config
     :actions-config="{ enabled: false }"
-  />
+  >
+    <template
+      v-if="togglesInSearch && actionsConfig?.enabled"
+      #append
+    >
+      <TreeActions :actions-config />
+    </template>
+  </TreeSearch>
 </template>
