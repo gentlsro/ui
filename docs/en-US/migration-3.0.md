@@ -70,6 +70,11 @@ See the [examples and supported state shapes](../../README.md#form-validation).
 - **Nuxt 4.7 or 5 and Vue 3.6.** Hosts can stay on Nuxt 4.7 with Nitro 2 or move to Nuxt 5 with Nitro 3.
   Install `vue-router@^5.5.1` in the host app. Keep the Vue runtime, compiler and overrides on the same version (`^3.6.0-rc.17`).
   UI components compile as VDOM and need no `vue.vapor` setting.
+- **Nuxt 4.7 defaults.** UI, ExtendedUI and Utilities now leave the compatibility version to the host.
+  Apps that inherited version 5 defaults, such as typed route fetches, can preserve them with
+  `future: { compatibilityVersion: 5 }` in the app's Nuxt config. In that mode, set
+  `experimental: { nitroAutoImports: true }` if the app uses Nitro auto-imports. The layers also
+  removed the filter that disabled server utility scanning. Check for duplicate utility names.
 - **Component refs.** Use what UI components expose: `element`, `focus()`, `blur()` and their scroll methods. Do not
   rely on `$el`, `$props` or the other instance properties: a ref to a Vapor component holds only what it exposes,
   so code using them breaks once the components switch to Vapor. A custom `scrollerComponent` (Table, Pivot) must
