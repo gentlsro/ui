@@ -24,7 +24,8 @@ const props = defineProps<{
 }>()
 
 defineSlots<{
-  event?: (props: {
+  'month-day'?: (props: { day: Temporal.PlainDate, date: string, outside: boolean }) => any
+  'event'?: (props: {
     event: IEventCalendarEvent | undefined
     start: Temporal.ZonedDateTime
     end: Temporal.ZonedDateTime
@@ -211,7 +212,7 @@ useEventListener(globalThis.window, 'blur', () => spans.api.cancel())
         role="group"
         :aria-label="weekLabel(week)"
         :class="theme.monthWeek({ class: ui?.monthWeek })"
-        :style="{ minHeight: `${(limit + 1) * BAR_HEIGHT + 36}px` }"
+        :style="$slots['month-day'] ? undefined : { minHeight: `${(limit + 1) * BAR_HEIGHT + 36}px` }"
       >
         <!-- Days -->
         <div
@@ -223,8 +224,15 @@ useEventListener(globalThis.window, 'blur', () => spans.api.cancel())
           :data-outside="day.year !== month.year || day.month !== month.month ? '' : undefined"
           :class="theme.monthDay({ class: ui?.monthDay })"
         >
+          <slot
+            v-if="$slots['month-day']"
+            name="month-day"
+            :day
+            :date="day.toString()"
+            :outside="day.year !== month.year || day.month !== month.month"
+          />
           <span
-            v-if="!context.canOpenDay.value"
+            v-else-if="!context.canOpenDay.value"
             data-slot="month-day-number"
             :data-today="day.toString() === context.todayKey.value ? '' : undefined"
             :class="theme.monthDayNumber({ class: ui?.monthDayNumber })"
@@ -246,6 +254,7 @@ useEventListener(globalThis.window, 'blur', () => spans.api.cancel())
 
         <!-- Bars -->
         <div
+          v-if="!$slots['month-day']"
           :ref="el => bind(`track:${weekKeys[weekIndex]}`, el, element => spans.api.bindTrack(element, weekKeys[weekIndex]!))"
           data-slot="month-track"
           :data-editable="context.isCreatable.value ? '' : undefined"

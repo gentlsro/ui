@@ -47,6 +47,12 @@ defineSlots<{
     compact: boolean
     action: SpanAction | undefined
   }) => any
+  /** Replace the month cell, including its number and event bars. */
+  'month-day'?: (props: { day: Temporal.PlainDate, date: string, outside: boolean }) => any
+  /** In day, days and week views, render whole rows under the dates instead of the hour scale. */
+  'day-rows'?: (props: { dates: string[] }) => any
+  /** Column heading for the custom day-rows grid. */
+  'day-header'?: (props: { day: Temporal.PlainDate, date: string, weekday: string }) => any
   'day-start'?: (props: IEventCalendarDay) => any
   'day-end'?: (props: IEventCalendarDay) => any
   'footer'?: (props: { bookedMinutes: number, events: IEventCalendarEvent[] }) => any
@@ -318,6 +324,15 @@ const theme = computed(() => eventCalendarTheme())
       :month
     >
       <template
+        v-if="$slots['month-day']"
+        #month-day="slotProps"
+      >
+        <slot
+          name="month-day"
+          v-bind="slotProps"
+        />
+      </template>
+      <template
         v-if="$slots.event"
         #event="slotProps"
       >
@@ -342,6 +357,51 @@ const theme = computed(() => eventCalendarTheme())
         />
       </template>
     </EventCalendarTimeline>
+
+    <div
+      v-else-if="$slots['day-rows']"
+      data-slot="body"
+      :class="theme.body({ class: ui?.body })"
+    >
+      <div
+        data-slot="grid"
+        :class="theme.grid({ class: ui?.grid })"
+        :style="{ '--days': days.length }"
+      >
+        <div
+          aria-hidden="true"
+          :class="theme.corner({ class: ['top-0', ui?.corner] })"
+        />
+        <template
+          v-for="day in days"
+          :key="day.toString()"
+        >
+          <slot
+            name="day-header"
+            :day
+            :date="day.toString()"
+            :weekday="formatDay(day, { weekday: 'short' })"
+          >
+            <div
+              data-slot="day-header"
+              :data-today="day.toString() === context.todayKey.value ? '' : undefined"
+              :class="theme.dayHeader({ class: ['sticky top-0 z-20', ui?.dayHeader] })"
+            >
+              <span :class="theme.dayHeaderName({ class: ui?.dayHeaderName })">
+                {{ formatDay(day, { weekday: 'short' }) }}
+              </span>
+              <span :class="theme.dayHeaderNumber({ class: ui?.dayHeaderNumber })">
+                {{ day.day }}
+              </span>
+            </div>
+          </slot>
+        </template>
+        <slot
+          name="day-rows"
+          :dates="days.map(day => day.toString())"
+        />
+      </div>
+    </div>
 
     <EventCalendarHours
       v-else
@@ -390,16 +450,16 @@ const theme = computed(() => eventCalendarTheme())
       />
     </div>
 
-    <!-- Keyboard hints, read after an event's name -->
+    <!-- Only editable events reference these descriptions. Keep them out of the calendar's reading order. -->
     <span
       :id="`${context.uid}-hint-y`"
-      class="sr-only"
+      hidden
     >
       {{ $t('eventCalendar.keyboardHint') }}{{ deletable ? ` ${$t('eventCalendar.deleteHint')}` : '' }}
     </span>
     <span
       :id="`${context.uid}-hint-x`"
-      class="sr-only"
+      hidden
     >
       {{ $t('eventCalendar.keyboardHintX') }}{{ deletable ? ` ${$t('eventCalendar.deleteHint')}` : '' }}
     </span>
