@@ -9,6 +9,7 @@ import { useLayoutStore } from '../../stores/layout.store'
 
 // Constants
 import { NAVIGATION_DEFAULT_PROPS } from './constants/navigation-default-props.constant'
+import { isFixedBodyLocked } from '../../composables/useFixedBodyLock'
 
 const props = withDefaults(defineProps<INavigationProps>(), {
   ...getComponentProps('navigation'),
@@ -50,9 +51,19 @@ const diff = ref(0)
 // No `throttle`: VueUse throttles the scroll handler without its leading call,
 // and so drops every scroll event that comes more than the delay after the
 // previous one (each frame at 60Hz), and the header never hid
-const { arrivedState, y } = useScroll(() => import.meta.client ? window : null)
+const { y: windowY } = useScroll(() => import.meta.client ? window : null)
 
-const isScrolled = computed(() => !arrivedState.top)
+// While a bottom sheet pins the page (`useFixedBodyLock`), the window's scroll reads 0 and then jumps back: keep the
+// last real position, so the header neither slides in behind the sheet nor hides again when it closes
+const y = ref(0)
+
+watch(windowY, value => {
+  if (!isFixedBodyLocked.value) {
+    y.value = value
+  }
+}, { immediate: true })
+
+const isScrolled = computed(() => y.value > 0)
 
 watch(y, (oldY, y) => {
   let newScrollDirection: 'up' | 'down'

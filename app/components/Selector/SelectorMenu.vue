@@ -18,6 +18,7 @@ import { cn } from '../../theme/tv'
 import { getElementSize } from '#layers/utilities/app/functions/get-element-size'
 import { LIST_COMBOBOX_KEY } from '../List/composables/useListCombobox'
 import SelectorCombobox from './SelectorCombobox.vue'
+import { useFixedBodyLock } from '../../composables/useFixedBodyLock'
 import { isListItemSelected } from '../List/functions/helpers/is-list-item-selected'
 import { useOverlayPresentation } from '../../composables/useOverlayPresentation'
 
@@ -98,12 +99,23 @@ function clearSuppressSearchFocus() {
 
 onScopeDispose(clearSuppressSearchFocus)
 
-// Mounted on the first open, kept after
+// Mounted on the first open, kept after. The combobox mounts closed and opens a tick later: one created already
+// open is an "initial" open for @ui-sdk (`popup.js`), which shows it without its opening animation (a sheet just
+// appears) and moves no focus into it, unlike every later open
 const isMounted = ref(false)
+const isComboboxOpen = ref(false)
+
 watch(isPickerActive, isActive => {
-  if (isActive) {
+  if (isActive && !isMounted.value) {
     isMounted.value = true
+    nextTick(() => {
+      isComboboxOpen.value = isPickerActive.value
+    })
+
+    return
   }
+
+  isComboboxOpen.value = isActive
 }, { immediate: true })
 
 const isPlacedAbove = computed(() => !!placement.value?.startsWith('top'))
@@ -457,6 +469,57 @@ watch(isPickerActive, isActive => {
   }
 }, { flush: 'sync' })
 
+// Moves a scroll-snap sheet to its full snap point (its host scrolls to the end)
+function scrollSheetToFull(el: HTMLElement) {
+  const host = el.parentElement
+  if (!isPickerActive.value || !el.isConnected || !host) {
+    return
+  }
+
+  if (host.scrollHeight - host.clientHeight - host.scrollTop > 1) {
+    host.scrollTo({ top: host.scrollHeight, behavior: 'instant' })
+  }
+}
+
+// Focusing the search of a sheet at its half snap point would put the field under the virtual keyboard.
+// Chrome on Android then pans the visual viewport to reveal it, while @ui-sdk lifts the sheet by the keyboard
+// inset, which changes with every pan: the two fight and the sheet jumps. Expanding the sheet when the search
+// gets focus, before the keyboard opens, keeps the field above the keyboard, so nothing pans.
+function expandSheetOnSearchFocus(ev: FocusEvent) {
+  // Only a touch keyboard covers the sheet; a desktop autofocus on open must not cut the opening spring short.
+  // A synthetic focusin (`expandSheetOnShortViewport`) leaves the growing to @ui-sdk's spring.
+  if (!ev.isTrusted || !isTouchPrimary(uiStore.lastPointerDownType)) {
+    return
+  }
+
+  const target = ev.target as HTMLElement | null
+  const el = getSheetEl()
+
+  if (!el || !target?.matches('input, textarea') || !el.contains(target)) {
+    return
+  }
+
+  scrollSheetToFull(el)
+}
+
+// Listens only while this sheet is open, not once per Selector on the page
+useEventListener(
+  () => (import.meta.client && isPickerActive.value && useSheet.value ? document : undefined),
+  'focusin',
+  expandSheetOnSearchFocus,
+  { capture: true },
+)
+
+// A sheet on a touch device pins the page while it's open: see `useFixedBodyLock`. Decided once per opening (as
+// the presentation is), so a mouse click on a hybrid device can't unlock the page mid-session.
+const isPagePinned = ref(false)
+
+watch(isPickerActive, isActive => {
+  isPagePinned.value = isActive && useSheet.value && isTouchPrimary(uiStore.lastPointerDownType)
+}, { flush: 'sync' })
+
+useFixedBodyLock(isPagePinned)
+
 function expandSheetOnShortViewport() {
   if (!useSheet.value || !import.meta.client) {
     return
@@ -467,54 +530,66 @@ function expandSheetOnShortViewport() {
     return
   }
 
-  const scrollToFull = (el: HTMLElement) => {
-    const host = el.parentElement
-    if (!isPickerActive.value || !el.isConnected || !host) {
-      return
-    }
-
-    if (host.scrollHeight > host.clientHeight) {
-      host.scrollTo({ top: host.scrollHeight, behavior: 'instant' })
-    }
-  }
-
-  // Wait until @ui-sdk attaches its sheet driver (`data-driver`) and finishes its opening spring
-  // animation (non-scroll timeline), then snap to the full snap point so list scrolling unlocks.
+  // A short viewport makes the half snap point too small to use, so the sheet goes to the full one. @ui-sdk fixes
+  // a listbox sheet's snap points at [0.5, 1] and has no initial snap point, but it grows the sheet when a field in
+  // it gets focus, retargeting the opening spring from where it is. A synthetic `focusin` on the search (no real
+  // focus, so no keyboard) asks for that while the sheet is still opening: one motion to full, instead of opening
+  // at half and then snapping to full after the spring has settled.
   let attempts = 0
-  const waitForSheetOpen = () => {
+  const waitForSheetDriver = () => {
     if (!isPickerActive.value) {
       return
     }
 
-    const el = contentEl.value ?? document.getElementById(contentId) ?? undefined
+    const el = getSheetEl()
     if (!el) {
       return
     }
 
     if (!el.dataset.driver && attempts < 20) {
       attempts += 1
-      requestAnimationFrame(waitForSheetOpen)
+      requestAnimationFrame(waitForSheetDriver)
 
       return
     }
 
-    requestAnimationFrame(() => {
-      if (!isPickerActive.value || !el.isConnected) {
-        return
-      }
+    const input = el.querySelector('[data-slot="combobox-input"]')
 
-      const openingAnims = el.getAnimations().filter(anim => !(anim.timeline && 'source' in anim.timeline))
-      if (openingAnims.length) {
-        void Promise.allSettled(openingAnims.map(anim => anim.finished)).then(() => {
-          requestAnimationFrame(() => scrollToFull(el))
-        })
-      } else {
-        scrollToFull(el)
-      }
-    })
+    if (input) {
+      // @ui-sdk listens on the sheet itself; nothing past it may see a focus that never happened
+      const stopAtSheet = (ev: Event) => ev.stopPropagation()
+
+      el.addEventListener('focusin', stopAtSheet)
+      input.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
+      el.removeEventListener('focusin', stopAtSheet)
+    }
+
+    // Fallback: once every motion has settled, make sure the sheet ended up full
+    whenSheetStill(el, () => scrollSheetToFull(el))
   }
 
-  requestAnimationFrame(waitForSheetOpen)
+  requestAnimationFrame(waitForSheetDriver)
+}
+
+// Runs `fnc` once the sheet has no running motion (the scroll timeline that follows the host's scroll aside), or
+// after a second at most: an infinite or stuck animation (one from the consumer's own CSS) must not hold it forever
+function whenSheetStill(el: HTMLElement, fnc: () => void, deadline = performance.now() + 1000) {
+  requestAnimationFrame(() => {
+    if (!isPickerActive.value || !el.isConnected) {
+      return
+    }
+
+    const isMoving = el.getAnimations()
+      .some(anim => anim.playState === 'running' && !(anim.timeline && 'source' in anim.timeline))
+
+    if (isMoving && performance.now() < deadline) {
+      whenSheetStill(el, fnc, deadline)
+
+      return
+    }
+
+    fnc()
+  })
 }
 
 function handleOpenChangeComplete(isOpen: boolean) {
@@ -691,7 +766,7 @@ menuEl.value = {
     :value="comboValue"
     :item-to-label
     :query="noSearch ? '' : query"
-    :open="isPickerActive"
+    :open="isComboboxOpen"
     :auto-highlight="search ? true : 'selected'"
     :dismissible="!menuProps?.persistent"
     :presentation="useSheet ? 'sheet' : 'popover'"
