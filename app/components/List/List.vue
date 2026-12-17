@@ -106,7 +106,8 @@ if (mergedProps.value.loadData?.fnc && isImmediate) {
   isFirstFetch.value = false
 }
 
-// We want to scroll to the selected item when the list is mounted
+// We want to scroll to the selected item when the list is mounted, only when it is out of view: scrolling a visible
+// row to the top would hide the group heading above it
 onMounted(() => {
   const _selection = getListSelectedValues(selection.value, selectionConfig.value?.emptyValue)
 
@@ -120,7 +121,7 @@ const focusTask = useRafTask((selected: unknown) => {
     const itemIdx = listItems.value?.findIndex(item => item.id === itemKey)
     itemFocusedIdx.value = itemIdx
 
-    listEl.value?.scrollTo(itemIdx)
+    listEl.value?.scrollTo(itemIdx, { align: 'auto' })
   }
 })
 
