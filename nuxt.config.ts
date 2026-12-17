@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs'
 import { createResolver } from 'nuxt/kit'
 
 const { resolve } = createResolver(import.meta.url)
-const utilitiesRevision = 'a43493e719a4bae4d01771f9031845c4f2b77434'
+const utilitiesRevision = '3fe5c437b350e28cd52af26f8c68d24f99ecebe8'
 const hasUtilitiesLib = existsSync(resolve('../Utilities/nuxt.config.ts'))
 
 export default defineNuxtConfig({
@@ -87,16 +87,6 @@ export default defineNuxtConfig({
 
   build: {
     transpile: ['imask'],
-  },
-
-  future: {
-    compatibilityVersion: 5,
-  },
-
-  nitro: {
-    imports: {
-      dirsScanOptions: { fileFilter: () => false },
-    },
   },
 
   typescript: {

@@ -1,9 +1,10 @@
-export default defineNitroPlugin(nitroApp => {
-  const rC = useRuntimeConfig()
-  const theme = rC.public.theme
+import { useRuntimeConfig, useServerHooks } from 'nuxt/server'
+
+export default function theme() {
+  const { theme } = useRuntimeConfig().public
 
   // Set theme & lang
-  nitroApp.hooks.hook('render:html', html => {
+  useServerHooks().hook('render:html', html => {
     html.head.push(`
       <script>
         (function () {
@@ -33,4 +34,4 @@ export default defineNitroPlugin(nitroApp => {
       </script>
     `)
   })
-})
+}
