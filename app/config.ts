@@ -419,6 +419,7 @@ export const defaultComponentsConfig = {
       errorVisible: true,
       readonly: undefined,
       size: 'md',
+      stackLabel: true,
       ui: {},
     },
     merge: ['ui'],
