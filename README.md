@@ -4,8 +4,11 @@ Nuxt layer with shared visual components, styles, and UI composition utilities.
 
 With sibling checkouts in `libs/UI` and `libs/Utilities`, add `extends: ['./libs/UI']`
 to the host's Nuxt config. Install the dependencies listed in UI's manifest in the
-host alongside Vue. These include the packages needed by Utilities. Run `bunx nuxt prepare`
-after changing layers.
+host alongside Vue and Vue Router. These include the packages needed by Utilities.
+Use Nuxt 4.7 with Nitro 2 or Nuxt 5 with Nitro 3. The icon module selects the
+matching runtime during setup. Run `bunx nuxt prepare` after changing layers.
+Nuxt 4.7 hosts that relied on inherited version 5 defaults should review the
+[runtime migration notes](docs/en-US/migration-3.0.md#runtime).
 
 For static icons outside the included collections, install the corresponding
 `@iconify-json/<collection>`. See [icons](docs/en-US/icons.md) for runtime data and
