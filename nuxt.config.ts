@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { createResolver } from 'nuxt/kit'
 
 const { resolve } = createResolver(import.meta.url)
@@ -110,6 +111,35 @@ export default defineNuxtConfig({
   },
 
   hooks: {
+    ready(nuxt) {
+      // Consuming apps choose their own compiler and mapper.
+      if (nuxt.options.rootDir !== resolve('.')) {
+        return
+      }
+
+      // Vue still needs the JS compiler to resolve imported prop types.
+      const require = createRequire(import.meta.url)
+
+      require('vue/compiler-sfc').registerTS(() => require('typescript-browser'))
+
+      const appTsConfig = {
+        ...nuxt.options.typescript.appTsConfig,
+        contentMappers: [
+          {
+            package: '@vue/content-mapper',
+            include: ['../app/components/Table/Table.vue'],
+            options: { inferTemplateDollarSlots: true },
+          },
+          {
+            package: '@vue/content-mapper',
+            include: ['../app/**/*', '../test/**/*', '../recipes/**/*', '../../Utilities/recipes/**/*'],
+          },
+        ],
+      }
+
+      nuxt.options.typescript.appTsConfig = appTsConfig
+    },
+
     // A worker's chunk (the Pivot transform) runs in the worker, which fetches it itself: a `modulepreload` in the
     // page only loads it a second time, and WebKit warns that the preload went unused
     'build:manifest': manifest => {

@@ -25,7 +25,7 @@ const emits = defineEmits<{
 }>()
 
 // Layout
-const activePane = ref('date')
+const activePane = ref<ITabsProps['modelValue']>('date')
 const datePickerEl = useTemplateRef<{ sync: () => void, focus: () => void }>('datePickerEl')
 
 const datePickerProps = computed(() => ({

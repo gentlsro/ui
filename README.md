@@ -11,6 +11,12 @@ For static icons outside the included collections, install the corresponding
 `@iconify-json/<collection>`. See [icons](docs/en-US/icons.md) for runtime data and
 server bundle configuration.
 
+## Type checking
+
+Run `pnpm typecheck` from the layer checkout. Nuxt adds the [Vue content mapper](https://github.com/vuejs/language-tools/pull/6170)
+to the generated app config only when this layer is the root. TypeScript 7.1 checks all four Nuxt projects.
+The catalog and Vue’s SFC compiler still need the TypeScript 6 JavaScript API via `typescript-browser`.
+
 ## Form validation
 
 Start with the [Zod form](recipes/validated-form.vue) or the

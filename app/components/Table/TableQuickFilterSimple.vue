@@ -8,9 +8,9 @@ const props = defineProps<{ column: TableColumn, filter?: FilterItem }>()
 const emit = defineEmits<{ close: [] }>()
 const { classes } = useTableStore()
 const boolean = isBooleanDataType(props.column.dataType)
-const text = ref<string>(boolean ? '' : props.filter?.value ?? '')
+const text = ref<string | null | undefined>(boolean ? '' : props.filter?.value ?? '')
 
-function apply(value?: string | boolean) {
+function apply(value?: string | boolean | null) {
   const comparator = boolean ? ComparatorEnum.IS : ComparatorEnum.CONTAINS
   setQuickFilters(props.column, [[comparator, typeof value === 'string' ? value.trim() : value]])
   emit('close')

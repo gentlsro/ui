@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import { addPluginTemplate, addTemplate, addVitePlugin, createResolver, defineNuxtModule } from 'nuxt/kit'
 import { glob } from 'tinyglobby'
-import type { Plugin, ViteDevServer } from 'vite'
+import type { NuxtHooks, VitePlugin } from 'nuxt/schema'
 
 import { createIconCssGenerator, extractIconNames } from '../icon-assets/generator.ts'
 import { iconAssetProcessor } from '../icon-assets/processor.ts'
@@ -153,7 +153,7 @@ export default defineNuxtModule<ModuleOptions>({
     const ICONS_ID = 'virtual:gentl-ui-icons.css'
     // (a path-like id, as UnoCSS's `/__uno.css`: Vite serves and links it like a file)
     const RESOLVED_ICONS_ID = '/__gentl-ui-icons.css'
-    const servers = new Set<ViteDevServer>()
+    const servers = new Set<Parameters<NuxtHooks['vite:serverCreated']>[0]>()
     let scanned: Promise<unknown> | undefined
 
     function scan() {
@@ -173,7 +173,7 @@ export default defineNuxtModule<ModuleOptions>({
       return scanned
     }
 
-    const iconsPlugin: Plugin = {
+    const iconsPlugin: VitePlugin = {
       name: 'gentl-ui:icons',
       enforce: 'pre',
       configureServer(server) {
