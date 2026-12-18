@@ -99,8 +99,8 @@ const inValueSimple = computed({
   get() {
     return item.value.value?.join(',')
   },
-  set(value: string) {
-    if (value === '') {
+  set(value: string | null | undefined) {
+    if (!value) {
       item.value.value = undefined
 
       return

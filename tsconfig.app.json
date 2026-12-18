@@ -1,0 +1,14 @@
+{
+  "extends": "./.nuxt/tsconfig.app.json",
+  "contentMappers": [
+    {
+      "package": "@vue/content-mapper",
+      "include": ["app/components/Table/Table.vue"],
+      "options": { "inferTemplateDollarSlots": true }
+    },
+    {
+      "package": "@vue/content-mapper",
+      "include": ["app/**/*", "test/**/*", "recipes/**/*", "../Utilities/recipes/**/*"]
+    }
+  ]
+}

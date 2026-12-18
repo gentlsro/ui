@@ -107,24 +107,23 @@ const standardColorsByColumn = computed(() => {
 // The channels with or without spaces, as `isRgba` accepts both
 const RGBA_CHANNELS = /^rgba\(([^,]+),([^,]+),([^,]+),\s*([\d.]+)\s*\)$/i
 
-const opacity = computed({
-  get() {
-    const alpha = Number.parseFloat(model.value?.match(RGBA_CHANNELS)?.[4] ?? '')
+const opacity = computed(() => {
+  const alpha = Number.parseFloat(model.value?.match(RGBA_CHANNELS)?.[4] ?? '')
 
-    return Number.isFinite(alpha) ? Math.round(alpha * 100) : undefined
-  },
-  set(val) {
-    const channels = model.value?.match(RGBA_CHANNELS)
-
-    if (channels) {
-      const [, r, g, b] = channels.map(channel => channel.trim())
-
-      model.value = `rgba(${r}, ${g}, ${b}, ${(val ?? 0) / 100})`
-
-      emits('update:opacity', val)
-    }
-  },
+  return Number.isFinite(alpha) ? Math.round(alpha * 100) : undefined
 })
+
+function setOpacity(value?: number | number[] | null) {
+  const channels = model.value?.match(RGBA_CHANNELS)
+
+  if (channels && !Array.isArray(value)) {
+    const [, r, g, b] = channels.map(channel => channel.trim())
+
+    model.value = `rgba(${r}, ${g}, ${b}, ${(value ?? 0) / 100})`
+
+    emits('update:opacity', value ?? undefined)
+  }
+}
 
 watch(sRGBHex, value => {
   if (value && props.rgba) {
@@ -271,21 +270,23 @@ function setColor(color: { tw: string, hex: string, rgba: string }) {
         <div class="i-material-symbols:opacity-rounded self-center text-ca ml-1" />
 
         <RangeInput
-          v-model="opacity"
+          :model-value="opacity"
           :aria-label="$t('color.opacity')"
           :step="5"
           size="sm"
           bubble="never"
           class="grow"
+          @update:model-value="setOpacity"
         />
 
         <NumberInput
-          v-model="opacity"
+          :model-value="opacity"
           size="sm"
           :min="0"
           :max="100"
           :step="5"
           class="w-20 shrink-0"
+          @update:model-value="setOpacity"
         />
       </div>
     </div>

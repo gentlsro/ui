@@ -5,7 +5,7 @@ import { klona } from 'klona/full'
 import type { IListItem } from '../List/types/list-item.type'
 
 // Models
-import type { TableColumn } from './models/table-column.model'
+import { TableColumn } from './models/table-column.model'
 
 // Functions
 import { reorderArray } from './functions/reorder-array'
@@ -240,6 +240,12 @@ function handleDeselectMulti(listItems: IListItem[]) {
   visibleColumnsLocal.value = visibleColumnsLocal.value.filter(col => {
     return !items.includes(col.field)
   })
+}
+
+function handleReorder(columns?: IItem[]) {
+  if (columns?.every(column => column instanceof TableColumn)) {
+    movableColumnsLocal.value = columns
+  }
 }
 
 function handleMoveUp(idx: number) {
@@ -531,11 +537,12 @@ const kbdClass = 'rounded-sm border border-line bg-elevated px-1 font-mono text-
         </div>
 
         <List
-          v-model:items="movableColumnsLocal"
+          :items="movableColumnsLocal"
           item-key="field"
           item-label="_label"
           :search-config="{ enabled: false }"
           :sorting-config="{ enabled: false }"
+          @update:items="handleReorder"
         >
           <template #content="contentProps">
             <ListContent

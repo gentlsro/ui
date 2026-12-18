@@ -55,7 +55,7 @@ const {
 
 // Layout
 const model = defineModel<T[]>()
-const search = ref('')
+const search = ref<ITreeProps<T>['search']>('')
 const treeEl = useTemplateRef('treeEl')
 
 syncRefs(toRef(() => mergedProps.value?.modifiers), modifiers)

@@ -261,23 +261,25 @@ function format(value: number) {
       class="grid grid-cols-2 gap-2"
     >
       <NumberInput
-        v-model="from"
+        :model-value="from"
         :label="[$t('table.rangeFrom'), options.unit].filter(Boolean).join(' · ')"
         :placeholder="distribution && format(distribution.min)"
         :step="null"
         :fraction-digits="options.digits"
         :error-takes-space="false"
         size="sm"
+        @update:model-value="from = $event ?? undefined"
         @enter="apply"
       />
       <NumberInput
-        v-model="to"
+        :model-value="to"
         :label="[$t('table.rangeTo'), options.unit].filter(Boolean).join(' · ')"
         :placeholder="distribution && format(distribution.max)"
         :step="null"
         :fraction-digits="options.digits"
         :error-takes-space="false"
         size="sm"
+        @update:model-value="to = $event ?? undefined"
         @enter="apply"
       />
     </div>

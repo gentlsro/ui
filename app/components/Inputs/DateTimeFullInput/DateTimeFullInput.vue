@@ -348,12 +348,11 @@ defineExpose({
 
 <template>
   <InputWrapper
-    v-bind="wrapperProps"
+    v-bind="{ ...wrapperProps, '.focus': focus }"
     :id="inputId"
     :data-focused="!isBlurred || undefined"
     :has-content
     :ui="mergedProps.ui"
-    .focus="focus"
     @click="handleClickWrapper"
   >
     <!-- Label -->

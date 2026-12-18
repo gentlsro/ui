@@ -78,7 +78,7 @@ const uiStore = useUIStore()
 const contentHeight = ref<number>()
 const listEl = useTemplateRef('listEl')
 const contentEl = shallowRef<HTMLElement>()
-const placement = defineModel<PopupPlacement>('placement')
+const placement = defineModel<PopupPlacement>('placement', { required: true })
 const { isSheet: useSheet } = useOverlayPresentation({
   kind: 'combobox',
   isOpen: isPickerActive,
@@ -734,7 +734,7 @@ menuEl.value = {
       v-model:selection="model"
       v-model:search="search"
       v-model:added-items="addedItems"
-      v-model:items="options"
+      :items="options"
       :list-id
       :aria-label="typeof label === 'string' ? label : undefined"
       :loading="isLoading"
@@ -744,9 +744,9 @@ menuEl.value = {
       :search-config
       :selection-config
       :no-filter
-      :no-sort
       :clearable
       class="min-h-0 flex-1"
+      @update:items="options = $event ?? []"
       @change:content-size="handleHeightChange($event.height)"
       @select:item="handleItemSelection"
       @unselect:item="emits('unselect:item', $event)"

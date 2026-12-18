@@ -38,7 +38,7 @@ const {
 const isOptionsDialogOpen = ref(false)
 const isLayoutSaveDialogOpen = ref(false)
 const layoutSelected = ref<ITableLayout>()
-const search = ref('')
+const search = ref<string | undefined>('')
 
 function handleLayoutEdit(layout: any) {
   $hide()

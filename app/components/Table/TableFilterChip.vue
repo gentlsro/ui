@@ -125,7 +125,6 @@ function handleMenuBeforeHide() {
     >
       <Form
         no-controls
-        dense
         :focus-first-input="false"
         :submit-confirmation="false"
         @submit="handleSubmit"
