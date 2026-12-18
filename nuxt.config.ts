@@ -111,13 +111,33 @@ export default defineNuxtConfig({
   },
 
   hooks: {
-    // When developing this layer, Vue needs the JS compiler to resolve imported prop types.
     ready(nuxt) {
-      if (nuxt.options.rootDir === resolve('.')) {
-        const require = createRequire(import.meta.url)
-
-        require('vue/compiler-sfc').registerTS(() => require('typescript-browser'))
+      // Consuming apps choose their own compiler and mapper.
+      if (nuxt.options.rootDir !== resolve('.')) {
+        return
       }
+
+      // Vue still needs the JS compiler to resolve imported prop types.
+      const require = createRequire(import.meta.url)
+
+      require('vue/compiler-sfc').registerTS(() => require('typescript-browser'))
+
+      const appTsConfig = {
+        ...nuxt.options.typescript.appTsConfig,
+        contentMappers: [
+          {
+            package: '@vue/content-mapper',
+            include: ['../app/components/Table/Table.vue'],
+            options: { inferTemplateDollarSlots: true },
+          },
+          {
+            package: '@vue/content-mapper',
+            include: ['../app/**/*', '../test/**/*', '../recipes/**/*', '../../Utilities/recipes/**/*'],
+          },
+        ],
+      }
+
+      nuxt.options.typescript.appTsConfig = appTsConfig
     },
 
     // A worker's chunk (the Pivot transform) runs in the worker, which fetches it itself: a `modulepreload` in the
