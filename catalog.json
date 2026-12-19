@@ -4,7 +4,7 @@
     "usage": "<Badge :counter=\"3\" />"
   },
   "Banner": {
-    "description": "Message in the page: an error, warning, success or info",
+    "description": "Message in the page: an error, warning, success or info. The default slot replaces `label`, for a text with a button beside it",
     "keywords": [
       "alert",
       "notice"
