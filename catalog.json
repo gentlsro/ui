@@ -101,7 +101,7 @@
       "modal",
       "popup"
     ],
-    "usage": "<Dialog v-model=\"open\" title=\"New supplier\" :ui=\"{ base: 'h-auto' }\">…</Dialog>"
+    "usage": "<Dialog v-model=\"open\" title=\"New supplier\" :ui=\"{ base: 'w-112 h-auto' }\">…</Dialog>"
   },
   "Drawer": {
     "description": "Panel from the side: a record's detail or a longer form",
