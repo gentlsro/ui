@@ -247,7 +247,7 @@
       "records",
       "list of records"
     ],
-    "usage": "<Table :columns=\"[new TableColumn({ field: 'name', label: 'Name' })]\" :load-data=\"loadData\" :quick-filters=\"['status']\" row-clickable @click:row=\"({ row }) => open(row)\" />"
+    "usage": "<Table :columns=\"[new TableColumn({ field: 'name', label: 'Name' }), new TableColumn({ field: 'status', label: 'Status' })]\" :load-data=\"loadData\" :quick-filters=\"['status']\" row-clickable @click:row=\"({ row }) => open(row)\" />"
   },
   "Tabs": {
     "description": "Parts of a page, one shown at a time",

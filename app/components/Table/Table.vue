@@ -64,7 +64,10 @@ const storageOwner = tableGetStorageOwner()
 const storageKey = computed(() => props.storageKey === undefined ? storageOwner ?? null : props.storageKey)
 
 const mergedProps = computed(() => {
-  return getComponentMergedProps('table', props)
+  const merged = getComponentMergedProps('table', props)
+
+  // Pages are what `loadData` answers: rows given as they are show all at once
+  return merged.loadData?.fnc ? merged : { ...merged, paginationConfig: { ...merged.paginationConfig, enabled: false } }
 })
 
 // Layout
