@@ -38,7 +38,11 @@ export const fitWidth: Middleware = {
 export const matchWidth: Middleware = {
   name: 'matchWidth',
   fn: ({ elements, rects }) => {
-    const width = rects.reference.width
+    // Floating UI rounds `left` to a device pixel, so the width has to span the rounded edges of the reference.
+    // With its fractional width, the right border could be drawn a pixel off the reference's
+    const { x, width: referenceWidth } = rects.reference
+    const dpr = window.devicePixelRatio || 1
+    const width = (Math.round((x + referenceWidth) * dpr) - Math.round(x * dpr)) / dpr
     const floatingElStyle = getComputedStyle(elements.floating)
     const marginLeft = floatingElStyle.marginLeft
     const marginRight = floatingElStyle.marginRight
