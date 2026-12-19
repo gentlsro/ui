@@ -79,6 +79,7 @@ in filter strings, which reaches every backend that parses `filters` / `qb`.
 - The QueryBuilder dialog's drag ghost follows the pointer (fixed positioning) and the drop
   indicator no longer jumps out of bounds between rows or over the root group.
 - The pagination limit notice, the pagination loader and the bottom bar layout.
+- The table pagination's next-page button looks disabled on the last page, like the other three arrows.
 - A filter value with a `,`, `(`, `)` or `]` no longer breaks reading the filters back from the URL, saved state
   or a layout. A value with a comma made the table fail to load; a `]` cut the value short.
 - Negated query builder groups (`not_and(...)`, `not_or(...)`) are read back. Reloading a page with one froze it.
