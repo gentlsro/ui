@@ -9,7 +9,7 @@ import { generateUUID } from '#layers/utilities/shared/utils/generate-uuid'
 import { isPlainObject } from '#layers/utilities/shared/utils/object-path'
 import type { ExtendedError } from './validation-reader'
 import type { SchemaType } from '../functions/is-field-required'
-import { isStateGetter, isZodSchema } from '../validation/schema'
+import { isArkTypeSchema, isStateGetter, isZodSchema } from '../validation/schema'
 import { flattenArkErrors, isArkErrors } from '../functions/validation-results'
 
 export type { ExtendedError } from './validation-reader'
@@ -137,17 +137,21 @@ function parse(part: Registration): ExtendedError[] {
         }))
   }
 
-  const result = schema(schema.in === schema ? state : snapshot(state))
+  if (isArkTypeSchema(schema)) {
+    const result = schema(schema.in === schema ? state : snapshot(state))
 
-  return isArkErrors(result)
-    ? flattenArkErrors(result).map(error => ({
-        $path: error.path.join('.'),
-        $message: translateArkError(error as ArkError, $t),
-        $schema: schema,
-        $componentName: componentName,
-        error,
-      }))
-    : []
+    return isArkErrors(result)
+      ? flattenArkErrors(result).map(error => ({
+          $path: error.path.join('.'),
+          $message: translateArkError(error as ArkError, $t),
+          $schema: schema,
+          $componentName: componentName,
+          error,
+        }))
+      : []
+  }
+
+  throw new TypeError('useValidation supports Zod 4 and ArkType schemas.')
 }
 
 function indexPaths(errors: ExtendedError[]) {

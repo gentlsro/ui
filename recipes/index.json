@@ -11,7 +11,7 @@
   },
   "validated-form": {
     "description": "Validate text, a selection and a file together with Zod and focus the first invalid field.",
-    "apis": ["Form", "useZod", "TextInput", "Selector", "FileInput", "FileModel", "Banner", "Btn"],
+    "apis": ["Form", "useValidation", "TextInput", "Selector", "FileInput", "FileModel", "Banner", "Btn"],
     "keywords": ["schema", "validationPath", "required", "errors", "reset", "upload"],
     "notes": [
       "Use Zod 4 and bind validation-path to the schema key. Omit required to infer the marker, or bind it explicitly to override the marker only.",
@@ -22,7 +22,7 @@
   },
   "ark-form": {
     "description": "Validate nested address fields with ArkType and a named form scope.",
-    "apis": ["Form", "useArk", "TextInput", "Banner"],
+    "apis": ["Form", "useValidation", "TextInput", "Banner"],
     "keywords": ["schema", "validationPath", "form validation", "nested", "scope", "errors", "postal code"],
     "notes": [
       "Give independent forms different scopes. Use the same scope on the registration and each validation-path object.",

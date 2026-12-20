@@ -1,4 +1,5 @@
 // Types
+import type { ValidationMeta } from '../../../stores/validation-reader'
 import type { IInputLabelProps } from '../../InputLabel/types/input-label-props.type'
 import type { IInputWrapperUi } from '../input-wrapper.theme'
 
@@ -120,7 +121,7 @@ export type IInputWrapperProps = Omit<IInputLabelProps, 'ui'> & {
   /**
    * Validation object
    */
-  validation?: Pick<IArkResult, 'path' | 'isRequired' | 'messages' | 'isValidationVisible'>
+  validation?: Pick<ValidationMeta, 'path' | 'isRequired' | 'messages' | 'isValidationVisible'>
 
   /**
    * Schema field path. Errors appear after validation and update as the model changes.

@@ -153,7 +153,7 @@ function handleComparatorChange() {
 }
 
 // Validation
-const { validation } = useArk({
+const { validation } = useValidation({
   name: 'QueryBuilderItem',
   state: item,
   schema: type({

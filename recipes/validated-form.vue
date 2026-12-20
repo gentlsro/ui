@@ -16,7 +16,7 @@ function emptyProfile(): z.infer<typeof schema> {
 }
 
 const profile = ref(emptyProfile())
-const { validate, reset } = useZod({ schema, state: profile })
+const { validate, reset } = useValidation({ schema, state: profile })
 const confirmed = ref(false)
 
 function submit() {

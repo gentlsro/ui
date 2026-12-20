@@ -20,14 +20,14 @@ Start with the [Zod form](recipes/validated-form.vue) or the
 [ArkType address form](recipes/ark-form.vue). Both use the same synchronous API.
 
 ```sh
-bun run catalog useZod useArk
+bun run catalog useValidation
 bun run catalog ValidationOptions SchemaValidation ExtendedError ValidationPath
 bun run catalog --recipe ui/validated-form --code
 bun run catalog --recipe ui/ark-form --code
 ```
 
-- Register `useZod({ schema, state })` or `useArk({ schema, state })` in the
-  component that owns the fields. Both accept a schema ref or computed schema.
+- Register `useValidation({ schema, state })` in the component that owns the
+  fields. It accepts a Zod 4 or ArkType schema, or a ref/computed holding one.
   State and field paths describe the input before defaults and transforms.
 - Use a reactive object, ref or getter for the whole model. In a direct
   record, refs can be nested and top-level fields can use zero-argument
@@ -49,7 +49,7 @@ bun run catalog --recipe ui/ark-form --code
 - Submitting validates every owner in the scope. `validate()` returns
   `{ isValid, errors }` with structured issues including `$path` and `$message`.
   `validation.validate()` returns the same shape with message strings.
-  A parent can use `useValidationResult({ scope })` to submit its children.
+  A parent can use `useValidation({ scope })` (without `schema`) to submit its children.
 - `validation.getMeta('name')` reads local errors. Use `{ local: false }` for
   all owners in the scope or `{ includeChildren: true }` for nested fields.
   Ancestors are included by default. `validation.getMeta()` reads all local

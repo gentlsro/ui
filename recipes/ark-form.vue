@@ -4,7 +4,7 @@ import { type } from 'arktype'
 const address = reactive({ city: '', zip: '' })
 const scope = 'shipping'
 const schema = type({ address: { city: 'string >= 2', zip: /^\d{5}$/ } })
-const { validation } = useArk({ scope, schema, state: { address } })
+const { validation } = useValidation({ scope, schema, state: { address } })
 const confirmed = ref(false)
 
 function submit() {

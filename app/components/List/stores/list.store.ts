@@ -200,7 +200,7 @@ function createStore(injectionKey?: string) {
     // Each list owns its candidate. The same scalar schema checks whether
     // the row can be offered and whether it can be selected.
     const addSchema = computed(() => addConfig.value?.enabled ? addConfig.value.validationSchema : undefined)
-    const { validation } = useArk({
+    const { validation } = useValidation({
       name: 'List',
       state: search,
       schema: computed(() => search.value ? addSchema.value : undefined),

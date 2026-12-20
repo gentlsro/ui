@@ -5,7 +5,9 @@ import { toRaw } from 'vue'
 export type SchemaType = Type | z.ZodType
 
 export function isZodSchema(schema: SchemaType): schema is z.ZodType {
-  return typeof toRaw(schema) !== 'function' && 'safeParse' in schema
+  const raw = toRaw(schema)
+
+  return typeof raw !== 'function' && '_zod' in raw && 'safeParse' in raw
 }
 
 export function isArkTypeSchema(schema: SchemaType): schema is Type {

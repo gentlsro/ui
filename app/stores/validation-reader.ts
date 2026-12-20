@@ -202,10 +202,6 @@ export function useInputMetadata(getScope: () => string) {
   return store && createReader<string>(store, getScope).validation.getMeta
 }
 
-export function useValidationReader(payload?: { scope?: string }) {
-  return createReader<string>(useValidationStore(), () => payload?.scope ?? 'base')
-}
-
 export type ValidationErrorsStructure = {
   byScope: Record<string, ExtendedError[]>
   byScopeByPath: Record<string, Record<string, ExtendedError[]>>
@@ -226,11 +222,10 @@ export type SchemaValidation<Input> = {
 }
 
 export function useSchemaValidation<Schema extends SchemaType, Input>(
-  payload: ValidationOptions<Schema, Input> | undefined,
-  engine: 'zod' | 'ark',
+  payload?: ValidationOptions<Schema, Input>,
 ): SchemaValidation<Input> {
   const scope = payload?.scope ?? 'base'
-  const componentName = `${payload?.name ?? engine}_${generateUUID()}`
+  const componentName = `${payload?.name ?? 'validation'}_${generateUUID()}`
   const store = useValidationStore()
 
   // A schema-less call is a scope controller, as used by QueryBuilder.
