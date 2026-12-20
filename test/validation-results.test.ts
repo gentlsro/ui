@@ -34,6 +34,7 @@ describe('validation results by shape', () => {
     })
 
     expect(isZodSchema(schema)).toBe(true)
+    expect(isZodSchema({ safeParse: () => ({ success: true }) } as any)).toBe(false)
     expect(isFieldRequired({ path: 'name', schema })).toBe(true)
     expect(isFieldRequired({ path: 'nick', schema })).toBe(false)
     expect(isFieldRequired({ path: 'tags.0.label', schema })).toBe(true)

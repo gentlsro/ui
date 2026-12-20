@@ -10,7 +10,7 @@ export function provideQueryValidation() {
   const scope = `_qb_${useId()}`
   provide(validationScope, scope)
 
-  return useValidationResult({ scope }).validation
+  return useValidation({ scope }).validation
 }
 
 export function useQueryValidationScope() {

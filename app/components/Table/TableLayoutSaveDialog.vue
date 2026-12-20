@@ -174,7 +174,7 @@ async function handleDelete() {
 
 // Validation
 const scope = `_layoutSaveDialog_${useId()}`
-const { validation } = useArk({
+const { validation } = useValidation({
   name: 'TableLayoutSaveDialog',
   state: layout,
   schema: type({ name: 'string > 0' }),

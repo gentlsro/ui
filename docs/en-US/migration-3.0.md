@@ -23,21 +23,29 @@ Do these in order. Each step links to its section.
 1. Move the app to the [runtime](#runtime) the layers need: Nuxt 4.7 and Vue 3.6.
 2. Replace [UnoCSS with Tailwind 4](#unocss-is-replaced-by-tailwind-4): remove UnoCSS, move attributify into
    `class` and the theme into `app/css/tailwind.css`.
-3. Run the two codemods, then fix by hand what they report:
+3. Run the three codemods, then fix by hand what they report:
    - `bun packages/UI/scripts/codemods/popup-trigger.ts --write --report popup-trigger-report.txt app`
      ([popup triggers](#popups-open-from-their-trigger-slot))
    - `node packages/Utilities/scripts/dayjs-to-temporal.mjs --write app` ([dates](#dates-native-temporal))
+   - `bun packages/UI/scripts/codemods/use-validation.ts --write app` ([form validation](#form-validation))
 4. Replace the [lodash names](#lodash) that are no longer auto-imported.
 5. Rewrite [`ui` callbacks as class maps](#ui-is-a-map-of-class-strings), and update CSS and test selectors that use
    [hook classes](#state-classes-became-data-attributes).
 6. Give every persisted Table a [`storage-key`](#table), and move `loadMetaData` into `loadData`.
 7. Check every place where a [date leaves the app](#serialized-dates) (APIs, JSON, saved data).
-8. Check [form validation](#form-validation) for shared scopes and transformed schemas.
+8. Check [form validation](#form-validation) for renamed composables (`useValidation`), shared scopes and transformed schemas.
 9. Run the type checker. The new types catch most of what is left.
 
 ## Form validation
 
-`useZod` and `useArk` keep the same submit and reset methods. `validate()`
+`useZod`, `useArk` and `useValidationResult` are replaced by a single
+`useValidation` composable, and `IArkResult` / `IZodNewResult` are replaced by
+`ValidationMeta`. Run `bun packages/UI/scripts/codemods/use-validation.ts --write app`
+to rewrite calls, types and explicit imports, then run the type checker to catch
+any stale auto-imported names (a leftover auto-imported name in a `.vue` file
+still builds and only fails with a `ReferenceError` at runtime).
+
+`useValidation` keeps the same submit and reset methods. `validate()`
 returns structured errors and `validation.validate()` returns messages.
 Both submit the whole scope.
 
@@ -47,11 +55,14 @@ Both submit the whole scope.
   when the field comes from a getter. A bare function is passed through
   to the preprocessor as data. Whole-model getters work as before.
 - An explicit empty string, zero, false, null or undefined now reaches the
-  parser. Omit `state` to register only a schema, or omit both `schema` and
-  `state` for a controller. Read root errors with `validation.getMeta()`.
+  parser. Omit `state` to register only a schema, or omit `schema` (for example
+  `useValidation({ scope })`) to create a scope controller. Note that passing an
+  explicit `{ schema: undefined }` registers an inactive owner (suspended until
+  its schema ref becomes defined) rather than a controller. Read root errors
+  with `validation.getMeta()`.
 - `validation.getMeta()` on an owner now reads that owner's errors. To list
   every error in the scope, use `validation.getMeta(undefined, { local: false })`.
-  Give independent forms different scopes. Use `useValidationResult({ scope })`
+  Give independent forms different scopes. Use `useValidation({ scope })`
   for a parent that submits multiple children together.
 - A newly mounted owner starts with hidden errors, even after an earlier
   submission. Set `immediate: true` to reveal its errors on mount.

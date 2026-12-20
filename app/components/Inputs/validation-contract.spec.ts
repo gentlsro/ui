@@ -3,7 +3,7 @@ import { expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import type { Component } from 'vue'
 import { z } from 'zod'
-import { useZod } from '../../composables/useZod'
+import { useValidation } from '../../composables/useValidation'
 import Field from '../Field/Field.vue'
 import FieldWithFormatter from '../Field/FieldWithFormatter.vue'
 import YearMonthSelector from '../YearMonthSelector/YearMonthSelector.vue'
@@ -67,8 +67,8 @@ it('switches between explicit metadata and scoped schema paths without remountin
   const form = await mountSuspended(defineComponent({
     setup() {
       const state = { name: '' }
-      useZod({ scope: 'billing', state, schema: z.object({ name: z.string().min(1, 'Enter billing name') }), immediate: true })
-      useZod({ scope: 'shipping', state, schema: z.object({ name: z.string().optional() }) })
+      useValidation({ scope: 'billing', state, schema: z.object({ name: z.string().min(1, 'Enter billing name') }), immediate: true })
+      useValidation({ scope: 'shipping', state, schema: z.object({ name: z.string().optional() }) })
 
       return () => h(TextInput, {
         label: 'Name',

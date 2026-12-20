@@ -15,9 +15,7 @@ import QueryBuilder from '../../app/components/QueryBuilder/QueryBuilder.vue'
 import TableLayoutSaveDialog from '../../app/components/Table/TableLayoutSaveDialog.vue'
 import { TableColumn } from '../../app/components/Table/models/table-column.model'
 import type { IQueryBuilderItem } from '../../app/components/QueryBuilder/types/query-builder-item-props.type'
-import { useArk } from '../../app/composables/useArk'
-import { useZod } from '../../app/composables/useZod'
-import { useValidationResult } from '../../app/composables/useValidationResult'
+import { useValidation } from '../../app/composables/useValidation'
 import TextInput from '../../app/components/Inputs/TextInput/TextInput.vue'
 import List from '../../app/components/List/List.vue'
 
@@ -42,8 +40,8 @@ describe.each(['Zod', 'ArkType'])('%s validation', engine => {
     const checked = ref(false)
     const state = { data: { checked } }
     const form = await setup(() => zod
-      ? useZod({ state, schema: z.object({ data: z.object({ checked: z.coerce.boolean().refine(Boolean) }) }) })
-      : useArk({ state, schema: type({ data: { checked: type('unknown').narrow(value => !!value) } }) }))
+      ? useValidation({ state, schema: z.object({ data: z.object({ checked: z.coerce.boolean().refine(Boolean) }) }) })
+      : useValidation({ state, schema: type({ data: { checked: type('unknown').narrow(value => !!value) } }) }))
 
     for (const value of [false, true, false]) {
       checked.value = value
@@ -55,8 +53,8 @@ describe.each(['Zod', 'ArkType'])('%s validation', engine => {
     const city = ref('Prague')
     const state = { address: { city } }
     const form = await setup(() => zod
-      ? useZod({ state, schema: z.object({ address: z.object({ city: z.string().min(1) }) }) })
-      : useArk({ state, schema: type({ address: { city: 'string > 0' } }) }))
+      ? useValidation({ state, schema: z.object({ address: z.object({ city: z.string().min(1) }) }) })
+      : useValidation({ state, schema: type({ address: { city: 'string > 0' } }) }))
     expect(form.validate().isValid).toBe(true)
     city.value = ''
     expect(form.validate().errors[0]?.$path).toBe('address.city')
@@ -74,12 +72,12 @@ describe.each(['Zod', 'ArkType'])('%s validation', engine => {
     const right = vi.fn(() => true)
     const forms = await setup(() => zod
       ? [
-          useZod({ state, scope: 'left', schema: z.object({ left: z.string() }).refine(left) }),
-          useZod({ state, scope: 'right', schema: z.object({ right: z.string() }).refine(right) }),
+          useValidation({ state, scope: 'left', schema: z.object({ left: z.string() }).refine(left) }),
+          useValidation({ state, scope: 'right', schema: z.object({ right: z.string() }).refine(right) }),
         ]
       : [
-          useArk({ state, scope: 'left', schema: type({ left: 'string' }).narrow(left) }),
-          useArk({ state, scope: 'right', schema: type({ right: 'string' }).narrow(right) }),
+          useValidation({ state, scope: 'left', schema: type({ left: 'string' }).narrow(left) }),
+          useValidation({ state, scope: 'right', schema: type({ right: 'string' }).narrow(right) }),
         ])
     forms.forEach(form => form.validate())
     state.left = 'changed'
@@ -94,23 +92,23 @@ describe.each(['Zod', 'ArkType'])('%s validation', engine => {
       setup() {
         const state = { name: 'ok' }
         if (zod) {
-          useZod({ state, schema: computed(() => active.value ? z.object({ name: z.string().optional() }) : undefined) })
+          useValidation({ state, schema: computed(() => active.value ? z.object({ name: z.string().optional() }) : undefined) })
         } else {
-          useArk({ state, schema: computed(() => active.value ? type({ 'name?': 'string' }) : undefined) })
+          useValidation({ state, schema: computed(() => active.value ? type({ 'name?': 'string' }) : undefined) })
         }
 
         return () => h(TextInput, { validationPath: 'name', label: 'Name' })
       },
     })
-    let group!: ReturnType<typeof useValidationResult>
+    let group!: ReturnType<typeof useValidation>
     const host = await mountSuspended(defineComponent({
       setup() {
-        group = useValidationResult()
+        group = useValidation()
         const state = { name: '' }
         if (zod) {
-          useZod({ state, schema: z.object({ name: z.string().min(1) }) })
+          useValidation({ state, schema: z.object({ name: z.string().min(1) }) })
         } else {
-          useArk({ state, schema: type({ name: 'string > 0' }) })
+          useValidation({ state, schema: type({ name: 'string > 0' }) })
         }
 
         return () => h(Child)
@@ -129,10 +127,10 @@ describe.each(['Zod', 'ArkType'])('%s validation', engine => {
   it('keeps required markers stable for a controller and protects cached errors', async () => {
     const name = ref('Ada')
     const { controller, owner } = await setup(() => {
-      const controller = zod ? useZod({ schema: undefined }) : useArk({ schema: undefined })
+      const controller = useValidation({ schema: undefined })
       const owner = zod
-        ? useZod({ state: { name }, schema: z.object({ name: z.string().min(1) }) })
-        : useArk({ state: { name }, schema: type({ name: 'string > 0' }) })
+        ? useValidation({ state: { name }, schema: z.object({ name: z.string().min(1) }) })
+        : useValidation({ state: { name }, schema: type({ name: 'string > 0' }) })
 
       return { controller, owner }
     })
@@ -151,12 +149,12 @@ describe.each(['Zod', 'ArkType'])('%s validation', engine => {
     const fn = vi.fn(() => 'domain')
     const state = { address: () => ({ city: 'Prague' }), fn }
     const owner = await setup(() => zod
-      ? useZod({ state, schema: z.object({ address: z.object({ city: z.string() }), fn: z.function() }) })
-      : useArk({ state, schema: type({ address: { city: 'string' }, fn: 'Function' }) }))
+      ? useValidation({ state, schema: z.object({ address: z.object({ city: z.string() }), fn: z.function() }) })
+      : useValidation({ state, schema: type({ address: { city: 'string' }, fn: 'Function' }) }))
     expect(owner.validate().isValid).toBe(true)
     const callback = await setup(() => zod
-      ? useZod({ state: fn, schema: z.function() })
-      : useArk({ state: fn, schema: type('Function') }))
+      ? useValidation({ state: fn, schema: z.function() })
+      : useValidation({ state: fn, schema: type('Function') }))
     expect(callback.validate().isValid).toBe(true)
     expect(fn).not.toHaveBeenCalled()
   })
@@ -168,8 +166,8 @@ describe.each(['Zod', 'ArkType'])('%s validation', engine => {
         const scope = `${value}-${index}`
 
         return zod
-          ? useZod({ scope, state, schema: z.unknown().refine(Boolean) })
-          : useArk({ scope, state, schema: type('unknown').narrow(value => !!value) })
+          ? useValidation({ scope, state, schema: z.unknown().refine(Boolean) })
+          : useValidation({ scope, state, schema: type('unknown').narrow(value => !!value) })
       })
     }))
     expect(results.map(result => result.validate().isValid)).toEqual(Array.from({ length: 20 }).fill(false))
@@ -181,11 +179,11 @@ describe.each(['Zod', 'ArkType'])('%s validation', engine => {
       const schema = type({ name: 'string > 0' })
       const zodSchema = z.object({ name: z.string().min(1) })
       const register = (state: { name: string | typeof name }) => zod
-        ? useZod({ state, schema: zodSchema })
-        : useArk({ state, schema })
+        ? useValidation({ state, schema: zodSchema })
+        : useValidation({ state, schema })
 
       return {
-        group: zod ? useZod() : useArk(),
+        group: useValidation(),
         bad: register({ name }),
         good: register({ name: 'Ada' }),
       }
@@ -215,8 +213,8 @@ describe.each(['Zod', 'ArkType'])('%s validation', engine => {
     const fn = vi.fn(() => 'domain callback')
     const state = { name: () => value.value, fn, count: () => 1 }
     const form = await setup(() => zod
-      ? useZod({ state, schema: z.object({ name: z.string().min(1), fn: z.function(), count: z.union([z.number(), z.string()]) }) })
-      : useArk({ state, schema: type({ name: 'string > 0', fn: 'Function', count: 'number | string' }) }))
+      ? useValidation({ state, schema: z.object({ name: z.string().min(1), fn: z.function(), count: z.union([z.number(), z.string()]) }) })
+      : useValidation({ state, schema: type({ name: 'string > 0', fn: 'Function', count: 'number | string' }) }))
     expect(form.validate().isValid).toBe(true)
     value.value = ''
     expect(form.validate().isValid).toBe(false)
@@ -229,11 +227,11 @@ describe.each(['Zod', 'ArkType'])('%s validation', engine => {
     const active = ref(false)
     const scope = effectScope()
     const { group, owner } = await setup(() => {
-      const group = useValidationResult()
+      const group = useValidation()
       const state = { name: '' }
       const owner = scope.run(() => zod
-        ? useZod({ state, schema: computed(() => active.value ? z.object({ name: z.string().min(1) }) : undefined) })
-        : useArk({ state, schema: computed(() => active.value ? type({ name: 'string > 0' }) : undefined) }))
+        ? useValidation({ state, schema: computed(() => active.value ? z.object({ name: z.string().min(1) }) : undefined) })
+        : useValidation({ state, schema: computed(() => active.value ? type({ name: 'string > 0' }) : undefined) }))
 
       return { group, owner }
     })
@@ -253,18 +251,18 @@ describe.each(['Zod', 'ArkType'])('%s validation', engine => {
       setup(props) {
         const state = { name: props.id === 'first' ? '' : 'Ada' }
         if (zod) {
-          useZod({ state, schema: z.object({ name: z.string().min(1) }) })
+          useValidation({ state, schema: z.object({ name: z.string().min(1) }) })
         } else {
-          useArk({ state, schema: type({ name: 'string > 0' }) })
+          useValidation({ state, schema: type({ name: 'string > 0' }) })
         }
 
         return () => h(TextInput, { validationPath: 'name', name: props.id })
       },
     })
-    let group!: ReturnType<typeof useValidationResult>
+    let group!: ReturnType<typeof useValidation>
     const host = await mountSuspended(defineComponent({
       setup() {
-        group = useValidationResult()
+        group = useValidation()
 
         return () => h('div', visible.value ? order.value.map(id => h(Owner, { key: id, id })) : [])
       },
@@ -290,24 +288,24 @@ describe.each(['Zod', 'ArkType'])('%s validation', engine => {
       setup() {
         const state = { city: '' }
         if (zod) {
-          useZod({ state, schema: z.object({ city: z.string().min(1) }) })
+          useValidation({ state, schema: z.object({ city: z.string().min(1) }) })
         } else {
-          useArk({ state, schema: type({ city: 'string > 0' }) })
+          useValidation({ state, schema: type({ city: 'string > 0' }) })
         }
 
         return () => h(TextInput, { validationPath: 'city' })
       },
     })
-    let group!: ReturnType<typeof useValidationResult>
+    let group!: ReturnType<typeof useValidation>
     const host = await mountSuspended(defineComponent({
       setup() {
         const state = { name: '' }
         if (zod) {
-          useZod({ state, schema: z.object({ name: z.string().min(1) }), immediate: true })
+          useValidation({ state, schema: z.object({ name: z.string().min(1) }), immediate: true })
         } else {
-          useArk({ state, schema: type({ name: 'string > 0' }), immediate: true })
+          useValidation({ state, schema: type({ name: 'string > 0' }), immediate: true })
         }
-        group = useValidationResult()
+        group = useValidation()
 
         return () => h('div', [h(TextInput, { validationPath: 'name' }), show.value && h(City)])
       },
@@ -335,8 +333,8 @@ describe.each(['Zod', 'ArkType'])('%s validation', engine => {
       const state = { name }
 
       return zod
-        ? useZod({ scope, state, schema: z.object({ name: z.string() }).refine(calls) })
-        : useArk({ scope, state, schema: type({ name: 'string' }).narrow(calls) })
+        ? useValidation({ scope, state, schema: z.object({ name: z.string() }).refine(calls) })
+        : useValidation({ scope, state, schema: type({ name: 'string' }).narrow(calls) })
     }))
     owners[0]!.validation.getMeta('name')
     expect(calls).toHaveBeenCalledTimes(1)
@@ -366,9 +364,9 @@ it('matches cumulative ancestors and complete child segments in both metadata re
         ctx.addIssue({ code: 'custom', path: message.split('.'), message })
       }
     })
-    const owner = useZod({ schema, state })
+    const owner = useValidation({ schema, state })
 
-    return { owner, reader: useValidationResult() }
+    return { owner, reader: useValidation() }
   })
   for (const { validation } of [owner, reader]) {
     expect(validation.getMeta('a.b.c').messages).toEqual(['a', 'a.b', 'a.b.c'])
@@ -381,21 +379,21 @@ it('matches cumulative ancestors and complete child segments in both metadata re
 it('does not invoke callbacks rejected by a user-defined ArkType predicate', async () => {
   const callback = vi.fn(() => 'unexpected')
   const schema = type({ fn: type('unknown').narrow(value => typeof value === 'string') })
-  const owner = await setup(() => useArk({ state: { fn: callback }, schema }))
+  const owner = await setup(() => useValidation({ state: { fn: callback }, schema }))
   expect(owner.validate().isValid).toBe(false)
   expect(callback).not.toHaveBeenCalled()
 })
 
 it('does not interpret valid ArkType data as a Zod failure', async () => {
   const state = { success: false, error: { issues: ['not a validation result'] } }
-  const owner = await setup(() => useArk({ state, schema: type({ success: 'boolean', error: { issues: 'string[]' } }) }))
+  const owner = await setup(() => useValidation({ state, schema: type({ success: 'boolean', error: { issues: 'string[]' } }) }))
   expect(owner.validate().isValid).toBe(true)
 })
 
 it('handles inherited property names in scopes and error paths', async () => {
   const schema = z.object({ constructor: z.string().min(1), toString: z.string().min(1), prototype: z.string().min(1) })
   const state = { constructor: '', toString: '', prototype: '' }
-  const owner = await setup(() => useZod({ state, schema, scope: 'constructor' }))
+  const owner = await setup(() => useValidation({ state, schema, scope: 'constructor' }))
   expect(owner.validate().errors).toHaveLength(3)
   for (const path of ['constructor', 'toString', 'prototype'] as const) {
     expect(owner.validation.getMeta(path).errors).toHaveLength(1)
@@ -405,7 +403,7 @@ it('handles inherited property names in scopes and error paths', async () => {
 it('infers Zod input presence without executing default factories or refinements', async () => {
   const factory = vi.fn(() => 'default')
   const schema = z.object({ name: z.coerce.string(), nick: z.string().default(factory) }).transform(data => data)
-  const owner = await setup(() => useZod({ state: { name: 'Ada', nick: 'A' }, schema }))
+  const owner = await setup(() => useValidation({ state: { name: 'Ada', nick: 'A' }, schema }))
   expect(owner.validation.getMeta('name').isRequired).toBe(true)
   expect(owner.validation.getMeta('nick').isRequired).toBe(false)
   expect(factory).not.toHaveBeenCalled()
@@ -416,7 +414,7 @@ it('allows independent lists to add using their current schema', async () => {
   const schema = shallowRef(type('string > 5'))
   const host = await mountSuspended(defineComponent({
     setup() {
-      useValidationResult()
+      useValidation()
 
       return () => h('div', ['Ada', 'x'].map(search => h(List, {
         'items': [],
@@ -446,7 +444,7 @@ it('resolves coercion and union getters, preserves literal function keys and inf
     'code': z.preprocess(value => value, z.string()),
   })
   const state = { 'name': () => name.value, 'note': () => null, 'a.b': callback, 'a': { b: 'ok' }, 'code': 'AA' }
-  const owner = await setup(() => useZod({ state, schema }))
+  const owner = await setup(() => useValidation({ state, schema }))
   expect(owner.validate().errors.map(issue => issue.$path)).toEqual(['name'])
   expect(owner.validation.getMeta('code').isRequired).toBe(true)
   name.value = 'Ada'
@@ -482,10 +480,10 @@ it('updates the visible List candidate and inline message when a stable rule cha
 it('drops stopped registrations even when the owner component stays mounted', async () => {
   const { reader, disposed } = await setup(() => {
     const schema = z.object({ name: z.string().min(1) })
-    const reader = useValidationResult()
+    const reader = useValidation()
     function addTemporaryOwner() {
       const scope = effectScope()
-      const owner = scope.run(() => useZod({ schema, state: { name: '' } }))
+      const owner = scope.run(() => useValidation({ schema, state: { name: '' } }))
       scope.stop()
 
       return owner
@@ -508,10 +506,10 @@ it('validates missing serialized values and allows comparators that take no valu
     dataType: 'string',
     comparator: ComparatorEnum.CONTAINS,
   })
-  let group!: ReturnType<typeof useValidationResult>
+  let group!: ReturnType<typeof useValidation>
   const host = await mountSuspended(defineComponent({
     setup() {
-      group = useValidationResult({ scope: '_qb' })
+      group = useValidation({ scope: '_qb' })
       const columns = [new TableColumn({ field: 'customer', label: 'Customer', dataType: 'string' })]
 
       return () => h(QueryBuilder, {
@@ -539,10 +537,10 @@ it('preserves compatible text across field switches and clears it for list and n
     comparator: ComparatorEnum.CONTAINS,
     value: 'Ada',
   })
-  let group!: ReturnType<typeof useValidationResult>
+  let group!: ReturnType<typeof useValidation>
   const host = await mountSuspended(defineComponent({
     setup() {
-      group = useValidationResult({ scope: '_qb' })
+      group = useValidation({ scope: '_qb' })
       const columns = [
         new TableColumn({ field: 'name', dataType: 'string', comparator: ComparatorEnum.CONTAINS }),
         new TableColumn({ field: 'city', dataType: 'string', comparator: ComparatorEnum.EQUAL }),
@@ -593,8 +591,8 @@ it('preserves compatible text across field switches and clears it for list and n
 it('binds distinct paths in a shared setup to the schema declaring each field', async () => {
   const host = await mountSuspended(defineComponent({
     setup() {
-      useZod({ schema: z.object({ name: z.string().min(1) }), state: { name: '' }, immediate: true })
-      useArk({ schema: type({ 'city?': 'string' }), state: { city: 'Prague' } })
+      useValidation({ schema: z.object({ name: z.string().min(1) }), state: { name: '' }, immediate: true })
+      useValidation({ schema: type({ 'city?': 'string' }), state: { city: 'Prague' } })
 
       return () => h('div', [
         h(TextInput, { validationPath: 'name', name: 'name' }),
@@ -624,9 +622,9 @@ it('preserves shorthand across unions, records, preprocessors and instance check
     note: () => null,
   }
   const forms = await setup(() => [
-    useZod({ state, schema, scope: 'booking' }),
-    useZod({ state: { key: () => 'ok' }, schema: z.record(z.string(), z.string()), scope: 'record' }),
-    useArk({ state: { key: () => 'ok' }, schema: type('Record<string, string>'), scope: 'arkRecord' }),
+    useValidation({ state, schema, scope: 'booking' }),
+    useValidation({ state: { key: () => 'ok' }, schema: z.record(z.string(), z.string()), scope: 'record' }),
+    useValidation({ state: { key: () => 'ok' }, schema: type('Record<string, string>'), scope: 'arkRecord' }),
   ])
   expect(forms.map(form => form.validate().isValid)).toEqual([true, true, true])
 })
@@ -644,8 +642,8 @@ describe.each(['Zod', 'ArkType'])('%s validation boundaries', engine => {
       return value
     }
     const form = await setup(() => zod
-      ? useZod({ state, schema: z.string().transform(transform) })
-      : useArk({ state, schema: type('string').pipe(transform) }))
+      ? useValidation({ state, schema: z.string().transform(transform) })
+      : useValidation({ state, schema: type('string').pipe(transform) }))
     expect(form.validate().isValid).toBe(true)
     state.value = 'bad'
     expect(() => form.validate()).toThrow('Rejected input')
@@ -659,8 +657,8 @@ describe.each(['Zod', 'ArkType'])('%s validation boundaries', engine => {
     const name = ref('Ada')
     const state = Object.freeze({ name, copy: () => name.value })
     const form = await setup(() => zod
-      ? useZod({ state, schema: z.object({ name: z.string().min(1), copy: z.string().min(1) }) })
-      : useArk({ state, schema: type({ name: 'string > 0', copy: 'string > 0' }) }))
+      ? useValidation({ state, schema: z.object({ name: z.string().min(1), copy: z.string().min(1) }) })
+      : useValidation({ state, schema: type({ name: 'string > 0', copy: 'string > 0' }) }))
     expect(form.validate().isValid).toBe(true)
     name.value = ''
     expect(form.validate().errors).toHaveLength(2)
@@ -670,8 +668,8 @@ describe.each(['Zod', 'ArkType'])('%s validation boundaries', engine => {
     const fn = Object.assign(vi.fn(() => 42), { kind: 'click' })
     const state = { fn }
     const form = await setup(() => zod
-      ? useZod({ state, schema: z.object({ fn: z.instanceof(Function).and(z.custom<Function>()) }) })
-      : useArk({ state, schema: type({ fn: type('Function').and({ kind: 'string' }) }) }))
+      ? useValidation({ state, schema: z.object({ fn: z.instanceof(Function).and(z.custom<Function>()) }) })
+      : useValidation({ state, schema: type({ fn: type('Function').and({ kind: 'string' }) }) }))
     expect(form.validate().isValid).toBe(true)
     expect(fn).not.toHaveBeenCalled()
   })
@@ -683,18 +681,18 @@ describe.each(['Zod', 'ArkType'])('%s validation boundaries', engine => {
       setup(props) {
         const state = { name: props.first ? '' : 'Ada' }
         if (zod) {
-          useZod({ state, schema: computed(() => props.first || active.value ? z.object({ name: z.string().min(1) }) : undefined) })
+          useValidation({ state, schema: computed(() => props.first || active.value ? z.object({ name: z.string().min(1) }) : undefined) })
         } else {
-          useArk({ state, schema: computed(() => props.first || active.value ? type({ name: 'string > 0' }) : undefined) })
+          useValidation({ state, schema: computed(() => props.first || active.value ? type({ name: 'string > 0' }) : undefined) })
         }
 
         return () => h(TextInput, { validationPath: 'name', label: 'Name' })
       },
     })
-    let group!: ReturnType<typeof useValidationResult>
+    let group!: ReturnType<typeof useValidation>
     const host = await mountSuspended(defineComponent({
       setup() {
-        group = useValidationResult()
+        group = useValidation()
 
         return () => h('div', [h(Sibling, { first: true }), h(Sibling)])
       },
@@ -722,7 +720,7 @@ it('passes resolved field values into ArkType morphs without mutating state', as
   }
   const positive = type('string.numeric.parse').narrow(value => value > 0)
   const schema = type({ cost: positive, label: 'string.trim', nested: { amount: positive } })
-  const form = await setup(() => useArk({ state, schema }))
+  const form = await setup(() => useValidation({ state, schema }))
   expect(form.validate().isValid).toBe(true)
   expect(cost.value).toBe('42')
   cost.value = '-2'
@@ -736,7 +734,7 @@ it('uses intersection and record key semantics for required markers', async () =
     fixed: z.record(z.enum(['key']), z.string()),
     partial: z.partialRecord(z.enum(['key']), z.string()),
   }))
-  const form = await setup(() => useZod({ schema }))
+  const form = await setup(() => useValidation({ schema }))
   expect(form.validation.getMeta('name').isRequired).toBe(true)
   expect(form.validation.getMeta('labels.key').isRequired).toBe(false)
   expect(form.validation.getMeta('fixed.key').isRequired).toBe(true)
@@ -746,7 +744,7 @@ it('uses intersection and record key semantics for required markers', async () =
 it('keeps callbacks intact for arbitrary Zod preprocessors', async () => {
   const fn = vi.fn(() => 'unexpected')
   const schema = z.object({ fn: z.preprocess(value => typeof value === 'function', z.literal(true)) })
-  const form = await setup(() => useZod({ state: { fn }, schema }))
+  const form = await setup(() => useValidation({ state: { fn }, schema }))
   expect(form.validate().isValid).toBe(true)
   expect(fn).not.toHaveBeenCalled()
 })
@@ -755,7 +753,7 @@ it.each([FileInput, FileInputSimple])('shows and clears file member errors on %s
   const files = ref([{ name: '' }])
   const host = await mountSuspended(defineComponent({
     setup() {
-      useZod({
+      useValidation({
         state: { files },
         schema: z.object({ files: z.array(z.object({ name: z.string().min(1, 'Name required') })) }),
         immediate: true,
@@ -775,7 +773,7 @@ it('shows invalid array members on a ChipInput bound to the array', async () => 
   const tags = ref(['invalid'])
   const host = await mountSuspended(defineComponent({
     setup() {
-      useZod({ state: { tags }, schema: z.object({ tags: z.array(z.email()) }), immediate: true })
+      useValidation({ state: { tags }, schema: z.object({ tags: z.array(z.email()) }), immediate: true })
 
       return () => h(ChipInput, { validationPath: 'tags', modelValue: tags.value })
     },
@@ -814,7 +812,7 @@ it('isolates query editors under a common validation provider and keeps no-value
   })
   const host = await mountSuspended(defineComponent({
     setup() {
-      useValidationResult()
+      useValidation()
 
       return () => h('div', [h(Editor, { first: true }), h(Editor)])
     },
@@ -837,8 +835,8 @@ it('stopped readers cannot acquire errors from the remaining registration', asyn
   const { disposed, active } = await setup(() => {
     const schema = z.object({ name: z.string().min(1) })
     const scope = effectScope()
-    const disposed = scope.run(() => useZod({ schema, state: { name: 'ok' } }))
-    const active = useZod({ schema, state: { name: '' } })
+    const disposed = scope.run(() => useValidation({ schema, state: { name: 'ok' } }))
+    const active = useValidation({ schema, state: { name: '' } })
     scope.stop()
 
     return { disposed, active }
@@ -850,14 +848,14 @@ it('stopped readers cannot acquire errors from the remaining registration', asyn
 it('restricted record keys do not shadow errors from an ancestor', async () => {
   const Child = defineComponent({
     setup() {
-      useZod({ schema: z.record(z.enum(['city']), z.string()), state: { city: 'Prague' } })
+      useValidation({ schema: z.record(z.enum(['city']), z.string()), state: { city: 'Prague' } })
 
       return () => h(TextInput, { validationPath: 'name' })
     },
   })
   const host = await mountSuspended(defineComponent({
     setup() {
-      useZod({ schema: z.object({ name: z.string().min(1) }), state: { name: '' }, immediate: true })
+      useValidation({ schema: z.object({ name: z.string().min(1) }), state: { name: '' }, immediate: true })
 
       return () => h(Child)
     },
@@ -867,10 +865,10 @@ it('restricted record keys do not shadow errors from an ancestor', async () => {
 })
 
 it('separates two mounted Table layout dialogs under one form provider', async () => {
-  let parent!: ReturnType<typeof useValidationResult>
+  let parent!: ReturnType<typeof useValidation>
   const host = await mountSuspended(defineComponent({
     setup() {
-      parent = useValidationResult()
+      parent = useValidation()
 
       return () => h('div', [
         h(TableLayoutSaveDialog, { search: 'Saved view' }),
@@ -882,4 +880,57 @@ it('separates two mounted Table layout dialogs under one form provider', async (
   const scopes = Object.values(parent.errorsStructure.value.byScope)
   expect(scopes.map(errors => errors.length).sort()).toEqual([0, 1])
   expect(scopes.flat().map(error => error.$path)).toEqual(['name'])
+})
+
+it('treats omitted schema as a scope controller and explicit undefined schema as an inactive owner', async () => {
+  const scope = 'controller-vs-inactive'
+  let controller!: ReturnType<typeof useValidation>
+  let inactive!: ReturnType<typeof useValidation>
+
+  const ChildOwner = defineComponent({
+    setup() {
+      useValidation({ scope, state: { name: '' }, schema: z.object({ name: z.string().min(1) }) })
+
+      return () => h('div')
+    },
+  })
+  const InactiveSibling = defineComponent({
+    setup() {
+      inactive = useValidation({ scope, schema: undefined })
+
+      return () => h('div')
+    },
+  })
+  const host = await mountSuspended(defineComponent({
+    setup() {
+      controller = useValidation({ scope })
+
+      return () => h('div', [h(ChildOwner), h(InactiveSibling)])
+    },
+  }))
+  onTestFinished(() => host.unmount())
+
+  expect(controller.validate().isValid).toBe(false)
+  expect(controller.validation.getMeta('name').errors).toHaveLength(1)
+  expect(controller.validation.getMeta('name').isRequired).toBe(true)
+  expect(controller.validation.getMeta('name').isValidationVisible).toBe(true)
+
+  expect(inactive.validation.getMeta('name')).toEqual({
+    path: 'name',
+    isRequired: false,
+    isValidationVisible: false,
+    errors: [],
+    message: '',
+    messages: [],
+  })
+})
+
+it('throws a clear error when given an unsupported schema', async () => {
+  const zod3Like = { safeParse: () => ({ success: true }) } as any
+  const plainFn = (() => []) as any
+  const first = await setup(() => useValidation({ state: { name: '' }, schema: zod3Like }))
+  const second = await setup(() => useValidation({ state: { name: '' }, schema: plainFn }))
+
+  expect(() => first.validate()).toThrow(new TypeError('useValidation supports Zod 4 and ArkType schemas.'))
+  expect(() => second.validate()).toThrow(new TypeError('useValidation supports Zod 4 and ArkType schemas.'))
 })

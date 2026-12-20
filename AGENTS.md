@@ -82,22 +82,63 @@ Dates are native `Temporal` values: calendar days are `Temporal.PlainDate`, zone
 <!-- gentl-catalog:start -->
 ## API lookup
 
-From a prepared Nuxt host, run `bun run catalog Btn` or `bun run catalog --search "keywords"`.
+From a prepared Nuxt host, run `bun run catalog Badge` or `bun run catalog --search "keywords"`.
 If the host has no catalog script, run `bun <Utilities directory>/scripts/catalog.mjs` with the same arguments.
 Check `propDetails`, `models`, `eventSignatures`, `slots` and `uiCallbacks` before composing a component. Defaults are source expressions before host overrides. Inspect the source for any `unresolved` entries.
 
-This layer has 269 components (including internal files) and 71 callable or constructable exports. Pass several names in one command to share compiler work.
+This layer has 271 components (including internal files) and 73 callable or constructable exports. Pass several names in one command to share compiler work.
 
+- `Badge` ([source](app/components/Badge/Badge.vue))
+- `Banner` ([source](app/components/Banner/Banner.vue))
 - `Btn` ([source](app/components/Button/Btn.vue))
+- `ButtonGroup` requires `buttons` ([source](app/components/ButtonGroup/ButtonGroup.vue))
 - `Checkbox` ([source](app/components/Checkbox/Checkbox.vue))
+- `Chip` ([source](app/components/Chip/Chip.vue))
+- `CircleProgress` requires `progress` ([source](app/components/CircleProgress/CircleProgress.vue))
+- `Collapse` ([source](app/components/Collapse/Collapse.vue))
+- `ColorInput` ([source](app/components/Inputs/ColorInput/ColorInput.vue))
+- `CopyBtn` ([source](app/components/Button/CopyBtn.vue))
+- `CurrencyInput` ([source](app/components/Inputs/CurrencyInput/CurrencyInput.vue))
+- `DateInput` ([source](app/components/Inputs/DateInput/DateInput.vue))
+- `DatePicker` ([source](app/components/DatePicker/DatePicker.vue))
+- `DateTimeFullInput` ([source](app/components/Inputs/DateTimeFullInput/DateTimeFullInput.vue))
+- `DeleteBtn` ([source](app/components/Crud/DeleteBtn.vue))
 - `Dialog` ([source](app/components/Dialog/Dialog.vue))
+- `Drawer` ([source](app/components/Drawer/Drawer.vue))
+- `DurationInput` ([source](app/components/Inputs/DurationInput/DurationInput.vue))
+- `EventCalendar` ([source](app/components/EventCalendar/EventCalendar.vue))
 - `FileInput` ([source](app/components/Inputs/FileInput/FileInput.vue))
-- `useArk` ([source](app/composables/useArk.ts))
-- `useZod` ([source](app/composables/useZod.ts))
+- `Form` ([source](app/components/Form/Form.vue))
+- `IconRenderer` ([source](app/components/Icon/IconRenderer.vue))
+- `List` ([source](app/components/List/List.vue))
+- `LoaderBlock` ([source](app/components/Loader/LoaderBlock.vue))
+- `Menu` ([source](app/components/Menu/Menu.vue))
+- `NumberInput` ([source](app/components/Inputs/NumberInput/NumberInput.vue))
+- `Pivot` ([source](app/components/Pivot/Pivot.vue))
+- `ProgressBar` ([source](app/components/ProgressBar/ProgressBar.vue))
+- `RadioGroup` ([source](app/components/Radio/RadioGroup.vue))
+- `RangeInput` ([source](app/components/Inputs/RangeInput/RangeInput.vue))
+- `SearchInput` ([source](app/components/Inputs/TextInput/SearchInput.vue))
+- `Section` ([source](app/components/Section/Section.vue))
+- `Selector` ([source](app/components/Selector/Selector.vue))
+- `Separator` ([source](app/components/Separator/Separator.vue))
+- `Skeleton` ([source](app/components/Skeleton/Skeleton.vue))
+- `Stepper` ([source](app/components/Stepper/Stepper.vue))
+- `Table` ([source](app/components/Table/Table.vue))
+- `Tabs` ([source](app/components/Tabs/Tabs.vue))
+- `TextArea` ([source](app/components/Inputs/TextArea/TextArea.vue))
+- `TextInput` ([source](app/components/Inputs/TextInput/TextInput.vue))
+- `TimeInput` ([source](app/components/Inputs/TimeInput/TimeInput.vue))
+- `Timeline` requires `items`, `ariaLabel` ([source](app/components/Timeline/Timeline.vue))
+- `Toggle` ([source](app/components/Toggle/Toggle.vue))
+- `Tooltip` ([source](app/components/Tooltip/Tooltip.vue))
+- `Tree` ([source](app/components/Tree/Tree.vue))
+- `useValidation` ([source](app/composables/useValidation.ts))
+- `YearMonthSelector` ([source](app/components/YearMonthSelector/YearMonthSelector.vue))
 
 - `bun run catalog --recipe ui/remote-list` — Search a remote customer list with a minimum query length, debounce and request cancellation.
 - `bun run catalog --recipe ui/validated-form` — Validate text, a selection and a file together with Zod and focus the first invalid field.
 - `bun run catalog --recipe ui/ark-form` — Validate nested address fields with ArkType and a named form scope.
 
-<!-- API digest fa226afb93da0daed56ae3e7297a52fe4f5651ec338077267d4568f97b70b75e -->
+<!-- API digest 75706490ad4dc50094d4955373faa5adbadb756ec85dc60cfcc759d80cee702a -->
 <!-- gentl-catalog:end -->
