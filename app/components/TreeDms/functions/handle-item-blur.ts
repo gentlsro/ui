@@ -93,7 +93,8 @@ export async function handleItemBlur<T extends IItem>(payload: {
     }
   }
 
-  if (!isActive() || node.value !== editedNode || nodeEditing.value?.id !== editedNode.id) {
+  // (by id: a tree refreshed during the save holds a new object for the same item)
+  if (!isActive() || node.value.id !== editedNode.id || nodeEditing.value?.id !== editedNode.id) {
     return
   }
 
