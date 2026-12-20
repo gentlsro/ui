@@ -1,23 +1,305 @@
 {
+  "Badge": {
+    "description": "Count on a corner of another element",
+    "usage": "<Badge :counter=\"3\" />"
+  },
+  "Banner": {
+    "description": "Message in the page: an error, warning, success or info. The default slot replaces `label`, for a text with a button beside it",
+    "keywords": [
+      "alert",
+      "notice"
+    ],
+    "usage": "<Banner variant=\"error\" label=\"The order could not be saved.\" />"
+  },
   "Btn": {
-    "usage": "<Btn label=\"Save\" size=\"sm\" :ui=\"{ base: 'rounded-full' }\" />",
+    "description": "Button or link. Plain unless `outlined` or coloured with `ui`",
     "keywords": [
       "button",
       "action"
-    ]
+    ],
+    "usage": "<Btn label=\"Save\" icon=\"i-lucide:check\" outlined :loading=\"saving\" @click=\"save()\" />"
+  },
+  "ButtonGroup": {
+    "description": "A few choices side by side, one picked",
+    "keywords": [
+      "segmented control",
+      "switch view"
+    ],
+    "usage": "<ButtonGroup v-model=\"view\" :buttons=\"[{ value: 'day', label: 'Day' }, { value: 'week', label: 'Week' }]\" />"
   },
   "Checkbox": {
-    "usage": "<script setup lang=\"ts\">\nconst accepted = ref(false)\n</script>\n<template>\n  <Checkbox v-model=\"accepted\" label=\"Accept terms\" />\n</template>"
+    "description": "Checkbox",
+    "usage": "<Checkbox v-model=\"accepted\" label=\"Accept terms\" />"
+  },
+  "Chip": {
+    "description": "Small label: a status, tag or category",
+    "keywords": [
+      "status",
+      "tag",
+      "pill"
+    ],
+    "usage": "<Chip label=\"Paid\" :ui=\"{ base: 'bg-positive/10 text-positive-ink' }\" />"
+  },
+  "CircleProgress": {
+    "description": "Share of a whole as a ring",
+    "usage": "<CircleProgress :progress=\"64\" />"
+  },
+  "Collapse": {
+    "description": "Section that opens and closes under its title",
+    "keywords": [
+      "accordion",
+      "expandable"
+    ],
+    "usage": "<Collapse v-model=\"open\" title=\"Delivery\">…</Collapse>"
+  },
+  "ColorInput": {
+    "description": "Colour field with a picker",
+    "usage": "<ColorInput v-model=\"color\" label=\"Colour\" />"
+  },
+  "CopyBtn": {
+    "description": "Button that copies a text",
+    "usage": "<CopyBtn :model-value=\"link\" />"
+  },
+  "CurrencyInput": {
+    "description": "Amount of money",
+    "keywords": [
+      "price",
+      "money"
+    ],
+    "usage": "<CurrencyInput v-model=\"price\" currency=\"EUR\" label=\"Price\" />"
+  },
+  "DateInput": {
+    "description": "Date field with a calendar; `format` makes the value text",
+    "keywords": [
+      "date picker",
+      "calendar"
+    ],
+    "usage": "<DateInput v-model=\"due\" format=\"YYYY-MM-DD\" label=\"Due\" />"
+  },
+  "DatePicker": {
+    "description": "Calendar shown in the page, to pick a day",
+    "usage": "<DatePicker v-model=\"day\" />"
+  },
+  "DateTimeFullInput": {
+    "description": "Date and time in one field",
+    "keywords": [
+      "datetime"
+    ],
+    "usage": "<DateTimeFullInput v-model=\"startsAt\" label=\"Starts\" />"
+  },
+  "DeleteBtn": {
+    "description": "Delete button that asks before it emits `delete`",
+    "keywords": [
+      "remove",
+      "confirm"
+    ],
+    "usage": "<DeleteBtn @delete=\"remove(row)\" />"
   },
   "Dialog": {
-    "usage": "<script setup lang=\"ts\">\nconst open = ref(false)\n</script>\n<template>\n  <Btn label=\"Details\" @click=\"open = true\" />\n  <Dialog v-model=\"open\" title=\"Member profile\">\n    <Btn label=\"Close profile\" @click=\"open = false\" />\n  </Dialog>\n</template>"
+    "description": "Window over the page: a short form or a decision",
+    "keywords": [
+      "modal",
+      "popup"
+    ],
+    "usage": "<Dialog v-model=\"open\" title=\"New supplier\" :ui=\"{ base: 'w-112 h-auto' }\">…</Dialog>"
+  },
+  "Drawer": {
+    "description": "Panel from the side: a record's detail or a longer form",
+    "keywords": [
+      "side panel",
+      "sheet"
+    ],
+    "usage": "<Drawer v-model=\"open\" side=\"right\" :width=\"480\" title=\"Order 1042\">…</Drawer>"
+  },
+  "DurationInput": {
+    "description": "Length of time with its unit",
+    "usage": "<DurationInput v-model=\"duration\" label=\"Duration\" />"
+  },
+  "EventCalendar": {
+    "description": "Events by day, week, month or on a timeline of people and rooms",
+    "keywords": [
+      "schedule",
+      "planner",
+      "bookings"
+    ],
+    "usage": "<EventCalendar v-model=\"events\" view=\"week\" @event-click=\"open\" />"
   },
   "FileInput": {
+    "description": "Files to upload, also dropped",
     "keywords": [
       "file upload",
       "dropzone"
     ],
-    "usage": "<FileInput label=\"Attachments\" />"
+    "usage": "<FileInput v-model=\"files\" label=\"Attachments\" />"
+  },
+  "Form": {
+    "description": "Form with its errors and its Save button; Ctrl+Enter submits",
+    "keywords": [
+      "submit"
+    ],
+    "usage": "<Form icon=\"i-lucide:check\" :submit-btn-props=\"{ label: 'Save' }\" :errors=\"errors\" :loading=\"saving\" @submit=\"save()\">…fields…</Form>"
+  },
+  "IconRenderer": {
+    "description": "Icon",
+    "keywords": [
+      "lucide"
+    ],
+    "usage": "<IconRenderer name=\"i-lucide:truck\" class=\"size-5\" />"
+  },
+  "List": {
+    "description": "Long list of one-line items to search, pick or reorder",
+    "usage": "<List :items=\"people\" item-key=\"id\" item-label=\"name\" />"
+  },
+  "LoaderBlock": {
+    "description": "Spinner over an area that is loading",
+    "usage": "<LoaderBlock v-if=\"loading\" />"
+  },
+  "Menu": {
+    "description": "Popup with actions or details beside its trigger",
+    "keywords": [
+      "dropdown menu",
+      "popover",
+      "context menu"
+    ],
+    "usage": "<Menu><template #trigger=\"{ props }\"><Btn v-bind=\"props\" icon=\"i-lucide:ellipsis\" aria-label=\"More\" /></template>…</Menu>"
+  },
+  "NumberInput": {
+    "description": "Number field",
+    "keywords": [
+      "quantity"
+    ],
+    "usage": "<NumberInput v-model=\"stock\" label=\"In stock\" :min=\"0\" />"
+  },
+  "Pivot": {
+    "description": "Pivot table: rows summed by the chosen dimensions"
+  },
+  "ProgressBar": {
+    "description": "Progress or share as a bar",
+    "usage": "<ProgressBar :progress=\"64\" label=\"Filled\" />"
+  },
+  "RadioGroup": {
+    "description": "A few choices written out, one picked",
+    "keywords": [
+      "radio",
+      "options"
+    ],
+    "usage": "<RadioGroup v-model=\"plan\" label=\"Plan\"><Radio val=\"basic\" label=\"Basic\" /><Radio val=\"pro\" label=\"Pro\" /></RadioGroup>"
+  },
+  "RangeInput": {
+    "description": "Slider for a number or a range",
+    "keywords": [
+      "slider"
+    ],
+    "usage": "<RangeInput v-model=\"distance\" :min=\"0\" :max=\"100\" label=\"Distance\" show-value />"
+  },
+  "SearchInput": {
+    "description": "Search field",
+    "keywords": [
+      "filter"
+    ],
+    "usage": "<SearchInput v-model=\"search\" placeholder=\"Search suppliers\" />"
+  },
+  "Section": {
+    "description": "Content grouped under a title, without a frame of its own",
+    "keywords": [
+      "card",
+      "panel"
+    ],
+    "usage": "<Section title=\"Contact\">…</Section>"
+  },
+  "Selector": {
+    "description": "Dropdown to pick one or several options, with search",
+    "keywords": [
+      "select",
+      "dropdown",
+      "combobox",
+      "autocomplete",
+      "multiselect"
+    ],
+    "usage": "<Selector v-model=\"status\" label=\"Status\" :options=\"[{ id: 'open', label: 'Open' }]\" emit-key no-search />"
+  },
+  "Separator": {
+    "description": "Line between two parts",
+    "keywords": [
+      "divider"
+    ],
+    "usage": "<Separator />"
+  },
+  "Skeleton": {
+    "description": "Placeholder in the shape of content that is loading",
+    "keywords": [
+      "loading"
+    ],
+    "usage": "<Skeleton class=\"h-9 w-full\" />"
+  },
+  "Stepper": {
+    "description": "Steps of a process, one shown at a time",
+    "keywords": [
+      "wizard"
+    ],
+    "usage": "<Stepper v-model=\"step\"><Step name=\"items\" label=\"Items\">…</Step><Step name=\"pay\" label=\"Payment\">…</Step></Stepper>"
+  },
+  "Table": {
+    "description": "Records in rows and columns (cards on a phone), with search, column filters, sorting, paging and totals. These run on what `load-data` answers; `rows` only shows the rows as given",
+    "keywords": [
+      "data table",
+      "data grid",
+      "records",
+      "list of records"
+    ],
+    "usage": "<Table :columns=\"[new TableColumn({ field: 'name', label: 'Name' }), new TableColumn({ field: 'status', label: 'Status' })]\" :load-data=\"loadData\" :quick-filters=\"['status']\" row-clickable @click:row=\"({ row }) => open(row)\" />"
+  },
+  "Tabs": {
+    "description": "Parts of a page, one shown at a time",
+    "usage": "<Tabs v-model=\"tab\"><Tab name=\"orders\" label=\"Orders\">…</Tab><Tab name=\"notes\" label=\"Notes\">…</Tab></Tabs>"
+  },
+  "TextArea": {
+    "description": "Text on several lines",
+    "keywords": [
+      "textarea",
+      "multiline"
+    ],
+    "usage": "<TextArea v-model=\"note\" label=\"Note\" :rows=\"3\" />"
+  },
+  "TextInput": {
+    "description": "Text field",
+    "keywords": [
+      "input"
+    ],
+    "usage": "<TextInput v-model=\"name\" label=\"Name\" required />"
+  },
+  "TimeInput": {
+    "description": "Time of day",
+    "usage": "<TimeInput v-model=\"opensAt\" label=\"Opens\" />"
+  },
+  "Timeline": {
+    "description": "Events in order of time, a process or a history",
+    "keywords": [
+      "activity",
+      "history",
+      "steps"
+    ],
+    "usage": "<Timeline ariaLabel=\"History\" :items=\"[{ id: '1', title: 'Sent', time: '2026-03-02', status: 'complete' }]\" />"
+  },
+  "Toggle": {
+    "description": "On or off, applied at once",
+    "keywords": [
+      "switch"
+    ],
+    "usage": "<Toggle v-model=\"active\" label=\"Active\" />"
+  },
+  "Tooltip": {
+    "description": "Hint on hover or focus",
+    "keywords": [
+      "hint"
+    ],
+    "usage": "<Tooltip><template #trigger=\"{ props }\"><Btn v-bind=\"props\" icon=\"i-lucide:info\" aria-label=\"About VAT\" /></template>Without VAT</Tooltip>"
+  },
+  "Tree": {
+    "description": "Nested items that open and close",
+    "keywords": [
+      "hierarchy"
+    ]
   },
   "useArk": {
     "keywords": [
@@ -32,6 +314,7 @@
     "usage": "import { type } from 'arktype'\nconst name = ref('')\nconst schema = type({ name: 'string > 0' })\nconst { validate, reset, validation } = useArk({ schema, state: { name } })\nconst nameMeta = computed(() => validation.getMeta('name'))"
   },
   "useZod": {
+    "description": "Checks a form against a Zod schema; a field with `validation-path` shows its own message",
     "keywords": [
       "form validation",
       "required field",
@@ -41,6 +324,13 @@
       "validationPath"
     ],
     "contracts": "app/stores/validation-reader.ts",
-    "usage": "import { z } from 'zod'\nconst name = ref('')\nconst schema = z.object({ name: z.string().min(1) })\nconst { validate, reset, validation } = useZod({ schema, state: { name } })\nconst nameMeta = computed(() => validation.getMeta('name'))"
+    "usage": "const { validate, reset } = useZod({ schema: z.object({ name: z.string().min(1) }), state: draft })"
+  },
+  "YearMonthSelector": {
+    "description": "Month of a year",
+    "keywords": [
+      "month picker"
+    ],
+    "usage": "<YearMonthSelector v-model=\"month\" />"
   }
 }

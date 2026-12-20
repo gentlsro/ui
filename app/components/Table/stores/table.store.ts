@@ -1533,6 +1533,11 @@ const [
     // totalRows.value = isFetchMore.value ? totalRows.value : countFetched
     hasMore.value = rows.value.length < totalRows.value
 
+    // Fewer rows than before (a narrower source, a deleted row): its page is gone, so it loads the last one there is
+    if (paginationConfig.value?.enabled && !rowsFetched.length && totalPages.value && currentPage.value > totalPages.value) {
+      currentPage.value = totalPages.value
+    }
+
     if (!isFetchMore.value) {
       // Sync the X-axis scroll position
       // -> we may have changed the columns' definition (~ widths, fields, etc.)

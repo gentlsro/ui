@@ -937,6 +937,19 @@ menuEl.value = {
   border-color: color-mix(in srgb, var(--color-primary-ink) 50%, transparent);
 }
 
+/*
+ * ui-sdk rounds the popup's `left` to a whole pixel but keeps the field's fractional width, so next to a field at a
+ * fractional position the two borders could be drawn a pixel apart. This is ui-sdk's own `left`, kept 8px
+ * inside the viewport (its default `collisionPadding`), without the rounding. Only while the popup is anchored
+ * natively (ui-sdk sets `position-anchor`): `anchor()` resolves to nothing otherwise.
+ */
+.selector-menu.is-menu-width-matched[style*='position-anchor']:is([data-side='top'], [data-side='bottom']) {
+  left: min(
+    max(anchor(left), min(8px, anchor(right))),
+    max(100% - var(--anchor-width) - 8px, anchor(left) - var(--anchor-width))
+  ) !important;
+}
+
 .selector-menu[data-presentation='sheet'] {
   // Let @ui-sdk resolve its native [0.5, 1] snap points against the sheet's natural content
   // height capped to the visual viewport: short lists stay compact (single snap point at content

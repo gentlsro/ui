@@ -16,6 +16,7 @@ export type IBannerProps = {
 
   /**
    * Whether the icon should be centered with the text
+   * @default true
    */
   iconCenter?: boolean
 

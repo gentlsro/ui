@@ -37,7 +37,7 @@ export const defaultComponentsConfig = {
     props: {
       counter: undefined,
       dismissable: undefined,
-      iconCenter: undefined,
+      iconCenter: true,
       label: undefined,
       modelValue: undefined,
       noTransition: undefined,
