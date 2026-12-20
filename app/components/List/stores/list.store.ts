@@ -592,7 +592,10 @@ function createStore(injectionKey?: string) {
     })
 
     watch([search, belowMinimum], ([, tooShort]) => {
-      clearCandidate()
+      // `rebuildItems` can run first and has then already set the candidate of a local search.
+      if (tooShort || searchesRemotely.value) {
+        clearCandidate()
+      }
       debouncedFetchAndSetData.cancel()
       if (!searchesRemotely.value) {
         return
