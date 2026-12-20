@@ -1,15 +1,13 @@
-import type { Type } from 'arktype'
-import type { z } from 'zod'
 import type { ValidationOptions } from '../stores/validation-reader'
 import type { SchemaType } from '../validation/schema'
 import { useSchemaValidation } from '../stores/validation-reader'
 
 export type { ValidationMeta } from '../stores/validation-reader'
 
-export type SchemaInput<Schema> = Schema extends z.ZodType
-  ? z.input<Schema>
-  : Schema extends Type
-    ? Schema['inferIn']
+export type SchemaInput<Schema> = Schema extends { _zod: { input: infer Input } }
+  ? Input
+  : Schema extends { inferIn: infer Input }
+    ? Input
     : unknown
 
 /**
@@ -21,7 +19,7 @@ export type SchemaInput<Schema> = Schema extends z.ZodType
  * `validation.validate()` returns messages, and `reset()` hides them without clearing state.
  */
 export function useValidation<Schema extends SchemaType = SchemaType>(
-  payload?: ValidationOptions<Schema, SchemaInput<Schema>>,
+  payload?: ValidationOptions<Schema, SchemaInput<NoInfer<Schema>>>,
 ) {
   return useSchemaValidation<Schema, SchemaInput<Schema>>(payload)
 }
