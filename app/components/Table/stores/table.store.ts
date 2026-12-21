@@ -461,7 +461,8 @@ const [
   const headerEl = ref<ComponentExposed<typeof HorizontalScroller>>()
   const totalsEl = ref<ComponentExposed<typeof HorizontalScroller>>()
 
-  const tableWidth = ref(0)
+  // (0: not measured yet, as wide as it gets; a page first shown on a phone starts as narrow as it gets)
+  const tableWidth = ref(useInitialMobile().value ? 1 : 0)
   // A breakpoint changes the entire row layout. Commit the measured width in
   // the next frame so that those changes cannot resize observed ancestors
   // during ResizeObserver delivery (particularly on owner remount in WebKit).

@@ -11,10 +11,13 @@ export function tableInitialize() {
     loadData,
     autofitConfig,
     visibleColumns,
+    isCardView,
   } = tableStore
 
   const isImmediate = loadData.value?.immediate || !rows.value.length
   const isDataFetched = !!loadData.value?.fnc && isImmediate
+
+  let fit: (() => void) | undefined
 
   function autoFit() {
     let mode: NonNullable<ITableProps['autoFit']>['mode']
@@ -29,8 +32,22 @@ export function tableInitialize() {
       return
     }
 
-    nextTick(() => fitColumns(undefined, { mode }))
+    fit = () => {
+      fit = undefined
+      nextTick(() => fitColumns(undefined, { mode }))
+    }
+
+    if (!isCardView.value) {
+      fit()
+    }
   }
+
+  // Cards have no column widths: the first fit waits until the table is wide enough for columns
+  watch(isCardView, isCardView => {
+    if (!isCardView) {
+      fit?.()
+    }
+  })
 
   // Nothing to load: the table is ready during setup, so the server renders its
   // rows instead of the loading overlay, and the client hydrates the same state
