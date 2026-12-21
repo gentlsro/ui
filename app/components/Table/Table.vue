@@ -39,6 +39,11 @@ const emits = defineEmits<ITableEmits<T>>()
 
 const slots = useSlots()
 
+// Break the inference cycle between a dynamic slot name and its row props.
+function getSlottedColumns(): TableColumn[] {
+  return visibleColumns.value.filter(column => slots[column.field])
+}
+
 function hasRowActions() {
   if (store.isCardView.value) {
     return false
@@ -455,7 +460,7 @@ onMounted(() => {
 
         <!-- Cell slots -->
         <template
-          v-for="col in visibleColumns.filter(column => $slots[column.field])"
+          v-for="col in getSlottedColumns()"
           :key="col.field"
           #[col.field]="cellProps"
         >

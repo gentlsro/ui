@@ -159,11 +159,10 @@ watch(
   <Field
     :id="inputId"
     ref="fieldEl"
-    v-bind="fieldProps"
+    v-bind="{ ...fieldProps, '.focus': handleFocusOrClick }"
     class="year-month-selector"
     :ui="mergedProps.ui"
     :has-content="!!model"
-    .focus="handleFocusOrClick"
     @pointerdown="handlePointerDown"
     @click="handleClickWrapper"
     @focus="handleFocusOrClick"

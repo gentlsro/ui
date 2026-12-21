@@ -1,6 +1,7 @@
 // Types
 import type { ITreeDmsProps } from '../types/tree-dms-props.type'
 import type { ITreeNode } from '../../Tree/types/tree-node.type'
+import type { ITreeProps } from '../../Tree/types/tree-props.type'
 import type { ITreeDmsUi } from '../tree-dms.theme'
 
 // Theme
@@ -37,7 +38,7 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
     const classes = computed(() => getTreeDmsClasses(ui.value))
 
     // State
-    const nodeSelected = ref<T>()
+    const nodeSelected = ref<ITreeProps<T>['selection']>()
     const nodeContextMenu = ref<ITreeNode<T>>()
     const isContextMenuOpen = ref(false)
     const nodeEditing = ref<ITreeNode<T>>()

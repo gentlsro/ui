@@ -78,7 +78,7 @@ function handleToggleCollapse() {
   <Btn
     no-press-effect
     :aria-label="ariaLabel"
-    :aria-expanded="collapseBtnClass === 'visible' ? String(!isCollapsed) : undefined"
+    :aria-expanded="collapseBtnClass === 'visible' ? !isCollapsed : undefined"
     tabindex="-1"
     v-bind="collapseConfig?.btnProps"
     :icon="collapseBtnClass === 'visible' || !collapseBtnClass

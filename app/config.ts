@@ -39,7 +39,6 @@ export const defaultComponentsConfig = {
       dismissable: undefined,
       iconCenter: true,
       label: undefined,
-      modelValue: undefined,
       noTransition: undefined,
       outlined: undefined,
       variant: undefined,
@@ -57,7 +56,6 @@ export const defaultComponentsConfig = {
   // Burger
   burger: {
     props: {
-      modelValue: undefined,
       size: 'md',
       ui: {
         containerClass: ({ defaults }) => defaults.all,
@@ -195,7 +193,6 @@ export const defaultComponentsConfig = {
     props: {
       icon: undefined,
       loading: undefined,
-      modelValue: undefined,
       title: undefined,
       ui: {},
     },
@@ -394,7 +391,6 @@ export const defaultComponentsConfig = {
       breakpoint: 'md',
       fullHeight: undefined,
       mode: 'fixed',
-      modelValue: undefined,
       noTitle: undefined,
       noTransition: undefined,
       resizableConfig: { enabled: false },
@@ -747,7 +743,6 @@ export const defaultComponentsConfig = {
       matchHeight: false,
       matchWidth: undefined,
       maxHeight: '95%',
-      modelValue: undefined,
       noArrow: false,
       noBounce: undefined,
       noClose: undefined,
@@ -787,7 +782,6 @@ export const defaultComponentsConfig = {
       manual: undefined,
       matchHeight: false,
       matchWidth: undefined,
-      modelValue: undefined,
       noArrow: true,
       noBounce: undefined,
       noClose: undefined,

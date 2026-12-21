@@ -76,7 +76,7 @@ const appendClass = computed(() => inputAddonClass(mergedProps.value.ui))
 <template>
   <Field
     ref="fileFieldEl"
-    v-bind="mergeProps(fieldProps, $attrs)"
+    v-bind="mergeProps(fieldProps, $attrs, { '.focus': focus })"
     :validation="validationResult"
     :ui="mergedProps.ui"
     :model-value="model"
@@ -84,7 +84,6 @@ const appendClass = computed(() => inputAddonClass(mergedProps.value.ui))
     :has-content="!!model?.length"
     class="file-input-simple"
     :class="{ 'dragged-over': isOverDropZone }"
-    .focus="focus"
     @keydown="handleKeydown"
     @focus="handleFocusOrClick"
     @blur="handleBlur"

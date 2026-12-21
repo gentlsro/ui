@@ -114,16 +114,18 @@ function apply(start?: string, end?: string) {
     <div class="grid grid-cols-2 gap-2">
       <template v-if="month">
         <YearMonthSelector
-          v-model="from"
+          :model-value="from"
           value-format="year-month"
           :label="$t('table.rangeFrom')"
           clearable
+          @update:model-value="from = $event?.toString()"
         />
         <YearMonthSelector
-          v-model="to"
+          :model-value="to"
           value-format="year-month"
           :label="$t('table.rangeTo')"
           clearable
+          @update:model-value="to = $event?.toString()"
         />
       </template>
       <template v-else-if="time">
@@ -142,20 +144,22 @@ function apply(start?: string, end?: string) {
       </template>
       <template v-else>
         <DateInput
-          v-model="from"
+          :model-value="from"
           format="YYYY-MM-DD"
           :utc
           size="sm"
           :error-takes-space="false"
           :label="$t('table.rangeFrom')"
+          @update:model-value="from = $event?.toString()"
         />
         <DateInput
-          v-model="to"
+          :model-value="to"
           format="YYYY-MM-DD"
           :utc
           size="sm"
           :error-takes-space="false"
           :label="$t('table.rangeTo')"
+          @update:model-value="to = $event?.toString()"
         />
       </template>
     </div>

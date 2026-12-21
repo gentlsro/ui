@@ -127,13 +127,12 @@ defineExpose({
 
 <template>
   <InputWrapper
-    v-bind="mergeProps(wrapperProps, $attrs)"
+    v-bind="mergeProps(wrapperProps, $attrs, { '.focus': focus })"
     :id="inputId"
     ref="wrapperEl"
     :class="wrapperClass"
     :has-content
     :ui="mergedProps.ui"
-    .focus="focus"
     @click="handleClickWrapper"
   >
     <template

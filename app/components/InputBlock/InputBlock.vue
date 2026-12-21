@@ -29,8 +29,7 @@ const path = computed(() => {
 <template>
   <MiniCard
     v-if="!editable"
-    :name="name || path"
-    v-bind="{ ...miniCardProps, ...$attrs }"
+    v-bind="{ name: name || path, ...miniCardProps, ...$attrs }"
     class="input-block__readonly min-h-14.5"
   >
     <template
@@ -47,8 +46,7 @@ const path = computed(() => {
   <div
     v-show="editable"
     class="input-block flex min-h-14.5 items-start gap-3 rounded-custom px-2"
-    :name="name || path"
-    v-bind="editable ? $attrs : undefined"
+    v-bind="{ name: name || path, ...(editable ? $attrs : undefined) }"
   >
     <div
       v-if="miniCardProps.icon"

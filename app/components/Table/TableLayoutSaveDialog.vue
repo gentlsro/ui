@@ -206,11 +206,12 @@ const headerClass = 'pb-1 text-xs font-medium text-subtle'
       @submit="handleSave"
     >
       <TextInput
-        v-model="layout.name"
+        :model-value="layout.name"
         :label="$t('table.layoutName')"
         stack-label
         class="md:col-span-2"
         :validation-path="{ path: 'name', scope }"
+        @update:model-value="layout.name = $event ?? ''"
       />
 
       <Banner
