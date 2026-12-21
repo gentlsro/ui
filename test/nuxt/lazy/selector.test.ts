@@ -10,7 +10,9 @@ import { addOutsideButton, holdChunk, press, pressKey, settle } from './lazy-ove
  *    although it never showed.
  * 4. After a dismissed opening, or a closed menu, it no longer opens.
  * 5. The control points (`aria-controls`) at a listbox that is not there yet.
- * 6. A pick does not reach the model, or closing does not give the focus back to the control.
+ * 6. Enter picks an option left from another search: of a remote Selector opened by typing, whose options of the last
+ *    opening were loaded without that search.
+ * 7. A pick does not reach the model, or closing does not give the focus back to the control.
  */
 const MENU = '../../../app/components/Selector/SelectorMenu.vue'
 let load: () => Promise<void>
@@ -120,5 +122,83 @@ describe('selector whose menu still loads', () => {
     await press(control)
     await waitForMenu()
     expect(events).toEqual(['before-show'])
+  })
+})
+
+describe('selector with a remote search', () => {
+  const people = [{ id: 1, label: 'Ada' }, { id: 2, label: 'Bob' }]
+
+  async function mountRemote(respond = async (search?: string) => people.filter(item => item.label.toLowerCase().includes(search ?? ''))) {
+    void load()
+    const fetchPeople = vi.fn(({ search }: { search?: string }) => respond(search))
+    const mounted = await mountSelector({
+      options: undefined,
+      noFilter: true,
+      loadData: { fnc: fetchPeople, payloadKey: '', onSearch: 300 },
+    })
+
+    await press(mounted.control)
+    await waitForMenu()
+    await vi.waitFor(() => expect(getOptions()[0]!.textContent).toContain('Ada'))
+    await pressKey('Escape')
+    await vi.waitFor(() => expect(getOptions()).toHaveLength(0))
+    mounted.control.focus()
+
+    return { ...mounted, fetchPeople }
+  }
+
+  async function pressEnterInMenu() {
+    getMenu()!.querySelector('input')!.focus()
+    await pressKey('Enter')
+  }
+
+  it('loads the typed search when it opens again, and picks its match', async () => {
+    const { onUpdate, fetchPeople } = await mountRemote()
+
+    expect(fetchPeople).toHaveBeenCalledTimes(1)
+    await pressKey('b')
+    await vi.waitFor(() => expect(getOptions().map(option => option.textContent?.trim())).toEqual(['Bob']))
+    expect(fetchPeople).toHaveBeenCalledTimes(2)
+    expect(fetchPeople.mock.lastCall![0].search).toBe('b')
+
+    await vi.waitFor(() => expect(getOptions()[0]!.dataset.highlighted).toBeDefined())
+    await pressEnterInMenu()
+    expect(onUpdate).toHaveBeenLastCalledWith(2)
+  })
+
+  it('picks nothing while the typed search still loads', async () => {
+    const response = Promise.withResolvers<void>()
+    const { onUpdate } = await mountRemote(async search => {
+      if (search) {
+        await response.promise
+      }
+
+      return people.filter(item => item.label.toLowerCase().includes(search ?? ''))
+    })
+
+    await pressKey('b')
+    await waitForMenu()
+    await settle()
+    expect(getOptions().filter(option => option.dataset.highlighted !== undefined)).toEqual([])
+    await pressEnterInMenu()
+    expect(onUpdate).not.toHaveBeenCalled()
+
+    response.resolve()
+    await vi.waitFor(() => expect(getOptions()[0]?.dataset.highlighted).toBeDefined())
+    expect(getOptions().map(option => option.textContent?.trim())).toEqual(['Bob'])
+  })
+
+  it('does not load a search again whose options it still has', async () => {
+    const { control, fetchPeople } = await mountRemote()
+
+    await pressKey('b')
+    await vi.waitFor(() => expect(getOptions().map(option => option.textContent?.trim())).toEqual(['Bob']))
+    await pressKey('Escape')
+    await vi.waitFor(() => expect(getOptions()).toHaveLength(0))
+    control.focus()
+    await pressKey('b')
+    await waitForMenu()
+    await settle()
+    expect(fetchPeople).toHaveBeenCalledTimes(2)
   })
 })

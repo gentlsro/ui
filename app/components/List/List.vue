@@ -29,7 +29,9 @@ const uuid = generateUUID()
 provideLocal(LIST_ID_KEY, uuid)
 
 // Store
-const listStore = useListStore({ listProps: props })
+// Inside a combobox (a Selector's menu), it reads the rows and the selection from the store
+const combobox = useListCombobox()
+const listStore = useListStore({ listProps: props, loadedSearch: combobox?.loadedSearch })
 const {
   mergedProps,
   classes,
@@ -42,6 +44,7 @@ const {
   selectionConfig,
   selection,
   isFirstFetch,
+  hasOutdatedItems,
   isDragging,
   containerEl,
   items: storeItems,
@@ -50,9 +53,6 @@ const {
   isFocusedWithin,
   emits: storeEmits,
 } = listStore
-
-// Inside a combobox (a Selector's menu), it reads the rows and the selection from the store
-const combobox = useListCombobox()
 
 if (combobox) {
   combobox.store.value = listStore
@@ -95,8 +95,8 @@ const { handleKey } = useListKeyboard({ onSubmit: () => emits('submit') })
 whenever(() => !isFocusedWithin.value, () => itemFocusedIdx.value = -1)
 
 // Initial load data
-const isImmediate = mergedProps.value.loadData?.immediate !== false
-  && (!props.items || !props.items.length)
+const isImmediate = hasOutdatedItems
+  || (mergedProps.value.loadData?.immediate !== false && (!props.items || !props.items.length))
 
 // We load data immediately if required
 if (mergedProps.value.loadData?.fnc && isImmediate) {

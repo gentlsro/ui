@@ -26,6 +26,9 @@ export const LIST_ID_KEY = Symbol('__listId')
 
 type IConfig = {
   listProps?: IListProps
+
+  /** The search `listProps.items` were loaded for, when the owner keeps them (see `IListCombobox`) */
+  loadedSearch?: Ref<string | undefined>
   injectionKey?: string
 }
 
@@ -270,14 +273,26 @@ function createStore(injectionKey?: string) {
 
     // A synchronized remote search owns both the rows and their query until
     // the next response arrives. Short queries reset local filtering.
-    const needsInitialPage = searchesRemotely.value && loadData.value?.immediate !== false && !items.value.length
-    const loadedSearch = ref(needsInitialPage ? undefined : search.value)
+    const loadedSearch = payload?.loadedSearch ?? ref<string>()
+    // Kept items of another search than the one the List starts with: they are loaded again
+    const hasOutdatedItems = searchesRemotely.value && !!payload?.loadedSearch
+      && !!search.value && search.value !== loadedSearch.value
+    const needsInitialPage = hasOutdatedItems
+      || (searchesRemotely.value && loadData.value?.immediate !== false && !items.value.length)
+    loadedSearch.value = needsInitialPage ? undefined : search.value
     const filterSearch = computed(() => {
       if (belowMinimum.value) {
         return undefined
       }
 
       return searchConfig.value?.syncWithLoad && searchesRemotely.value ? loadedSearch.value : search.value
+    })
+
+    // Whether the rows are the matches of the search: filtered here, or loaded for it
+    const isSearchApplied = computed(() => {
+      return noFilter.value
+        ? searchesRemotely.value && loadedSearch.value === search.value
+        : filterSearch.value === search.value
     })
 
     const visibleItems = computed(() => {
@@ -737,6 +752,8 @@ function createStore(injectionKey?: string) {
       search,
       searchError,
       resultCount,
+      isSearchApplied,
+      searchesRemotely,
       loadError,
       loadErrorKind,
       belowMinimum,
@@ -777,6 +794,7 @@ function createStore(injectionKey?: string) {
 
       // Data fetching
       isFirstFetch,
+      hasOutdatedItems,
       hasMore,
       isFetchMore,
       fetchData,

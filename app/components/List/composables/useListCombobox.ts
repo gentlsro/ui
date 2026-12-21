@@ -1,4 +1,4 @@
-import type { InjectionKey, ShallowRef } from 'vue'
+import type { InjectionKey, Ref, ShallowRef } from 'vue'
 import type { useListStore } from '../stores/list.store'
 import type { IListItem } from '../types/list-item.type'
 
@@ -12,6 +12,12 @@ export type IListCombobox = {
    * The List's store, set by the List inside the combobox: its rows, selection and scroller drive the combobox
    */
   store: ShallowRef<ReturnType<typeof useListStore> | undefined>
+
+  /**
+   * The search the List's items were last loaded for (with a remote search). The items outlive the List, which leaves
+   * the page with the menu
+   */
+  loadedSearch: Ref<string | undefined>
 
   /**
    * The rows pressed while the combobox would not report a change (picking the single selected option again)

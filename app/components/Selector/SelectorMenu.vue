@@ -255,6 +255,7 @@ function handleValueChange(next: unknown, details: { cancel: () => void }) {
 
 provideLocal(LIST_COMBOBOX_KEY, {
   store: listStore,
+  loadedSearch: ref<string>(),
   // The single selected option pressed again: the combobox reports no change, the List may still clear it
   onRowPress: row => {
     if (!props.multi && isSelected(row)) {
@@ -280,6 +281,20 @@ watch(isOpen, isActive => {
     query.value = search.value ?? ''
   }
 }, { flush: 'sync' })
+
+// Enter picks the first match, also of a search the menu opened with (`true` waits for one typed in it), never a row
+// left from another search. Rows the parent filters itself (`noFilter`) are matches only once it has seen the search
+const autoHighlight = computed(() => {
+  if (!search.value) {
+    return 'selected'
+  }
+
+  if (listStore.value?.isSearchApplied.value) {
+    return 'always'
+  }
+
+  return !listStore.value?.searchesRemotely.value
+})
 
 function handleQueryChange(
   text: string,
@@ -769,7 +784,7 @@ function itemToLabel(value: string) {
     :item-to-label
     :query="noSearch ? '' : query"
     :open="isComboboxOpen"
-    :auto-highlight="search ? 'always' : 'selected'"
+    :auto-highlight
     :dismissible="!menuProps?.persistent"
     :presentation="useSheet ? 'sheet' : 'popover'"
     loop
