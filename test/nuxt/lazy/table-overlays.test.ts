@@ -203,6 +203,35 @@ describe('a cell editor that still loads', () => {
     expect(document.querySelector('.active-edit-cell')).toBeNull()
     await vi.waitFor(() => expect((document.activeElement as HTMLElement).dataset).toMatchObject({ key: '1', field: 'id' }))
   })
+
+  it('keeps keys typed in another focused row while the first editor still loads', async () => {
+    await selectCell()
+    await typeKeys('B', 'o')
+
+    const second = getCell(2)
+    second.focus()
+    await press(second)
+    expect(document.activeElement).toBe(second)
+    await typeKeys('E', 'v', 'e', 'Enter')
+
+    await load()
+    await waitForNames(['Bo', 'Eve'])
+    expect(document.querySelector('.active-edit-cell')).toBeNull()
+  })
+
+  it('keeps an open draft in another focused row when typed without Enter before load', async () => {
+    await selectCell()
+    await typeKeys('B', 'o')
+
+    const second = getCell(2)
+    second.focus()
+    await press(second)
+    await typeKeys('E', 'v', 'e')
+
+    await load()
+    await waitForNames(['Bo', 'Eve'])
+    await vi.waitFor(() => expect(document.activeElement).toBe(getCell(2).querySelector('input')))
+  })
 })
 
 describe('a column menu that still loads', () => {

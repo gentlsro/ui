@@ -28,6 +28,12 @@ type TypedAhead = {
   isLeft?: boolean
 }
 
+type QueuedCellKeys = {
+  rowKey: unknown
+  field: string
+  keys: KeyboardEvent[]
+}
+
 const TEXT_CONTROL = 'input:not([type="hidden"], [type="checkbox"], [type="radio"]), textarea'
 
 export function useTableCellNavigation(
@@ -131,6 +137,9 @@ export function useTableCellNavigation(
   // Belongs to one cell's edit, from its start until its editor has the focus
   let typedAhead: TypedAhead | undefined
 
+  // Keys typed on another focused cell while the first cell's editor is still loading
+  let queuedCellKeys: QueuedCellKeys | undefined
+
   watch(cellEdit, ([edit], [previous]) => {
     const key = edit?.row[rowKey.value]
 
@@ -142,6 +151,12 @@ export function useTableCellNavigation(
     waitingForEditor = false
     typedAhead = edit && { rowKey: key, field: edit.column.field, keys: [] }
     store.hasTypedAhead.value = false
+
+    if (!edit && previous && queuedCellKeys) {
+      const queued = queuedCellKeys
+      queuedCellKeys = undefined
+      queueMicrotask(() => replayQueuedCellKeys(queued))
+    }
   }, { flush: 'sync' })
 
   function revealEditor() {
@@ -179,7 +194,7 @@ export function useTableCellNavigation(
       return
     }
 
-    if (!typed.isLeft) {
+    if (!typed.isLeft && !queuedCellKeys) {
       focusEditor(control)
     }
 
@@ -441,6 +456,64 @@ export function useTableCellNavigation(
     ev.stopPropagation()
   }
 
+  function handleQueuedCellKey(ev: KeyboardEvent, cell: HTMLElement) {
+    const row = rows.value.find(item => String(item[rowKey.value]) === cell.dataset.key)
+    const field = cell.dataset.field
+    if (!row || !field) {
+      return
+    }
+
+    const key = row[rowKey.value]
+    const isModified = ev.ctrlKey || ev.metaKey
+
+    if (ev.key === 'Escape') {
+      if (queuedCellKeys?.rowKey === key && queuedCellKeys.field === field) {
+        queuedCellKeys = undefined
+      }
+      ev.preventDefault()
+      ev.stopPropagation()
+
+      return
+    }
+
+    if (ev.key === 'Enter' || ev.key === 'F2'
+      || (!isModified && (ev.key === 'Tab' || ev.key === 'Backspace' || ev.key.length === 1))) {
+      if (!queuedCellKeys || queuedCellKeys.rowKey !== key || queuedCellKeys.field !== field) {
+        queuedCellKeys = { rowKey: key, field, keys: [] }
+      }
+      queuedCellKeys.keys.push(ev)
+      ev.preventDefault()
+      ev.stopPropagation()
+    }
+  }
+
+  function replayQueuedCellKeys(queued: QueuedCellKeys) {
+    if (isCardView.value || isRowEditMode() || store.rowSaveError.value) {
+      return
+    }
+    if (selectedCell.value?.rowKey !== queued.rowKey || selectedCell.value?.field !== queued.field) {
+      return
+    }
+
+    const cell = findCell(queued)
+    if (!cell) {
+      return
+    }
+
+    for (const key of queued.keys) {
+      cell.dispatchEvent(new KeyboardEvent('keydown', {
+        key: key.key,
+        code: key.code,
+        shiftKey: key.shiftKey,
+        ctrlKey: key.ctrlKey,
+        metaKey: key.metaKey,
+        altKey: key.altKey,
+        bubbles: true,
+        cancelable: true,
+      }))
+    }
+  }
+
   function startEditing(row: IItem, column: TableColumn, text?: string) {
     if (!tableIsCellEditable(row, column) || isTableBooleanCheckbox(column)) {
       return false
@@ -636,6 +709,8 @@ export function useTableCellNavigation(
       return
     }
 
+    queuedCellKeys = undefined
+
     if (typedAhead && store.hasTypedAhead.value) {
       typedAhead.isLeft = true
     } else {
@@ -694,8 +769,12 @@ export function useTableCellNavigation(
       const editor = target.closest('.active-edit-cell')
 
       if (!editor) {
-        if (typedAhead && target === findCell(typedAhead)) {
-          handleKeyAhead(ev, typedAhead)
+        if (typedAhead) {
+          if (target === findCell(typedAhead)) {
+            handleKeyAhead(ev, typedAhead)
+          } else if (target.matches('.td[data-editable][data-key][data-field]')) {
+            handleQueuedCellKey(ev, target)
+          }
         }
 
         return
