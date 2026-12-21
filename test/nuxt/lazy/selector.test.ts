@@ -201,4 +201,21 @@ describe('selector with a remote search', () => {
     await settle()
     expect(fetchPeople).toHaveBeenCalledTimes(2)
   })
+
+  it('reloads all options when reopened by click after a filtered search', async () => {
+    const { control, fetchPeople } = await mountRemote()
+
+    await pressKey('b')
+    await vi.waitFor(() => expect(getOptions().map(option => option.textContent?.trim())).toEqual(['Bob']))
+    expect(fetchPeople).toHaveBeenCalledTimes(2)
+
+    await pressKey('Escape')
+    await vi.waitFor(() => expect(getOptions()).toHaveLength(0))
+
+    await press(control)
+    await waitForMenu()
+    await vi.waitFor(() => expect(getOptions().map(option => option.textContent?.trim())).toEqual(['Ada', 'Bob']))
+    expect(fetchPeople).toHaveBeenCalledTimes(3)
+    expect(fetchPeople.mock.lastCall![0].search).toBe('')
+  })
 })

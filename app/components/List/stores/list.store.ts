@@ -276,7 +276,8 @@ function createStore(injectionKey?: string) {
     const loadedSearch = payload?.loadedSearch ?? ref<string>()
     // Kept items of another search than the one the List starts with: they are loaded again
     const hasOutdatedItems = searchesRemotely.value && !!payload?.loadedSearch
-      && !!search.value && search.value !== loadedSearch.value
+      && (loadedSearch.value !== undefined || !!search.value)
+      && (search.value ?? '') !== (loadedSearch.value ?? '')
     const needsInitialPage = hasOutdatedItems
       || (searchesRemotely.value && loadData.value?.immediate !== false && !items.value.length)
     loadedSearch.value = needsInitialPage ? undefined : search.value
