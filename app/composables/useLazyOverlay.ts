@@ -17,6 +17,12 @@ type ILazyOverlayOptions = {
   anchor: () => HTMLElement | null | undefined
 }
 
+/** Not in a closed Drawer (its content stays mounted), a Dialog or Menu that is leaving, or hidden otherwise */
+function isOnOpenSurface(el: HTMLElement) {
+  return !el.closest('.drawer:not(.is-open), .floating-element[data-state="closed"]')
+    && el.checkVisibility({ visibilityProperty: true })
+}
+
 /**
  * Opens an overlay whose code loads on the first opening. Render it as `<LazyX v-if="isMounted" ref="…">` and open it
  * with `show()`: the opening waits for the code, and until then it can be dismissed as an open overlay can (Escape, a
@@ -33,7 +39,7 @@ export function useLazyOverlay(options: ILazyOverlayOptions) {
   const isMounted = computed(() => !!opening.value || !!options.overlay())
   const isOpen = computed(() => !!opening.value || !!options.overlay()?.isOpen)
 
-  /** Resolves with whether the overlay opened (`false`: dismissed while it loaded) */
+  /** Resolves with whether the overlay opened (`false`: dismissed, or its opener hidden, while it loaded) */
   function show() {
     const overlay = options.overlay()
 
@@ -73,6 +79,15 @@ export function useLazyOverlay(options: ILazyOverlayOptions) {
     await nextTick()
 
     if (opening.value === current) {
+      const anchor = options.anchor()
+
+      // What it was opened from may have closed meanwhile
+      if (anchor && !isOnOpenSurface(anchor)) {
+        cancel()
+
+        return
+      }
+
       opening.value = undefined
       overlay.show()
       current.resolve(true)

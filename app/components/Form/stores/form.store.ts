@@ -11,7 +11,7 @@ type IConfig = {
 
 /** The submit confirmation in the form's controls: its code loads on the first `show` */
 export type IFormConfirmation = {
-  /** Resolves with `false` when it was dismissed while it loaded */
+  /** Resolves with `false` when it was dismissed, or the form hidden, while it loaded */
   show: () => Promise<boolean>
   hide: (force?: boolean) => void
   focusConfirmButton: () => void

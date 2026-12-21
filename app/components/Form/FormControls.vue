@@ -64,6 +64,13 @@ watch(() => props.hasConfirmation && !props.noSubmit, hasMenu => {
     : undefined
 }, { immediate: true })
 
+// Only an edit can submit: one that ended (by the parent too) takes back the question that still loads
+watch(isEditing, isActive => {
+  if (!isActive) {
+    confirmation.cancel()
+  }
+}, { flush: 'sync' })
+
 onScopeDispose(() => {
   confirmationEl.value = undefined
 })

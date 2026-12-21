@@ -8,7 +8,8 @@ import { addOutsideButton, holdChunk, press, pressKey, settle } from './lazy-ove
  * Failure modes of a submit confirmation whose code loads on the first submit:
  * 1. The first submit falls through to the `confirmation` event, or submits without asking.
  * 2. The confirmation opens without the focus on its confirm button, so Enter does not confirm.
- * 3. A dismissal (Escape, a press elsewhere, cancelling the edit) while it loads is ignored.
+ * 3. A dismissal (Escape, a press elsewhere, cancelling the edit, the parent ending it, closing the Drawer or Dialog
+ *    around the form) while it loads is ignored: the confirmation of a hidden form opens and submits it.
  * 4. It no longer opens after a dismissal or a confirmed submit.
  * And of the parts around it:
  * 5. The errors do not show, or a failed submit does not focus the first invalid field.
@@ -99,6 +100,23 @@ describe('form whose confirmation still loads', () => {
     await waitForConfirmation()
   })
 
+  it('does not ask once the parent has ended the edit', async () => {
+    const { wrapper, onSubmit } = await mountForm()
+
+    getSubmitButton().click()
+    await settle()
+    await wrapper.setProps({ isEditing: false })
+    await load()
+    expect(getConfirmButton()).toBeNull()
+
+    await wrapper.setProps({ isEditing: true })
+    await settle()
+    expect(getConfirmButton()).toBeNull()
+    getSubmitButton().click()
+    await waitForConfirmation()
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
   it('emits `confirmation` for a form without a submit button', async () => {
     const { wrapper, onConfirmation } = await mountForm({ noSubmit: true })
 
@@ -122,7 +140,7 @@ describe('form in an overlay', () => {
     const errors = ref<string[]>([])
     const onSubmit = vi.fn()
 
-    await mount(defineComponent({
+    const { outside } = await mount(defineComponent({
       setup() {
         return () => h(Overlay, {
           'modelValue': isOpen.value,
@@ -150,7 +168,7 @@ describe('form in an overlay', () => {
       },
     }))
 
-    return { isOpen, errors, onSubmit }
+    return { isOpen, errors, onSubmit, outside }
   }
 
   it.each(['Dialog', 'Drawer'] as const)('confirms, reports the errors and focuses the field each time the %s opens', async name => {
@@ -176,5 +194,31 @@ describe('form in an overlay', () => {
       await settle()
       expect(document.querySelector('[data-slot="form-errors"]')).toBeNull()
     }
+  })
+
+  it.each(['Dialog', 'Drawer'] as const)('does not ask for the form of a %s closed meanwhile', async name => {
+    const { isOpen, onSubmit, outside } = await mountOverlay(name)
+
+    isOpen.value = true
+    await vi.waitFor(() => expect(getSubmitButton()).not.toBeNull())
+    await settle()
+    getSubmitButton().click()
+    await settle()
+
+    isOpen.value = false
+    await settle()
+    outside.focus()
+    await load()
+    expect(getConfirmButton()).toBeNull()
+    expect(document.activeElement).toBe(outside)
+    expect(onSubmit).not.toHaveBeenCalled()
+
+    // Opened again: it asks for the next submit only
+    isOpen.value = true
+    await vi.waitFor(() => expect(getSubmitButton()).not.toBeNull())
+    await settle()
+    expect(getConfirmButton()).toBeNull()
+    getSubmitButton().click()
+    await waitForConfirmation()
   })
 })
