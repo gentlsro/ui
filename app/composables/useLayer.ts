@@ -47,6 +47,12 @@ export type IHideableOptions = {
    * a dialog's wrapper rather than its box
    */
   el?: () => HTMLElement | null | undefined
+
+  /**
+   * The layer stands in for an overlay that still loads: its `el` is an element that stays on the page, so it leaves
+   * the stack at once instead of with that element
+   */
+  isPending?: boolean
 }
 
 export type IHideableLayer = {
@@ -178,6 +184,10 @@ function addHideableLayer(el: HTMLElement, options: IHideableOptions) {
   // `$hide()` during the leave doesn't close the overlay under it
   return () => {
     layer.isClosed = true
+
+    if (options.isPending) {
+      hideableLayers = hideableLayers.filter(item => item !== layer)
+    }
   }
 }
 

@@ -93,7 +93,7 @@ function dismissPendingMenu() {
 useLayer({
   el: () => isMenuPending.value ? fieldEl.value?.element : null,
   onDismiss: dismissPendingMenu,
-  hideable: { type: 'menu', hide: dismissPendingMenu },
+  hideable: { type: 'menu', hide: dismissPendingMenu, isPending: true },
 })
 
 // The selected options' keys: a native form gets one hidden input per key under `name`, as from a `<select>`

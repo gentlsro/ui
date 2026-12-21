@@ -82,7 +82,7 @@ export function useLazyOverlay(options: ILazyOverlayOptions) {
   useLayer({
     el: () => opening.value && options.anchor(),
     onDismiss: cancel,
-    hideable: { type: 'menu', hide: cancel },
+    hideable: { type: 'menu', hide: cancel, isPending: true },
   })
 
   onScopeDispose(cancel)
