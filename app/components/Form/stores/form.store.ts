@@ -4,12 +4,17 @@ import type { IFormProps } from '../types/form-props.type'
 // Functions
 import { formHasConfirmation } from '../functions/form-has-confirmation'
 
-// Components
-import type MenuConfirmation from '../../MenuConfirmation/MenuConfirmation.vue'
-
 type IConfig = {
   formProps?: IFormProps
   injectionKey?: string
+}
+
+/** The submit confirmation in the form's controls: its code loads on the first `show` */
+export type IFormConfirmation = {
+  /** Resolves with `false` when it was dismissed while it loaded */
+  show: () => Promise<boolean>
+  hide: (force?: boolean) => void
+  focusConfirmButton: () => void
 }
 
 export const FORM_ID_KEY = Symbol('__formId')
@@ -24,7 +29,7 @@ function createStore(injectionKey?: string) {
     // Layout
     const formEl = ref<HTMLFormElement>()
     const isSubmitPrevented = refAutoReset(false, 50)
-    const confirmationEl = ref<ComponentExposed<typeof MenuConfirmation>>()
+    const confirmationEl = shallowRef<IFormConfirmation>()
 
     const isEditing = initRef({
       propName: 'isEditing',
@@ -63,8 +68,10 @@ function createStore(injectionKey?: string) {
 
         // We try to show the default confirmation menu
         if (confirmationEl.value && hasConfirmation.value) {
-          confirmationEl.value?.show?.()
-          nextTick(() => confirmationEl.value?.focusConfirmButton?.())
+          if (await confirmationEl.value.show()) {
+            await nextTick()
+            confirmationEl.value?.focusConfirmButton()
+          }
 
           return
         } else if (hasConfirmation.value) {

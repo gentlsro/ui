@@ -183,7 +183,8 @@ defineExpose({
     </Component>
 
     <slot name="errors">
-      <FormErrors
+      <LazyFormErrors
+        v-if="hasErrors"
         :id="errorsId"
         :errors-section-props="mergedProps.errorsSectionProps"
       />

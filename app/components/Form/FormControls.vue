@@ -45,6 +45,29 @@ const editControls = computed(() => {
 const submitBtnEl = useTemplateRef<{ element?: HTMLElement }>('submitBtnEl')
 const confirmationTarget = () => submitBtnEl.value?.element
 
+// Its code loads on the first submit; the store opens it through this handle
+const menuConfirmationEl = useTemplateRef('menuConfirmationEl')
+const confirmation = useLazyOverlay({
+  overlay: () => menuConfirmationEl.value,
+  anchor: confirmationTarget,
+})
+const { isMounted: isConfirmationMounted } = confirmation
+
+watch(() => props.hasConfirmation && !props.noSubmit, hasMenu => {
+  confirmation.cancel()
+  confirmationEl.value = hasMenu
+    ? {
+        show: confirmation.show,
+        hide: confirmation.hide,
+        focusConfirmButton: () => menuConfirmationEl.value?.focusConfirmButton(),
+      }
+    : undefined
+}, { immediate: true })
+
+onScopeDispose(() => {
+  confirmationEl.value = undefined
+})
+
 // Styles
 const ui = computed(() => {
   const own = props.ui
@@ -101,9 +124,9 @@ const ui = computed(() => {
       data-onboarding="form-save-btn"
     >
       <span class="contents">
-        <MenuConfirmation
-          v-if="hasConfirmation"
-          ref="confirmationEl"
+        <LazyMenuConfirmation
+          v-if="hasConfirmation && isConfirmationMounted"
+          ref="menuConfirmationEl"
           manual
           :target="confirmationTarget"
           :reference-target="confirmationTarget"
