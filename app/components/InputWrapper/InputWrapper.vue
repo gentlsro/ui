@@ -318,7 +318,7 @@ defineExpose({ element: wrapperEl })
     </div>
 
     <!-- Marker -->
-    <Tooltip v-if="marker">
+    <LazyTooltip v-if="marker">
       <template #trigger="{ props: triggerProps }">
         <div
           data-slot="marker"
@@ -328,7 +328,7 @@ defineExpose({ element: wrapperEl })
       </template>
 
       {{ marker?.text }}
-    </Tooltip>
+    </LazyTooltip>
 
     <slot name="menu" />
   </div>

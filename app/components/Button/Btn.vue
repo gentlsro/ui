@@ -326,7 +326,7 @@ const rootLabel = computed(() => {
     <slot />
 
     <!-- Tooltip -->
-    <Tooltip
+    <LazyTooltip
       v-if="tooltip || $slots.tooltip"
       :reference-target="element"
       :offset="8"
@@ -338,7 +338,7 @@ const rootLabel = computed(() => {
       >
         {{ tooltip?.label }}
       </slot>
-    </Tooltip>
+    </LazyTooltip>
 
     <!-- Hover focus helper -->
     <span
@@ -452,7 +452,7 @@ const rootLabel = computed(() => {
     <slot />
 
     <!-- Tooltip -->
-    <Tooltip
+    <LazyTooltip
       v-if="tooltip || $slots.tooltip"
       :reference-target="element"
       :offset="8"
@@ -464,7 +464,7 @@ const rootLabel = computed(() => {
       >
         {{ tooltip?.label }}
       </slot>
-    </Tooltip>
+    </LazyTooltip>
 
     <!-- Hover focus helper -->
     <span

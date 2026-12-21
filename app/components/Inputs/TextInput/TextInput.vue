@@ -64,6 +64,13 @@ const {
   maskEventHandlers: props.maskEventHandlers,
 })
 
+// Tooltip ~ its code loads on the first focus
+const isTooltipUsed = ref(false)
+
+watch(isBlurred, isBlurred => {
+  isTooltipUsed.value ||= !isBlurred
+})
+
 const eyeBtnProps = computed(() => {
   const _props = {
     size: 'auto',
@@ -235,8 +242,8 @@ defineExpose({
       #menu
     >
       <!-- Tooltip -->
-      <Menu
-        v-if="tooltip || !!$slots.tooltip"
+      <LazyMenu
+        v-if="isTooltipUsed"
         :model-value="!isBlurred"
         manual
         placement="right"
@@ -249,7 +256,7 @@ defineExpose({
         <slot name="tooltip">
           {{ tooltip }}
         </slot>
-      </Menu>
+      </LazyMenu>
     </template>
   </InputWrapper>
 </template>
