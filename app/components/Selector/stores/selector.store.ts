@@ -1,6 +1,5 @@
 // @vapor-ready
 import type { NonUndefined } from 'utility-types'
-import type { IMenuProxyExpose } from '../../MenuProxy/types/menu-proxy-props.type'
 import type { ISelectorProps } from '../types/selector-props.type'
 
 import { createSelectorOptionCache } from '../functions/selector-option-cache'
@@ -23,7 +22,6 @@ function createStore(injectionKey?: string) {
     const addedItems = initRef({ props, propName: 'addedItems', defaultValue: [] })
     const isLoading = computed(() => props?.loading === undefined ? false : props.loading)
     const optionsOriginal = initRef({ props, propName: 'options' })
-    const menuEl = ref<IMenuProxyExpose>()
     const options = ref<NonUndefined<ISelectorProps['options']>>([])
 
     // Labels of the selected keys survive a remote search or cleared options (see `createSelectorOptionCache`)
@@ -44,9 +42,6 @@ function createStore(injectionKey?: string) {
       // Utils
       initialMap,
       optionKey,
-
-      // Layout
-      menuEl,
 
       // State
       model,

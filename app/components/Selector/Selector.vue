@@ -8,7 +8,6 @@ import { isTypeaheadKey } from '@ui-sdk/core'
 // Functions
 import { useSelector } from './composables/useSelector'
 import { useFieldUtils } from '../Field/functions/useFieldUtils'
-import { listFetchData } from '../List/functions/list-fetch-data'
 import { useInputValidationUtils } from '../Inputs/functions/useInputValidationUtils'
 
 // Store
@@ -75,10 +74,27 @@ const {
   isPickerActive,
   options,
   optionsOriginal,
-  menuEl,
 } = useSelectorStore({ props })
 
 const mergedProps = computed(() => getComponentMergedProps('selector', props))
+
+// Menu ~ its code loads on the first opening and it stays mounted after. Until then the opening is pending
+const slots = useSlots()
+const selectorMenuEl = useTemplateRef('selectorMenuEl')
+const isMenuPending = computed(() => isPickerActive.value && !selectorMenuEl.value && !slots.menu)
+const isMenuOpen = computed(() => isPickerActive.value && !isMenuPending.value)
+
+function dismissPendingMenu() {
+  if (isMenuPending.value) {
+    isPickerActive.value = false
+  }
+}
+
+useLayer({
+  el: () => isMenuPending.value ? fieldEl.value?.element : null,
+  onDismiss: dismissPendingMenu,
+  hideable: { type: 'menu', hide: dismissPendingMenu },
+})
 
 // The selected options' keys: a native form gets one hidden input per key under `name`, as from a `<select>`
 const selectedKeys = computed(() => getSelectorValueKeys({
@@ -102,7 +118,7 @@ const {
   props,
   emit: event => event === 'focus' ? emits('focus') : emits('blur'),
   getElement: () => fieldEl.value?.controlElement,
-  menuElRef: menuEl,
+  menuElRef: reactive({ isOpen: isPickerActive, hide: () => isPickerActive.value = false }),
   onBeforeFocus: ev => {
     if (isPreventNextFocus.value && ev instanceof FocusEvent) {
       isPreventNextFocus.value = false
@@ -151,7 +167,7 @@ const controlAttrs = computed(() => {
     'role': 'combobox',
     'aria-haspopup': 'listbox',
     'aria-expanded': String(isPickerActive.value),
-    'aria-controls': isPickerActive.value ? `${listId}-listbox` : undefined,
+    'aria-controls': isMenuOpen.value ? `${listId}-listbox` : undefined,
     'aria-label': controlLabel.value,
     'aria-disabled': props.disabled || undefined,
     'aria-readonly': props.readonly || undefined,
@@ -181,6 +197,15 @@ function handleSelectorClick(ev: MouseEvent) {
   handleClickWrapper(ev)
 }
 
+// Moving on to another element (Tab) gives up a menu that still loads
+function handleControlBlur(ev: FocusEvent) {
+  if (ev.relatedTarget) {
+    dismissPendingMenu()
+  }
+
+  handleBlur(ev)
+}
+
 function handleClear() {
   model.value = props.emptyValue
   emits('clear')
@@ -191,7 +216,7 @@ function handleClear() {
  * too, searching for that character (or, without the search, leaving the next ones to the listbox's typeahead)
  */
 function handleKeydown(ev: KeyboardEvent) {
-  if (!isEditable.value || isPickerActive.value || ev.target !== fieldEl.value?.controlElement) {
+  if (!isEditable.value || isMenuOpen.value || ev.target !== fieldEl.value?.controlElement) {
     return
   }
 
@@ -205,8 +230,13 @@ function handleKeydown(ev: KeyboardEvent) {
   ev.preventDefault()
   ev.stopPropagation()
 
+  // (typing goes on while the menu loads: it opens with the whole text)
   if (isTyped && !props.noSearch) {
-    search.value = ev.key
+    search.value = isMenuPending.value ? `${search.value ?? ''}${ev.key}` : ev.key
+  }
+
+  if (isMenuPending.value) {
+    return
   }
 
   isPreventNextFocus.value = false
@@ -312,11 +342,11 @@ watch(
 // Styles: the shell's parts, with the frame of an open menu merged into its border
 const outlined = computed(() => !props.noBorder && (props.variant ?? 'outlined') === 'outlined')
 const theme = computed(() => {
-  const isJoined = isPickerActive.value && !props.noMenuMatchWidth
+  const isJoined = isMenuOpen.value && !props.noMenuMatchWidth
 
   return selectorTheme({
     size: props.size,
-    open: isPickerActive.value && outlined.value,
+    open: isMenuOpen.value && outlined.value,
     wrap: !props.useScroller,
     joined: isJoined ? (placement.value.startsWith('top') ? 'top' : 'bottom') : undefined,
   })
@@ -347,13 +377,13 @@ watch(
 if (props.immediateFetch && mergedProps.value.loadData?.fnc) {
   const mergedListPropsLoadData = getComponentMergedProps('list', mergedProps.value.listProps ?? {})
 
-  listFetchData({
+  import('../List/functions/list-fetch-data').then(({ listFetchData }) => listFetchData({
     search: search.value ?? '',
     fn,
     loadData: merge(mergedListPropsLoadData.loadData, mergedProps.value.loadData),
     items: [],
     modifiers: mergedProps.value.listProps?.modifiers,
-  }).then(res => {
+  })).then(res => {
     if (!res) {
       return
     }
@@ -376,7 +406,7 @@ if (props.immediateFetch && mergedProps.value.loadData?.fnc) {
     @focus="handleFocusOrClick"
     @keydown="handleKeydown"
     @pointerdown="handlePointerDown"
-    @blur="handleBlur"
+    @blur="handleControlBlur"
     @click="handleSelectorClick"
   >
     <!-- Label -->
@@ -489,7 +519,9 @@ if (props.immediateFetch && mergedProps.value.loadData?.fnc) {
 
     <!-- Menu -->
     <slot name="menu">
-      <SelectorMenu
+      <LazySelectorMenu
+        v-if="isPickerActive || selectorMenuEl"
+        ref="selectorMenuEl"
         v-model:placement="placement"
         :list-id
         :control-id="inputId"
@@ -553,7 +585,7 @@ if (props.immediateFetch && mergedProps.value.loadData?.fnc) {
         >
           <slot name="menu-below" />
         </template>
-      </SelectorMenu>
+      </LazySelectorMenu>
     </slot>
   </Field>
 </template>

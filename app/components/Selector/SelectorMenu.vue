@@ -9,7 +9,6 @@ import type { PopupPlacement } from '../../composables/usePopupPosition'
 // Types
 import type { IListItem } from '../List/types/list-item.type'
 import type { IListProps } from '../List/types/list-props.type'
-import type { IMenuProxyExpose } from '../MenuProxy/types/menu-proxy-props.type'
 import type { ISelectorProps } from './types/selector-props.type'
 import type { ISelectorEmits } from './types/selector-emits.type'
 
@@ -66,7 +65,6 @@ const emit = defineEmits<{
 // Store
 const {
   model,
-  menuEl,
   addedItems,
   isPickerActive,
   search,
@@ -80,10 +78,19 @@ const contentHeight = ref<number>()
 const listEl = useTemplateRef('listEl')
 const contentEl = shallowRef<HTMLElement>()
 const placement = defineModel<PopupPlacement>('placement')
+// The first opening mounts this component: it opens once mounted, when the presentation is known, with everything
+// (events, page pin, placement) a later opening does
+const isReady = ref(false)
+const isOpen = computed(() => isReady.value && isPickerActive.value)
 const { isSheet: useSheet } = useOverlayPresentation({
   kind: 'combobox',
-  isOpen: isPickerActive,
+  isOpen,
 })
+
+onMounted(() => {
+  isReady.value = true
+})
+
 const contentId = `${props.listId}-menu`
 const suppressSearchFocus = ref(false)
 let suppressFocusFrame = 0
@@ -105,7 +112,7 @@ onScopeDispose(clearSuppressSearchFocus)
 const isMounted = ref(false)
 const isComboboxOpen = ref(false)
 
-watch(isPickerActive, isActive => {
+watch(isOpen, isActive => {
   if (isActive && !isMounted.value) {
     isMounted.value = true
     nextTick(() => {
@@ -116,7 +123,7 @@ watch(isPickerActive, isActive => {
   }
 
   isComboboxOpen.value = isActive
-}, { immediate: true })
+})
 
 const isPlacedAbove = computed(() => !!placement.value?.startsWith('top'))
 
@@ -268,7 +275,7 @@ watch(search, value => {
 
 // A composition cut short by closing the menu leaves its text in the query while the search did not change (still
 // empty): the menu opens again showing the search
-watch(isPickerActive, isActive => {
+watch(isOpen, isActive => {
   if (!isActive) {
     query.value = search.value ?? ''
   }
@@ -452,7 +459,7 @@ function handleOpenChange(next: boolean, details: { reason: string, event?: Even
 let isFocusLeaving = false
 
 // Open and close: the Selector's events
-watch(isPickerActive, isActive => {
+watch(isOpen, isActive => {
   if (isActive) {
     if (!shouldAutofocus(uiStore.lastPointerDownType)) {
       clearSuppressSearchFocus()
@@ -519,7 +526,7 @@ useEventListener(
 // the presentation is), so a mouse click on a hybrid device can't unlock the page mid-session.
 const isPagePinned = ref(false)
 
-watch(isPickerActive, isActive => {
+watch(isOpen, isActive => {
   isPagePinned.value = isActive && useSheet.value && isTouchPrimary(uiStore.lastPointerDownType)
 }, { flush: 'sync' })
 
@@ -639,7 +646,7 @@ function syncPlacementFromContent() {
   }
 }
 
-watch(isPickerActive, isActive => {
+watch(isOpen, isActive => {
   if (!isActive) {
     return
   }
@@ -748,16 +755,6 @@ const selectionConfig = computed(() => ({
 function itemToLabel(value: string) {
   return rowById.value[value]?.label ?? ''
 }
-
-// The Selector reads the menu's state through the MenuProxy's shape
-menuEl.value = {
-  isOpen: computed(() => isPickerActive.value),
-  show: () => isPickerActive.value = true,
-  hide: () => isPickerActive.value = false,
-  toggle: () => isPickerActive.value = !isPickerActive.value,
-  recomputePosition: () => {},
-  getFloatingEl: () => contentEl.value,
-} satisfies IMenuProxyExpose
 </script>
 
 <template>
@@ -772,7 +769,7 @@ menuEl.value = {
     :item-to-label
     :query="noSearch ? '' : query"
     :open="isComboboxOpen"
-    :auto-highlight="search ? true : 'selected'"
+    :auto-highlight="search ? 'always' : 'selected'"
     :dismissible="!menuProps?.persistent"
     :presentation="useSheet ? 'sheet' : 'popover'"
     loop

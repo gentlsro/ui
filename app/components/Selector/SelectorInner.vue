@@ -123,7 +123,7 @@ function handleRemove(idx: number) {
   </HorizontalScroller>
 
   <!-- `selector__inner` is a hook: it carries no style of its own. The chips lay out in the scroll area's content -->
-  <ScrollArea
+  <LazyScrollArea
     v-else
     data-slot="inner"
     class="selector__inner"
@@ -155,5 +155,5 @@ function handleRemove(idx: number) {
         />
       </slot>
     </template>
-  </ScrollArea>
+  </LazyScrollArea>
 </template>
