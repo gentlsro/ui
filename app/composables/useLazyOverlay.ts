@@ -32,8 +32,19 @@ function isOnOpenSurface(el: HTMLElement) {
  * const menuEl = useTemplateRef('menuEl')
  * const { isMounted, show } = useLazyOverlay({ overlay: () => menuEl.value, anchor: () => buttonEl.value })
  */
+type Deferred<T> = { promise: Promise<T>, resolve: (value: T) => void }
+
+function deferred<T>(): Deferred<T> {
+  let resolve!: (value: T) => void
+  const promise = new Promise<T>(r => {
+    resolve = r
+  })
+
+  return { promise, resolve }
+}
+
 export function useLazyOverlay(options: ILazyOverlayOptions) {
-  const opening = shallowRef<PromiseWithResolvers<boolean>>()
+  const opening = shallowRef<Deferred<boolean>>()
 
   // (a dismissed opening unmounts the boundary, so the next one also retries code that failed to load)
   const isMounted = computed(() => !!opening.value || !!options.overlay())
@@ -49,7 +60,7 @@ export function useLazyOverlay(options: ILazyOverlayOptions) {
       return Promise.resolve(true)
     }
 
-    opening.value ??= Promise.withResolvers<boolean>()
+    opening.value ??= deferred<boolean>()
 
     return opening.value.promise
   }
