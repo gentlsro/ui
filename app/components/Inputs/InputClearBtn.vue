@@ -15,9 +15,14 @@ const confirmation = useTemplateRef('confirmation')
 
 const buttonElement = computed(() => button.value?.getElement())
 
+const { isMounted, show } = useLazyOverlay({
+  overlay: () => confirmation.value,
+  anchor: () => buttonElement.value,
+})
+
 function handleClick() {
   if (props.clearConfirmation) {
-    confirmation.value?.show()
+    void show()
   } else {
     emits('clear')
   }
@@ -43,8 +48,8 @@ const iconClass = computed(() => [
     @click.stop.prevent="handleClick"
   />
   <!-- Keep the Vapor overlay outside the VDOM button's default slot. -->
-  <MenuConfirmation
-    v-if="clearConfirmation"
+  <LazyMenuConfirmation
+    v-if="clearConfirmation && isMounted"
     ref="confirmation"
     manual
     :target="buttonElement"

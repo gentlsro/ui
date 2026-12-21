@@ -164,10 +164,6 @@ function isMaskString(val?: string) {
 const readonly = toRef(props, 'readonly')
 const preventSync = autoResetRef(false, 50)
 
-const ignoredEls = computed(() => [
-  `#${inputId}-wrapper [data-focusable]`,
-])
-
 // Closing the picker commits only a value picked in it. A bound value the
 // parent changed without changing its text never reaches the mask, so the
 // draft can still hold the previous value
@@ -179,7 +175,7 @@ function handleDateSelect(val: Temporal.PlainDate) {
   model.value = props.format ? formatDatePattern(val, props.format) : val
 
   if (props.autoClose) {
-    menuProxyEl.value?.hide()
+    picker.hide()
   }
 }
 
@@ -193,10 +189,12 @@ function handlePickerHide() {
   isPickedInPicker = false
 }
 
-// Picker
-const isPickerActive = ref(false)
-const menuProxyEl = useTemplateRef('menuProxyEl')
-const datePickerEl = useTemplateRef('datePickerEl')
+// Picker ~ its code loads on the first opening
+const pickerEl = useTemplateRef('pickerEl')
+const picker = reactive(useLazyOverlay({
+  overlay: (): ILazyOverlay | null | undefined => pickerEl.value,
+  anchor: () => el.value?.closest<HTMLElement>('.wrapper__body'),
+}))
 
 const {
   el,
@@ -229,11 +227,11 @@ const {
   maskEventHandlers: {
     onCompleted: () => {
       if (!preventSync.value) {
-        nextTick(() => datePickerEl.value?.sync())
+        nextTick(() => pickerEl.value?.sync())
       }
     },
   },
-  menuElRef: menuProxyEl,
+  menuElRef: picker,
   preventFocusOnTouch: true,
 })
 
@@ -241,9 +239,9 @@ const { path } = useInputValidationUtils(props)
 
 // Keyboard ~ Alt + ArrowDown moves into the calendar, Escape or a pick there comes back
 const pickerKeyboard = usePickerKeyboard({
-  isOpen: () => isPickerActive.value,
-  open: () => menuProxyEl.value?.show(),
-  focusCalendar: () => datePickerEl.value?.focus(),
+  isOpen: () => picker.isOpen,
+  open: picker.show,
+  focusCalendar: () => pickerEl.value?.focus(),
   pickerId: () => inputId,
   getInput: () => el.value,
   onFocused: () => {
@@ -258,6 +256,15 @@ function handleKeydown(event: KeyboardEvent) {
   }
 
   handleInputKeydown(event)
+}
+
+// Leaving the input gives up a picker that still loads
+function handleInputBlur(event: FocusEvent) {
+  handleBlur(event)
+
+  if (isBlurred.value) {
+    picker.cancel()
+  }
 }
 
 // The picker reads a `props.format` string through its pattern too
@@ -336,7 +343,7 @@ defineExpose({
         v-bind="{ ...ariaProps, ...inputProps }"
         @mousedown="handleMouseDown"
         @focus="handleFocusOrClick"
-        @blur="handleBlur"
+        @blur="handleInputBlur"
         @keydown="handleKeydown"
       >
     </template>
@@ -380,33 +387,19 @@ defineExpose({
     </template>
 
     <template #menu>
-      <MenuProxy
-        ref="menuProxyEl"
-        v-model="isPickerActive"
-        manual
-        position="center"
-        placement="bottom-start"
-        no-uplift
-        :fit="false"
-        :reference-target="el"
-        :ignore-click-outside="ignoredEls"
-        class="h-auto! w-auto! max-w-[400px]! min-w-[280px]!"
-        :ui="{ content: 'p-0' }"
-        data-onboarding="date-picker-menu"
-        :data-picker-for="inputId"
+      <LazyDateInputPicker
+        v-if="picker.isMounted"
+        ref="pickerEl"
+        :input-el="el"
+        :input-id
+        :model-value="pickerModel"
+        :allowed-days
+        :disabled-days
+        :utc
         @before-hide="pickerKeyboard.handleBeforeHide"
         @hide="handlePickerHide"
-      >
-        <DatePicker
-          ref="datePickerEl"
-          :model-value="pickerModel"
-          :allowed-days
-          :disabled-days
-          :utc
-          @mousedown.stop.prevent
-          @update:model-value="handleDateSelect"
-        />
-      </MenuProxy>
+        @update:model-value="handleDateSelect"
+      />
     </template>
   </InputWrapper>
 </template>

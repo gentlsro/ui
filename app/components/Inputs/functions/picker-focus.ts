@@ -27,7 +27,8 @@ export function focusWithoutOpening(input: HTMLElement | null | undefined, onFoc
  */
 export function usePickerKeyboard(options: {
   isOpen: () => boolean
-  open: () => void
+  /** May load the picker first: resolves with `false` when it was dismissed meanwhile */
+  open: () => void | Promise<boolean>
   focusCalendar: () => void
   /** The `data-picker-for` value the picker's floating element carries (the input's id) */
   pickerId: () => string
@@ -41,14 +42,19 @@ export function usePickerKeyboard(options: {
 
     event.preventDefault()
 
-    if (!options.isOpen()) {
-      options.open()
+    void openCalendar()
+
+    return true
+  }
+
+  async function openCalendar() {
+    if (await options.open() === false) {
+      return
     }
 
     // The picker renders its calendar in the next flush
-    nextTick(() => options.focusCalendar())
-
-    return true
+    await nextTick()
+    options.focusCalendar()
   }
 
   // Before the picker leaves: focus inside it would drop to the page, so it goes back to the input. Read from the
