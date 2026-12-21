@@ -15,6 +15,7 @@
     }
   },
   "scripts": {
+    "test": "vitest run",
     "typecheck": "nuxt typecheck",
     "update": "npx npm-check-updates -t latest --interactive",
     "postinstall": "nuxt prepare"

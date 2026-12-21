@@ -1,9 +1,8 @@
 // @vitest-environment node
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { join } from 'node:path'
 import process from 'node:process'
-import { pathToFileURL } from 'node:url'
 import { Worker } from 'node:worker_threads'
 import { afterEach, expect, it } from 'vitest'
 import { createIconAssetProcessor, ICON_ASSETS_DIRECTORY_ENV, iconAssetProcessor } from './processor.ts'
@@ -109,7 +108,7 @@ it('publishes deterministic hashed assets and merges client/SSR mask/background 
 
 it('publishes complete JSON and retains every icon from concurrent build workers', async () => {
   const directory = mkdtempSync(join(tmpdir(), 'native-icon-assets-parallel-'))
-  const moduleURL = pathToFileURL(resolve('packages/UI/modules/icon-assets/processor.ts')).href
+  const moduleURL = new URL('./processor.ts', import.meta.url).href
   try {
     await Promise.all(Array.from({ length: 4 }, (_, worker) => new Promise<void>((resolve, reject) => {
       const child = new Worker(`
