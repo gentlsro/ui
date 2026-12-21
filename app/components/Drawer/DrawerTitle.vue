@@ -21,7 +21,7 @@ const titleStyle = computed(() => {
 })
 
 // Layout
-const isOpen = defineModel<boolean>()
+const isOpen = defineModel<boolean>({ default: false })
 </script>
 
 <template>

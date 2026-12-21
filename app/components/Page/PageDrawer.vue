@@ -206,7 +206,7 @@ useHead(() => {
         <Btn
           preset="CHEVRON_RIGHT"
           :aria-label="isMini ? $t('general.expand') : $t('general.collapse')"
-          :aria-expanded="String(!isMini)"
+          :aria-expanded="!isMini"
           :ripple="false"
           size="sm"
           class="!w-full !text-black dark:!text-white"

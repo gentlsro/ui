@@ -65,7 +65,7 @@ onBeforeUnmount(shared.dispose)
       v-if="active"
       :id="active.id"
       ref="tooltipEl"
-      popover="manual"
+      :popover.prop="'manual'"
       role="tooltip"
       data-slot="tooltip"
       data-state="open"

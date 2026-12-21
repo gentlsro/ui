@@ -177,7 +177,7 @@ const validation = provideQueryValidation()
       :target="rowEl"
       :reference-target="rowEl"
       :no-arrow="false"
-      :no-item-overlay
+      :no-overlay="noItemOverlay"
       :fit="false"
       placement="bottom-start"
       class="max-w-[calc(100vw-1rem)]"
@@ -188,7 +188,6 @@ const validation = provideQueryValidation()
     >
       <Form
         no-controls
-        dense
         :focus-first-input="false"
         :prevent-submit-on-enter="false"
         :submit-confirmation="false"

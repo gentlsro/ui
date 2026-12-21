@@ -110,12 +110,15 @@ defineExpose({
         :tabindex="disabled ? undefined : 0"
         :aria-disabled="disabled || undefined"
         :aria-readonly="readonly || undefined"
-        v-bind="{ ...ariaProps, ...controlAttrs }"
-        :readonly
-        :disabled
+        v-bind="{
+          ...ariaProps,
+          ...controlAttrs,
+          readonly,
+          disabled,
+          name: name || path || label || placeholder,
+        }"
         :data-placeholder="placeholder"
         :data-placeholder-shown="isPlaceholderShown || undefined"
-        :name="name || path || label || placeholder"
         @focus="$emit('focus', $event)"
         @blur="$emit('blur', $event)"
       >

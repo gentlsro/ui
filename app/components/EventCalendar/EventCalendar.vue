@@ -276,11 +276,12 @@ const theme = computed(() => eventCalendarTheme())
 
         <ButtonGroup
           v-if="views.length > 1"
-          v-model="view"
+          :model-value="view"
           data-slot="views"
           variant="segmented"
           :buttons="viewButtons"
           :class="theme.views({ class: ui?.views })"
+          @update:model-value="view = views.find(option => option === $event) ?? view"
         />
 
         <div

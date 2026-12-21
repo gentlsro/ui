@@ -1,5 +1,8 @@
 import { existsSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { defu } from 'defu'
 import { createResolver } from 'nuxt/kit'
+import { dirname } from 'pathe'
 
 const { resolve } = createResolver(import.meta.url)
 const utilitiesRevision = '7b344986d7cd7f46c3c0000e63944a69e7e6097f'
@@ -100,6 +103,40 @@ export default defineNuxtConfig({
   },
 
   hooks: {
+    ready(nuxt) {
+      // Consuming apps choose their own compiler and mapper.
+      if (nuxt.options.rootDir !== resolve('.')) {
+        return
+      }
+
+      // Vue still needs the JS compiler to resolve imported prop types.
+      const require = createRequire(import.meta.url)
+
+      require('vue/compiler-sfc').registerTS(() => require('typescript-browser'))
+
+      // Share Vue's type augmentations across Bun's TypeScript 6 and 7 peer installations.
+      const vuePath = dirname(require.resolve('vue/package.json'))
+
+      nuxt.options.typescript.appTsConfig = defu({
+        compilerOptions: {
+          paths: {
+            vue: [vuePath],
+          },
+        },
+        contentMappers: [
+          {
+            package: '@vue/content-mapper',
+            include: ['../app/components/Table/Table.vue'],
+            options: { inferTemplateDollarSlots: true },
+          },
+          {
+            package: '@vue/content-mapper',
+            include: ['../app/**/*', '../test/**/*', '../recipes/**/*', '../../Utilities/recipes/**/*'],
+          },
+        ],
+      }, nuxt.options.typescript.appTsConfig)
+    },
+
     // A worker's chunk (the Pivot transform) runs in the worker, which fetches it itself: a `modulepreload` in the
     // page only loads it a second time, and WebKit warns that the preload went unused
     'build:manifest': manifest => {

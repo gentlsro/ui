@@ -24,7 +24,7 @@ const btnProps = computed(() => {
 // An icon-only toggle: a static name, with the state in aria-pressed
 const a11yAttrs = computed(() => ({
   'aria-label': $t('table.freezeColumn', { column: props.column._label }),
-  'aria-pressed': String(!!props.column.frozen),
+  'aria-pressed': !!props.column.frozen,
 }))
 
 // Shown on the header cell's hover, and always while the column is frozen; a numeric column's opens to the right

@@ -78,7 +78,8 @@ const isTableTopVisible = computed(() => {
       <slot name="search">
         <TableSearch
           v-if="featuresEnabledByName.search"
-          v-model:search="search"
+          :search
+          @update:search="search = $event ?? ''"
         />
       </slot>
 
