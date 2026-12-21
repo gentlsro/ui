@@ -54,6 +54,10 @@ const triggerProps = computed(() => ({
 // Only Menu needs a dialog role. The compact panel already lives inside a native dialog.
 const panelAttrs = { id: panelId }
 
+// (the same for the `role` of a menu whose trigger is outside, in its owner)
+const attrs = useAttrs()
+const dialogRole = computed(() => attrs.role === 'dialog' ? { role: undefined } : {})
+
 const target = computed(() => props.target ?? triggerEl.value ?? undefined)
 const referenceTarget = computed(() => props.referenceTarget ?? triggerEl.value ?? undefined)
 
@@ -196,7 +200,7 @@ defineExpose({
   <Dialog
     v-else
     ref="menuProxyEl"
-    v-bind="mergeProps(dialogForwardedProps, $attrs, $slots.trigger ? panelAttrs : {})"
+    v-bind="mergeProps(dialogForwardedProps, $attrs, $slots.trigger ? panelAttrs : {}, dialogRole)"
     v-model="model"
     :title="dialogTitle ?? title"
     :target="manual ? undefined : target"

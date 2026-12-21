@@ -9,16 +9,21 @@ import { useTableStore } from './stores/table.store'
 import { useTableCellNavigation } from './composables/useTableCellNavigation'
 import { useTableSelectionRange } from './composables/useTableSelectionRange'
 
+// Functions
+import { preloadTableCellEditor } from './functions/table-cell-editor'
+
 // Components
 import VirtualScroller from '../VirtualScroller/VirtualScroller.vue'
 import VirtualScrollerVertical from '../VirtualScroller/VirtualScrollerVertical.vue'
-import TableRowDetail from './TableRowDetail.vue'
-import TableGroupRow from './TableGroupRow.vue'
-import TableGroupMoreRow from './TableGroupMoreRow.vue'
 
 type IProps = Pick<ITableProps<any>, 'editable' | 'freeze' | 'to' | 'scrollerConfig' | 'showCopyBtn' | 'toLinkProps'>
 
 const props = defineProps<IProps>()
+
+// Components ~ loaded when a row first needs them
+const TableRowDetail = defineAsyncComponent(() => import('./TableRowDetail.vue'))
+const TableGroupRow = defineAsyncComponent(() => import('./TableGroupRow.vue'))
+const TableGroupMoreRow = defineAsyncComponent(() => import('./TableGroupMoreRow.vue'))
 const scrollerConfig = toRef(props, 'scrollerConfig')
 
 type SlotProps = {
@@ -186,6 +191,10 @@ watch(cellEdit, (current, previous) => {
     virtualScrollEl.value?.updateRowHeight(row)
   }
 }, { flush: 'post' })
+
+onMounted(() => {
+  watch(() => props.editable, editable => editable && preloadTableCellEditor(), { immediate: true })
+})
 
 useTableCellNavigation(tableStore, toRef(props, 'editable'))
 useTableSelectionRange(tableStore)

@@ -113,6 +113,9 @@ export function useTableCellNavigation(
 
   let waitingForEditor = false
 
+  /** Text typed before the editor is there (its code may still load): the editor starts with it */
+  let typedText: string | undefined
+
   function revealEditor() {
     const first = cellEdit.value[0]
     if (!first || !waitingForEditor) {
@@ -128,11 +131,20 @@ export function useTableCellNavigation(
     control.scrollIntoView({ block: 'nearest', inline: 'nearest' })
     revealBelowPinned(control)
     control.focus({ preventScroll: true })
+
+    if (typedText !== undefined) {
+      replaceFocusedInput(typedText)
+    }
   }
 
   // Focus once per edit, not once per rendered row or on same-key data refreshes.
   watch(cellEdit, async ([first], [previous]) => {
     waitingForEditor = false
+
+    if (!first) {
+      typedText = undefined
+    }
+
     if (!first || (previous && first.row[rowKey.value] === previous.row[rowKey.value]
       && first.column.field === previous.column.field)) {
       return
@@ -322,6 +334,8 @@ export function useTableCellNavigation(
 
   // Starting an edit
   function replaceFocusedInput(text: string) {
+    typedText = text
+
     void nextTick(() => {
       // The editor mounts one tick before it receives focus.
       const editor = findSelectedCell()?.querySelector('.active-edit-cell')
@@ -334,10 +348,25 @@ export function useTableCellNavigation(
         (input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement)
         && input.matches(':not([disabled]):not([readonly])')
       ) {
-        input.value = text
+        input.value = typedText ?? text
+        typedText = undefined
         input.dispatchEvent(new Event('input', { bubbles: true }))
       }
     })
+  }
+
+  // The cell keeps the focus until its editor is there
+  function handleKeyWhileWaiting(ev: KeyboardEvent) {
+    if (ev.key === 'Escape') {
+      store.cancelCellEdit()
+    } else if (typedText !== undefined && ev.key.length === 1 && !ev.ctrlKey && !ev.metaKey) {
+      typedText += ev.key
+    } else {
+      return
+    }
+
+    ev.preventDefault()
+    ev.stopPropagation()
   }
 
   function startEditing(row: IItem, column: TableColumn, text?: string) {
@@ -348,6 +377,8 @@ export function useTableCellNavigation(
     if (!store.startCellEdit(row, column)) {
       return false
     }
+
+    typedText = undefined
 
     if (text !== undefined) {
       replaceFocusedInput(text)
@@ -579,6 +610,10 @@ export function useTableCellNavigation(
       const editor = target.closest('.active-edit-cell')
 
       if (!editor) {
+        if (waitingForEditor && target === findSelectedCell()) {
+          handleKeyWhileWaiting(ev)
+        }
+
         return
       }
 

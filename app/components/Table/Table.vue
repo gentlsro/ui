@@ -523,7 +523,7 @@ onMounted(() => {
       </TableContent>
 
       <!-- Initial load: skeleton rows under the header once the columns are known, else the overlay below -->
-      <TableSkeleton
+      <LazyTableSkeleton
         v-else-if="isInitialLoad && hasSkeleton"
         aria-hidden="true"
       />

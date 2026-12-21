@@ -3,7 +3,7 @@
 // unnecessary creation of vue components for each cell and to keep consistency
 // between card and regular views
 
-import { Checkbox, CurrencyInput, DynamicInput, Field, NumberInput, Selector, UILink } from '#components'
+import { Checkbox, UILink } from '#components'
 import { isBooleanDataType, parseBool } from '#imports'
 
 // Types
@@ -18,7 +18,7 @@ import { tableSelectRow } from './functions/table-select-row'
 import { tableIsCellEditable } from './functions/table-is-cell-editable'
 import { isTableBooleanCheckbox } from './functions/table-toggle-boolean-cell'
 import { tableIsNumericColumn } from './functions/table-is-numeric-column'
-import { getInputByDataType } from '../Inputs/DynamicInput/constants/input-by-datatype'
+import { TableCellEditor } from './functions/table-cell-editor'
 
 // Composables
 import { useTableRowEditing } from './composables/useTableRowEditing'
@@ -28,7 +28,6 @@ import { useTableStore } from './stores/table.store'
 
 // Components
 import TableDetailToggle from './TableDetailToggle.vue'
-import TableDetailPanel from './TableDetailPanel.vue'
 
 type IProps = Pick<ITableProps<any>, 'editable' | 'freeze' | 'to' | 'showCopyBtn' | 'toLinkProps'> & {
   row: any | any[]
@@ -38,6 +37,9 @@ type IProps = Pick<ITableProps<any>, 'editable' | 'freeze' | 'to' | 'showCopyBtn
 
 defineOptions({ inheritAttrs: false })
 const props = defineProps<IProps>()
+
+// Components ~ loaded when a row first needs them
+const TableDetailPanel = defineAsyncComponent(() => import('./TableDetailPanel.vue'))
 
 // Utils
 const { currentLocaleCode } = useLocale()
@@ -326,40 +328,6 @@ function handleDetailRowClick(row: IItem, ev?: MouseEvent) {
 
   expandRow(get(row, rowKey.value))
 }
-
-function getEditComponentProps(row: IItem, column: IRowColumn) {
-  const editor = column.column._editComponent
-  const options = typeof editor.props === 'function' ? editor.props({ row, column: column.column }) : editor.props
-  const component = editor.component === DynamicInput
-    ? getInputByDataType(column.column.dataType).component
-    : editor.component
-  const label = column.column._label
-  const fieldEditor = component === Selector || component === Field
-  const compact = !isCardView.value
-
-  return {
-    ...(editor.component === DynamicInput && { dataType: column.column.dataType }),
-    ...options,
-    ...(isTableBooleanCheckbox(column.column) && {
-      label: options?.label ?? formatCellValue(row, column.column, getCellEdit(row, column.column.field)?.value),
-      ui: { label: 'text-[0.8125rem]', box: 'border-solid', ...options?.ui },
-    }),
-    'disabled': isSavingRow.value || !column.isEditable || options?.disabled,
-    'aria-label': options?.['aria-label'] ?? label,
-    ...(fieldEditor
-      ? { controlAttrs: { 'aria-label': label, ...options?.controlAttrs } }
-      : { inputProps: { 'aria-label': label, ...options?.inputProps } }),
-    ...(compact && (component === NumberInput || component === CurrencyInput) && { step: 0 }),
-    ...(compact && component === Selector && {
-      noMenuMatchWidth: options?.noMenuMatchWidth ?? true,
-      menuProps: {
-        offset: 4,
-        ...options?.menuProps,
-        class: ['min-w-[min(11rem,var(--available-width,100vw))]', options?.menuProps?.class],
-      },
-    }),
-  }
-}
 </script>
 
 <template>
@@ -505,10 +473,11 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
         >
           <!-- Editing -->
           <template v-if="!!getCellEdit(rowData.row, column.column.field)">
-            <Component
-              :is="column.column._editComponent.component"
+            <TableCellEditor
+              :row="rowData.row"
+              :column
+              :value-formatted="formatCellValue(rowData.row, column.column, getCellEdit(rowData.row, column.column.field)?.value)"
               :model-value="getCellEdit(rowData.row, column.column.field)?.value"
-              v-bind="getEditComponentProps(rowData.row, column)"
               size="sm"
               class="active-edit-cell grow"
               :no-border="false"
@@ -717,10 +686,11 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
     >
       <!-- Editing -->
       <template v-if="!!getCellEdit(rowDataArray[0].row, column.column.field)">
-        <Component
-          :is="column.column._editComponent.component"
+        <TableCellEditor
+          :row="rowDataArray[0].row"
+          :column
+          :value-formatted="formatCellValue(rowDataArray[0].row, column.column, getCellEdit(rowDataArray[0].row, column.column.field)?.value)"
           :model-value="getCellEdit(rowDataArray[0].row, column.column.field)?.value"
-          v-bind="getEditComponentProps(rowDataArray[0].row, column)"
           :size="isTableBooleanCheckbox(column.column) ? 'sm' : 'xs'"
           class="active-edit-cell grow"
           no-border

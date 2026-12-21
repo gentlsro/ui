@@ -18,7 +18,7 @@ const columnFilters = computed(() => {
     class="table-filter-chips"
     :ui="{ contentClass: ({ defaults }) => `${defaults.all} gap-1.5 items-center` }"
   >
-    <TableFilterChip
+    <LazyTableFilterChip
       v-for="filter in columnFilters"
       :key="filter.id"
       :filter

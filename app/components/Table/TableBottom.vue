@@ -49,7 +49,7 @@ const isLimitReached = computed(() => {
       <TablePagination v-if="paginationConfig?.enabled && !isServerGrouped" />
 
       <!-- Limit reached -->
-      <Tooltip
+      <LazyTooltip
         v-else-if="isLimitReached"
         placement="top"
         :offset="8"
@@ -69,7 +69,7 @@ const isLimitReached = computed(() => {
         </template>
 
         {{ $t('table.limitRowsReachedTooltip') }}
-      </Tooltip>
+      </LazyTooltip>
 
       <!-- Loading, covers the pagination so it cannot be used meanwhile -->
       <slot
@@ -100,7 +100,7 @@ const isLimitReached = computed(() => {
           {{ $t('table.rowsPerPage') }}
         </span>
 
-        <Selector
+        <LazySelector
           v-model="paginationConfig.pageSize"
           :options="paginationConfig.options"
           no-search

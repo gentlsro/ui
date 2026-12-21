@@ -159,9 +159,9 @@ function handleRemoveSort(field: string) {
           v-if="featuresEnabledByName.grouping"
           class="flex shrink-0 items-center gap-1 py-1.5"
         >
-          <TableGroupByBtn />
+          <LazyTableGroupByBtn />
 
-          <TableGroupingChips v-if="isGrouped" />
+          <LazyTableGroupingChips v-if="isGrouped" />
         </div>
       </slot>
     </div>
@@ -175,7 +175,7 @@ function handleRemoveSort(field: string) {
         v-if="!isCardView"
         name="autofit"
       >
-        <TableAutofitBtn
+        <LazyTableAutofitBtn
           v-if="featuresEnabledByName.autofit"
           class="order-10"
         />
@@ -183,7 +183,7 @@ function handleRemoveSort(field: string) {
 
       <!-- Columns -->
       <slot name="columns">
-        <TableColumnSelectionBtn
+        <LazyTableColumnSelectionBtn
           v-if="featuresEnabledByName.columnSelection"
           class="order-20"
         />
@@ -191,7 +191,7 @@ function handleRemoveSort(field: string) {
 
       <!-- Layout -->
       <slot name="layout">
-        <TableLayoutSelector
+        <LazyTableLayoutSelector
           v-if="featuresEnabledByName.layouts"
           class="order-30"
         />

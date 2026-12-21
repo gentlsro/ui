@@ -17,9 +17,6 @@ import type { ITableDistinctData } from '../types/table-distinct-data.type'
 import { getDateSimpleValue } from '#layers/utilities/app/composables/useDateUtils'
 import type { LegacyTableCellSlot, TableMeasurements } from '../composables/useRenderTemporaryTableCell'
 
-// Components
-import DynamicInput from '../../Inputs/DynamicInput/DynamicInput.vue'
-
 const DATE_TYPES = getDateTypes()
 const NON_VALUE_COMPARATORS = getNonValueComparators()
 
@@ -297,20 +294,6 @@ export class TableColumn<T = IItem> {
   displayComponent?: {
     component: any
     props?: Record<string, any> | ((payload: { row: T, column: TableColumn }) => Record<string, any>)
-  }
-
-  /**
-   * The default component used for editing
-   */
-  get _editComponent() {
-    if (this.editComponent?.component) {
-      return this.editComponent
-    }
-
-    return {
-      component: markRaw(DynamicInput),
-      props: this.editComponent?.props,
-    }
   }
 
   /**

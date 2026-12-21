@@ -15,9 +15,26 @@ const { isDataLoading, internalColumns } = useTableStore()
 // Layout
 const search = defineModel<string>('search')
 
-// The input's component API exposes no root, so resolve it from the menu host
-function getSearchInputEl(hostEl?: HTMLElement) {
-  return hostEl?.closest('.table-search')
+// Help ~ its code loads on the first opening
+const helpEl = useTemplateRef('helpEl')
+const helpBtnEl = useTemplateRef('helpBtnEl')
+const helpId = useId()
+const help = reactive(useLazyOverlay({
+  overlay: (): ILazyOverlay | null | undefined => helpEl.value,
+  anchor: (): HTMLElement | null | undefined => helpBtnEl.value?.getElement(),
+}))
+
+function handleHelpClick() {
+  // (once there, the menu toggles itself on its target's click)
+  if (helpEl.value) {
+    return
+  }
+
+  if (help.isOpen) {
+    help.cancel()
+  } else {
+    void help.show()
+  }
 }
 
 const searchableColumnLabels = computed(() => {
@@ -37,25 +54,31 @@ const searchableColumnLabels = computed(() => {
     :error-visible="false"
   >
     <template #append>
+      <Btn
+        ref="helpBtnEl"
+        icon="i-lucide:info"
+        :aria-label="$t('table.searchHelp')"
+        aria-haspopup="dialog"
+        :aria-expanded="help.isOpen"
+        :aria-controls="help.isOpen ? helpId : undefined"
+        size="xs"
+        class="table-search__help mr-1 rounded-md text-faint hover:text-ink"
+        @click.stop.prevent="handleHelpClick"
+        @mousedown.stop.prevent
+      />
+
       <!-- Opens right below the whole input, not the small help button -->
-      <Menu
-        :reference-target="getSearchInputEl"
+      <LazyMenu
+        v-if="help.isMounted"
+        :id="helpId"
+        ref="helpEl"
+        role="dialog"
+        :target="helpBtnEl?.getElement()"
+        :reference-target="helpBtnEl?.getElement()?.closest('.table-search')"
         placement="bottom-start"
         :offset="4"
         match-width
       >
-        <template #trigger="{ props: triggerProps }">
-          <Btn
-            icon="i-lucide:info"
-            :aria-label="$t('table.searchHelp')"
-            size="xs"
-            class="table-search__help mr-1 rounded-md text-faint hover:text-ink"
-            v-bind="triggerProps"
-            @click.stop.prevent
-            @mousedown.stop.prevent
-          />
-        </template>
-
         <div class="table-search-help flex flex-col gap-2 p-1">
           <span class="text-xs font-medium text-subtle">
             {{ $t('table.searchPossibleInColumns') }}
@@ -76,7 +99,7 @@ const searchableColumnLabels = computed(() => {
             {{ $t('table.nonSearchableColumnsInfo') }}
           </p>
         </div>
-      </Menu>
+      </LazyMenu>
     </template>
   </SearchInput>
 </template>

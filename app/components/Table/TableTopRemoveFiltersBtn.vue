@@ -64,7 +64,7 @@ onKeyStroke(['d', 'D'], (ev: KeyboardEvent) => {
 </script>
 
 <template>
-  <Menu
+  <LazyMenu
     v-if="hasAnyFilters"
     placement="left"
     :no-arrow="false"
@@ -119,5 +119,5 @@ onKeyStroke(['d', 'D'], (ev: KeyboardEvent) => {
         class="absolute! -top-1 right-1"
       />
     </Btn>
-  </Menu>
+  </LazyMenu>
 </template>

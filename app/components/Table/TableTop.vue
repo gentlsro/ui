@@ -61,7 +61,7 @@ const isTableTopVisible = computed(() => {
     >
       <slot name="left">
         <!-- Query builder dialog -->
-        <TableQueryBuilderBtn
+        <LazyTableQueryBuilderBtn
           v-if="featuresEnabledByName.queryBuilderDialog"
           v-model:query-builder="queryBuilder"
           :query-builder-props
@@ -104,7 +104,7 @@ const isTableTopVisible = computed(() => {
 
       <slot name="query-builder">
         <!-- A narrow table edits its conditions in the query builder dialog, when it has one -->
-        <TableQueryBuilder
+        <LazyTableQueryBuilder
           v-if="featuresEnabledByName.queryBuilder"
           v-model:query-builder="queryBuilder"
           :query-builder-props
@@ -134,7 +134,7 @@ const isTableTopVisible = computed(() => {
       :class="classes.topExport"
     >
       <slot name="export">
-        <TableExportBtn />
+        <LazyTableExportBtn />
       </slot>
     </div>
 
