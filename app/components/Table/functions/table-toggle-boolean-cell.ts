@@ -12,6 +12,10 @@ export async function tableToggleBooleanCell(store: ReturnType<typeof useTableSt
   const pending = store.pendingCell(row, column.field)
   const displayed = pending ? pending.value : column.valueGetter(row)
 
+  if (store.hasTypedAhead.value) {
+    await store.whenTypedAheadRead()
+  }
+
   if (store.cellEdit.value.length && !(store.isCardView.value ? await store.finishCellEdit() : store.commitCell())) {
     return
   }

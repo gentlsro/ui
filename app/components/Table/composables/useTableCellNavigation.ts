@@ -13,6 +13,23 @@ import { isTableBooleanCheckbox, tableToggleBooleanCell } from '../functions/tab
 // Store
 import type { useTableStore } from '../stores/table.store'
 
+/** What was typed on a cell while its editor is not there yet (its code may still load) */
+type TypedAhead = {
+  rowKey: unknown
+  field: string
+
+  /** Replaces the cell's value: the character or the pasted text that started the edit */
+  text?: string
+
+  /** The keys pressed after the edit started */
+  keys: KeyboardEvent[]
+
+  /** A press outside the table ends the edit, and the focus stays there */
+  isLeft?: boolean
+}
+
+const TEXT_CONTROL = 'input:not([type="hidden"], [type="checkbox"], [type="radio"]), textarea'
+
 export function useTableCellNavigation(
   store: ReturnType<typeof useTableStore>,
   editable: Ref<ITableProps['editable']>,
@@ -50,15 +67,13 @@ export function useTableCellNavigation(
       : typeof editable.value === 'object' && editable.value.mode === 'row'
   }
 
+  function findCell(cell?: { rowKey: unknown, field: string }) {
+    return cell && Array.from(tableEl.value?.querySelectorAll<HTMLElement>('.td[data-key][data-field]:not([data-slot="detail"] .td)') ?? [])
+      .find(el => el.dataset.key === String(cell.rowKey) && el.dataset.field === cell.field)
+  }
+
   function findSelectedCell() {
-    const selected = selectedCell.value
-
-    if (!selected) {
-      return
-    }
-
-    return Array.from(tableEl.value?.querySelectorAll<HTMLElement>('.td[data-key][data-field]:not([data-slot="detail"] .td)') ?? [])
-      .find(el => el.dataset.key === String(selected.rowKey) && el.dataset.field === selected.field)
+    return findCell(selectedCell.value)
   }
 
   // Keep a rendered cell tabbable when the selected cell scrolls out of view.
@@ -113,52 +128,135 @@ export function useTableCellNavigation(
 
   let waitingForEditor = false
 
-  /** Text typed before the editor is there (its code may still load): the editor starts with it */
-  let typedText: string | undefined
+  // Belongs to one cell's edit, from its start until its editor has the focus
+  let typedAhead: TypedAhead | undefined
 
-  function revealEditor() {
-    const first = cellEdit.value[0]
-    if (!first || !waitingForEditor) {
+  watch(cellEdit, ([edit], [previous]) => {
+    const key = edit?.row[rowKey.value]
+
+    // (refreshed rows go on with the same edit)
+    if (edit && previous && key === previous.row[rowKey.value] && edit.column.field === previous.column.field) {
       return
     }
 
-    const control = findEditor(String(first.row[rowKey.value]), first.column.field)
+    waitingForEditor = false
+    typedAhead = edit && { rowKey: key, field: edit.column.field, keys: [] }
+    store.hasTypedAhead.value = false
+  }, { flush: 'sync' })
+
+  function revealEditor() {
+    const control = waitingForEditor && typedAhead && findEditor(String(typedAhead.rowKey), typedAhead.field)
+
     if (!control) {
       return
     }
 
     waitingForEditor = false
-    control.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-    revealBelowPinned(control)
+
+    if (!typedAhead!.isLeft) {
+      control.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      revealBelowPinned(control)
+    }
+
+    void openEditor(control, typedAhead!)
+  }
+
+  /** Gives a mounted editor what was typed ahead of it and the focus, then ends the edit if that was asked for */
+  async function openEditor(control: HTMLElement, typed: TypedAhead) {
+    const edit = cellEdit.value[0]
+
+    if (store.hasTypedAhead.value) {
+      // (an input takes text from the tick after it mounted, and the edit has it a tick later)
+      await nextTick()
+
+      if (typedAhead === typed) {
+        applyTypedText(typed)
+        await nextTick()
+      }
+    }
+
+    if (typedAhead !== typed) {
+      return
+    }
+
+    if (!typed.isLeft) {
+      focusEditor(control)
+    }
+
+    typedAhead = undefined
+    store.hasTypedAhead.value = false
+
+    if (typed.isLeft) {
+      leaveCell()
+
+      return
+    }
+
+    // Enter and Tab go through the editor as if pressed in it; the keys after them belong to the cell they moved to
+    const selected = selectedCell.value
+
+    for (const key of typed.keys) {
+      const target = cellEdit.value[0] === edit
+        ? control
+        : selectedCell.value !== selected ? findSelectedCell() : undefined
+
+      target?.dispatchEvent(new KeyboardEvent('keydown', key))
+    }
+  }
+
+  function applyTypedText(typed: TypedAhead) {
+    const editor = findCell(typed)?.querySelector<HTMLElement>('.active-edit-cell')
+    const input = editor?.matches(TEXT_CONTROL) ? editor : editor?.querySelector(TEXT_CONTROL)
+
+    if (!(input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement) || input.disabled || input.readOnly) {
+      return
+    }
+
+    const end = typed.keys.findIndex(({ key }) => key.length > 1 && key !== 'Backspace')
+    const keys = typed.keys.splice(0, end < 0 ? typed.keys.length : end)
+
+    if (typed.text === undefined && !keys.length) {
+      return
+    }
+
+    input.value = keys.reduce(
+      (text, { key }) => key === 'Backspace' ? [...text].slice(0, -1).join('') : text + key,
+      typed.text ?? input.value,
+    )
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+  }
+
+  function focusEditor(control: HTMLElement) {
+    if (control.contains(document.activeElement)) {
+      return
+    }
+
     control.focus({ preventScroll: true })
 
-    if (typedText !== undefined) {
-      replaceFocusedInput(typedText)
+    if ((control instanceof HTMLInputElement || control instanceof HTMLTextAreaElement)
+      && ['text', 'search', 'tel', 'url', 'password', 'textarea'].includes(control.type)) {
+      control.setSelectionRange(control.value.length, control.value.length)
     }
   }
 
   // Focus once per edit, not once per rendered row or on same-key data refreshes.
-  watch(cellEdit, async ([first], [previous]) => {
-    waitingForEditor = false
+  watch(cellEdit, async ([first]) => {
+    const typed = typedAhead
 
-    if (!first) {
-      typedText = undefined
-    }
-
-    if (!first || (previous && first.row[rowKey.value] === previous.row[rowKey.value]
-      && first.column.field === previous.column.field)) {
+    if (!first || !typed || waitingForEditor) {
       return
     }
 
     await nextTick()
-    if (cellEdit.value[0] !== first) {
+
+    if (typedAhead !== typed || waitingForEditor) {
       return
     }
 
-    const control = findEditor(String(first.row[rowKey.value]), first.column.field)
+    const control = findEditor(String(typed.rowKey), typed.field)
     if (!control) {
       const index = getRowLineIndex(first.row)
-      const column = visibleColumns.value.findIndex(item => item.field === first.column.field)
+      const column = visibleColumns.value.findIndex(item => item.field === typed.field)
       if (index >= 0 && column >= 0) {
         waitingForEditor = true
         virtualScrollEl.value?.scrollTo?.(index)
@@ -169,19 +267,12 @@ export function useTableCellNavigation(
       return
     }
 
-    if (control.contains(document.activeElement)) {
-      return
-    }
-
     if (store.rowSaveError.value) {
       control.scrollIntoView({ block: 'nearest', inline: 'nearest' })
       revealBelowPinned(control)
     }
-    control.focus({ preventScroll: true })
-    if ((control instanceof HTMLInputElement || control instanceof HTMLTextAreaElement)
-      && ['text', 'search', 'tel', 'url', 'password', 'textarea'].includes(control.type)) {
-      control.setSelectionRange(control.value.length, control.value.length)
-    }
+
+    void openEditor(control, typed)
   }, { flush: 'post' })
 
   /** `scrollIntoView` ignores the pinned group row: scroll on until `el` is below it */
@@ -333,34 +424,15 @@ export function useTableCellNavigation(
   })
 
   // Starting an edit
-  function replaceFocusedInput(text: string) {
-    typedText = text
-
-    void nextTick(() => {
-      // The editor mounts one tick before it receives focus.
-      const editor = findSelectedCell()?.querySelector('.active-edit-cell')
-      const textControl = 'input:not([type="hidden"], [type="checkbox"], [type="radio"]), textarea'
-      const input = editor?.matches(textControl)
-        ? editor
-        : editor?.querySelector(textControl)
-
-      if (
-        (input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement)
-        && input.matches(':not([disabled]):not([readonly])')
-      ) {
-        input.value = typedText ?? text
-        typedText = undefined
-        input.dispatchEvent(new Event('input', { bubbles: true }))
-      }
-    })
-  }
-
   // The cell keeps the focus until its editor is there
-  function handleKeyWhileWaiting(ev: KeyboardEvent) {
+  function handleKeyAhead(ev: KeyboardEvent, typed: TypedAhead) {
+    const isModified = ev.ctrlKey || ev.metaKey
+
     if (ev.key === 'Escape') {
       store.cancelCellEdit()
-    } else if (typedText !== undefined && ev.key.length === 1 && !ev.ctrlKey && !ev.metaKey) {
-      typedText += ev.key
+    } else if (ev.key === 'Enter' || (!isModified && (ev.key === 'Tab' || ev.key === 'Backspace' || ev.key.length === 1))) {
+      typed.keys.push(ev)
+      store.hasTypedAhead.value = true
     } else {
       return
     }
@@ -378,10 +450,9 @@ export function useTableCellNavigation(
       return false
     }
 
-    typedText = undefined
-
-    if (text !== undefined) {
-      replaceFocusedInput(text)
+    if (text !== undefined && typedAhead) {
+      typedAhead.text = text
+      store.hasTypedAhead.value = true
     }
 
     return true
@@ -534,6 +605,14 @@ export function useTableCellNavigation(
     return true
   }
 
+  /** Commits the edit without taking the focus back from where a press moved it */
+  function leaveCell() {
+    leavingGrid = true
+    if (!store.commitCell()) {
+      leavingGrid = false
+    }
+  }
+
   // Editable cells handle their own transition. A click elsewhere commits without
   // reclaiming focus from the destination. A picker, or an editor's drawer, can render outside the grid.
   useEventListener(document, 'click', (ev: MouseEvent) => {
@@ -550,12 +629,17 @@ export function useTableCellNavigation(
     }
 
     if (table.contains(target) && target.closest('.active-edit-cell, .td[data-editable], [data-slot="edit-error"]')) {
+      if (typedAhead) {
+        typedAhead.isLeft = false
+      }
+
       return
     }
 
-    leavingGrid = true
-    if (!store.commitCell()) {
-      leavingGrid = false
+    if (typedAhead && store.hasTypedAhead.value) {
+      typedAhead.isLeft = true
+    } else {
+      leaveCell()
     }
   }, { capture: true })
 
@@ -610,8 +694,8 @@ export function useTableCellNavigation(
       const editor = target.closest('.active-edit-cell')
 
       if (!editor) {
-        if (waitingForEditor && target === findSelectedCell()) {
-          handleKeyWhileWaiting(ev)
+        if (typedAhead && target === findCell(typedAhead)) {
+          handleKeyAhead(ev, typedAhead)
         }
 
         return

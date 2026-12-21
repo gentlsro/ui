@@ -111,7 +111,13 @@ export function useTableRowEditing(
     ev?.preventDefault()
     ev?.stopPropagation()
 
-    if (cellEdit.value.length && !tableStore.getCellEdit(rowData.row, column.column.field)) {
+    const isOtherCellEdited = () => cellEdit.value.length && !tableStore.getCellEdit(rowData.row, column.column.field)
+
+    if (isOtherCellEdited() && tableStore.hasTypedAhead.value) {
+      await tableStore.whenTypedAheadRead()
+    }
+
+    if (isOtherCellEdited()) {
       if (!tableStore.commitCell()) {
         return false
       }

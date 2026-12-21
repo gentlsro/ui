@@ -325,6 +325,16 @@ export function useTableCellEditing(rowEdit: Ref<ITableRowEdit | undefined>, con
     return true
   }
 
+  // Keys typed ahead of the edited cell's editor (its code may still load). The edit has their text once the editor
+  // has read them, so what would end the edit from another cell waits for that
+  const hasTypedAhead = ref(false)
+
+  async function whenTypedAheadRead() {
+    if (hasTypedAhead.value) {
+      await until(() => disposed.value || !hasTypedAhead.value).toBe(true)
+    }
+  }
+
   async function saveCellEditValue() {
     const row = editingRow.value ?? cellEdit.value[0]?.row
     const original = rowOriginal.value
@@ -409,6 +419,8 @@ export function useTableCellEditing(rowEdit: Ref<ITableRowEdit | undefined>, con
     startCellEdit,
     rebaseCellEdit,
     commitCell,
+    hasTypedAhead,
+    whenTypedAheadRead,
     pendingCell,
     hasPendingSaves,
     missingEditRow,

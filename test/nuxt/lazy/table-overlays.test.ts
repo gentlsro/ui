@@ -1,11 +1,12 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
-import { holdChunk, press, pressKey, settle } from './lazy-overlay.utils'
+import { addOutsideButton, holdChunk, press, pressKey, settle } from './lazy-overlay.utils'
 
 /**
  * Failure modes of a Table's parts whose code loads on the first use:
  * 1. The cell editor: characters typed before it is there are lost, Escape does not end the edit, or the editor
- *    appears without the focus.
+ *    appears without the focus. The same for characters after F2 or a double click, Backspace, Enter and Tab.
+ *    What was typed for one cell reaches another one, or is dropped by a click elsewhere or refreshed rows.
  * 2. The column menu: the press that loads it is lost, Escape does not call it off, or its button no longer names it
  *    (`aria-expanded`, `aria-controls` to a `dialog`).
  * 3. The search help: the same, and one press both opens and closes it once it is loaded.
@@ -46,15 +47,34 @@ describe('a cell editor that still loads', () => {
     load = holdChunk(`${TABLE}/TableCellEditor.vue`, () => import(`${TABLE}/TableCellEditor.vue`))
   })
 
-  async function selectCell() {
-    const wrapper = await mountTable({ editable: true })
-    const cell = wrapper.find<HTMLElement>('.td[data-field="name"][data-key="1"]').element
+  let wrapper: Awaited<ReturnType<typeof mountTable>>
+
+  const getCell = (key: number) => wrapper.find<HTMLElement>(`.td[data-field="name"][data-key="${key}"]`).element
+  const getNames = () => [getCell(1), getCell(2)].map(cell => cell.querySelector('input')?.value ?? cell.textContent?.trim())
+  const waitForNames = (names: string[]) => vi.waitFor(() => expect(getNames()).toEqual(names))
+
+  async function selectCell(props: Record<string, unknown> = {}) {
+    wrapper = await mountTable({ editable: true, ...props })
+    const cell = getCell(1)
 
     await press(cell)
     cell.focus()
     expect(document.activeElement).toBe(cell)
 
     return cell
+  }
+
+  async function typeKeys(...keys: string[]) {
+    for (const key of keys) {
+      await pressKey(key)
+    }
+  }
+
+  /** The focus moves on the press, before the click */
+  async function tap(cell: HTMLElement) {
+    cell.focus()
+    cell.dispatchEvent(new PointerEvent('click', { bubbles: true, cancelable: true, composed: true, pointerType: 'touch' }))
+    await settle()
   }
 
   it('starts with everything typed meanwhile, and the focus', async () => {
@@ -82,6 +102,106 @@ describe('a cell editor that still loads', () => {
     await pressKey('F2')
     await vi.waitFor(() => expect(cell.querySelector('input')?.value).toBe('Ada'))
     expect(document.activeElement).toBe(cell.querySelector('input'))
+  })
+
+  it('saves what was typed in its own row when another row is tapped meanwhile', async () => {
+    await selectCell()
+    await typeKeys('B', 'o')
+    await tap(getCell(2))
+    await load()
+    await waitForNames(['Bo', 'Grace'])
+    await vi.waitFor(() => expect(document.activeElement).toBe(getCell(2).querySelector('input')))
+
+    await pressKey('Enter')
+    await settle()
+    expect(getNames()).toEqual(['Bo', 'Grace'])
+  })
+
+  it('saves what was typed when another cell is clicked meanwhile', async () => {
+    await selectCell()
+    await typeKeys('B', 'o')
+    await press(getCell(2))
+    await load()
+    await waitForNames(['Bo', 'Grace'])
+    expect(document.querySelector('.active-edit-cell')).toBeNull()
+    await vi.waitFor(() => expect(document.activeElement).toBe(getCell(2)))
+  })
+
+  it('leaves the focus where a press outside the table moved it, and saves', async () => {
+    await selectCell()
+    await typeKeys('B', 'o')
+
+    const outside = addOutsideButton()
+
+    onTestFinished(() => outside.remove())
+    await press(outside)
+    await load()
+    await waitForNames(['Bo', 'Grace'])
+    expect(document.querySelector('.active-edit-cell')).toBeNull()
+    expect(document.activeElement).toBe(outside)
+  })
+
+  it('keeps what was typed when the rows are refreshed meanwhile', async () => {
+    const cell = await selectCell()
+
+    await typeKeys('B', 'o')
+    await wrapper.setProps({ rows: [{ id: 1, name: 'Ada' }, { id: 2, name: 'Grace' }] })
+    await settle()
+    await pressKey('b')
+    await load()
+    await vi.waitFor(() => expect(cell.querySelector('input')?.value).toBe('Bob'))
+    expect(document.activeElement).toBe(cell.querySelector('input'))
+  })
+
+  it.each([
+    ['F2, then a character', ['F2', 'o'], 'Adao'],
+    ['F2, then Backspace', ['F2', 'Backspace'], 'Ad'],
+    ['Backspace after characters', ['B', 'o', 'Backspace'], 'B'],
+    ['Backspace past the start', ['B', 'Backspace', 'Backspace', 'x'], 'x'],
+  ])('applies %s', async (_name, keys, value) => {
+    const cell = await selectCell()
+
+    await typeKeys(...keys)
+    await load()
+    await vi.waitFor(() => expect(cell.querySelector('input')?.value).toBe(value))
+    expect(document.activeElement).toBe(cell.querySelector('input'))
+  })
+
+  it('applies a character typed after a double click', async () => {
+    const cell = await selectCell()
+
+    cell.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true }))
+    await settle()
+    await pressKey('o')
+    await load()
+    await vi.waitFor(() => expect(cell.querySelector('input')?.value).toBe('Adao'))
+  })
+
+  it('saves and moves on with Enter', async () => {
+    await selectCell()
+    await typeKeys('B', 'o', 'Enter')
+    await load()
+    await waitForNames(['Bo', 'Grace'])
+    expect(document.querySelector('.active-edit-cell')).toBeNull()
+    await vi.waitFor(() => expect(document.activeElement).toBe(getCell(2)))
+  })
+
+  it('goes on in the next cell with the keys after Enter', async () => {
+    await selectCell()
+    await typeKeys('B', 'o', 'Enter', 'E', 'v', 'e')
+    await load()
+    await waitForNames(['Bo', 'Eve'])
+    await vi.waitFor(() => expect(document.activeElement).toBe(getCell(2).querySelector('input')))
+  })
+
+  it('saves and moves on with Tab', async () => {
+    await selectCell()
+    await typeKeys('B', 'o')
+    expect((await pressKey('Tab')).defaultPrevented).toBe(true)
+    await load()
+    await waitForNames(['Bo', 'Grace'])
+    expect(document.querySelector('.active-edit-cell')).toBeNull()
+    await vi.waitFor(() => expect((document.activeElement as HTMLElement).dataset).toMatchObject({ key: '1', field: 'id' }))
   })
 })
 
