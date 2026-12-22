@@ -1,6 +1,7 @@
 // @vapor-ready: watch + DOM element getters only, no implicit component instance
 
 import { bindLayer } from '@ui-sdk/core'
+import { isContentSizedFrame } from '../utils/content-sized-frame'
 
 // Types
 import type { LayerDismissReason } from '@ui-sdk/core'
@@ -156,6 +157,7 @@ export function useLayer(options: ILayerOptions) {
         options.onDismiss(reason, event)
       },
       contains: target => !!options.contains?.(target) || isInLaterOverlay(el, target),
+      closeOnBlur: isContentSizedFrame.value && options.hideable?.type === 'menu',
     }))
 
     layerEls = [...layerEls, el]
