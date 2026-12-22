@@ -20,6 +20,7 @@ import SelectorCombobox from './SelectorCombobox.vue'
 import { useFixedBodyLock } from '../../composables/useFixedBodyLock'
 import { isListItemSelected } from '../List/functions/helpers/is-list-item-selected'
 import { useOverlayPresentation } from '../../composables/useOverlayPresentation'
+import { isContentSizedFrame } from '../../utils/content-sized-frame'
 
 // Store
 import { useSelectorStore } from './stores/selector.store'
@@ -472,6 +473,17 @@ function handleOpenChange(next: boolean, details: { reason: string, event?: Even
 }
 
 let isFocusLeaving = false
+
+// A press outside a frame sized to its content only blurs it
+useEventListener(
+  () => (isContentSizedFrame.value && isPickerActive.value && !props.menuProps?.persistent ? window : undefined),
+  'blur',
+  () => {
+    isFocusLeaving = true
+    isPickerActive.value = false
+    isFocusLeaving = false
+  },
+)
 
 // Open and close: the Selector's events
 watch(isOpen, isActive => {

@@ -4,6 +4,7 @@ import { defineComponent, h, ref } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { useOverlayPresentation } from '../../app/composables/useOverlayPresentation'
 import type { UseOverlayPresentationOptions } from '../../app/composables/useOverlayPresentation'
+import { isContentSizedFrame } from '../../app/utils/content-sized-frame'
 
 function mockViewport() {
   const size = { width: 1280, height: 800 }
@@ -70,6 +71,25 @@ describe('useOverlayPresentation', () => {
     size.width = 390
     const next = await mountConsumer({ kind: 'combobox' })
     expect(next.api.presentation.value).toBe('sheet')
+  })
+
+  it('goes by the screen in a frame sized to its content', async () => {
+    const { size } = mockViewport()
+    size.width = 350
+    size.height = 100
+    vi.stubGlobal('screen', { width: 1440, height: 900 })
+    onTestFinished(() => {
+      isContentSizedFrame.value = false
+    })
+    const { api } = await mountConsumer({ kind: 'combobox' })
+    expect(api.presentation.value).toBe('sheet')
+
+    isContentSizedFrame.value = true
+    expect(api.presentation.value).toBe('popover')
+
+    vi.stubGlobal('screen', { width: 390, height: 844 })
+    window.dispatchEvent(new Event('resize'))
+    expect(api.presentation.value).toBe('sheet')
   })
 
   it('measures at open and keeps the chosen presentation through keyboard resizes', async () => {

@@ -1,5 +1,6 @@
 import type { MaybeRefOrGetter } from 'vue'
 import { BREAKPOINTS } from '../constants/breakpoints'
+import { isContentSizedFrame } from '../utils/content-sized-frame'
 import { isTouchPrimary, shouldAutofocus } from '../utils/should-autofocus'
 
 export type OverlayPresentation = 'popover' | 'dialog' | 'sheet'
@@ -29,12 +30,19 @@ const useSharedViewport = createSharedComposable(() => {
   const size = shallowReactive({ width: 0, height: 0 })
 
   function sync() {
+    if (isContentSizedFrame.value) {
+      size.width = window.screen.width
+      size.height = window.screen.height
+
+      return
+    }
+
     const vv = window.visualViewport
     size.width = Math.round(vv?.width ?? window.innerWidth)
     size.height = Math.round(vv?.height ?? window.innerHeight)
   }
 
-  sync()
+  watch(isContentSizedFrame, sync, { immediate: true, flush: 'sync' })
   useEventListener(window, 'resize', sync)
   useEventListener(window.visualViewport, 'resize', sync)
 
