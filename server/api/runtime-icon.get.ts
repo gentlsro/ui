@@ -1,12 +1,9 @@
-import { defaultIconProps, getIconData } from '@iconify/utils'
-import { generateItemCSSRules } from '@iconify/utils/lib/css/common'
 import { defineCachedFunction, serverFetch } from '#ui-icon-runtime'
 import { defineHandler, getQuery, useRuntimeConfig } from 'nuxt/server'
 import { createFetch } from 'ofetch'
 import type { IconAsset, RuntimeIcon } from '../../app/types/runtime-icon.type'
-
-// (`@iconify/types` comes only through `@iconify/utils`)
-type IconifyJSON = Parameters<typeof getIconData>[0]
+import type { IconifyJSON } from '../functions/collection-icon'
+import { collectionIcon } from '../functions/collection-icon'
 
 // Both the manifest and Nuxt Icon are local to the app, including in the offline renderer.
 const fetchIcon = createFetch({ fetch: serverFetch })
@@ -31,15 +28,8 @@ const loadRuntimeIcon = defineCachedFunction(async (name: string, options: {
       query: { icons: id },
       timeout: 5000,
     })
-    const icon = data && getIconData(data, id)
-    if (!icon) {
-      return { name, status: 'missing' }
-    }
-    const mode = icon.body.includes('currentColor') ? 'mask' : 'background'
-    const rules = generateItemCSSRules({ ...defaultIconProps, ...icon }, { mode })
-    const url = String(rules[mode === 'mask' ? 'mask-image' : 'background-image'])
 
-    return { name, status: 'ready', mode, url: url.slice(5, -2) }
+    return collectionIcon(name, data)
   } catch {
     // A missing/temporarily unavailable decorative icon is data, not a failed
     // browser resource. Avoid console noise and retain the CSS class fallback.

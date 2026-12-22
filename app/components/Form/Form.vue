@@ -29,8 +29,8 @@ const emits = defineEmits<{
   (e: 'update:errors', errors: string[]): void
 }>()
 
-// Init
-const uuid = generateUUID()
+// Init (an id of the tree, not a random one: a server's render of a form is the same each time, and can be kept)
+const uuid = useId()
 provideLocal(FORM_ID_KEY, uuid)
 
 // (SSR-stable, unlike the store key: the form points at it with `aria-describedby`)
