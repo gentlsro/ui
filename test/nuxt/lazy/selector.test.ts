@@ -5,7 +5,8 @@ import { addOutsideButton, holdChunk, press, pressKey, settle } from './lazy-ove
 /**
  * Failure modes of a menu whose code loads on the first opening:
  * 1. The opening that started the loading is lost, or the menu appears without its events (`picker-before-show`, …).
- * 2. What is typed while it loads is lost, or Enter does not pick its match.
+ * 2. What is typed while it loads is lost (a space in it too), or Enter does not pick its match; or it is still in the
+ *    search of the next opening after a dismissal.
  * 3. A dismissal while it loads is ignored: the menu opens over whatever the user went on to, or its hide events run
  *    although it never showed.
  * 4. After a dismissed opening, or a closed menu, it no longer opens.
@@ -98,6 +99,34 @@ describe('selector whose menu still loads', () => {
     getMenu()!.querySelector('input')!.focus()
     await pressKey('Enter')
     expect(onUpdate).toHaveBeenLastCalledWith(2)
+  })
+
+  it('keeps the spaces of what is typed while it loads', async () => {
+    const { control } = await mountSelector({ options: [{ id: 1, label: 'Chair' }, { id: 2, label: 'Chair 1' }] })
+
+    control.focus()
+    await pressKey('Escape')
+    for (const key of 'Chair 1') {
+      await pressKey(key)
+    }
+    await load()
+    await waitForMenu()
+    expect(getMenu()!.querySelector('input')!.value).toBe('Chair 1')
+    expect(getOptions().map(option => option.textContent?.trim())).toEqual(['Chair 1'])
+  })
+
+  it('opens with an empty search after what was typed while it loaded was dismissed', async () => {
+    const { control } = await mountSelector()
+
+    control.focus()
+    await pressKey('Escape')
+    await pressKey('b')
+    await pressKey('Escape')
+    await load()
+    await press(control)
+    await waitForMenu()
+    expect(getMenu()!.querySelector('input')!.value).toBe('')
+    expect(getOptions()).toHaveLength(3)
   })
 
   it.each([

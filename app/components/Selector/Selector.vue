@@ -87,6 +87,10 @@ const isMenuOpen = computed(() => isPickerActive.value && !isMenuPending.value)
 function dismissPendingMenu() {
   if (isMenuPending.value) {
     isPickerActive.value = false
+
+    if (props.clearSearchOnHide) {
+      search.value = ''
+    }
   }
 }
 
@@ -220,7 +224,9 @@ function handleKeydown(ev: KeyboardEvent) {
     return
   }
 
-  const isOpenKey = ev.key === ' ' || ev.key === 'ArrowDown' || ev.key === 'ArrowUp'
+  // (a space in the text typed while the menu loads is part of it)
+  const isTypedSpace = ev.key === ' ' && isMenuPending.value && !!search.value
+  const isOpenKey = (ev.key === ' ' && !isTypedSpace) || ev.key === 'ArrowDown' || ev.key === 'ArrowUp'
   const isTyped = !isOpenKey && isTypeaheadKey(ev)
 
   if (!isOpenKey && !isTyped) {
