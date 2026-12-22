@@ -43,7 +43,11 @@ it('resolves individual collections installed by a host and its layers without t
   expect(css).toContain('.i-layer-icons\\:arrow-up{--icon:')
   expect(css).toContain('.i-layer-icons-arrow-up{--icon:')
   expect(css).toContain('.i-custom\\:logo{background:')
-  expect(css.split('\n')).toHaveLength(4)
+  // A rule per icon, then what the mask icons share; a coloured icon keeps its own size
+  const rules = css.split('\n')
+  expect(rules).toHaveLength(5)
+  expect(rules[4]).toMatch(/^\.i-brand\\:mark,\.i-layer-icons-arrow-up,\.i-layer-icons\\:arrow-up\{.*mask:var\(--icon\) no-repeat;.*background-color:currentColor;/)
+  expect(css).toMatch(/\.i-custom\\:logo\{background:[^\n]*background-size:100% 100%;/)
 })
 
 it('still supports a host with @iconify/json alongside individual collections', async () => {

@@ -10,6 +10,13 @@ import type { IconifyLoaderOptions } from '@iconify/utils/lib/loader/types'
 
 import type { IIconAssetProcessor, IIconCssObject } from './processor.ts'
 
+/** An icon class's CSS: its own declarations, and those every mask icon has */
+type IIconRule = {
+  selector: string
+  own: string
+  shared?: string
+}
+
 /** An icon is `i-<collection>:<name>` (or `i-<collection>-<name>`): 1.2rem square, in the text colour if it has one */
 const ICON_SCALE = 1.2
 const ICON_UNIT = 'rem'
@@ -60,7 +67,7 @@ export function createIconCssGenerator(options: {
       },
     },
   }
-  const rules = new Map<string, Promise<string | undefined>>()
+  const rules = new Map<string, Promise<IIconRule | undefined>>()
 
   async function loadSvg(collection: string, name: string) {
     if (collection === 'custom') {
@@ -136,13 +143,18 @@ export function createIconCssGenerator(options: {
 
     options.processor?.(css, icon)
 
-    return `.${escapeSelector(className)}{${toDeclarations(css)}}`
+    const { '--icon': mask, ...shared } = css
+    const selector = `.${escapeSelector(className)}`
+
+    return mask === undefined
+      ? { selector, own: toDeclarations(css) }
+      : { selector, own: toDeclarations({ '--icon': mask }), shared: toDeclarations(shared) }
   }
 
   return {
     /** Adds the classes; resolves to whether one of them is a new icon */
     async add(classNames: Iterable<string>) {
-      const added: Promise<string | undefined>[] = []
+      const added: Promise<IIconRule | undefined>[] = []
 
       for (const className of classNames) {
         if (!rules.has(className)) {
@@ -155,14 +167,23 @@ export function createIconCssGenerator(options: {
       return (await Promise.all(added)).some(Boolean)
     },
 
+    /**
+     * A rule per icon, then what the mask icons share once, under all their classes: repeated in every rule, it was two
+     * thirds of the icon CSS. A coloured icon keeps its whole rule: an app that inlines its `background` as important
+     * would reset a size set in another one.
+     */
     async css() {
       const entries = await Promise.all([...rules].map(async ([name, rule]) => [name, await rule] as const))
-
-      return entries
-        .filter((entry): entry is readonly [string, string] => !!entry[1])
+      const icons = entries
+        .filter((entry): entry is readonly [string, IIconRule] => !!entry[1])
         .sort(([a], [b]) => a.localeCompare(b))
         .map(([, rule]) => rule)
-        .join('\n')
+      const masks = icons.filter(icon => icon.shared)
+
+      return [
+        ...icons.map(icon => `${icon.selector}{${icon.own}}`),
+        ...masks.length ? [`${masks.map(icon => icon.selector).join(',')}{${masks[0]!.shared}}`] : [],
+      ].join('\n')
     },
   }
 }
