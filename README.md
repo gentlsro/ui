@@ -47,8 +47,8 @@ export default defineNuxtConfig({
 ```
 
 - Use the codes `en-US` and `cs-CZ`. `en` or `cs` would be separate languages, where the layers' texts are in English.
-- Repeat `language` for each locale the app lists. Without it the layers' value is lost, and browser detection and SEO
-  tags use it.
+- Repeat `language` for each locale the app lists. Without it the layers' value is lost, and `useLocaleHead` leaves
+  that locale out of its SEO links.
 - In any other language the layers' texts fall back to English until the app translates their keys.
 - `bundle: { onlyLocales: ['en-US'] }` leaves the other languages out.
 - UI sets `strategy: 'prefix_and_default'` and detects the browser's language, which takes precedence over
