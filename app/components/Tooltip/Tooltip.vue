@@ -120,7 +120,8 @@ watchEffect(onCleanup => {
   }
 
   const focus = () => {
-    if (!isPressed) {
+    // The focus an overlay hands back is not a move to the trigger: after a touch, nothing would close the bubble
+    if (!isPressed && !isFocusRestore()) {
       shared.show(owner)
     }
   }

@@ -59,6 +59,8 @@ page that handles Archive in `CrudBtns` or `MainBar`: check those before upgradi
 
 ### Added
 
+- **npm package**: the layer can be installed as `@gentl/nuxt-ui`, which brings Utilities and all dependencies. See
+  [Install from npm](README.md#install-from-npm).
 - **`EventCalendar`**: a planner for events, built on `@ui-sdk/core`'s `createSpans` and `stackSpans`. `view`
   (`v-model:view`) is `day`, `week`, `days` (`days` from `date`), `month` or `timeline`; the header's switch offers
   `views` (day, week and month, plus timeline when `resources` are given). `v-model` holds the events
@@ -256,6 +258,8 @@ page that handles Archive in `CrudBtns` or `MainBar`: check those before upgradi
   larger data.
 - Tooltip: a press closes a hover tooltip until the pointer leaves, so it never covers the menu the press opened;
   touch never opens a hover tooltip, keyboard focus still does.
+- Tooltip: closing a Dialog or Menu no longer opens the tooltip of the button that opened it when the focus returns
+  to it (on touch it stayed open until a tap elsewhere).
 - Dialog: a dialog with `noOverlay` leaves the page's scroll unlocked, and the page reserves the scrollbar's
   gutter, so locking the scroll no longer shifts it sideways.
 - Table: the `queryBuilder` prop is the initial query when neither the URL, the schema nor the state has one; the
