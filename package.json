@@ -2,8 +2,13 @@
   "name": "@gentl/ui",
   "type": "module",
   "private": true,
+  "description": "Nuxt layer with themed Vue components, styles and UI composables",
   "author": "Jakub Kylian <jacob.kylian@gmail.com>",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gentlsro/ui.git"
+  },
   "main": "./nuxt.config.ts",
   "gentl": {
     "nuxtLayer": {

@@ -2,6 +2,34 @@
 
 Nuxt layer with shared visual components, styles, and UI composition utilities.
 
+## Install from npm
+
+```sh
+bun add @gentl/nuxt-ui@next
+```
+
+```ts
+export default defineNuxtConfig({
+  extends: ['@gentl/nuxt-ui'],
+})
+```
+
+The package brings Utilities (`@gentl/nuxt-utilities`) and every dependency of both layers. The app lists:
+
+- `nuxt`, `vue` and, on Nuxt 5, `nitro` 3. While Vue 3.6 is a release candidate, also pin `vue` and each `@vue/*`
+  runtime and compiler package to one version in `overrides`.
+- The packages its own code imports, such as `zod`, at the version this layer depends on.
+- With Bun's isolated installs, `@iconify-json/<collection>` for icons loaded at runtime. The development server
+  looks for them from the app.
+
+Extend only the top layer: `@gentl/nuxt-extended-ui` brings UI, and UI brings Utilities. Remove the layers' submodules
+and Git pins from the app at the same time, since a package and a checkout of the same layer would both load.
+
+On Nuxt 5, set `experimental: { parallelBuild: false }`. Parallel client and server builds can fail in `@nuxt/fonts`
+while its cache is empty, for example in Docker.
+
+## Install from a checkout
+
 With sibling checkouts in `libs/UI` and `libs/Utilities`, add `extends: ['./libs/UI']`
 to the host's Nuxt config. Install the dependencies listed in UI's manifest in the
 host alongside Vue and Vue Router. These include the packages needed by Utilities.
