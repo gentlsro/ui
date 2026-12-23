@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'vue'
 
 // Constants
-import rawColors from '../constants/colors.json'
+import rawColors from '#build/gentl-ui/colors'
 
 const OKLCH_RE = /^oklch\(\s*([\d.]+)(%?)\s+([\d.]+)\s+([\d.]+)/i
 
@@ -47,7 +47,7 @@ function toHexPalette(obj: Record<string, unknown>): IPalette {
   ])) as IPalette
 }
 
-/** The theme palette (`colors.json`, written by the `tailwind` module) with every colour in hex */
+/** The theme palette (a build template of the `tailwind` module) with every colour in hex */
 export const colors = toHexPalette(rawColors as Record<string, unknown>)
 
 function addColorsToMap(obj: Record<string, unknown>, path: string[], map: Map<string, string>) {
@@ -232,7 +232,7 @@ export function useColors() {
   }
 
   /**
-   * Gets color from colors.json or falls back to they provided color
+   * Gets color from the theme palette or falls back to the provided color
    */
   function resolveColor(color: string) {
     return get(colors, color) ?? color

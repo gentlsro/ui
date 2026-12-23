@@ -1,4 +1,4 @@
-import { defu } from 'defu'
+import defu from 'defu'
 import { klona } from 'klona/full'
 import { skipHydrate } from 'pinia'
 import { uiConfig } from '$uiConfig'

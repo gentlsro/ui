@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
@@ -14,7 +14,7 @@ export type ModuleOptions = {
   /**
    * The brand and status colours, as hex. `primary`, `secondary`, `tertiary`, `positive`, `negative`, `warning` and
    * `info` become `rgb(var(--color-<name>-rgb, <channels>))`, so a scope can set the channels; the rest are used as
-   * they are. `useColors()` reads them too (`colors.json`)
+   * they are. `useColors()` reads them too
    */
   colors: Record<string, string>
   /** Also load gentl UI's old UnoCSS names (`app/css/legacy.css`) for templates that still use them */
@@ -22,6 +22,8 @@ export type ModuleOptions = {
 }
 
 const { resolve } = createResolver(import.meta.url)
+// Tailwind comes with this layer, and an app cannot always resolve it (Bun's isolated installs)
+const { resolve: resolvePackage } = createRequire(import.meta.url)
 
 /** Icon classes no source names literally: the locale flags (`nuxt.config`), the Stepper's default icons */
 const ICON_SAFELIST = ['i-emojione:flag-for-united-kingdom', 'i-emojione:flag-for-czechia', 'i-lucide:check', 'i-lucide:x']
@@ -70,8 +72,7 @@ const LEGACY_PALETTES = {
 
 /** Tailwind's palette as `{ red: { 50: 'oklch(…)', …, DEFAULT: <400> } }`, the shape `useColors()` reads */
 function paletteJson(colors: Record<string, string>) {
-  const require = createRequire(import.meta.url)
-  const theme = readFileSync(require.resolve('tailwindcss/theme.css'), 'utf8')
+  const theme = readFileSync(resolvePackage('tailwindcss/theme.css'), 'utf8')
   const palette: Record<string, string | Record<string, string>> = {}
 
   for (const [, name, shade, value] of theme.matchAll(/--color-([a-z]+)(?:-(\d+))?: ([^;]+);/g)) {
@@ -127,11 +128,11 @@ export default defineNuxtModule<ModuleOptions>({
       filename: 'gentl-ui/tailwind.css',
       write: true,
       getContents: () => [
-        '@import \'tailwindcss/theme.css\' layer(theme);',
+        `@import ${toEntry(resolvePackage('tailwindcss/theme.css'))} layer(theme);`,
         brandTheme(options.colors),
         ...layerStyles.map(path => `@import ${toEntry(path)};`),
         brandDerivedTheme(options.colors),
-        '@import \'tailwindcss/utilities.css\';',
+        `@import ${toEntry(resolvePackage('tailwindcss/utilities.css'))};`,
         ...roots.map(root => `@source ${toEntry(root)};`),
         // (`collapse` is the Collapse component's class, not `visibility: collapse`)
         '@source not inline(\'collapse\');',
@@ -139,8 +140,12 @@ export default defineNuxtModule<ModuleOptions>({
       ].join('\n'),
     })
 
-    // `useColors()` reads the palette in hex (`app/constants/colors.json`, not committed)
-    writeFileSync(resolve('../../app/constants/colors.json'), `${JSON.stringify(paletteJson(options.colors), null, 2)}\n`)
+    // `useColors()` reads the palette from the app's build directory: the layer can be an installed package
+    addTemplate({
+      filename: 'gentl-ui/colors.ts',
+      write: true,
+      getContents: () => `export default ${JSON.stringify(paletteJson(options.colors), null, 2)}\n`,
+    })
 
     // (two copies of Vite+'s core types compare too deep to check)
     addVitePlugin(tailwindcss() as unknown as Parameters<typeof addVitePlugin>[0])

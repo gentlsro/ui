@@ -6,8 +6,6 @@ import { dirname, join } from 'node:path'
 const { resolve } = createResolver(import.meta.url)
 const currentDir = resolve('..')
 
-const UI_CONFIG = '#build/uiConfig.ts'
-
 function setAliasPaths(nuxt: Nuxt, alias: string, tsPath: string) {
   nuxt.options.typescript.tsConfig ??= {}
   nuxt.options.typescript.tsConfig.compilerOptions ??= {}
@@ -98,7 +96,8 @@ defineOptions({ inheritAttrs: false })
       if (config.resolve) {
         config.resolve.alias = {
           ...config.resolve.alias,
-          $uiConfig: UI_CONFIG,
+          // Absolute, as worker builds do not resolve `#build` for an installed layer
+          $uiConfig: join(nuxt.options.buildDir, 'uiConfig.ts'),
         }
       }
     })

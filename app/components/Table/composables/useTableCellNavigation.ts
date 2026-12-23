@@ -467,7 +467,7 @@ export function useTableCellNavigation(
     const isModified = ev.ctrlKey || ev.metaKey
 
     if (ev.key === 'Escape') {
-      if (queuedCellKeys?.rowKey === key && queuedCellKeys.field === field) {
+      if (queuedCellKeys?.rowKey === key && queuedCellKeys?.field === field) {
         queuedCellKeys = undefined
       }
       ev.preventDefault()
