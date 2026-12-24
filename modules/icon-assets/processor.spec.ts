@@ -44,7 +44,7 @@ it('writes a standalone SVG once and points mask rules at it', () => {
   const [file] = files
 
   expect(files).toHaveLength(1)
-  expect(file).toMatch(/^lucide-check\.[\w-]{8}\.svg$/)
+  expect(file).toMatch(/^[\da-f]{10}\.svg$/)
   expect(readFileSync(join(directory, file!), 'utf8')).toBe(svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '))
   expect(first['--icon']).toBe(`url(/_icons/${file})`)
   expect(second).toEqual(first)
@@ -60,7 +60,7 @@ it('serves rewritten rules from the configured baseURL', () => {
 
   processIcon(rule, { ...meta, collection: 'emojione', name: 'flag-for-czechia' })
 
-  expect(rule.background).toMatch(/^url\(\/base\/_icons\/emojione-flag-for-czechia\.[\w-]{8}\.svg\) no-repeat$/)
+  expect(rule.background).toMatch(/^url\(\/base\/_icons\/[\da-f]{10}\.svg\) no-repeat$/)
   expect(rule['background-size']).toBe('100% 100%')
 })
 
@@ -75,7 +75,7 @@ it('leaves inline SVG in place when no app configured a directory', () => {
   process.env[ICON_ASSETS_DIRECTORY_ENV] = createDirectory()
   iconAssetProcessor(rule, meta)
 
-  expect(rule['--icon']).toMatch(/^url\(\/_icons\/lucide-check\.[\w-]{8}\.svg\)$/)
+  expect(rule['--icon']).toMatch(/^url\(\/_icons\/[\da-f]{10}\.svg\)$/)
 })
 
 it('publishes deterministic hashed assets and merges client/SSR mask/background metadata', () => {

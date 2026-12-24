@@ -83,20 +83,23 @@ function toStandaloneSvg(svg: string) {
 /**
  * Icon rules point at small SVG files instead of carrying the SVG inline, so
  * a browser fetches only the icons it renders instead of parsing every icon
- * used anywhere in the sources on every visit. File names carry a content
- * hash; the serving module sets long cache headers.
+ * used anywhere in the sources on every visit. A file is named by its content
+ * hash (`manifest.json` maps icon names to files); the serving module sets
+ * long cache headers.
  */
 export function createIconAssetProcessor(options: {
   directory: string
   baseURL?: string
 }): IIconAssetProcessor {
   const written = new Set<string>()
+  const listed = new Set<string>()
 
   return (cssObject, meta) => {
     const svg = toStandaloneSvg(meta.svg)
-    const hash = createHash('sha256').update(svg).digest('base64url').slice(0, 8)
-    const name = `${meta.collection}-${meta.name}`.replace(/[^\w-]/g, '_')
-    const file = `${name}.${hash}.svg`
+    // Only the hash: the icon's name would be its third copy in the stylesheet, after the class in two rules. (In hex:
+    // Nuxt leaves out public files whose name starts with `-`, which a base64url hash can)
+    const file = `${createHash('sha256').update(svg).digest('hex').slice(0, 10)}.svg`
+    const name = `${meta.collection}:${meta.name}`
 
     if (!written.has(file)) {
       mkdirSync(options.directory, { recursive: true })
@@ -107,12 +110,17 @@ export function createIconAssetProcessor(options: {
       }
 
       written.add(file)
+    }
+
+    // (per icon name: icons with the same SVG share one file)
+    if (!listed.has(name)) {
+      listed.add(name)
       // The runtime renderer can reuse the same content-hashed asset. Merge
       // entries produced by the client and SSR builds instead of replacing them.
       updateIconManifest({
         directory: options.directory,
         update: manifest => {
-          manifest[`${meta.collection}:${meta.name}`] = {
+          manifest[name] = {
             url: `${options.baseURL ?? ICON_ASSETS_BASE_URL}/${file}`,
             mode: typeof cssObject['--icon'] === 'string' ? 'mask' : 'background',
           }
