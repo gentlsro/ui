@@ -110,6 +110,13 @@ const localizedTimeParts = computed(() => {
   }
 })
 
+/** What is typed replaces the number; the field places its caret on the same click first */
+function selectTyped({ target }: MouseEvent) {
+  if (target instanceof HTMLInputElement) {
+    setTimeout(() => target.select())
+  }
+}
+
 function handlePickerHide() {
   isPickerActive.value = false
   emits('hide')
@@ -196,6 +203,7 @@ defineExpose({
     >
       <div
         class="flex flex-wrap items-center gap-x-2 px-1 py-2"
+        @click="selectTyped"
       >
         <TextInput
           layout="regular"
@@ -204,6 +212,7 @@ defineExpose({
           :mask="maskHours"
           :label="$t('general.hour', 2)"
           inputmode="decimal"
+          emit-on-blur
           :ui="{ control: 'w-full text-center' }"
           @update:model-value="setValue($event, 'h')"
         />
@@ -214,6 +223,7 @@ defineExpose({
           :mask="maskMinutes"
           :label="$t('general.minute', 2)"
           inputmode="decimal"
+          emit-on-blur
           :ui="{ control: 'w-full text-center' }"
           @update:model-value="setValue($event, 'm')"
         />
