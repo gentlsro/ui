@@ -117,6 +117,13 @@ function selectTyped({ target }: MouseEvent) {
   }
 }
 
+/** A typed number is written on blur, which a tap on a wheel does not cause everywhere (Safari) */
+function commitTyped() {
+  if (usedTouch.value && document.activeElement instanceof HTMLInputElement) {
+    document.activeElement.blur()
+  }
+}
+
 function handlePickerHide() {
   isPickerActive.value = false
   emits('hide')
@@ -235,6 +242,7 @@ defineExpose({
       class="flex items-center justify-center gap-x-2"
       :class="{ '[&_[data-slot=wheel-title]]:hidden!': usedTouch }"
       @mousedown.stop.prevent
+      @pointerdown="commitTyped"
     >
       <VerticalScrollPicker
         ref="hourEl"
@@ -302,6 +310,7 @@ defineExpose({
         v-if="shortcuts?.length"
         data-slot="shortcuts"
         class="flex min-w-0 flex-col gap-1 pt-2"
+        @pointerdown="commitTyped"
       >
         <span class="px-1 text-xs text-muted">{{ $t('general.shortcuts') }}</span>
         <HorizontalScroller
