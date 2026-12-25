@@ -563,6 +563,10 @@ const ui = computed(() => {
           </div>
         </div>
       </Transition>
+
+      <!-- The layers opened in the dialog teleport to its end: without a node of
+      its own there, Vue places the leaving content before one already gone -->
+      <span hidden />
     </dialog>
   </Teleport>
 </template>
