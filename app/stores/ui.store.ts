@@ -35,7 +35,10 @@ export const useUIStore = defineStore('__ui', () => {
   }
 
   const uiState = useCookie<IUIState>('__ui', {
-    default: getDefaultUIState,
+    serializer: 'json',
+    // Cloned: `useCookie` keeps the default as it is, and `defu` keeps references into `uiConfig`, which on the
+    // server every request shares
+    default: () => klona(getDefaultUIState()),
     domain: usePreferenceCookieDomain(),
     watch: true,
   })
