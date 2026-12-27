@@ -8,7 +8,6 @@ import { isTypeaheadKey } from '@ui-sdk/core'
 // Functions
 import { useSelector } from './composables/useSelector'
 import { useFieldUtils } from '../Field/functions/useFieldUtils'
-import { isInputFocusTarget } from '../Inputs/functions/useInputWrapperUtils'
 import { useInputValidationUtils } from '../Inputs/functions/useInputValidationUtils'
 
 // Store
@@ -44,8 +43,8 @@ const fieldEl = useTemplateRef('fieldEl')
 defineExpose({
   isTouched: () => isTouched.value,
   getInputElement: () => fieldEl.value?.controlElement,
-  focus: () => handleFocusOrClick(),
-  select: () => handleFocusOrClick(),
+  focus: () => focusAndOpen(),
+  select: () => focusAndOpen(),
   blur: () => isPickerActive.value = false,
   clear: () => {
     model.value = props.emptyValue
@@ -116,28 +115,19 @@ const {
   isTouched,
   getFieldProps,
   handleBlur,
-  handleFocusOrClick,
-  handleClickWrapper,
-  handlePointerDown,
+  focusAndOpen,
+  handleFocus,
+  handleMouseDown,
+  handleClick,
 } = useFieldUtils({
   props,
   emit: event => event === 'focus' ? emits('focus') : emits('blur'),
   getElement: () => fieldEl.value?.controlElement,
   menuElRef: reactive({ isOpen: isPickerActive, hide: () => isPickerActive.value = false }),
   onBeforeFocus: ev => {
-    if (isPreventNextFocus.value && ev instanceof FocusEvent) {
-      isPreventNextFocus.value = false
-
-      return { shouldFocus: false, shouldHideFloating: false }
-    }
-    isPreventNextFocus.value = false
-
-    // A click can finish after focus has already opened the menu and its search.
-    if (isPickerActive.value) {
-      return { shouldFocus: false, shouldHideFloating: false }
-    }
-
-    return onBeforeFocus?.(ev, isPickerActive) ?? {}
+    return isClosing() && ev instanceof FocusEvent
+      ? { shouldFocus: false, shouldHideFloating: false }
+      : onBeforeFocus?.(ev, isPickerActive)
   },
   onFocus: ev => onFocus ? onFocus(ev, isPickerActive) : isPickerActive.value = true,
 })
@@ -146,7 +136,7 @@ const fieldProps = getFieldProps(props)
 
 // Layout
 const {
-  isPreventNextFocus,
+  isClosing,
   hasContent,
   handleBeforeHide,
   handleBeforeShow,
@@ -189,24 +179,11 @@ function handleSelectorClick(ev: MouseEvent) {
     return
   }
 
-  // With the menu open, a click on the control closes it like a click anywhere else in the field;
-  // `handleClickWrapper` still skips the click that finishes the opening gesture
-  const isControlClick = ev.target instanceof Element && !!ev.target.closest('[data-slot="control"]')
-
-  if (isControlClick && !isPickerActive.value) {
-    handleFocusOrClick(ev)
-
-    return
-  }
-
-  handleClickWrapper(ev)
-}
-
-// A press on the field's padding focuses nothing, so the open menu's search would blur and close the menu, and the
-// click that follows would open it again. Keep the focus in the menu: the click closes it
-function handleMouseDown(ev: MouseEvent) {
-  if (isPickerActive.value && isInputFocusTarget(ev.target as Element)) {
-    ev.preventDefault()
+  // The chips scroll in an area that takes the focus itself, still a click in it opens the menu
+  if (!isPickerActive.value && ev.target instanceof Element && ev.target.closest('[data-slot="control"]')) {
+    focusAndOpen(ev)
+  } else {
+    handleClick(ev)
   }
 }
 
@@ -254,8 +231,7 @@ function handleKeydown(ev: KeyboardEvent) {
     return
   }
 
-  isPreventNextFocus.value = false
-  handleFocusOrClick(ev)
+  focusAndOpen(ev)
 }
 
 // Options: the parent's options become the internal ones, also when the parent changes its array in place (`push`),
@@ -285,7 +261,7 @@ const placement = ref(mergedProps.value?.menuProps?.placement ?? 'bottom')
 
 // The field's own parts toggle the menu themselves, so a press on them is not outside it
 const ignoredEls = computed(() => [
-  `#${inputId}-wrapper :is([data-slot="prepend"], [data-slot="field"], [data-slot="loading"], [data-slot="append"])`,
+  `#${inputId}-wrapper [data-focusable]`,
 ])
 
 const menuProps = computed(() => {
@@ -418,9 +394,8 @@ if (props.immediateFetch && mergedProps.value.loadData?.fnc) {
     :control-attrs
     :data-state="isPickerActive ? 'open' : 'closed'"
     data-onboarding="selector"
-    @focus="handleFocusOrClick"
+    @focus="handleFocus"
     @keydown="handleKeydown"
-    @pointerdown="handlePointerDown"
     @mousedown="handleMouseDown"
     @blur="handleControlBlur"
     @click="handleSelectorClick"

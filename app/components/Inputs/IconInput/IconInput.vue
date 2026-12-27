@@ -48,8 +48,8 @@ const {
   isTouched,
   handleBlur,
   handleKeydown,
-  handleClickWrapper,
-  handleFocusOrClick,
+  handleClick,
+  handleFocus,
   handleMouseDown,
   focus,
   select,
@@ -134,7 +134,8 @@ defineExpose({
     :has-content
     :ui="mergedProps.ui"
     .focus="focus"
-    @click="handleClickWrapper"
+    @mousedown="handleMouseDown"
+    @click="handleClick"
   >
     <template
       v-if="$slots.label"
@@ -182,8 +183,7 @@ defineExpose({
         :name="name || path || label || placeholder"
         :class="inputClass"
         v-bind="{ ...ariaProps, ...inputProps }"
-        @mousedown="handleMouseDown"
-        @focus="handleFocusOrClick"
+        @focus="handleFocus"
         @blur="handleBlur"
         @keydown="handleKeydown"
       >

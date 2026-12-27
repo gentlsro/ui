@@ -215,6 +215,7 @@ defineExpose({ element: wrapperEl })
         v-if="label"
         data-slot="label-container"
         class="input-wrapper__label"
+        data-focusable
       >
         <slot
           name="label"

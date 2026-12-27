@@ -87,8 +87,9 @@ const {
   blur,
   clear,
   getInputElement,
-  handleClickWrapper,
-  handleFocusOrClick,
+  handleClick,
+  handleFocus,
+  handleMouseDown,
   handleBlur,
   handleKeydown,
   isBlurred,
@@ -254,7 +255,8 @@ defineExpose({
     :has-content="!hasNoValue"
     :ui="mergedProps.ui"
     .focus="focus"
-    @click="handleClickWrapper"
+    @mousedown="handleMouseDown"
+    @click="handleClick"
   >
     <!-- Label -->
     <template
@@ -302,7 +304,7 @@ defineExpose({
         class="flex-1"
         :class="inputClass"
         v-bind="{ ...ariaProps, ...spinbuttonProps, ...inputProps }"
-        @focus="handleFocusOrClick"
+        @focus="handleFocus"
         @blur="handleBlur"
         @keydown="handleInputKeydown"
         @beforeinput="handleBeforeInput"

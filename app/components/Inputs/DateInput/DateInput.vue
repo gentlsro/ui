@@ -209,9 +209,9 @@ const {
   label,
   isBlurred,
   isTouched,
-  handleFocusOrClick,
+  handleFocus,
   handleMouseDown,
-  handleClickWrapper,
+  handleClick,
   focus,
   select,
   handleBlur,
@@ -244,10 +244,6 @@ const pickerKeyboard = usePickerKeyboard({
   focusCalendar: () => pickerEl.value?.focus(),
   pickerId: () => inputId,
   getInput: () => el.value,
-  onFocused: () => {
-    isBlurred.value = false
-    isTouched.value ||= !props.disabled && !props.readonly
-  },
 })
 
 function handleKeydown(event: KeyboardEvent) {
@@ -299,7 +295,8 @@ defineExpose({
     :has-content
     :ui="mergedProps.ui"
     .focus="focus"
-    @click="handleClickWrapper"
+    @mousedown="handleMouseDown"
+    @click="handleClick"
   >
     <!-- Label -->
     <template
@@ -341,8 +338,7 @@ defineExpose({
           ...(hasNoValue && { color: 'var(--placeholder-color)' }),
         }"
         v-bind="{ ...ariaProps, ...inputProps }"
-        @mousedown="handleMouseDown"
-        @focus="handleFocusOrClick"
+        @focus="handleFocus"
         @blur="handleInputBlur"
         @keydown="handleKeydown"
       >

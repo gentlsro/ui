@@ -84,23 +84,15 @@ const referenceEl = shallowRef<HTMLElement>()
 const isPickerActive = ref(false)
 const menuProxyEl = useTemplateRef('menuProxyEl')
 
-// A year change inside the menu moves focus to the YearSelector, so returning
-// focus after the pick fires a focus event whose deferred onFocus would reopen
-// the picker
-let isReturningFocus = false
-
 function handleMonthSelect() {
   isPickerActive.value = false
-  isReturningFocus = true
-  fieldEl.value?.focus()
-  nextTick(() => isReturningFocus = false)
+
+  if (fieldEl.value?.controlElement) {
+    restoreFocus(fieldEl.value.controlElement)
+  }
 }
 
-function handleFieldFocus(ev?: PointerEvent | FocusEvent) {
-  if (isReturningFocus) {
-    return
-  }
-
+function handleOpen(ev?: PointerEvent | FocusEvent) {
   if (onFocus) {
     onFocus(ev, isPickerActive)
   } else {
@@ -117,17 +109,18 @@ function handleClear() {
 const {
   inputId,
   getFieldProps,
-  handleFocusOrClick,
-  handleClickWrapper,
-  handlePointerDown,
+  focusAndOpen,
+  handleFocus,
+  handleMouseDown,
+  handleClick,
   handleBlur,
 } = useFieldUtils({
   props,
   emit: event => event === 'focus' ? emits('focus') : emits('blur'),
   menuElRef: menuProxyEl,
   getElement: () => fieldEl.value?.controlElement,
-  onBeforeFocus: ev => onBeforeFocus?.(ev, isPickerActive) ?? {},
-  onFocus: handleFieldFocus,
+  onBeforeFocus: ev => onBeforeFocus?.(ev, isPickerActive),
+  onFocus: handleOpen,
 })
 
 const fieldProps = getFieldProps(props)
@@ -163,10 +156,10 @@ watch(
     class="year-month-selector"
     :ui="mergedProps.ui"
     :has-content="!!model"
-    .focus="handleFocusOrClick"
-    @pointerdown="handlePointerDown"
-    @click="handleClickWrapper"
-    @focus="handleFocusOrClick"
+    .focus="focusAndOpen"
+    @mousedown="handleMouseDown"
+    @click="handleClick"
+    @focus="handleFocus"
     @blur="handleBlur"
   >
     <span>

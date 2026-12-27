@@ -50,8 +50,9 @@ const {
   isTouched,
   handleBlur,
   handleKeydown,
-  handleClickWrapper,
-  handleFocusOrClick,
+  handleClick,
+  handleFocus,
+  handleMouseDown,
   focus,
   select,
   blur,
@@ -142,7 +143,8 @@ defineExpose({
     :data-focused="!isBlurred || undefined"
     :has-content
     .focus="focus"
-    @click="handleClickWrapper"
+    @mousedown="handleMouseDown"
+    @click="handleClick"
   >
     <!-- Label -->
     <template
@@ -185,7 +187,7 @@ defineExpose({
         class="flex-1"
         :class="[inputClass, { 'custom-enter': !!customEnter }]"
         v-bind="{ ...ariaProps, ...inputProps }"
-        @focus="handleFocusOrClick"
+        @focus="handleFocus"
         @blur="handleBlur"
         @keydown="handleKeydown"
         @keypress.enter="$emit('enter', $event)"

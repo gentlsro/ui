@@ -49,8 +49,9 @@ const {
   getInputElement,
   handleBlur,
   handleKeydown,
-  handleClickWrapper,
-  handleFocusOrClick,
+  handleClick,
+  handleFocus,
+  handleMouseDown,
   elMask,
 } = useInputUtils({
   emit: emits,
@@ -116,7 +117,8 @@ defineExpose({
     :has-content
     :ui="wrapperUi"
     .focus="focus"
-    @click="handleClickWrapper"
+    @mousedown="handleMouseDown"
+    @click="handleClick"
   >
     <!-- Label -->
     <template
@@ -155,7 +157,7 @@ defineExpose({
         :rows="rows"
         :class="[inputClass, textareaClass]"
         v-bind="{ ...ariaProps, ...inputProps }"
-        @focus="handleFocusOrClick"
+        @focus="handleFocus"
         @blur="handleBlur"
         @keydown="handleKeydown"
       />

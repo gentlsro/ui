@@ -2,8 +2,9 @@
 import type { IInputUtilsOptions } from '../types/input-utils-options.type'
 
 // Functions
-import { isInputFocusTarget, useInputWrapperUtils } from './useInputWrapperUtils'
+import { useInputWrapperUtils } from './useInputWrapperUtils'
 import { useInputMask } from './useInputMask'
+import { useFieldFocus } from '../../Field/functions/useFieldFocus'
 
 export function useInputUtils(options: IInputUtilsOptions) {
   const {
@@ -39,9 +40,6 @@ export function useInputUtils(options: IInputUtilsOptions) {
     }, delay)
     timers.add(timer)
   }
-  const isTouched = ref(false)
-  let isInternalFocus = false
-  let skipNextInputClick = false
 
   // A cell always commits on blur (or Enter): its edits often rewrite a whole document
   const isEmitOnBlur = () => !!props.emitOnBlur || props.variant === 'cell'
@@ -114,9 +112,6 @@ export function useInputUtils(options: IInputUtilsOptions) {
 
   // Layout
   const inputId = props.id ?? useId()
-  const isBlurred = ref(true)
-
-  const menuEl = computed(() => toValue(menuElRef))
 
   const label = computed(() => {
     if (typeof props.label === 'function') {
@@ -157,6 +152,26 @@ export function useInputUtils(options: IInputUtilsOptions) {
     }
   }
 
+  const {
+    isBlurred,
+    isTouched,
+    isTapping,
+    handleMouseDown,
+    handleFocus,
+    handleClick,
+  } = useFieldFocus({
+    props,
+    menuElRef,
+    preventFocusOnTouch,
+    getElement: () => inputElement.value,
+    focusElement: () => focus(true),
+    open: () => toValue(menuElRef)?.show(),
+    onFocus: ev => {
+      emit('focus')
+      onFocus?.(uiStore.lastPointerDownType === 'touch' ? 'touch' : 'mouse', ev)
+    },
+  })
+
   const blur = () => {
     isBlurred.value = true
     inputElement.value?.blur()
@@ -167,7 +182,7 @@ export function useInputUtils(options: IInputUtilsOptions) {
     originalModel.value = props.emptyValue
 
     const restoreFocus = shouldFocusAfterClear
-      ?? (!isBlurred.value && !(preventFocusOnTouch && isTouchInteraction()))
+      ?? (!isBlurred.value && !isTapping())
 
     if (restoreFocus) {
       defer(focus)
@@ -179,35 +194,6 @@ export function useInputUtils(options: IInputUtilsOptions) {
   }
 
   function handleBlur(ev: FocusEvent) {
-    const relatedTarget = ev.relatedTarget as HTMLElement
-    const lastTarget = uiStore.lastPointerDownEl
-    const isProgrammatic = uiStore.activeElement === document.body
-
-    const isFocusable = isInputFocusTarget(lastTarget)
-
-    const isSameWrapper = inputElement.value?.closest('.wrapper__body') === lastTarget?.closest('.wrapper__body')
-    const relatedTargetWrapper = relatedTarget?.closest('.wrapper__body')
-    const inputWrapper = inputElement.value?.closest('.wrapper__body')
-    const isRelatedTargetFocusable = !relatedTarget
-      || relatedTargetWrapper === inputWrapper
-
-    // We prevent the blur event when clicking on focusable elements
-    // in the same wrapper
-    if (
-      isFocusable
-      && isSameWrapper
-      && isRelatedTargetFocusable
-      && !isProgrammatic
-      && !(preventFocusOnTouch && isTouchInteraction())
-    ) {
-      ev.preventDefault()
-      isInternalFocus = true
-      focus()
-      isInternalFocus = false
-
-      return
-    }
-
     // Reset the `model` to its `lastValidValue` if it differs
     const isSame = isEqual(model.value, lastValidValue.value)
 
@@ -306,146 +292,6 @@ export function useInputUtils(options: IInputUtilsOptions) {
     }
   }
 
-  // In some cases, we click into the wrapper but not directly in the control
-  // element, so the `focus` does not get triggered. We need to handle this case manually
-  function handleClickWrapper(ev: MouseEvent) {
-    const target = ev.target as HTMLElement
-    const isFocusable = isInputFocusTarget(target)
-    const isTouchLabel = preventFocusOnTouch
-      && isTouchPointer(ev)
-      && target.closest('label')?.control === inputElement.value
-    const isInputTarget = target === inputElement.value
-
-    if (skipNextInputClick && isInputTarget) {
-      skipNextInputClick = false
-
-      return
-    }
-
-    skipNextInputClick = false
-
-    // A label's default click action focuses its associated input separately
-    // from mousedown. Handle this field's label without forwarding that focus.
-    if (isTouchLabel) {
-      ev.preventDefault()
-    }
-
-    if (menuEl.value?.isOpen) {
-      menuEl.value?.hide()
-    } else if (isFocusable || isTouchLabel) {
-      handleFocusOrClick(ev)
-    }
-  }
-
-  // Only `pointerdown` carries a reliable type: iOS Safari dispatches a tap's
-  // `click` as a PointerEvent with `pointerType: 'mouse'`, so later events in
-  // the same gesture read the type of the `pointerdown` that started it
-  function isTouchPointer(ev?: Event) {
-    if (ev instanceof PointerEvent) {
-      if (ev.pointerType === 'touch' || ev.pointerType === 'pen') {
-        return true
-      }
-
-      // A real mouse press must not reuse the preceding touch's history.
-      // The store records this pointerdown after the input handler runs.
-      if (ev.type !== 'click') {
-        return false
-      }
-    }
-
-    // WebKit can report pointerType="mouse" for a touch-generated click.
-    // Use the preceding pointerdown, but never classify focus or keyboard
-    // activation (detail=0) from that potentially stale pointer history.
-    return ev instanceof MouseEvent && ev.detail > 0 && isTouchInteraction()
-  }
-
-  function isTouchInteraction() {
-    const { lastPointerDownType, lastPointerDownEvent, lastKeydownEvent } = uiStore
-    const isTouch = lastPointerDownType === 'touch' || lastPointerDownType === 'pen'
-    const isKeyboardNewer = lastKeydownEvent
-      && lastKeydownEvent.timeStamp > (lastPointerDownEvent?.timeStamp ?? 0)
-
-    return isTouch && !isKeyboardNewer
-  }
-
-  // Both input event bindings need the same press bookkeeping: focus opens
-  // the picker before the gesture's click reaches the wrapper. Suppress that
-  // click's toggle, but keep later clicks on an already focused input working.
-  // Touch pickers bind mousedown so cancelling editable focus preserves the
-  // click in WebKit. They open on click, allowing scroll gestures to finish.
-  function handleInputPress(ev: MouseEvent) {
-    const isFocusPrevented = preventFocusOnTouch && isTouchPointer(ev)
-
-    skipNextInputClick = !isFocusPrevented
-      && !menuEl.value?.isOpen
-      && ev.target === inputElement.value
-      && document.activeElement !== inputElement.value
-
-    if (isFocusPrevented) {
-      ev.preventDefault()
-    }
-  }
-
-  // Click & focus handling
-  function handleFocusOrClick(ev?: Event) {
-    if (uiStore.hasUserLeftPage || isInternalFocus) {
-      return
-    }
-
-    const isSelectEvent = ev?.type === 'select'
-    const isFocusEvent = ev instanceof FocusEvent
-    // The focus coming back from the picker this input opened: the input is focused, the picker stays closed
-    const isRestore = isFocusEvent && isFocusRestore()
-
-    if (!props.disabled && !props.readonly && !isRestore) {
-      const shouldHideFloating = !props.noHideFloating
-
-      if (shouldHideFloating && (isFocusEvent || isSelectEvent)) {
-        // Only the overlays opened above the one the input is in (a menu, or a
-        // drawer that sits in a dialog)
-        const input = inputElement.value
-        const inputMenu = input && (getHideableLayerBelow(input) ?? input.closest('.floating-element'))
-
-        $hide({ all: true, ignoreUntilEl: props.hideUntilEl ?? inputMenu })
-      }
-
-      nextTick(() => {
-        menuEl.value?.show()
-      })
-    }
-
-    // In some cases, for example `DateInput`, we don't want to focus the input
-    // on mobile phones
-    const isTouchEvent = isTouchPointer(ev)
-    const isFocusPrevented = preventFocusOnTouch && isTouchEvent
-
-    // When event is not a `FocusEvent`, we focus it and align the cursor
-    const isInputFocused = uiStore.activeElement === inputElement.value
-
-    // We need to manually focus the input when necessary, ie. when the event
-    // would not focus the input automatically
-    if (
-      !isFocusEvent
-      && !isSelectEvent
-      && !isInputFocused
-      && !isFocusPrevented
-    ) {
-      isInternalFocus = true
-      focus(true)
-      isInternalFocus = false
-    }
-
-    if (isFocusPrevented) {
-      return
-    }
-
-    isBlurred.value = false
-    isTouched.value ||= !props.disabled && !props.readonly
-
-    emit('focus')
-    onFocus?.(isTouchEvent ? 'touch' : 'mouse', ev)
-  }
-
   // Autofocus on init (suppressed on phones to avoid popping the virtual keyboard uninvited)
   defer(() => {
     if (props.autofocus && shouldAutofocus(uiStore.lastPointerDownType)) {
@@ -527,9 +373,8 @@ export function useInputUtils(options: IInputUtilsOptions) {
     select,
     blur,
     getInputElement,
-    handleFocusOrClick,
-    handleMouseDown: handleInputPress,
-    handlePointerDown: handleInputPress,
-    handleClickWrapper,
+    handleMouseDown,
+    handleFocus,
+    handleClick,
   }
 }

@@ -9,7 +9,7 @@ import type { IDateTimeFullInputProps } from './types/date-time-full-input-props
 import { useInputUtils } from '../functions/useInputUtils'
 import { useInputValidationUtils } from '../functions/useInputValidationUtils'
 import { createDateTimeMask } from './functions/masked-datetime'
-import { focusWithoutOpening, PICKER_ICON_CLASS, usePickerKeyboard } from '../functions/picker-focus'
+import { PICKER_ICON_CLASS, usePickerKeyboard } from '../functions/picker-focus'
 import { useOverlayPresentation } from '../../../composables/useOverlayPresentation'
 
 // Constants
@@ -135,9 +135,9 @@ const {
   isBlurred,
   isTouched,
   elMask,
-  handleFocusOrClick,
-  handlePointerDown,
-  handleClickWrapper,
+  handleFocus,
+  handleMouseDown,
+  handleClick,
   focus,
   select,
   handleBlur,
@@ -214,11 +214,6 @@ function getTimeCursorPosition() {
   return datePattern.value.length + 1
 }
 
-function markFocused() {
-  isBlurred.value = false
-  isTouched.value ||= !props.disabled && !props.readonly
-}
-
 function placeCursorOnTime() {
   const input = getInputElement()
   const mask = elMask.value
@@ -227,9 +222,8 @@ function placeCursorOnTime() {
     return
   }
 
-  // The shared focus handler closes every open menu, so the caret moves without it
   if (document.activeElement !== input) {
-    focusWithoutOpening(input, markFocused)
+    restoreFocus(input)
   }
 
   mask.updateCursor(getTimeCursorPosition())
@@ -304,17 +298,6 @@ function handlePickerShow() {
   nextTick(() => pickerEl.value?.sync())
 }
 
-function handlePickerIconClick(ev: MouseEvent) {
-  if (isPickerActive.value) {
-    ev.preventDefault()
-    ev.stopPropagation()
-
-    return
-  }
-
-  isPickerActive.value = true
-}
-
 // Keyboard ~ Alt + ArrowDown moves into the calendar, Escape or a pick there comes back
 const pickerKeyboard = usePickerKeyboard({
   isOpen: () => isPickerActive.value,
@@ -322,7 +305,6 @@ const pickerKeyboard = usePickerKeyboard({
   focusCalendar: () => pickerEl.value?.focusCalendar(),
   pickerId: () => inputId,
   getInput: () => el.value,
-  onFocused: markFocused,
 })
 
 function handleKeydown(event: KeyboardEvent) {
@@ -354,7 +336,8 @@ defineExpose({
     :has-content
     :ui="mergedProps.ui"
     .focus="focus"
-    @click="handleClickWrapper"
+    @mousedown="handleMouseDown"
+    @click="handleClick"
   >
     <!-- Label -->
     <template
@@ -396,8 +379,7 @@ defineExpose({
           ...(hasNoValue && { color: 'var(--placeholder-color)' }),
         }"
         v-bind="{ ...ariaProps, ...inputProps }"
-        @mousedown="handlePointerDown"
-        @focus="handleFocusOrClick"
+        @focus="handleFocus"
         @blur="handleBlur"
         @keydown="handleKeydown"
       >
@@ -430,8 +412,6 @@ defineExpose({
           data-slot="picker-icon"
           class="i-lucide:calendar"
           :class="PICKER_ICON_CLASS"
-          @mousedown="handlePickerIconClick"
-          @click.stop.prevent
         />
 
         <InputClearBtn

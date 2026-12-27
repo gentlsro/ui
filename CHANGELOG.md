@@ -316,6 +316,11 @@ page that handles Archive in `CrudBtns` or `MainBar`: check those before upgradi
   moved it back. The table no longer logs `Query params change` to the console.
 - Table header filter menu: a filter whose value was typed and cleared just before the menu closed is removed
   with the other empty filters. The cleared value reached the filter after the menu closed and brought it back.
+- Picker inputs, Selector and YearMonthSelector: a click on any part of the field (text, padding, icon, label) opens
+  the picker and the next one closes it. A press on the padding around an open Selector closed the menu and opened it
+  again, and the label did nothing or opened and closed the picker at once. A press on the padding or an icon no longer
+  blurs the input, the DateTimeFullInput icon closes the picker too, and the first press anywhere in a small FileInput
+  opens the file dialog. `focus()` still opens the picker.
 - TimeInput: a second click on the clock icon closes the picker, like the DateInput and ColorInput icons. The
   picker did not get `ignoreClickOutside`, so the press closed it and the click opened it again.
 - CurrencyInput, DateInput and the other masked inputs with the default `emptyValue` no longer emit

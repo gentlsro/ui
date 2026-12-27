@@ -23,14 +23,16 @@ const emits = defineEmits<IFileInputEmits>()
 // Utils
 const {
   getFieldProps,
-  handleFocusOrClick,
+  handleFocus: handleFieldFocus,
   handleBlur,
-  handleClickWrapper,
-  handlePointerDown,
+  handleMouseDown,
+  handleClick,
 } = useFieldUtils({
   props,
   emit: event => event === 'focus' ? handleFocus() : emits('blur'),
-  onFocus: handleOpenDialog,
+  // Only a click opens the dialog
+  onBeforeFocus: ev => ({ shouldFocus: !(ev instanceof FocusEvent) }),
+  onFocus: () => openFileDialog(),
   getElement: () => fileFieldEl.value?.controlElement,
 })
 
@@ -63,12 +65,6 @@ const fieldProps = getFieldProps(props)
 
 defineExpose({ focus, blur, clear, getInputElement, isTouched })
 
-function handleOpenDialog(ev?: PointerEvent | FocusEvent) {
-  if (!(ev instanceof FocusEvent)) {
-    openFileDialog()
-  }
-}
-
 // Styles - append
 const appendClass = computed(() => inputAddonClass(mergedProps.value.ui))
 </script>
@@ -86,10 +82,10 @@ const appendClass = computed(() => inputAddonClass(mergedProps.value.ui))
     :class="{ 'dragged-over': isOverDropZone }"
     .focus="focus"
     @keydown="handleKeydown"
-    @focus="handleFocusOrClick"
+    @focus="handleFieldFocus"
     @blur="handleBlur"
-    @pointerdown="handlePointerDown"
-    @click="handleClickWrapper"
+    @mousedown="handleMouseDown"
+    @click="handleClick"
   >
     <template
       v-if="$slots.prepend"

@@ -177,8 +177,8 @@ const {
   blur,
   clear,
   getInputElement,
-  handleClickWrapper,
-  handleFocusOrClick,
+  handleClick,
+  handleFocus,
   handleMouseDown,
   handleBlur,
   handleKeydown: handleInputKeydown,
@@ -318,7 +318,8 @@ defineExpose({
     :has-content
     :ui="mergedProps.ui"
     .focus="focus"
-    @click="handleClickWrapper"
+    @mousedown="handleMouseDown"
+    @click="handleClick"
   >
     <!-- Label -->
     <template
@@ -360,8 +361,7 @@ defineExpose({
           ...(hasNoValue && { color: 'var(--placeholder-color)' }),
         }"
         v-bind="{ ...ariaProps, ...inputProps }"
-        @mousedown="handleMouseDown"
-        @focus="handleFocusOrClick"
+        @focus="handleFocus"
         @input="handleInput"
         @blur="handleBlur"
         @keydown="handleKeydown"

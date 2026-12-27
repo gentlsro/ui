@@ -34,34 +34,25 @@ export function useSelector(payload: {
   })
 
   // Picker
-  const isPreventNextFocus = ref(false)
-  let hideFocusGuardToken = 0
+  let isClosing = false
 
   function handleBeforeHide(payload?: { restoreFocus?: boolean }) {
     const element = getElement()
 
-    if (payload?.restoreFocus !== false) {
-      isPreventNextFocus.value = !!element && document.activeElement !== element
-      element?.focus()
+    if (element && payload?.restoreFocus !== false) {
+      restoreFocus(element)
     }
 
-    // `@ui-sdk/core` applies `:open="false"` on Vue's flush and may return focus to the control
-    // when focus moved to `document.body` (e.g. tapping outside on touch). Keep focus-reopen
-    // suppressed through that flush so a dismissed popover stays closed.
-    const token = ++hideFocusGuardToken
-    isPreventNextFocus.value = true
-    nextTick(() => {
-      if (hideFocusGuardToken === token) {
-        isPreventNextFocus.value = false
-      }
-    })
+    // `@ui-sdk/core` closes on Vue's flush and may return the focus to the control itself, when it got lost
+    // meanwhile (a tap outside): that focus must not open the menu again
+    isClosing = true
+    nextTick(() => isClosing = false)
 
     emits('picker-before-hide')
   }
 
   function handleBeforeShow() {
-    hideFocusGuardToken++
-    isPreventNextFocus.value = false
+    isClosing = false
     emits('picker-before-show')
   }
 
@@ -81,7 +72,7 @@ export function useSelector(payload: {
 
   return {
     hasContent,
-    isPreventNextFocus,
+    isClosing: () => isClosing,
     handleBeforeHide,
     handleBeforeShow,
     handleHide,
