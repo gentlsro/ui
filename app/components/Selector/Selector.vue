@@ -8,6 +8,7 @@ import { isTypeaheadKey } from '@ui-sdk/core'
 // Functions
 import { useSelector } from './composables/useSelector'
 import { useFieldUtils } from '../Field/functions/useFieldUtils'
+import { isInputFocusTarget } from '../Inputs/functions/useInputWrapperUtils'
 import { useInputValidationUtils } from '../Inputs/functions/useInputValidationUtils'
 
 // Store
@@ -199,6 +200,14 @@ function handleSelectorClick(ev: MouseEvent) {
   }
 
   handleClickWrapper(ev)
+}
+
+// A press on the field's padding focuses nothing, so the open menu's search would blur and close the menu, and the
+// click that follows would open it again. Keep the focus in the menu: the click closes it
+function handleMouseDown(ev: MouseEvent) {
+  if (isPickerActive.value && isInputFocusTarget(ev.target as Element)) {
+    ev.preventDefault()
+  }
 }
 
 // Moving on to another element (Tab) gives up a menu that still loads
@@ -412,6 +421,7 @@ if (props.immediateFetch && mergedProps.value.loadData?.fnc) {
     @focus="handleFocusOrClick"
     @keydown="handleKeydown"
     @pointerdown="handlePointerDown"
+    @mousedown="handleMouseDown"
     @blur="handleControlBlur"
     @click="handleSelectorClick"
   >
