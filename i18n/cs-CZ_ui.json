@@ -266,7 +266,8 @@
       "week": "Týden",
       "days": "Dny: {count}",
       "month": "Měsíc",
-      "timeline": "Časová osa"
+      "timeline": "Časová osa",
+      "resources": "Zdroje"
     }
   },
   "dateSelectors": {

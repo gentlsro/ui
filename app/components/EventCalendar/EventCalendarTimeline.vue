@@ -312,7 +312,7 @@ onBeforeUnmount(() => clearInterval(nowTimer))
           :data-resource="trackKeys[index]"
           :data-editable="context.isCreatable.value ? '' : undefined"
           :class="theme.timelineTrack({ class: ui?.timelineTrack })"
-          @pointerdown="context.isCreatable.value && spans.api.trackPointerdown($event, trackKeys[index]!)"
+          @pointerdown="context.pressTrack($event, trackKeys[index]!, spans)"
         >
           <div
             v-for="span in byTrack.get(trackKeys[index]!) ?? []"
@@ -343,7 +343,7 @@ onBeforeUnmount(() => clearInterval(nowTimer))
               :locked="isLocked(span)"
               :action="spans.api.action(spans.state.value, span.id)"
               :bind="el => bind(`span:${span.id}`, el, element => spans.api.bindSpan(element, span.id))"
-              @pointerdown="context.pointerdown($event); spans.api.spanPointerdown($event, span.id)"
+              @pointerdown="context.pressSpan($event, span, isLocked(span), spans)"
               @click="context.click($event, span.item)"
               @keydown="handleKeydown($event, span)"
             >

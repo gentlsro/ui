@@ -63,6 +63,8 @@ const {
   detailConfig,
   isRowExpanded,
   canExpandRow,
+  getColumnWidth,
+  hasRowActionsColumn,
 } = tableStore
 
 // Row detail: an open row's detail row follows it in the same virtual line (`keepMounted` keeps a closed one, hidden)
@@ -120,11 +122,18 @@ const scrollerProps = computed(() => {
   return rest
 })
 
-// With row detail, a line wraps its detail row under the row; the detail cell is as wide as the visible body
+// With row detail, a line wraps its detail row under the row; the detail cell is as wide as the visible body. The lines
+// are as wide as their columns, so that it stays in view (`sticky`) however far they scroll
 const scrollerUi = computed(() => {
   const ui = scrollerProps.value?.ui as Record<string, string | undefined> | undefined
 
-  return hasRowDetail.value ? { ...ui, row: [ui?.row, 'flex-wrap'].filter(Boolean).join(' ') } : ui
+  return hasRowDetail.value
+    ? {
+        ...ui,
+        row: [ui?.row, 'flex-wrap'].filter(Boolean).join(' '),
+        content: [ui?.content, !isCardView.value && 'min-w-(--table-columns-width)'].filter(Boolean).join(' '),
+      }
+    : ui
 })
 
 // While grouped (row view), the group row of the lines at the top stays pinned above them
@@ -134,6 +143,16 @@ const groupStickyIndices = computed(() => {
   }
 
   return bodyItems.value.flatMap((item, index) => getItemGroup(item) ? [index] : [])
+})
+
+const columnsWidth = computed(() => {
+  const widths = visibleColumns.value.map(getColumnWidth)
+
+  if (hasRowActionsColumn.value) {
+    widths.push('var(--table-row-actions-width, var(--table-default-row-actions-width))')
+  }
+
+  return `calc(${widths.join(' + ') || '0px'})`
 })
 
 const { width: viewportWidth } = useElementSize(() => virtualScrollEl.value?.element as HTMLElement | undefined)
@@ -206,7 +225,9 @@ useTableSelectionRange(tableStore)
     ref="virtualScrollEl"
     v-bind="scrollerProps"
     :ui="scrollerUi"
-    :style="hasRowDetail || isServerGrouped ? { '--table-viewport-width': `${viewportWidth}px` } : undefined"
+    :style="hasRowDetail || isServerGrouped
+      ? { '--table-viewport-width': `${viewportWidth}px`, '--table-columns-width': hasRowDetail ? columnsWidth : undefined }
+      : undefined"
     :rows="bodyItems"
     :sticky-indices="groupStickyIndices"
     :columns="isCardView ? undefined : visibleColumns"

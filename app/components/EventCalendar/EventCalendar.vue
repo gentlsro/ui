@@ -8,6 +8,7 @@ import type {
   IEventCalendarChange,
   IEventCalendarDay,
   IEventCalendarEvent,
+  IEventCalendarResource,
 } from './types/event-calendar-event.type'
 
 // Functions
@@ -53,6 +54,12 @@ defineSlots<{
   'day-rows'?: (props: { dates: string[] }) => any
   /** Column heading for the custom day-rows grid. */
   'day-header'?: (props: { day: Temporal.PlainDate, date: string, weekday: string }) => any
+  /** What a column of the vertical hours is headed by: a day, or a resource in the resources view */
+  'column-header'?: (props: { day: Temporal.PlainDate, date: string, resource: IEventCalendarResource | undefined }) => any
+  /** The heading over neighbouring resources with the same `group`, in the resources view */
+  'group-header'?: (props: { group: string, resources: IEventCalendarResource[] }) => any
+  /** The corner over the hours' labels */
+  'corner'?: () => any
   'day-start'?: (props: IEventCalendarDay) => any
   'day-end'?: (props: IEventCalendarDay) => any
   'footer'?: (props: { bookedMinutes: number, events: IEventCalendarEvent[] }) => any
@@ -107,6 +114,7 @@ function daysFrom(start: Temporal.PlainDate, count: number) {
 const stepDays = computed(() => {
   switch (view.value) {
     case 'day':
+    case 'resources':
       return 1
     case 'days':
       return Math.max(1, Math.floor(props.days ?? 3))
@@ -120,6 +128,7 @@ const stepDays = computed(() => {
 const days = computed(() => {
   switch (view.value) {
     case 'day':
+    case 'resources':
       return [anchor.value]
     case 'days': {
       const shown = daysFrom(anchor.value, stepDays.value).filter(isShownDay)
@@ -195,6 +204,8 @@ function viewLabel(value: EventCalendarView) {
       return $t('eventCalendar.views.days', { count: stepDays.value })
     case 'month':
       return $t('eventCalendar.views.month')
+    case 'resources':
+      return $t('eventCalendar.views.resources')
     default:
       return $t('eventCalendar.views.timeline')
   }
@@ -214,7 +225,7 @@ const title = computed(() => {
   const full = formatDay(last, { day: 'numeric', month: 'long', year: 'numeric' })
 
   if (first.equals(last)) {
-    return view.value === 'day' || view.value === 'timeline'
+    return view.value === 'day' || view.value === 'timeline' || view.value === 'resources'
       ? formatDay(first, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
       : full
   }
@@ -247,6 +258,8 @@ const theme = computed(() => eventCalendarTheme())
     :data-view="view"
     :data-readonly="readonly ? '' : undefined"
     :class="theme.base({ class: ui?.base })"
+    @touchmove="context.keepHold"
+    @contextmenu="context.blockTouchMenu"
   >
     <!-- Header -->
     <slot
@@ -405,9 +418,34 @@ const theme = computed(() => eventCalendarTheme())
 
     <EventCalendarHours
       v-else
-      :key="orientation"
+      :key="`${orientation}-${view === 'resources'}`"
       :days
+      :by-resource="view === 'resources'"
     >
+      <template
+        v-if="$slots.corner"
+        #corner
+      >
+        <slot name="corner" />
+      </template>
+      <template
+        v-if="$slots['column-header']"
+        #column-header="slotProps"
+      >
+        <slot
+          name="column-header"
+          v-bind="slotProps"
+        />
+      </template>
+      <template
+        v-if="$slots['group-header']"
+        #group-header="slotProps"
+      >
+        <slot
+          name="group-header"
+          v-bind="slotProps"
+        />
+      </template>
       <template
         v-if="$slots['day-start']"
         #day-start="slotProps"

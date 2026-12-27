@@ -92,7 +92,7 @@ export const tableTheme = tv({
     detailToggleHeader: 'flex size-6 items-center justify-center rounded-md text-faint hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-ink focus-visible:outline-solid',
     detailRow: 'flex basis-full',
     // (as wide as the visible body and fixed while the columns scroll; `data-width="content"` scrolls with them)
-    detailCell: 'sticky left-0 flex w-(--table-viewport-width,100%) basis-full border-b border-line/60 bg-surface-alt data-[width=content]:static data-[width=content]:w-full',
+    detailCell: 'sticky left-0 flex w-(--table-viewport-width,100%) shrink-0 border-b border-line/60 bg-surface-alt data-[width=content]:static data-[width=content]:w-full',
     // (the rule under the toggle leads down to the panel; `--table-detail-inset` lines it up with the first data column)
     detail: 'relative min-w-0 grow pt-0.5 pr-3 pb-3 pl-(--table-detail-inset,8px) before:absolute before:top-0 before:bottom-3.5 before:left-(--table-detail-rule) before:w-px before:bg-line before:content-[""] data-[no-rule]:before:hidden',
     detailPanel: 'rounded-lg bg-surface p-3 text-[0.8125rem] outline-1 outline-line/60 outline-solid dark:bg-darker',

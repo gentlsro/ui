@@ -73,6 +73,7 @@ const ui = computed(() => context.ui.value)
     :data-all-day="item?.allDay ? '' : undefined"
     :data-compact="compact ? '' : undefined"
     :data-disabled="locked ? '' : undefined"
+    :data-held="spanId && context.heldId.value === spanId ? '' : undefined"
     :class="context.eventClass(item)"
     :style="[context.eventStyle(item), context.dragStyleOf(spanId)]"
   >
