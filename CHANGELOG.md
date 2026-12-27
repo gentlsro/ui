@@ -258,6 +258,9 @@ page that handles Archive in `CrudBtns` or `MainBar`: check those before upgradi
   larger data.
 - Tooltip: a press closes a hover tooltip until the pointer leaves, so it never covers the menu the press opened;
   touch never opens a hover tooltip, keyboard focus still does.
+- Tooltip: with little room on the asked side (`left`, `right`), the bubble keeps its width and flips instead of
+  narrowing, and it no longer flickers over its trigger; when neither side fits, it opens above or below. A hover
+  bubble takes no pointer events.
 - Tooltip: closing a Dialog or Menu no longer opens the tooltip of the button that opened it when the focus returns
   to it (on touch it stayed open until a tap elsewhere).
 - Dialog: a dialog with `noOverlay` leaves the page's scroll unlocked, and the page reserves the scrollbar's

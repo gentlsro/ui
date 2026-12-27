@@ -32,12 +32,36 @@ function raise(el: HTMLElement | null | undefined) {
 watch(tooltipEl, raise, { flush: 'sync' })
 watch(() => active.value?.id, () => raise(tooltipEl.value), { flush: 'sync' })
 
+const COLLISION_PADDING = 8
+
+/**
+ * The asked placement, or `top` when neither the left nor the right of the target fits the bubble's own width.
+ * The bubble is never narrowed to the room on its side: its width would then depend on the side it lands on,
+ * and it would sit on its target for a frame each time it flips
+ */
+function resolvePlacement() {
+  const asked = parsePlacement(props.value?.placement, 'top')
+  const anchor = referenceEl.value
+  const bubble = tooltipEl.value
+
+  if ((asked.side !== 'left' && asked.side !== 'right') || !anchor || !bubble) {
+    return asked
+  }
+
+  const { left, right } = anchor.getBoundingClientRect()
+  const room = Math.max(left, document.documentElement.clientWidth - right)
+  const needed = bubble.offsetWidth + resolveOffset(props.value?.offset).sideOffset + COLLISION_PADDING
+
+  return room >= needed ? asked : parsePlacement('top')
+}
+
 const { placement } = usePopupPosition({
   anchor: () => referenceEl.value as HTMLElement | null | undefined,
   el: () => tooltipEl.value,
   options: () => ({
-    ...parsePlacement(props.value?.placement, 'top'),
+    ...resolvePlacement(),
     ...resolveOffset(props.value?.offset),
+    collisionPadding: COLLISION_PADDING,
     arrow: () => arrowEl.value,
     arrowPadding: 8,
   }),
@@ -48,7 +72,11 @@ const side = computed(() => parsePlacement(placement.value ?? props.value?.place
 
 const ui = computed(() => {
   const own = appearance.value?.ui
-  const theme = tooltipTheme({ side: side.value, plainFont: !!props.value?.noInheritFontStyle })
+  const theme = tooltipTheme({
+    side: side.value,
+    plainFont: !!props.value?.noInheritFontStyle,
+    hover: props.value?.mode === 'hover' && !props.value.manual,
+  })
 
   return {
     base: theme.base({ class: [appearance.value?.scopeClass, own?.base] }),
