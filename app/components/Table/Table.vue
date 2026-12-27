@@ -611,7 +611,9 @@ onMounted(() => {
 }
 
 /* Bordered tables frame the header, rows and totals as one rounded block */
-[data-bordered] > .table-grid > :deep(:is(.table-header, .table-content, .table-empty, .table-totals)) {
+[data-bordered]
+  > .table-grid
+  > :deep(:is(.table-header, .table-content, .table-skeleton, .table-empty, .table-totals)) {
   margin-inline: 0.75rem;
   border-inline: 1px solid color-mix(in srgb, var(--color-line) 60%, transparent);
 }
@@ -623,7 +625,9 @@ onMounted(() => {
 }
 
 /* Whichever block comes last closes the frame */
-[data-bordered] > .table-grid > :deep(:is(.table-content, .table-empty, .table-totals):not(:has(+ .table-totals))) {
+[data-bordered]
+  > .table-grid
+  > :deep(:is(.table-content, .table-skeleton, .table-empty, .table-totals):not(:has(+ .table-totals))) {
   margin-bottom: 0.5rem;
   border-bottom: 1px solid color-mix(in srgb, var(--color-line) 60%, transparent);
   border-bottom-left-radius: 0.5rem;

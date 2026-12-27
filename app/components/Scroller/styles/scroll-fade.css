@@ -60,8 +60,12 @@
     )
   );
   mask-repeat: no-repeat;
+}
 
-  @supports (animation-timeline: scroll()) {
+/* Only while something is cut off: Chromium keeps the last fade of a scroll timeline that has nothing left to scroll. */
+@supports (animation-timeline: scroll()) {
+  .scroller-horizontal.is-overflown > .content,
+  .scroller-vertical.is-overflown > .content {
     animation:
       scroller-fade-in 1ms ease-in-out both,
       scroller-fade-out 1ms ease-in-out both;

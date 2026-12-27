@@ -3,7 +3,7 @@ import { stackSpans } from '@ui-sdk/core'
 import type { Span, SpanAction, SpansReason } from '@ui-sdk/core'
 
 // Types
-import type { IEventCalendarDay, IEventCalendarEvent } from './types/event-calendar-event.type'
+import type { IEventCalendarDay, IEventCalendarEvent, IEventCalendarResource } from './types/event-calendar-event.type'
 
 // Functions
 import type { EventCalendarBarSpan } from './functions/event-calendar-bars'
@@ -25,9 +25,15 @@ type HourSpan = Span & {
 const props = defineProps<{
   /** The days shown, one track each */
   days: Temporal.PlainDate[]
+
+  /** The first day only, one track for each of the calendar's resources */
+  byResource?: boolean
 }>()
 
 defineSlots<{
+  'corner'?: () => any
+  'column-header'?: (props: { day: Temporal.PlainDate, date: string, resource: IEventCalendarResource | undefined }) => any
+  'group-header'?: (props: { group: string, resources: IEventCalendarResource[] }) => any
   'day-start'?: (props: IEventCalendarDay) => any
   'day-end'?: (props: IEventCalendarDay) => any
   'event'?: (props: {
@@ -49,7 +55,7 @@ const bodyEl = useTemplateRef<HTMLElement>('bodyEl')
 const { bind } = useSpanBindings()
 
 // createSpans binds its axis once. The parent remounts this view when orientation changes.
-const horizontal = calendar.orientation === 'horizontal'
+const horizontal = calendar.orientation === 'horizontal' && !props.byResource
 const axis = horizontal ? 'x' : 'y'
 const theme = eventCalendarTheme({ horizontal })
 const BAR_HEIGHT = 24
@@ -63,7 +69,62 @@ const firstMinute = computed(() => clamp(Math.floor(calendar.startHour), 0, 23) 
 const lastMinute = computed(() => Math.max(clamp(Math.ceil(calendar.endHour), 1, 24) * 60, firstMinute.value + 60))
 const hours = computed(() => (lastMinute.value - firstMinute.value) / 60)
 const hourMarks = computed(() => Array.from({ length: hours.value }, (_, index) => firstMinute.value + index * 60))
-const dayKeys = computed(() => props.days.map(day => day.toString()))
+
+// Columns (rows when horizontal) ~ a day each, or a resource each on one day; the key is the spans' track
+const columns = computed(() => {
+  if (!props.byResource) {
+    return props.days.map(day => ({ key: day.toString(), day, date: day.toString(), resource: undefined, startsGroup: false }))
+  }
+
+  const day = props.days[0]!
+  const resources = calendar.resources ?? []
+
+  return resources.map((resource, index) => ({
+    key: String(resource.id),
+    day,
+    date: day.toString(),
+    resource: resource as IEventCalendarResource | undefined,
+    startsGroup: index > 0 && resource.group !== resources[index - 1]!.group,
+  }))
+})
+
+const columnByKey = computed(() => new Map(columns.value.map(column => [column.key, column])))
+
+/** Neighbouring resources of one group, under its heading */
+const groups = computed(() => {
+  const result: { group: string, resources: IEventCalendarResource[] }[] = []
+
+  for (const { resource, startsGroup } of columns.value) {
+    if (!resource) {
+      continue
+    }
+
+    if (startsGroup || !result.length) {
+      result.push({ group: resource.group ?? '', resources: [] })
+    }
+
+    result.at(-1)!.resources.push(resource)
+  }
+
+  return result
+})
+
+function percentOf(minute: number) {
+  return (minute - firstMinute.value) / (lastMinute.value - firstMinute.value) * 100
+}
+
+/** A resource's closures within the day's shown hours */
+const closuresByKey = computed(() => new Map(columns.value.map(({ key, day, resource }) => {
+  const midnight = day.toPlainDateTime()
+  const minuteOf = (date: Datetime) => toZonedDateTime(date, { timeZone: context.timeZone.value })?.toPlainDateTime().since(midnight).total({ unit: 'minute' })
+
+  return [key, (resource?.closures ?? []).flatMap(({ start, end, label }) => {
+    const from = Math.max(minuteOf(start) ?? 0, firstMinute.value)
+    const to = Math.min(minuteOf(end) ?? 0, lastMinute.value)
+
+    return to > from ? [{ key: `${from}-${to}`, label, style: { top: `${percentOf(from)}%`, height: `${percentOf(to) - percentOf(from)}%` } }] : []
+  })]
+})))
 
 const scaleEl = useTemplateRef<HTMLElement>('scaleEl')
 const { width: scaleWidth } = useElementSize(scaleEl)
@@ -85,8 +146,8 @@ const daySlots = computed<IEventCalendarDay[]>(() => props.days.map(day => ({
   ),
 })))
 
-function toZoned(day: string, minutes: number) {
-  const date = Temporal.PlainDate.from(day).add({ days: Math.floor(minutes / 1440) })
+function toZoned(track: string, minutes: number) {
+  const date = columnByKey.value.get(track)!.day.add({ days: Math.floor(minutes / 1440) })
   const rest = minutes % 1440
 
   return date.toZonedDateTime({
@@ -97,14 +158,12 @@ function toZoned(day: string, minutes: number) {
 
 const visibleItems = computed(() => context.itemsBetween(props.days[0]!, props.days.at(-1)!))
 
-// Timed events ~ a span's track is its day (`YYYY-MM-DD`), its start and end are minutes from midnight
+// Timed events ~ a span's track is its column's key (its day as `YYYY-MM-DD`, or its resource's ID), its start and end are minutes from midnight
 const hourSource = computed<HourSpan[]>(() => {
-  const shownDays = new Set(dayKeys.value)
-
   return visibleItems.value.flatMap(item => {
-    const track = item.firstDay.toString()
+    const track = props.byResource ? String(item.event.resourceId) : item.firstDay.toString()
 
-    if (item.bar || !shownDays.has(track)) {
+    if (item.bar || !columnByKey.value.has(track)) {
       return []
     }
 
@@ -134,9 +193,9 @@ function isLocked(span: HourSpan) {
 }
 
 function hourLabel(span: HourSpan) {
-  const day = Temporal.PlainDate.from(span.track)
+  const { day, resource } = columnByKey.value.get(span.track)!
 
-  return describe({ title: span.item?.event.title, firstDay: day, lastDay: day, startMinute: span.start, endMinute: span.end })
+  return describe({ title: span.item?.event.title, firstDay: day, lastDay: day, startMinute: span.start, endMinute: span.end, resource })
 }
 
 const hourSpans = useEventCalendarSpans<HourSpan>(() => hourSource.value, {
@@ -147,13 +206,28 @@ const hourSpans = useEventCalendarSpans<HourSpan>(() => hourSource.value, {
   minSize: () => Math.max(1, calendar.minDuration ?? calendar.step),
   maxSize: () => calendar.maxDuration ?? Infinity,
   overlap: calendar.overlap,
-  tracks: () => dayKeys.value,
+  tracks: () => columns.value.map(column => column.key),
+  allow: span => !isBlocked(span, span.track),
   size: () => (context.isCreatable.value && (calendar.defaultDuration ?? 0) > 0 ? calendar.defaultDuration : undefined),
   create: span => (context.isCreatable.value ? { ...span, id: generateUUID() } : null),
   disabled: isLocked,
   label: hourLabel,
   message: context.spansMessage,
   set: (value, details) => commitHours(value, details),
+})
+
+/** A resource the event may not move to */
+function isBlocked({ item }: HourSpan, track: string) {
+  const resource = columnByKey.value.get(track)?.resource
+
+  return !!item && !!resource && !!calendar.canMoveTo && String(item.event.resourceId) !== track && !calendar.canMoveTo(item.event, resource)
+}
+
+/** The event being moved: the columns it may not go to fade */
+const movedSpan = computed(() => {
+  const draft = hourSpans.state.value.draft
+
+  return draft?.action === 'move' ? draft.spans.find(span => span.id === draft.id) : undefined
 })
 
 function commitHours(value: HourSpan[], details: { id: string, action: SpanAction, reason: SpansReason }): boolean {
@@ -168,7 +242,7 @@ function commitHours(value: HourSpan[], details: { id: string, action: SpanActio
     return false
   }
 
-  const range = { start: toZoned(span.track, span.start), end: toZoned(span.track, span.end) }
+  const range = { start: toZoned(span.track, span.start), end: toZoned(span.track, span.end), resourceId: columnByKey.value.get(span.track)?.resource?.id }
 
   if (details.action === 'draw') {
     const created = context.create({ id: span.id, allDay: false, ...range }, details.reason)
@@ -187,7 +261,7 @@ function commitHours(value: HourSpan[], details: { id: string, action: SpanActio
 
 const hourLanes = computed(() => stackSpans(hourSpans.shown.value))
 
-const hoursByDay = computed(() => {
+const hoursByColumn = computed(() => {
   const result = new Map<string, HourSpan[]>()
 
   for (const span of hourSpans.shown.value) {
@@ -247,7 +321,7 @@ const barLaneCount = computed(() => {
   return Math.max(1, ...[...barLanes.value.values()].map(lane => lane.lanes))
 })
 
-const showAllDay = computed(() => barSource.value.length > 0 || context.isCreatable.value)
+const showAllDay = computed(() => barSource.value.length > 0 || (context.isCreatable.value && !props.byResource))
 
 function barStyle(span: EventCalendarBarSpan) {
   const lane = barLanes.value.get(span.id)?.lane ?? 0
@@ -296,6 +370,28 @@ const showNow = computed(() => {
     && nowMinute.value < lastMinute.value
 })
 
+/** How much of the hours is over, shaded in the resources view */
+const pastPercent = computed(() => {
+  const order = props.byResource && nowMinute.value !== undefined ? props.days[0]!.toString().localeCompare(context.todayKey.value) : 1
+
+  return order < 0 ? 100 : order > 0 ? 0 : Math.min(Math.max(percentOf(nowMinute.value!), 0), 100)
+})
+
+const isTodayShown = computed(() => props.days.some(day => day.toString() === context.todayKey.value))
+
+/** Days wider than the screen open on today, or on the first one */
+function scrollToToday() {
+  const body = bodyEl.value
+  const today = body?.querySelector<HTMLElement>('[data-slot=day][data-today]')
+  const times = body?.querySelector<HTMLElement>('[data-slot=times]')
+
+  if (body && times) {
+    body.scrollLeft = today ? today.offsetLeft - times.offsetWidth : 0
+  }
+}
+
+watch(() => props.days.join(), () => !horizontal && scrollToToday(), { flush: 'post' })
+
 onMounted(() => {
   updateNow()
   nowTimer = setInterval(updateNow, 60_000)
@@ -303,6 +399,8 @@ onMounted(() => {
   if (horizontal) {
     return
   }
+
+  scrollToToday()
 
   // Scroll to the given hour, the first event of the range, or the first hour
   const firstEvent = hourSource.value.reduce((min, span) => Math.min(min, span.start), Infinity)
@@ -321,8 +419,8 @@ onBeforeUnmount(() => clearInterval(nowTimer))
     ref="bodyEl"
     data-slot="body"
     :data-orientation="calendar.orientation"
-    :class="theme.body({ class: ui?.body })"
-    :style="{ '--days': days.length, '--hours': hours, '--hour-height': `${calendar.hourHeight}px` }"
+    :class="theme.body({ class: [!horizontal && 'flex flex-col', ui?.body] })"
+    :style="{ '--days': columns.length, '--hours': hours, '--hour-height': `${calendar.hourHeight}px` }"
   >
     <!-- Day headers and the all-day lane ~ each day's group carries its full name, so the headers are not read out -->
     <div
@@ -331,24 +429,60 @@ onBeforeUnmount(() => clearInterval(nowTimer))
       :class="theme.head({ class: ui?.head })"
     >
       <div
-        aria-hidden="true"
-        :class="theme.corner({ class: ui?.corner })"
-      />
+        :aria-hidden="$slots.corner ? undefined : true"
+        data-slot="corner"
+        :class="theme.corner({ class: [byResource && $slots['group-header'] && 'row-span-2', ui?.corner] })"
+      >
+        <slot name="corner" />
+      </div>
 
+      <template v-if="byResource && $slots['group-header']">
+        <div
+          v-for="({ group, resources }, index) in groups"
+          :key="`group-${index}`"
+          data-slot="group-header"
+          :data-group-start="index > 0 ? '' : undefined"
+          :class="theme.groupHeader({ class: ui?.groupHeader })"
+          :style="{ gridColumn: `span ${resources.length}` }"
+        >
+          <slot
+            name="group-header"
+            :group
+            :resources
+          />
+        </div>
+      </template>
+
+      <!-- (a heading of its own may hold a button) -->
       <div
-        v-for="(day, index) in days"
-        :key="`header-${dayKeys[index]}`"
+        v-for="{ key, day, date, resource, startsGroup } in columns"
+        :key="`header-${key}`"
         data-slot="day-header"
-        aria-hidden="true"
-        :data-today="dayKeys[index] === context.todayKey.value ? '' : undefined"
+        :aria-hidden="$slots['column-header'] ? undefined : true"
+        :data-today="!byResource && date === context.todayKey.value ? '' : undefined"
+        :data-group-start="startsGroup ? '' : undefined"
+        :data-blocked="movedSpan && isBlocked(movedSpan, key) ? '' : undefined"
         :class="theme.dayHeader({ class: ui?.dayHeader })"
       >
-        <span :class="theme.dayHeaderName({ class: ui?.dayHeaderName })">
-          {{ formatDay(day, { weekday: 'short' }) }}
-        </span>
-        <span :class="theme.dayHeaderNumber({ class: ui?.dayHeaderNumber })">
-          {{ day.day }}
-        </span>
+        <slot
+          name="column-header"
+          :day
+          :date
+          :resource
+        >
+          <span
+            v-if="resource"
+            class="truncate"
+          >{{ resource.label }}</span>
+          <template v-else>
+            <span :class="theme.dayHeaderName({ class: ui?.dayHeaderName })">
+              {{ formatDay(day, { weekday: 'short' }) }}
+            </span>
+            <span :class="theme.dayHeaderNumber({ class: ui?.dayHeaderNumber })">
+              {{ day.day }}
+            </span>
+          </template>
+        </slot>
       </div>
 
       <template v-if="showAllDay">
@@ -367,7 +501,7 @@ onBeforeUnmount(() => clearInterval(nowTimer))
           :data-editable="context.isCreatable.value ? '' : undefined"
           :class="theme.allDay({ class: ui?.allDay })"
           :style="{ height: `${barLaneCount * BAR_HEIGHT + 4}px` }"
-          @pointerdown="context.isCreatable.value && barSpansApi.api.trackPointerdown($event, ALL_DAY)"
+          @pointerdown="context.pressTrack($event, ALL_DAY, barSpansApi)"
         >
           <div
             v-for="span in barSpansApi.shown.value"
@@ -398,7 +532,7 @@ onBeforeUnmount(() => clearInterval(nowTimer))
               :locked="!!span.item?.locked || !context.isEditable.value"
               :action="barSpansApi.api.action(barSpansApi.state.value, span.id)"
               :bind="el => bind(`bar:${span.id}`, el, element => barSpansApi.api.bindSpan(element, span.id))"
-              @pointerdown="context.pointerdown($event); barSpansApi.api.spanPointerdown($event, span.id)"
+              @pointerdown="context.pressSpan($event, span, !!span.item?.locked || !context.isEditable.value, barSpansApi)"
               @click="context.click($event, span.item)"
               @keydown="handleKeydown($event, span, barSpansApi.api)"
             >
@@ -450,16 +584,25 @@ onBeforeUnmount(() => clearInterval(nowTimer))
         >
           <span class="block">{{ formatMinutes(minute, false) }}</span>
         </div>
+
+        <div
+          v-if="byResource && showNow && isTodayShown"
+          data-slot="now-label"
+          :class="theme.nowLabel({ class: ui?.nowLabel })"
+          :style="{ top: `${percentOf(nowMinute!)}%` }"
+        >
+          {{ formatMinutes(nowMinute!) }}
+        </div>
       </div>
 
       <template
-        v-for="(day, index) in days"
-        :key="dayKeys[index]"
+        v-for="({ key, day, date, resource, startsGroup }, index) in columns"
+        :key
       >
         <div
           v-if="horizontal"
           data-slot="day-start"
-          :data-today="dayKeys[index] === context.todayKey.value ? '' : undefined"
+          :data-today="date === context.todayKey.value ? '' : undefined"
           :class="theme.dayStart({ class: ui?.dayStart })"
         >
           <slot
@@ -473,18 +616,42 @@ onBeforeUnmount(() => clearInterval(nowTimer))
         </div>
 
         <div
-          :ref="el => bind(`track:${dayKeys[index]}`, el, element => hourSpans.api.bindTrack(element, dayKeys[index]!))"
+          :ref="el => bind(`track:${key}`, el, element => hourSpans.api.bindTrack(element, key))"
           data-slot="day"
           role="group"
-          :aria-label="context.dayLabel(day)"
-          :data-day="dayKeys[index]"
-          :data-today="dayKeys[index] === context.todayKey.value ? '' : undefined"
+          :aria-label="resource?.label ?? context.dayLabel(day)"
+          :data-day="date"
+          :data-resource="resource ? key : undefined"
+          :data-today="!byResource && date === context.todayKey.value ? '' : undefined"
+          :data-group-start="startsGroup ? '' : undefined"
+          :data-blocked="movedSpan && isBlocked(movedSpan, key) ? '' : undefined"
           :data-editable="context.isCreatable.value ? '' : undefined"
           :class="horizontal ? theme.dayTrack({ class: ui?.dayTrack }) : theme.day({ class: ui?.day })"
-          @pointerdown="context.isCreatable.value && hourSpans.api.trackPointerdown($event, dayKeys[index]!)"
+          @pointerdown="context.pressTrack($event, key, hourSpans)"
         >
           <div
-            v-for="span in hoursByDay.get(dayKeys[index]!) ?? []"
+            v-if="pastPercent"
+            data-slot="past"
+            aria-hidden="true"
+            :class="theme.past({ class: ui?.past })"
+            :style="{ height: `${pastPercent}%` }"
+          />
+
+          <div
+            v-for="closure in closuresByKey.get(key)"
+            :key="closure.key"
+            data-slot="closure"
+            :class="theme.closure({ class: ui?.closure })"
+            :style="closure.style"
+          >
+            <span
+              v-if="closure.label"
+              :class="theme.closureLabel({ class: ui?.closureLabel })"
+            >{{ closure.label }}</span>
+          </div>
+
+          <div
+            v-for="span in hoursByColumn.get(key) ?? []"
             :key="span.id"
             v-bind="hourSpans.api.spanAttrs(hourSpans.state.value, span.id)"
             :style="hourSpans.api.spanStyle(span, hourLanes.get(span.id))"
@@ -513,7 +680,7 @@ onBeforeUnmount(() => clearInterval(nowTimer))
               :locked="isLocked(span)"
               :action="hourSpans.api.action(hourSpans.state.value, span.id)"
               :bind="el => bind(`span:${span.id}`, el, element => hourSpans.api.bindSpan(element, span.id))"
-              @pointerdown="context.pointerdown($event); hourSpans.api.spanPointerdown($event, span.id)"
+              @pointerdown="context.pressSpan($event, span, isLocked(span), hourSpans)"
               @click="context.click($event, span.item)"
               @keydown="handleKeydown($event, span, hourSpans.api)"
             >
@@ -531,11 +698,12 @@ onBeforeUnmount(() => clearInterval(nowTimer))
 
           <!-- Now -->
           <div
-            v-if="showNow && dayKeys[index] === context.todayKey.value"
+            v-if="showNow && date === context.todayKey.value"
             data-slot="now"
+            :data-joined="byResource ? '' : undefined"
             aria-hidden="true"
             :class="horizontal ? theme.nowX({ class: ui?.nowX }) : theme.now({ class: ui?.now })"
-            :style="{ [horizontal ? 'left' : 'top']: `${((nowMinute! - firstMinute) / (lastMinute - firstMinute)) * 100}%` }"
+            :style="{ [horizontal ? 'left' : 'top']: `${percentOf(nowMinute!)}%` }"
           />
         </div>
 

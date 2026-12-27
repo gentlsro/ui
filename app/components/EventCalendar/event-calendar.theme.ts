@@ -22,25 +22,38 @@ export const eventCalendarTheme = tv({
     body: 'relative max-h-[600px] overflow-auto overscroll-contain',
     // (the hour views: the day headers and the all-day lane stick together above the hours)
     head: 'sticky top-0 z-20 grid min-w-fit grid-cols-[3.5rem_repeat(var(--days),minmax(7rem,1fr))] bg-surface',
-    grid: 'grid min-w-fit grid-cols-[3.5rem_repeat(var(--days),minmax(7rem,1fr))]',
+    // (fills a body taller than its hours: they stretch from `--hour-height` up)
+    grid: 'grid min-w-fit shrink-0 grow grid-cols-[3.5rem_repeat(var(--days),minmax(7rem,1fr))]',
     corner: 'sticky left-0 z-30 border-b border-line bg-surface',
     dayHeader: [
       'flex items-baseline gap-1.5 border-b border-l border-line bg-surface px-2 py-2 text-xs',
       'font-semibold tracking-wide text-subtle uppercase data-[today]:text-primary-ink',
+      'data-[group-start]:border-l-2 data-[group-start]:border-l-subtle/60 data-[blocked]:opacity-40',
     ].join(' '),
+    // (over the resources of one group)
+    groupHeader: 'flex min-w-0 items-center gap-2 border-l border-line bg-surface px-2 pt-2 text-xs data-[group-start]:border-l-2 data-[group-start]:border-l-subtle/60',
     dayHeaderName: '',
     dayHeaderNumber: 'text-sm text-ink',
-    allDayLabel: 'sticky left-0 z-30 flex items-start justify-end border-b border-line bg-surface pt-1.5 pr-2 text-[11px] leading-none text-subtle',
+    allDayLabel: 'sticky left-0 z-30 flex items-center justify-end border-b border-line bg-surface pr-1.5 text-[10.5px] leading-none tracking-tight whitespace-nowrap text-subtle',
     // (one track over every shown day; bars sit in lanes, `--lanes` tall)
     allDay: 'relative col-span-full col-start-2 min-h-7 border-b border-l border-line select-none data-[editable]:cursor-crosshair',
-    times: 'sticky left-0 z-10 bg-surface',
-    time: 'relative h-(--hour-height) pr-2 text-right font-mono text-[11px] leading-none text-subtle *:-translate-y-1/2 first:*:translate-y-1',
+    times: 'sticky left-0 z-10 flex flex-col bg-surface',
+    time: 'relative min-h-(--hour-height) grow basis-0 pr-2 text-right font-mono text-[11px] leading-none text-subtle *:-translate-y-1/2 first:*:translate-y-1',
     // (a track: the whole visible range, from the first to the last hour; the hour lines are its background)
     day: [
-      'relative h-[calc(var(--hours)*var(--hour-height))] touch-pan-x touch-pan-y border-l border-line select-none',
-      'bg-[linear-gradient(to_bottom,var(--color-line-soft)_1px,transparent_1px)] bg-size-[100%_var(--hour-height)]',
+      'relative min-h-[calc(var(--hours)*var(--hour-height))] touch-pan-x touch-pan-y border-l border-line select-none',
+      'bg-[linear-gradient(to_bottom,var(--color-line-soft)_1px,transparent_1px)] bg-size-[100%_calc(100%/var(--hours))]',
       'data-[today]:bg-primary-ink/[0.03] data-[editable]:cursor-crosshair',
+      'transition-opacity data-[group-start]:border-l-2 data-[group-start]:border-l-subtle/60 data-[blocked]:opacity-40',
     ].join(' '),
+    // (over the events, which fade with it; a dragged one lies above)
+    past: 'pointer-events-none absolute inset-x-0 top-0 z-[2] bg-surface-alt/60',
+    // (under the events: a booking made before the closure still shows)
+    closure: [
+      'pointer-events-none absolute inset-x-0 overflow-hidden px-2 py-1 text-[11px] leading-4 text-subtle',
+      'bg-[repeating-linear-gradient(135deg,color-mix(in_srgb,var(--color-ink)_9%,transparent)_0_1px,transparent_1px_7px)] bg-surface-alt',
+    ].join(' '),
+    closureLabel: 'line-clamp-2 rounded-sm bg-surface-alt',
     // Horizontal hours share a fluid middle column. The two outside columns size to their slots.
     dayRows: 'grid grid-cols-[auto_minmax(0,1fr)_auto]',
     dayStart: 'col-start-1 flex items-center gap-1.5 border-b border-line px-2 text-xs font-medium whitespace-nowrap data-[today]:text-primary-ink',
@@ -62,8 +75,8 @@ export const eventCalendarTheme = tv({
       'group-data-[dragging]/span:cursor-grabbing group-data-[dragging]/span:opacity-95 group-data-[dragging]/span:shadow-consistent-lg',
       'group-data-[dragging]/span:transition-none group-data-[resizing]/span:transition-none',
       'group-data-[resizing]/span:shadow-consistent-md group-data-[drawing]/span:opacity-80',
-      // (an event that can change takes every touch, so a finger drags it instead of scrolling the day)
-      'touch-none data-[disabled]:cursor-default data-[disabled]:touch-auto',
+      // (a finger scrolls from an event too, and picks it up once it rests on it)
+      'touch-pan-x touch-pan-y data-[held]:scale-[1.03] data-[held]:shadow-consistent-lg data-[disabled]:cursor-default',
       'data-[compact]:pt-0',
     ].join(' '),
     // (what the event shows, the #event slot or the title and time; it fills the event and fades out over its bottom padding, so
@@ -86,13 +99,15 @@ export const eventCalendarTheme = tv({
     edge: 'absolute inset-x-0 z-[2] h-1.5 cursor-ns-resize',
     // (the end and start strips of a bar, or of a timeline event)
     edgeX: 'absolute inset-y-0 z-[2] w-1.5 cursor-ew-resize @max-[1.25rem]/hour-event:hidden',
-    now: 'pointer-events-none absolute inset-x-0 z-[5] h-0.5 -translate-y-1/2 bg-danger before:absolute before:top-1/2 before:-left-1 before:size-2 before:-translate-y-1/2 before:rounded-full before:bg-danger',
+    now: 'pointer-events-none absolute inset-x-0 z-[5] h-0.5 -translate-y-1/2 bg-danger before:absolute before:top-1/2 before:-left-1 before:size-2 before:-translate-y-1/2 before:rounded-full before:bg-danger data-[joined]:before:hidden',
+    // (the time itself, at the start of a line across every column)
+    nowLabel: 'absolute right-1 z-[1] -translate-y-1/2 rounded-sm bg-danger px-1 py-0.5 font-mono text-[11px] leading-none text-white',
     nowX: 'pointer-events-none absolute inset-y-0 z-[5] w-0.5 -translate-x-1/2 bg-danger',
     // Month
-    month: 'flex min-w-[42rem] flex-col',
+    month: 'flex min-h-full min-w-[42rem] flex-col',
     monthWeekdays: 'sticky top-0 z-20 grid grid-cols-[repeat(var(--days),minmax(0,1fr))] border-b border-line bg-surface',
     monthWeekday: 'px-2 py-1.5 text-xs font-semibold tracking-wide text-subtle uppercase',
-    monthWeek: 'relative grid grid-cols-[repeat(var(--days),minmax(0,1fr))] border-b border-line last:border-b-0',
+    monthWeek: 'relative grid shrink-0 grow basis-0 grid-cols-[repeat(var(--days),minmax(0,1fr))] border-b border-line last:border-b-0',
     monthDay: [
       'flex flex-col items-start border-l border-line px-1 pt-1 first:border-l-0',
       'data-[outside]:bg-surface-alt data-[outside]:text-subtle',

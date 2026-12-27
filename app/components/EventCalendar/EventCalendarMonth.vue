@@ -45,7 +45,22 @@ const rootEl = useTemplateRef<HTMLElement>('rootEl')
 const { bind } = useSpanBindings()
 
 const BAR_HEIGHT = 22
-const limit = computed(() => Math.max(1, calendar.monthEventLimit ?? 3))
+const WEEKDAYS_HEIGHT = 30
+/** A week's height besides its events: the day numbers and the room under the last one */
+const WEEK_CHROME = 36
+const minLimit = computed(() => Math.max(1, typeof calendar.monthEventLimit === 'number' ? calendar.monthEventLimit : 3))
+const { height: rootHeight } = useElementSize(rootEl)
+
+const limit = computed(() => {
+  if (calendar.monthEventLimit !== 'auto') {
+    return minLimit.value
+  }
+
+  // As many as fit in the stretched weeks, above their "+N more"
+  const weekHeight = (rootHeight.value - WEEKDAYS_HEIGHT) / props.weeks.length
+
+  return Math.max(minLimit.value, Math.floor((weekHeight - WEEK_CHROME) / BAR_HEIGHT) - 1)
+})
 const weekKeys = computed(() => props.weeks.map((_, index) => `week-${index}`))
 const columns = computed(() => props.weeks[0]?.length ?? 7)
 
@@ -212,7 +227,7 @@ useEventListener(globalThis.window, 'blur', () => spans.api.cancel())
         role="group"
         :aria-label="weekLabel(week)"
         :class="theme.monthWeek({ class: ui?.monthWeek })"
-        :style="$slots['month-day'] ? undefined : { minHeight: `${(limit + 1) * BAR_HEIGHT + 36}px` }"
+        :style="$slots['month-day'] ? undefined : { minHeight: `${(minLimit + 1) * BAR_HEIGHT + WEEK_CHROME}px` }"
       >
         <!-- Days -->
         <div
@@ -259,7 +274,7 @@ useEventListener(globalThis.window, 'blur', () => spans.api.cancel())
           data-slot="month-track"
           :data-editable="context.isCreatable.value ? '' : undefined"
           :class="theme.monthTrack({ class: ui?.monthTrack })"
-          @pointerdown="context.isCreatable.value && spans.api.trackPointerdown($event, weekKeys[weekIndex]!)"
+          @pointerdown="context.pressTrack($event, weekKeys[weekIndex]!, spans)"
         >
           <template
             v-for="span in byWeek.get(weekKeys[weekIndex]!) ?? []"
@@ -293,7 +308,7 @@ useEventListener(globalThis.window, 'blur', () => spans.api.cancel())
                 :locked="!!span.item?.locked || !context.isEditable.value"
                 :action="spans.api.action(spans.state.value, span.id)"
                 :bind="el => bind(`span:${span.id}`, el, element => spans.api.bindSpan(element, span.id))"
-                @pointerdown="context.pointerdown($event); spans.api.spanPointerdown($event, span.id)"
+                @pointerdown="context.pressSpan($event, span, !!span.item?.locked || !context.isEditable.value, spans)"
                 @click="context.click($event, span.item)"
                 @keydown="handleKeydown($event, span)"
               >

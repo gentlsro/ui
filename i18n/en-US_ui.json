@@ -266,7 +266,8 @@
       "week": "Week",
       "days": "{count} days",
       "month": "Month",
-      "timeline": "Timeline"
+      "timeline": "Timeline",
+      "resources": "Resources"
     }
   },
   "dateSelectors": {

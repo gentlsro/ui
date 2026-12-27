@@ -25,6 +25,9 @@ export function useEventCalendarSpans<S extends Span>(
   source: () => S[],
   options: Omit<SpansOptions<EventCalendarSpansState<S>, S>, 'key' | 'draft' | 'set'> & {
     set: (value: S[], details: Parameters<SpansOptions<EventCalendarSpansState<S>, S>['set']>[1]) => boolean
+
+    /** Whether a span may move to its new track; without it, to any */
+    allow?: (span: S) => boolean
   },
 ) {
   const state = shallowRef<EventCalendarSpansState<S>>({ spans: source(), draft: null })
@@ -39,6 +42,13 @@ export function useEventCalendarSpans<S extends Span>(
       )
 
       if (!changed.length) {
+        return
+      }
+
+      // (over a track it may not go to, it stays at its last place)
+      const moved = patch.draft?.action === 'move' ? patch.draft.spans.find(item => item.id === patch.draft!.id) : undefined
+
+      if (moved && options.allow && !options.allow(moved)) {
         return
       }
 
@@ -125,6 +135,53 @@ export function useEventCalendarSpans<S extends Span>(
 
   watch(source, spans => store.set({ spans }), { flush: 'sync' })
 
+  function commit(value: S[], details: Parameters<typeof options.set>[1]) {
+    const span = value.find(item => item.id === details.id)
+
+    if (separate && span && details.action !== 'delete' && !isSpanFree(value, span)) {
+      return false
+    }
+
+    if (span && details.action === 'move' && options.allow && !options.allow(span)) {
+      return false
+    }
+
+    const before = state.value.spans
+    const accepted = options.set(value, details)
+
+    // The model may already have come back through `source` (a synchronous v-model); its spans win over `value`,
+    // whose ids may be stale (a drawn span, a bar that moved to another week)
+    if (accepted && state.value.spans === before) {
+      store.set({ spans: value })
+    }
+
+    return accepted
+  }
+
+  /** Adds a span of the default size at a held touch, as a mouse click on the track does */
+  function createAt(event: PointerEvent, track: string, el: HTMLElement) {
+    const size = options.size?.()
+
+    if (size === undefined) {
+      return
+    }
+
+    const min = options.min?.() ?? 0
+    const max = options.max?.() ?? 100
+    const step = options.step?.() ?? 1
+    const rect = el.getBoundingClientRect()
+    const fraction = options.axis === 'x'
+      ? (event.clientX - rect.left) / rect.width
+      : (event.clientY - rect.top) / rect.height
+    const at = min + Math.floor(fraction * (max - min) / step) * step
+    const start = Math.max(min, Math.min(at, max - size))
+    const span = options.create?.({ id: '', track, start, end: start + size })
+
+    if (span) {
+      commit([...state.value.spans, span], { reason: 'drag', event, id: span.id, action: 'draw' })
+    }
+  }
+
   const api = createSpans<EventCalendarSpansState<S>, S>(
     { store: store as any, onDestroy: cleanup => cleanups.push(cleanup) },
     {
@@ -132,29 +189,12 @@ export function useEventCalendarSpans<S extends Span>(
       overlap: true,
       key: 'spans',
       draft: 'draft',
-      set: (value, details) => {
-        const span = value.find(item => item.id === details.id)
-
-        if (separate && span && details.action !== 'delete' && !isSpanFree(value, span)) {
-          return false
-        }
-
-        const before = state.value.spans
-        const accepted = options.set(value, details)
-
-        // The model may already have come back through `source` (a synchronous v-model); its spans win over `value`,
-        // whose ids may be stale (a drawn span, a bar that moved to another week)
-        if (accepted && state.value.spans === before) {
-          store.set({ spans: value })
-        }
-
-        return accepted
-      },
+      set: commit,
     },
   )
 
   /** The spans as they show now, a dragged one included */
   const shown = computed(() => api.spans(state.value))
 
-  return { api, state, shown }
+  return { api, state, shown, createAt }
 }

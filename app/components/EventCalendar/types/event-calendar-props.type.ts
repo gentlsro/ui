@@ -12,6 +12,11 @@ import type { DayEnum } from '#layers/utilities/app/enums/day.enum'
 
 export type IEventCalendarProps = {
   /**
+   * In the resources view, whether an event may move to a resource. The others fade while it is dragged. Without it, to any
+   */
+  canMoveTo?: (event: IEventCalendarEvent, resource: IEventCalendarResource) => boolean
+
+  /**
    * Builds the event a drag (or a click, see `defaultDuration`) on empty time draws. Return `null` to draw nothing.
    * Without it, a drawn event is `{ id: <uuid>, title: 'New event' }`. Only with `creatable`
    */
@@ -89,9 +94,9 @@ export type IEventCalendarProps = {
   modelValue?: IEventCalendarEvent[]
 
   /**
-   * How many event bars a month day shows before `+N more`
+   * How many event bars a month day shows before `+N more`; `auto` as many as the calendar's height fits, at least 3
    */
-  monthEventLimit?: number
+  monthEventLimit?: number | 'auto'
 
   /**
    * Hides the header with the range and its navigation
@@ -120,7 +125,7 @@ export type IEventCalendarProps = {
   readonly?: boolean
 
   /**
-   * The rows of the timeline view. Its events are those whose `resourceId` names one
+   * The rows of the timeline view and the columns of the resources view. Their events are those whose `resourceId` names one
    */
   resources?: IEventCalendarResource[]
 
@@ -155,7 +160,7 @@ export type IEventCalendarProps = {
   utc?: boolean
 
   /**
-   * What the calendar shows (`v-model:view`): `day`, `week`, `days`, `month` or `timeline`
+   * What the calendar shows (`v-model:view`): `day`, `week`, `days`, `month`, `timeline` or `resources`
    */
   view?: EventCalendarView
 

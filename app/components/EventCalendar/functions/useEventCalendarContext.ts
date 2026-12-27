@@ -50,6 +50,15 @@ export type EventCalendarLabelParts = {
   resource?: IEventCalendarResource
 }
 
+/** What a view's spans (`useEventCalendarSpans`) do with a press */
+type SpansPress = {
+  api: {
+    spanPointerdown: (event: PointerEvent, id: string) => void
+    trackPointerdown: (event: PointerEvent, track: string) => void
+  }
+  createAt: (event: PointerEvent, track: string, el: HTMLElement) => void
+}
+
 type ChangeDetails = { action: EventCalendarAction, reason: EventCalendarReason }
 
 export type EventCalendarContext = ReturnType<typeof createEventCalendarContext>
@@ -122,7 +131,12 @@ export function createEventCalendarContext(options: ContextOptions) {
   }
 
   function formatTimeRange(startMinute: number, endMinute: number) {
-    return `${formatMinutes(startMinute)}–${formatMinutes(endMinute)}`
+    const start = formatMinutes(startMinute)
+    const end = formatMinutes(endMinute)
+    const period = is12h.value && endMinute < 1440 ? / [AP]M$/.exec(end)?.[0] : undefined
+
+    // (`8:00–9:00 AM`: the half of the day once, when both times share it)
+    return `${period && start.endsWith(period) ? start.slice(0, -period.length) : start}–${end}`
   }
 
   function dayLabel(day: Temporal.PlainDate) {
@@ -392,6 +406,94 @@ export function createEventCalendarContext(options: ContextOptions) {
     pointer = { x: event.clientX, y: event.clientY }
   }
 
+  // Touch ~ a swipe scrolls wherever it starts, so a finger or a pen has to rest first: on an event to pick it up, on
+  // empty time to add one there
+  const HOLD_MS = 400
+  const HOLD_SLOP = 8
+  const heldId = shallowRef<string>()
+  let holding: { isHeld: boolean, stop: () => void } | undefined
+
+  function isTouch(event: PointerEvent) {
+    return event.pointerType === 'touch' || event.pointerType === 'pen'
+  }
+
+  /** Runs `start` at once for a mouse, and once the finger has rested in place for a touch */
+  function hold(event: PointerEvent, start: () => void, spanId?: string) {
+    if (!isTouch(event)) {
+      start()
+
+      return
+    }
+
+    holding?.stop()
+
+    const listeners = new AbortController()
+    const { signal } = listeners
+    const current = {
+      isHeld: false,
+      stop() {
+        clearTimeout(timer)
+        listeners.abort()
+        heldId.value = undefined
+        holding = undefined
+      },
+    }
+    const timer = setTimeout(() => {
+      current.isHeld = true
+      heldId.value = spanId
+      globalThis.navigator.vibrate?.(10)
+      start()
+    }, HOLD_MS)
+
+    holding = current
+
+    window.addEventListener('pointermove', move => {
+      const isSwipe = Math.hypot(move.clientX - event.clientX, move.clientY - event.clientY) > HOLD_SLOP
+
+      if (!current.isHeld && isSwipe) {
+        current.stop()
+      }
+    }, { capture: true, passive: true, signal })
+    globalThis.addEventListener('pointerup', current.stop, { capture: true, signal })
+    globalThis.addEventListener('pointercancel', current.stop, { capture: true, signal })
+    // (an event dragged to another day gets a new element: its touch stays with the old one, off the page)
+    event.target?.addEventListener('touchmove', keepHold, { passive: false, signal })
+  }
+
+  /** A press on an event: moves it or pulls its edge */
+  function pressSpan(event: PointerEvent, span: { id: string }, isLocked: boolean, spans: SpansPress) {
+    pointerdown(event)
+
+    if (!isLocked) {
+      hold(event, () => spans.api.spanPointerdown(event, span.id), span.id)
+    }
+  }
+
+  /** A press on empty time: a mouse draws an event or clicks one, a held touch adds one of the default size */
+  function pressTrack(event: PointerEvent, track: string, spans: SpansPress) {
+    // (the events' own presses pass through here as well)
+    if (!isCreatable.value || (event.target as HTMLElement | null)?.closest('[data-span-id]')) {
+      return
+    }
+
+    const el = event.currentTarget as HTMLElement
+
+    hold(event, () => isTouch(event) ? spans.createAt(event, track, el) : spans.api.trackPointerdown(event, track))
+  }
+
+  /** Once held, the finger moves the event, not the page, and opens no context menu */
+  function keepHold(event: Event) {
+    if (holding?.isHeld && event.cancelable) {
+      event.preventDefault()
+    }
+  }
+
+  function blockTouchMenu(event: Event) {
+    if (holding) {
+      event.preventDefault()
+    }
+  }
+
   function trackPointer(event: PointerEvent) {
     pointer = { x: event.clientX, y: event.clientY }
   }
@@ -506,7 +608,10 @@ export function createEventCalendarContext(options: ContextOptions) {
   }
 
   if (getCurrentScope()) {
-    onScopeDispose(stopDragging)
+    onScopeDispose(() => {
+      holding?.stop()
+      stopDragging()
+    })
   }
 
   function dragStyleOf(spanId: string | undefined) {
@@ -608,7 +713,11 @@ export function createEventCalendarContext(options: ContextOptions) {
     create,
     remove,
     markDragged,
-    pointerdown,
+    heldId,
+    pressSpan,
+    pressTrack,
+    keepHold,
+    blockTouchMenu,
     dragging,
     dragStyleOf,
     click,

@@ -14,10 +14,20 @@ export type EventCalendarVariant = 'soft' | 'solid' | 'outline' | 'striped'
  * - `days`: `days` days' hours, from `date`
  * - `month`: the month's weeks, events as bars on their days
  * - `timeline`: the `resources` as rows and time across them, for `timelineDays` days
+ * - `resources`: one day's hours, a column for each of the `resources`
  */
-export type EventCalendarView = 'day' | 'week' | 'days' | 'month' | 'timeline'
+export type EventCalendarView = 'day' | 'week' | 'days' | 'month' | 'timeline' | 'resources'
 
-/** A row of the timeline view: a person, a room, a machine… */
+/** Time a resource can't be used, hatched under its events in the resources view */
+export type IEventCalendarClosure = {
+  start: Datetime
+  end: Datetime
+
+  /** Why, written over it */
+  label?: string
+}
+
+/** A row of the timeline view, or a column of the resources view: a person, a room, a machine… */
 export type IEventCalendarResource = {
   id: string | number
 
@@ -26,6 +36,12 @@ export type IEventCalendarResource = {
 
   /** The colour of its events that set none, like an event's `color` */
   color?: ControlColor
+
+  /** Neighbours that share it stand together in the resources view, with a stronger line before the next group */
+  group?: string
+
+  /** When it can't be used, in the resources view */
+  closures?: IEventCalendarClosure[]
 
   /** Anything else the app keeps on the resource */
   [key: string]: any
@@ -52,7 +68,7 @@ export type IEventCalendarEvent = {
   /** Takes whole days, without times: shown in the all-day lane and as bars in the month */
   allDay?: boolean
 
-  /** The timeline row it belongs to */
+  /** The resource it belongs to: its row in the timeline, its column in the resources view */
   resourceId?: string | number
 
   /**
@@ -109,6 +125,6 @@ export type IEventCalendarRange = {
   /** Drawn in the all-day lane or the month: whole days. `start` and `end` are then midnights, `end` exclusive */
   allDay: boolean
 
-  /** The timeline row it was drawn on */
+  /** The resource it was drawn on, in the timeline and the resources view */
   resourceId?: string | number
 }

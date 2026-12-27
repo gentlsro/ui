@@ -499,6 +499,11 @@ function getRowStyle(item: VirtualItem) {
 </template>
 
 <style scoped>
+/* The virtualizer keeps the rows in place when one above them changes its height; the browser would move them again */
+[data-slot='virtual-scroller'] {
+  overflow-anchor: none;
+}
+
 /* The row geometry (the look is in the theme). `virtual-scroll*` and `content-row` stay as unstyled hooks */
 [data-slot='row'] {
   transform: translate3d(var(--translate3D, 0, 0, 0));
