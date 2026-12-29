@@ -4,6 +4,16 @@ Nuxt layer with shared visual components, styles, and UI composition utilities.
 
 Add it to `extends` in `nuxt.config.ts`. Depends on **Gentl Utilities**.
 
+UI loads Utilities itself, from its `2.3` branch. To use another branch, tag or commit, set `GENTL_UTILITIES_REF`
+in the project's `.env` or in the environment (CI, Docker build):
+
+```sh
+GENTL_UTILITIES_REF=35196718dae7245031482b3fcb1afba92dee0d48
+```
+
+It has no effect when a local `../Utilities` folder is used (or `VITE_MONOREPO=true`). Do not also list Utilities in
+the project's own `extends` with another ref: Nuxt would load both versions.
+
 ## Extending config
 
 Create `app/ui-config.ts` and export a default via `extendUIConfig`.

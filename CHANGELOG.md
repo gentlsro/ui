@@ -37,6 +37,8 @@ in filter strings, which reaches every backend that parses `filters` / `qb`.
 
 ### Added
 
+- **`GENTL_UTILITIES_REF`**: a project can choose the branch, tag or commit of Utilities that UI loads, in its `.env`
+  or the environment. The default stays the `2.3` branch.
 - **`ChipInput`**: free values as chips inside the field. Enter, Tab or leaving the field adds what was typed,
   Backspace in an empty field removes the last chip, and a pasted list splits on new lines, tabs and `;` (texts also
   on `,`). With a number `dataType`, each value is parsed by the locale and a comma never splits. The Table filter

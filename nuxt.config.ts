@@ -16,7 +16,8 @@ const { resolve } = createResolver(import.meta.url)
 const hasUtilitiesLib = isMonorepo || existsSync(resolve('../Utilities'))
 
 export default defineNuxtConfig({
-  extends: hasUtilitiesLib ? ['../Utilities'] : ['github:gentlsro/Utilities#2.3'],
+  // `GENTL_UTILITIES_REF`: the branch, tag or commit of Utilities a project wants instead of the default
+  extends: hasUtilitiesLib ? ['../Utilities'] : [`github:gentlsro/Utilities#${env.GENTL_UTILITIES_REF || '2.3'}`],
 
   modules: [
     '@nuxtjs/i18n',
