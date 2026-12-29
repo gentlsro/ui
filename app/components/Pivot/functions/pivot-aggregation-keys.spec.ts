@@ -15,13 +15,6 @@ beforeAll(async () => {
   vi.stubGlobal('SummaryEnum', summary)
   vi.stubGlobal('getDateTypes', () => ['date', 'dateSimple', 'datetime', 'datetimeSimple'])
   vi.stubGlobal('getNumberDataTypes', () => ['number', 'numberSimple'])
-  vi.stubGlobal('getDateSimpleValue', (value: any) => {
-    const date = value instanceof Date ? value : new Date(value)
-
-    return Number.isNaN(date.getTime())
-      ? Number.NaN
-      : Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate())
-  })
   transformModule = await import('./pivot-transform-data-core')
 })
 
@@ -82,8 +75,9 @@ function getCell(
   return row ? getPivotValueCells(result, row).find(predicate) : undefined
 }
 
-const JAN_15 = String(Date.UTC(2024, 0, 15))
-const JAN_16 = String(Date.UTC(2024, 0, 16))
+// `dateSimple` keys are local midnights
+const JAN_15 = String(new Date(2024, 0, 15).getTime())
+const JAN_16 = String(new Date(2024, 0, 16).getTime())
 
 describe('pivot aggregation keys', () => {
   it('aggregates values under a date row field', () => {
@@ -158,7 +152,7 @@ describe('pivot aggregation keys', () => {
       .filter(item => item.rowItem.kind === 'data')
       .map(item => item.groupPath[0])
 
-    expect(dataRowPaths).toEqual([String(Date.UTC(1999, 11, 31)), JAN_15, JAN_16])
+    expect(dataRowPaths).toEqual([String(new Date(1999, 11, 31).getTime()), JAN_15, JAN_16])
   })
 
   it('keeps paths distinct when keys contain path separators', () => {
