@@ -93,6 +93,7 @@ in filter strings, which reaches every backend that parses `filters` / `qb`.
 
 ### Performance
 
+- The Table has one copy button that moves to the hovered cell, instead of a hidden one in every cell.
 - Mounted rows only re-render when their own data changes. Previously every virtual scroll
   update, and every re-render of the Table, re-rendered all mounted rows (forwarded dynamic
   slots). Scrolling ~10 rows went from 1,334 row renders to 10.

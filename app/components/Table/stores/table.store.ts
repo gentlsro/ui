@@ -3,6 +3,7 @@ import type { ITableProps } from '../types/table-props.type'
 import type { ITableTotal } from '../types/table-total.type'
 import type { ITableLayout } from '../types/table-layout.type'
 import type { ITableSortItem } from '../types/table-sort-item.type'
+import type { ITableCopyCell } from '../types/table-copy-cell.type'
 import type { ITableStateColumn } from '../types/table-state-column.type'
 import type { IQueryBuilderRow } from '../../QueryBuilder/types/query-builder-row-props.type'
 import type { ITableEmitFncs } from '../types/table-emit-fncs.type'
@@ -133,6 +134,9 @@ const [
       getColumnWidth,
       frozenOffsets,
       getFrozenStyle,
+
+      // Copying
+      copyCell,
 
       // Selection
       selection,
@@ -687,6 +691,11 @@ const [
   })
   // !SECTION
 
+  // SECTION Copying
+  // The hovered cell, which the table's single copy button moves to
+  const copyCell = shallowRef<ITableCopyCell>()
+  // !SECTION
+
   // SECTION Editing
   const rowEditConfig = ref<ITableProps['rowEdit']>(tableProps?.rowEdit)
   const selectedCell = ref<{ rowKey: unknown, field: string }>()
@@ -1081,6 +1090,9 @@ const [
     getColumnWidth,
     frozenOffsets,
     getFrozenStyle,
+
+    // Copying
+    copyCell,
 
     // Selection
     selection,

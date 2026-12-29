@@ -48,18 +48,6 @@ const props = defineProps<IProps>()
 const { currentLocaleCode } = useLocale()
 
 // Helpers
-function handleCopyBtnFormat(value: any) {
-  if (typeof value === 'object') {
-    try {
-      return JSON.stringify(value, null, 2)
-    } catch {
-      return value
-    }
-  } else {
-    return value
-  }
-}
-
 function isSelected(row: IItem) {
   const key = selectionConfig.value?.selectionKey ?? rowKey.value
 
@@ -85,6 +73,7 @@ const {
   emits,
   rowClickable,
   customData,
+  copyCell,
 } = tableStore
 
 // Table slots
@@ -364,6 +353,26 @@ function handleSelectToggle(row: IItem, ev?: MouseEvent) {
 function handleRowClick(payload: { row: IItem, ev?: MouseEvent }) {
   if (rowClickable.value) {
     emits.value.rowClick(payload)
+  }
+}
+
+// Copying
+function getCopyableColumn(field?: string) {
+  const { row, columns } = rowDataArray.value[0] ?? {}
+  const column = columns?.find(col => col.column.field === field)
+
+  const isCopyable = props.showCopyBtn && column && !column.column.noCopyBtn && !column.column.isHelperCol
+    && !isEditingRow(row) && !getCellEdit(row, column.column.field)
+
+  return isCopyable ? column : undefined
+}
+
+function handlePointerOver(ev: PointerEvent) {
+  const rowEl = ev.currentTarget as HTMLElement
+  const el = Array.from(rowEl.children).find(child => child.contains(ev.target as Node)) as HTMLElement | undefined
+
+  if (props.showCopyBtn && el?.dataset.field && el !== copyCell.value?.el) {
+    copyCell.value = { el, getColumn: () => getCopyableColumn(el.dataset.field) }
   }
 }
 
@@ -690,6 +699,7 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
     :to="to?.(rowDataArray[0].row, { rowKey })"
     @click="handleRowClick({ row: rowDataArray[0].row, ev: $event })"
     @keydown="handleRowEditKeydown(rowDataArray[0].row, $event)"
+    @pointerover="handlePointerOver"
   >
     <div
       v-for="column in rowDataArray[0].columns"
@@ -808,17 +818,6 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
         @click.stop.prevent="handleEditCell(rowDataArray[0], column)"
         @dblclick.stop.prevent
       />
-
-      <CopyBtn
-        v-if="showCopyBtn && !column.column.noCopyBtn && !column.column.isHelperCol
-          && !isEditingRow(rowDataArray[0].row) && !getCellEdit(rowDataArray[0].row, column.column.field)"
-        size="sm"
-        class="copy-btn"
-        :model-value="column.valueFormatted"
-        no-text
-        :transform="handleCopyBtnFormat"
-        @click.stop.prevent
-      />
     </div>
 
     <ReuseRowActions
@@ -922,17 +921,7 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
   display: flex;
 }
 
-// A hairline instead of the dotted outline (the copied state keeps its own)
-.is-row .copy-btn.\!outline-dotted {
-  outline-style: solid !important;
-  outline-color: #e5e5e5 !important;
-}
-
-.dark .is-row .copy-btn.\!outline-dotted {
-  outline-color: #404040 !important;
-}
-
-.is-row .cell-edit-btn + .copy-btn {
+.is-row .cell-edit-btn + :deep(.copy-btn) {
   right: 2rem;
 }
 
@@ -942,12 +931,12 @@ function getEditComponentProps(row: IItem, column: IRowColumn) {
   font-variant-numeric: tabular-nums;
 
   > .cell-edit-btn,
-  > .copy-btn {
+  > :deep(.copy-btn) {
     right: auto;
     left: 0.25rem;
   }
 
-  > .cell-edit-btn + .copy-btn {
+  > .cell-edit-btn + :deep(.copy-btn) {
     left: 2rem;
   }
 }

@@ -382,6 +382,9 @@ onMounted(() => {
       </TableBottom>
     </slot>
 
+    <!-- Copy button of the hovered cell -->
+    <TableCopyBtn />
+
     <!-- Loading -->
     <TableLoading v-if="isInitialLoad && !hasSkeleton" />
 
