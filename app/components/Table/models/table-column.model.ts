@@ -496,7 +496,10 @@ export class TableColumn<T = IItem> {
     this.comparator = defaultComparator ?? getDefaultComparatorByDataType(dataType)
   }
 
-  async autoFit(payload: {
+  /**
+   * Returns the width (in px) the column would get by autofitting, without applying it
+   */
+  async getAutoFitWidth(payload: {
     rows: any[]
     slotRenderFnc?: Function
     tableMinColWidth: number
@@ -504,10 +507,6 @@ export class TableColumn<T = IItem> {
     ui?: ITableProps['ui']
   }) {
     const { rows, slotRenderFnc, tableMinColWidth = 80, autofitConfig, ui } = payload
-
-    if (!this.resizable) {
-      return
-    }
 
     const {
       maxColumnWidthChars = 100,
@@ -585,7 +584,15 @@ export class TableColumn<T = IItem> {
       maxColumnWidthChars * 6 + 20,
     )
 
-    this.width = `${Math.ceil(colMinWidth)}px`
+    return Math.ceil(colMinWidth)
+  }
+
+  async autoFit(payload: Parameters<TableColumn<T>['getAutoFitWidth']>[0]) {
+    if (!this.resizable) {
+      return
+    }
+
+    this.width = `${await this.getAutoFitWidth(payload)}px`
   }
 
   /**

@@ -75,52 +75,39 @@ export function useTableAutoFit() {
       })
     }
 
-    // Stretch columns ~ will try to fit the columns based on their content and then stretch it
-    // across the available table width
-    else if (isStretch) {
-      for await (const col of resizableColumns) {
-        const slotRenderFnc = tableSlots?.[col.field]
+    // Fit columns ~ will try to fit the columns based on their content
+    // Stretch columns ~ will then also stretch them across the available table width
+    else {
+      // Every column is measured before any width changes, so the rows re-render once
+      // and not once per column
+      const widths: number[] = []
 
-        await col.autoFit({
+      for (const col of resizableColumns) {
+        const width = await col.getAutoFitWidth({
           rows: rows.value,
-          slotRenderFnc,
+          slotRenderFnc: tableSlots?.[col.field],
           tableMinColWidth: minimumColumnWidth.value,
           autofitConfig: { ...autofitConfig.value, mode },
           ui: uiConfig.value,
         })
-      }
 
-      // autoFit updates col.width before the DOM reflects the new width.
-      const widths = resizableColumns.map(col => col.width?.endsWith('px')
-        ? Number.parseFloat(col.width)
-        : col.getWidth(scope))
+        widths.push(width)
+      }
 
       const colsTotalWidth = widths.reduce((agg, width) => agg + width, 0)
 
-      // Keep existing widths if the columns already fill the table.
-      if (colsTotalWidth && colsTotalWidth < availableWidth) {
-        resizableColumns.forEach((col, index) => {
-          const columnWidth = (availableWidth / colsTotalWidth) * widths[index]!
-          const colWidth = Math.max(columnWidth, col.minWidth || 0, minimumColumnWidth.value)
+      // Keep the fitted widths if the columns already fill the table.
+      const isStretchable = isStretch && colsTotalWidth > 0 && colsTotalWidth < availableWidth
 
-          col.width = `${colWidth}px`
-        })
-      }
-    }
+      resizableColumns.forEach((col, index) => {
+        const width = widths[index]!
 
-    // Fit columns ~ will try to fit the columns based on their content
-    else {
-      for await (const col of resizableColumns) {
-        const slotRenderFnc = tableSlots?.[col.field]
+        const colWidth = isStretchable
+          ? Math.max((availableWidth / colsTotalWidth) * width, col.minWidth || 0, minimumColumnWidth.value)
+          : width
 
-        await col.autoFit({
-          rows: rows.value,
-          slotRenderFnc,
-          tableMinColWidth: minimumColumnWidth.value,
-          autofitConfig: { ...autofitConfig.value, mode },
-          ui: uiConfig.value,
-        })
-      }
+        col.width = `${colWidth}px`
+      })
     }
 
     // Trigger the reactivity on columns

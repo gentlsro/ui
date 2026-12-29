@@ -72,3 +72,29 @@ describe('table copy button', () => {
     expect((await hoverDisabled(1, 'name')).element.querySelector('.copy-btn')).toBeNull()
   })
 })
+
+describe('table autofit', () => {
+  afterEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  it('measures every column before it changes any width', async () => {
+    const { wrapper, columns } = await mountTable({ autoFit: { onInit: false } })
+    const visible = columns.map(({ field }) => (wrapper.vm as any).store().visibleColumns.value.find((col: TableColumn) => col.field === field))
+    const initial = visible.map(col => col.width)
+    const widthsWhileMeasuring: string[][] = []
+
+    visible.forEach((col, idx) => {
+      col.getAutoFitWidth = async () => {
+        widthsWhileMeasuring.push(visible.map(({ width }) => width))
+
+        return 100 + idx
+      }
+    })
+
+    await (wrapper.vm as any).fitColumns(undefined, { mode: 'fit' })
+
+    expect(widthsWhileMeasuring).toEqual([initial, initial, initial])
+    expect(visible.map(col => col.width)).toEqual(['100px', '101px', '102px'])
+  })
+})
