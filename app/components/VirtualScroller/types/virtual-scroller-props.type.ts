@@ -32,6 +32,12 @@ export type IVirtualScrollerProps<T, C extends IVirtualScrollerColumn = TableCol
   stickyIndices?: number[]
 
   /**
+   * The level (1 = outermost) of a sticky row, for nested headers: the parents of the pinned row stay pinned above
+   * it, one per level. Without it one row is pinned at a time.
+   */
+  stickyLevel?: (index: number) => number
+
+  /**
    * The number of rows to render during SSR, using TanStack initialRect.
    * The actual viewport is observed after mount.
    */

@@ -170,8 +170,8 @@ export type ITableGroupConfig = {
   /** The aggregate's caption ("avg") before its value in group rows. Default false */
   showAggregateLabel?: boolean
   /**
-   * The group row of the lines at the top stays pinned while they scroll by (row view; one row at a time, nested
-   * levels do not stack). Default true; `false` lets the group rows scroll away with their rows
+   * The group rows of the lines at the top stay pinned while they scroll by (row view; nested levels stack, the
+   * outermost on top). Default true; `false` lets the group rows scroll away with their rows
    */
   sticky?: boolean
   /**

@@ -5,7 +5,7 @@ import type { IVirtualScrollEvent } from './types/virtual-scroll-event.type'
 import type { IVirtualScrollerColumn, IVirtualScrollerProps } from './types/virtual-scroller-props.type'
 import { getElementSize } from '#layers/utilities/app/functions/get-element-size'
 import { getVirtualScrollerClasses } from './virtual-scroller.theme'
-import { getActiveStickyIndex, normalizeStickyIndices } from './functions/virtual-scroller-sticky'
+import { useStickyRows } from './functions/virtual-scroller-sticky'
 import { useVirtualList } from './functions/use-virtual-list'
 import type { VirtualAlign, VirtualItem } from './functions/use-virtual-list'
 
@@ -72,9 +72,6 @@ function getItemKey(index: number) {
   return String(get(Array.isArray(row) ? row[0] : row, props.rowKey) ?? index)
 }
 
-const stickyIndices = computed(() => normalizeStickyIndices(props.stickyIndices))
-const stickyIndexSet = computed(() => new Set(stickyIndices.value))
-
 function getIndexes(first: number, last: number) {
   return Array.from({ length: Math.max(0, last - first + 1) }, (_, offset) => first + offset)
 }
@@ -120,10 +117,12 @@ const rowList = useVirtualList({
       : undefined
   },
 })
-const visibleItems = rowList.visible
-const firstVisibleIndex = computed(() => visibleItems.value?.first.index ?? 0)
-const activeStickyIndex = computed(() => {
-  return getActiveStickyIndex(stickyIndices.value, firstVisibleIndex.value)
+const { stickyIndexSet, pinnedByIndex, withPinned } = useStickyRows({
+  indices: () => props.stickyIndices,
+  getLevel: () => props.stickyLevel,
+  items: () => rowList.items.value,
+  offset: () => rowList.offset.value,
+  rowHeight: () => props.rowHeight,
 })
 const renderedItems = computed(() => {
   if (cleared.value) {
@@ -134,22 +133,17 @@ const renderedItems = computed(() => {
   const items = fixed
     ? rowList.items.value.filter(item => item.index >= fixed.first && item.index <= fixed.last)
     : rowList.items.value
-  const active = activeStickyIndex.value
 
-  // The active sticky row stays rendered after it scrolls out of the range; it sticks, so its place does not matter
-  if (active === undefined || active >= rows.value.length || !items.length || items.some(item => item.index === active)) {
-    return items
-  }
-
-  return [{ index: active, key: getItemKey(active), start: 0, size: props.rowHeight }, ...items]
+  // The active sticky rows stay rendered after they scroll out of the range
+  return withPinned(items, getItemKey)
 })
 const virtualRows = computed(() => renderedItems.value
   .map(item => ({
     ...item,
     row: rows.value[item.index],
     isSticky: stickyIndexSet.value.has(item.index),
-    isActiveSticky: item.index === activeStickyIndex.value,
-    isStuck: item.index === activeStickyIndex.value && item.index < firstVisibleIndex.value,
+    isActiveSticky: pinnedByIndex.value.has(item.index),
+    isStuck: !!pinnedByIndex.value.get(item.index)?.isStuck,
   }))
   .filter((item): item is VirtualItem & {
     row: T
@@ -444,6 +438,7 @@ function getRowStyle(item: VirtualItem) {
     ...rowStyle.value,
     '--rowHeight': item.size,
     '--translateY': item.start,
+    '--stickyTop': `${pinnedByIndex.value.get(item.index)?.top ?? 0}px`,
   }
 }
 </script>
@@ -517,13 +512,14 @@ function getRowStyle(item: VirtualItem) {
 }
 
 /*
- * Only the active sticky row sticks, so consumers can tell which row is pinned (`isStuck`). Virtualized, it leaves
- * absolute positioning: it is rendered first, so in flow it sits at the top of the content and sticks to the viewport
- * while the rows after it scroll by. In normal flow (below the threshold) it sticks from its own position.
+ * Only the active sticky rows stick (one, or one per level), so consumers can tell which rows are pinned (`isStuck`).
+ * Virtualized, they leave absolute positioning: they are the only rows in flow, so they sit at the top of the content
+ * and stick to the viewport, one below the other, while the rows after them scroll by. In normal flow (below the
+ * threshold) they stick from their own position.
  */
 [data-slot='virtual-scroller'] > [data-slot='content'] > [data-slot='row'][data-sticky-active] {
   position: sticky;
-  top: 0;
+  top: var(--stickyTop, 0);
   z-index: 1;
   transform: translate3d(var(--translate3D, 0, 0, 0));
 }

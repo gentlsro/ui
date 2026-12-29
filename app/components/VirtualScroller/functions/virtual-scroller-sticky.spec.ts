@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   getActiveStickyIndex,
+  getStickyParents,
+  getStickyRows,
   normalizeStickyIndices,
 } from './virtual-scroller-sticky'
 
@@ -38,5 +40,51 @@ describe('getActiveStickyIndex', () => {
     expect(getActiveStickyIndex(long, 29_999)).toBe(29_997)
     expect(getActiveStickyIndex(long, 50_000)).toBe(29_997)
     expect(getActiveStickyIndex(long, 14_999)).toBe(14_997)
+  })
+})
+
+describe('getStickyRows', () => {
+  // Rows of 10px: 0 = 2025, 1 = Nov, 2-3 rows, 4 = Dec, 5-6 rows, 7 = 2026, 8 = Jan, 9-12 rows
+  const levels = new Map([[0, 1], [1, 2], [4, 2], [7, 1], [8, 2]])
+  const stickyIndices = [...levels.keys()]
+  const parents = getStickyParents(stickyIndices, index => levels.get(index)!)
+  const items = Array.from({ length: 13 }, (_, index) => ({ index, key: `${index}`, start: index * 10, size: 10 }))
+  const pinnedAt = (offset: number, options = {}) => {
+    return getStickyRows({ stickyIndices, parents, items, offset, getSize: () => 10, ...options })
+  }
+  const indexesAt = (offset: number) => pinnedAt(offset).map(row => row.index)
+
+  it('pins the parents of the lines at the top above their own header', () => {
+    expect(pinnedAt(0)).toEqual([
+      { index: 0, top: 0, size: 10, isStuck: false },
+      { index: 1, top: 10, size: 10, isStuck: false },
+    ])
+    expect(pinnedAt(15)).toEqual([
+      { index: 0, top: 0, size: 10, isStuck: true },
+      { index: 1, top: 10, size: 10, isStuck: true },
+    ])
+  })
+
+  it('switches a nested header once the next one reaches its slot', () => {
+    expect(indexesAt(29)).toEqual([0, 1])
+    expect(indexesAt(30)).toEqual([0, 4])
+  })
+
+  it('drops the nested header when the next parent reaches its slot, then switches the parent', () => {
+    expect(indexesAt(59)).toEqual([0, 4])
+    expect(indexesAt(60)).toEqual([0])
+    expect(indexesAt(69)).toEqual([0])
+    expect(indexesAt(70)).toEqual([7, 8])
+  })
+
+  it('places a header below a parent that is no longer rendered', () => {
+    expect(pinnedAt(45, { items: items.slice(4), getSize: () => 14 })).toEqual([
+      { index: 0, top: 0, size: 14, isStuck: true },
+      { index: 4, top: 14, size: 10, isStuck: true },
+    ])
+  })
+
+  it('pins one row at a time without levels', () => {
+    expect(pinnedAt(35, { parents: getStickyParents(stickyIndices) }).map(row => row.index)).toEqual([1])
   })
 })

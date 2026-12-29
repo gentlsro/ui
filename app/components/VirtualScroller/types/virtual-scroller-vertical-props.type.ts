@@ -37,6 +37,12 @@ export type IVirtualScrollerVerticalProps<T extends IItem = IItem> = {
   stickyIndices?: number[]
 
   /**
+   * The level (1 = outermost) of a sticky row, for nested headers: the parents of the pinned row stay pinned above
+   * it, one per level. Without it one row is pinned at a time.
+   */
+  stickyLevel?: (index: number) => number
+
+  /**
    * Virtualizer options: `overscan` (rows rendered past each edge, 5 by default), `scrollMargin` (px above the rows
    * inside the scroller) and `getScrollElement` (another element that scrolls the rows)
    */

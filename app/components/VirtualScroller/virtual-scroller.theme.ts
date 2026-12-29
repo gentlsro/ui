@@ -5,8 +5,8 @@ import { tv } from '../../theme/tv'
  * slots: a class that conflicts with a default replaces it, the rest stays.
  *
  * State is on the elements as data attributes: the root has `data-virtual` once it virtualizes (more rows than
- * `threshold`, after mount); a row has `data-sticky` (one of `stickyIndices`), `data-sticky-active` (the sticky row
- * pinned now) and `data-stuck` (pinned away from its own position). Rows are placed by the scroller's own CSS from
+ * `threshold`, after mount); a row has `data-sticky` (one of `stickyIndices`), `data-sticky-active` (a sticky row
+ * pinned now, one per `stickyLevel`) and `data-stuck` (pinned away from its own position). Rows are placed by the scroller's own CSS from
  * `--translateY`, so the classes here are the look only
  */
 export const virtualScrollerTheme = tv({

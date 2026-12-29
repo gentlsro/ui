@@ -242,6 +242,17 @@ export function useVirtualList(options: {
     return getVisibleItems()
   })
 
+  /** How far the rows are scrolled (0 without a scroller, as on the server) */
+  const offset = computed(() => {
+    void items.value
+    void scrollOffset.value
+
+    const el = toValue(options.scroller)
+    const margin = options.visibleArea?.().margin ?? options.scrollMargin?.() ?? 0
+
+    return el ? Math.max(0, (options.horizontal ? el.scrollLeft : el.scrollTop) - margin) : 0
+  })
+
   function scrollToIndex(index: number, align: VirtualAlign = 'start') {
     const count = options.count()
 
@@ -278,6 +289,7 @@ export function useVirtualList(options: {
     remeasure,
     getVisibleItems,
     visible,
+    offset,
     scrollToIndex,
     /** Forgets every measured size and measures the rendered rows again */
     reset: () => {

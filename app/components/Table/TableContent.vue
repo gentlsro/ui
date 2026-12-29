@@ -136,7 +136,7 @@ const scrollerUi = computed(() => {
     : ui
 })
 
-// While grouped (row view), the group row of the lines at the top stays pinned above them
+// While grouped (row view), the group rows of the lines at the top stay pinned above them, one per level
 const groupStickyIndices = computed(() => {
   if (!isGrouped.value || isCardView.value || groupConfig.value?.sticky === false) {
     return undefined
@@ -144,6 +144,10 @@ const groupStickyIndices = computed(() => {
 
   return bodyItems.value.flatMap((item, index) => getItemGroup(item) ? [index] : [])
 })
+
+function getGroupStickyLevel(index: number) {
+  return getItemGroup(bodyItems.value[index])?.level ?? 1
+}
 
 const columnsWidth = computed(() => {
   const widths = visibleColumns.value.map(getColumnWidth)
@@ -230,6 +234,7 @@ useTableSelectionRange(tableStore)
       : undefined"
     :rows="bodyItems"
     :sticky-indices="groupStickyIndices"
+    :sticky-level="getGroupStickyLevel"
     :columns="isCardView ? undefined : visibleColumns"
     data-slot="content"
     :role="hasTableRoles ? 'rowgroup' : undefined"

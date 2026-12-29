@@ -3,7 +3,7 @@ import type { IVirtualScrollEvent } from './types/virtual-scroll-event.type'
 import type { IVirtualScrollerVerticalProps } from './types/virtual-scroller-vertical-props.type'
 import type { VirtualItem } from './functions/use-virtual-list'
 import { getVirtualScrollerClasses } from './virtual-scroller.theme'
-import { getActiveStickyIndex, normalizeStickyIndices } from './functions/virtual-scroller-sticky'
+import { useStickyRows } from './functions/virtual-scroller-sticky'
 import { useVirtualList } from './functions/use-virtual-list'
 
 const props = withDefaults(defineProps<IVirtualScrollerVerticalProps<T>>(), {
@@ -26,8 +26,6 @@ onScopeDispose(() => disposed = true)
 const cleared = ref(false)
 const estimateOverride = ref<number>()
 const rangeOverride = ref<{ first: number, last: number }>()
-const stickyIndices = computed(() => normalizeStickyIndices(props.stickyIndices))
-const stickyIndexSet = computed(() => new Set(stickyIndices.value))
 
 function getItemKey(index: number) {
   const row = rows.value[index]
@@ -61,9 +59,12 @@ const list = useVirtualList({
   },
 })
 
-const visibleItems = list.visible
-const activeStickyIndex = computed(() => {
-  return getActiveStickyIndex(stickyIndices.value, visibleItems.value?.first.index ?? 0)
+const { stickyIndexSet, pinnedByIndex, withPinned } = useStickyRows({
+  indices: () => props.stickyIndices,
+  getLevel: () => props.stickyLevel,
+  items: () => list.items.value,
+  offset: () => list.offset.value,
+  rowHeight: () => props.rowHeight ?? 28,
 })
 const virtualRows = computed(() => {
   if (cleared.value) {
@@ -74,22 +75,17 @@ const virtualRows = computed(() => {
   const items = fixed
     ? list.items.value.filter(item => item.index >= fixed.first && item.index <= fixed.last)
     : list.items.value
-  const active = activeStickyIndex.value
 
-  // The active sticky row stays rendered once it scrolled away; it sticks, so its place does not matter
-  if (active === undefined || active >= rows.value.length || !items.length || items.some(item => item.index === active)) {
-    return items
-  }
-
-  return [{ index: active, key: getItemKey(active), start: 0, size: props.rowHeight ?? 28 }, ...items]
+  // The active sticky rows stay rendered once they scrolled away
+  return withPinned(items, getItemKey)
 })
 const renderedVirtualRows = computed(() => virtualRows.value.map(item => ({
   ...item,
   isSticky: stickyIndexSet.value.has(item.index),
-  isActiveSticky: activeStickyIndex.value === item.index,
-  positionStyle: activeStickyIndex.value === item.index
-    ? { position: 'sticky' as const }
-    : { 'position': 'absolute' as const, '--translateY': item.start },
+  isActiveSticky: pinnedByIndex.value.has(item.index),
+  positionStyle: pinnedByIndex.value.has(item.index)
+    ? { position: 'sticky' as const, top: `${pinnedByIndex.value.get(item.index)!.top}px` }
+    : { 'position': 'absolute' as const, 'top': 0, '--translateY': item.start },
 })))
 const totalHeight = computed(() => list.size.value)
 const contentStyle = computed(() => ({ height: `${totalHeight.value}px` }))
@@ -299,7 +295,6 @@ onMounted(() => {
           :style="{
             ...(rowHeight && { minHeight: `${rowHeight}px` }),
             ...virtualRow.positionStyle,
-            'top': 0,
             'left': 0,
             '--rowHeight': virtualRow.size,
           }"

@@ -290,19 +290,30 @@ export function useTableCellNavigation(
     void openEditor(control, typed)
   }, { flush: 'post' })
 
-  /** `scrollIntoView` ignores the pinned group row: scroll on until `el` is below it */
-  function revealBelowPinned(el: HTMLElement) {
-    const scroller = el.closest<HTMLElement>('[data-slot="virtual-scroller"]')
-    const pinned = scroller?.querySelector<HTMLElement>(':scope > [data-slot="content"] > [data-sticky-active]')
+  /**
+   * `scrollIntoView` ignores the pinned group rows: scroll on until `el` is below them. That scroll may pin another
+   * level, so it is checked once more on the next frame
+   */
+  function revealBelowPinned(el: HTMLElement, recheck = true) {
+    // (by class: the Table's `data-slot` replaces the one of a VirtualScrollerVertical)
+    const scroller = el.closest<HTMLElement>('.virtual-scroll')
+    const pinned = Array.from(
+      scroller?.querySelectorAll<HTMLElement>(':scope > [data-slot="content"] > [data-sticky-active]') ?? [],
+    )
 
-    if (!scroller || !pinned || pinned.contains(el)) {
+    if (!scroller || !pinned.length || pinned.some(row => row.contains(el))) {
       return
     }
 
-    const overlap = pinned.getBoundingClientRect().bottom - el.getBoundingClientRect().top
+    const bottom = Math.max(...pinned.map(row => row.getBoundingClientRect().bottom))
+    const overlap = bottom - el.getBoundingClientRect().top
 
     if (overlap > 0) {
       scroller.scrollTop -= overlap
+    }
+
+    if (recheck) {
+      requestAnimationFrame(() => el.isConnected && revealBelowPinned(el, false))
     }
   }
 
