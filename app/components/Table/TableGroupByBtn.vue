@@ -282,7 +282,7 @@ const headerClass = 'px-2 pt-2 pb-1 text-xs font-medium text-subtle'
     no-arrow
     dense
     no-uplift
-    max-height="85vh"
+    :max-height="480"
     class="w-88"
     @before-show="handleBeforeShow"
   >
@@ -426,21 +426,24 @@ const headerClass = 'px-2 pt-2 pb-1 text-xs font-medium text-subtle'
       </div>
     </div>
 
-    <!-- Columns -->
+    <!-- Columns: only the list scrolls, the search stays above it -->
     <div
       v-else-if="view.page === 'columns'"
-      class="flex flex-col gap-1 py-1.5"
+      class="flex min-h-0 flex-col gap-1 pt-1.5"
     >
       <input
         v-model="search"
         type="search"
         data-slot="group-by-search"
-        class="mx-1 h-8 rounded-lg border border-line bg-surface px-2 text-sm"
+        class="mx-1 h-8 shrink-0 rounded-lg border border-line bg-surface px-2 text-sm"
         :aria-label="$t('table.searchColumns')"
         :placeholder="$t('table.searchColumns')"
       >
 
-      <ul class="flex list-none flex-col gap-0.5 ps-0">
+      <ul
+        data-slot="group-by-columns"
+        class="flex min-h-0 list-none flex-col gap-0.5 overflow-y-auto ps-0 pb-1.5"
+      >
         <li
           v-for="column in shownColumns"
           :key="column.field"
