@@ -88,6 +88,8 @@ in filter strings, which reaches every backend that parses `filters` / `qb`.
 - Negated groups whose filters have no value are left out of the filter string (`not_and()`), like `and()` / `or()`.
 - Tab in a `List` inside a dialog (e.g. the column picker) moves the focus instead of closing the dialog; in a menu
   it still closes the menu. Enter on a focused button or link inside a `List` activates it.
+- `PageDrawer` without a `width` uses the configured `pageDrawer.props.width` (280 by default); it was always 400.
+  Set the width in the config to keep the wider drawer.
 
 ### Performance
 
