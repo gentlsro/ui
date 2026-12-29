@@ -87,6 +87,8 @@ page that handles Archive in `CrudBtns` or `MainBar`: check those before upgradi
   and `bookedMinutes` for the whole calendar day in the display zone. Timed entries count even outside the shown
   hours. Short events keep their drag target when resize handles would cover them. Use Shift and arrow keys
   to resize them. All-day events appear in the lane above the rows and do not count toward booked minutes.
+  In the vertical hours, a `#crowded-hour` slot (`day`, `start`, `end`, `events`) folds each hour with more events at
+  once than fit side by side (60 px each) into one block over the day's width. Events cut by a folded hour stay locked.
 - **`ChipInput`**: free values as chips inside the field. Enter or leaving the field adds what was typed,
   Backspace in an empty field removes the last chip, and a pasted list splits on new lines, tabs and `;` (texts also
   on `,`). With a number `dataType`, each value is parsed by the locale and a comma never splits. The Table filter

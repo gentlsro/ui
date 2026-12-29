@@ -48,6 +48,11 @@ defineSlots<{
     compact: boolean
     action: SpanAction | undefined
   }) => any
+  /**
+   * An hour with more events at once than its day has room for, in the vertical hours: it stands for all of them, over
+   * the day's width. Without it, they get as narrow as it takes
+   */
+  'crowded-hour'?: (props: { day: Temporal.PlainDate, start: Temporal.ZonedDateTime, end: Temporal.ZonedDateTime, events: IEventCalendarEvent[] }) => any
   /** Replace the month cell, including its number and event bars. */
   'month-day'?: (props: { day: Temporal.PlainDate, date: string, outside: boolean }) => any
   /** In day, days and week views, render whole rows under the dates instead of the hour scale. */
@@ -461,6 +466,15 @@ const theme = computed(() => eventCalendarTheme())
       >
         <slot
           name="day-end"
+          v-bind="slotProps"
+        />
+      </template>
+      <template
+        v-if="$slots['crowded-hour']"
+        #crowded-hour="slotProps"
+      >
+        <slot
+          name="crowded-hour"
           v-bind="slotProps"
         />
       </template>

@@ -471,8 +471,8 @@ export function createEventCalendarContext(options: ContextOptions) {
 
   /** A press on empty time: a mouse draws an event or clicks one, a held touch adds one of the default size */
   function pressTrack(event: PointerEvent, track: string, spans: SpansPress) {
-    // (the events' own presses pass through here as well)
-    if (!isCreatable.value || (event.target as HTMLElement | null)?.closest('[data-span-id]')) {
+    // (the events' own presses pass through here as well, and those of a crowded hour)
+    if (!isCreatable.value || (event.target as HTMLElement | null)?.closest('[data-span-id], [data-slot=crowded-hour]')) {
       return
     }
 

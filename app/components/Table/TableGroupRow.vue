@@ -245,7 +245,7 @@ function handleToggleClick(ev: MouseEvent) {
       v-for="column in layout.before"
       :key="column.field"
       data-slot="group-cell"
-      :class="classes.groupCell"
+      :class="[classes.groupCell, column.field === '_selectable' && 'justify-center pr-px pl-0']"
       :style="[getFrozenStyle(column), { '--colWidth': getColumnWidth(column) }]"
       :data-frozen="column.field in frozenOffsets || undefined"
       :role="hasTableRoles ? (isGrid ? 'gridcell' : 'cell') : undefined"

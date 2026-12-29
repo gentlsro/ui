@@ -9,6 +9,7 @@ import type { IEventCalendarDay, IEventCalendarEvent, IEventCalendarResource } f
 import type { EventCalendarBarSpan } from './functions/event-calendar-bars'
 import type { EventCalendarItem } from './functions/useEventCalendarContext'
 import { barSpans, createBarCommit } from './functions/event-calendar-bars'
+import { foldHours } from './functions/fold-hours'
 import { useEventCalendarContext, useSpanBindings } from './functions/useEventCalendarContext'
 import { useEventCalendarSpans } from './functions/useEventCalendarSpans'
 
@@ -20,6 +21,9 @@ type HourSpan = Span & {
 
   /** The event runs past the shown hours, so the span is only part of it and stays locked */
   clipped?: boolean
+
+  /** The event, when a folded hour hides part of it: such a part stays locked too */
+  whole?: HourSpan
 }
 
 const props = defineProps<{
@@ -30,12 +34,13 @@ const props = defineProps<{
   byResource?: boolean
 }>()
 
-defineSlots<{
+const slots = defineSlots<{
   'corner'?: () => any
   'column-header'?: (props: { day: Temporal.PlainDate, date: string, resource: IEventCalendarResource | undefined }) => any
   'group-header'?: (props: { group: string, resources: IEventCalendarResource[] }) => any
   'day-start'?: (props: IEventCalendarDay) => any
   'day-end'?: (props: IEventCalendarDay) => any
+  'crowded-hour'?: (props: { day: Temporal.PlainDate, start: Temporal.ZonedDateTime, end: Temporal.ZonedDateTime, events: IEventCalendarEvent[] }) => any
   'event'?: (props: {
     event: IEventCalendarEvent | undefined
     start: Temporal.ZonedDateTime
@@ -158,8 +163,8 @@ function toZoned(track: string, minutes: number) {
 
 const visibleItems = computed(() => context.itemsBetween(props.days[0]!, props.days.at(-1)!))
 
-// Timed events ~ a span's track is its column's key (its day as `YYYY-MM-DD`, or its resource's ID), its start and end are minutes from midnight
-const hourSource = computed<HourSpan[]>(() => {
+// Timed events, those of the folded hours too ~ a span's track is its column's key (its day as `YYYY-MM-DD`, or its resource's ID), its start and end are minutes from midnight
+const allHours = computed<HourSpan[]>(() => {
   return visibleItems.value.flatMap(item => {
     const track = props.byResource ? String(item.event.resourceId) : item.firstDay.toString()
 
@@ -188,14 +193,43 @@ const hourSource = computed<HourSpan[]>(() => {
   })
 })
 
+// Crowded hours ~ where the events would be too narrow to read, the `crowded-hour` slot stands for all of them
+const MIN_EVENT_WIDTH = 60
+const gridEl = useTemplateRef<HTMLElement>('gridEl')
+const timesEl = useTemplateRef<HTMLElement>('timesEl')
+const { width: gridWidth } = useElementSize(gridEl)
+const { width: timesWidth } = useElementSize(timesEl)
+
+const lanesThatFit = computed(() => {
+  // (nothing folds until the days are measured)
+  return slots['crowded-hour'] && !horizontal && !props.byResource && gridWidth.value
+    ? Math.max(1, Math.floor((gridWidth.value - timesWidth.value) / columns.value.length / MIN_EVENT_WIDTH))
+    : Infinity
+})
+
+const folded = computed(() => foldHours(allHours.value, lanesThatFit.value))
+const hourSource = computed<HourSpan[]>(() => folded.value.spans)
+
+const foldsByColumn = computed(() => Map.groupBy(
+  folded.value.folds.map(({ track, start, spans }) => ({
+    track,
+    start: toZoned(track, start),
+    end: toZoned(track, start + 60),
+    events: spans.toSorted((a, b) => a.start - b.start).map(span => span.item!.event),
+    style: { top: `${percentOf(start)}%`, height: `${percentOf(start + 60) - percentOf(start)}%` },
+  })),
+  fold => fold.track,
+))
+
 function isLocked(span: HourSpan) {
-  return !!span.item?.locked || !!span.clipped || !context.isEditable.value
+  return !!span.item?.locked || !!span.clipped || !!span.whole || !context.isEditable.value
 }
 
 function hourLabel(span: HourSpan) {
   const { day, resource } = columnByKey.value.get(span.track)!
+  const { start, end } = span.whole ?? span
 
-  return describe({ title: span.item?.event.title, firstDay: day, lastDay: day, startMinute: span.start, endMinute: span.end, resource })
+  return describe({ title: span.item?.event.title, firstDay: day, lastDay: day, startMinute: start, endMinute: end, resource })
 }
 
 const hourSpans = useEventCalendarSpans<HourSpan>(() => hourSource.value, {
@@ -403,7 +437,7 @@ onMounted(() => {
   scrollToToday()
 
   // Scroll to the given hour, the first event of the range, or the first hour
-  const firstEvent = hourSource.value.reduce((min, span) => Math.min(min, span.start), Infinity)
+  const firstEvent = allHours.value.reduce((min, span) => Math.min(min, span.start), Infinity)
   const hour = calendar.scrollToHour ?? (Number.isFinite(firstEvent) ? Math.floor(firstEvent / 60) : calendar.startHour)
 
   if (bodyEl.value) {
@@ -552,6 +586,7 @@ onBeforeUnmount(() => clearInterval(nowTimer))
     </div>
 
     <div
+      ref="gridEl"
       data-slot="grid"
       :class="horizontal ? theme.dayRows({ class: ui?.dayRows }) : theme.grid({ class: ui?.grid })"
     >
@@ -572,6 +607,7 @@ onBeforeUnmount(() => clearInterval(nowTimer))
       </div>
       <div
         v-else
+        ref="timesEl"
         data-slot="times"
         aria-hidden="true"
         :class="theme.times({ class: ui?.times })"
@@ -670,9 +706,9 @@ onBeforeUnmount(() => clearInterval(nowTimer))
               :item="span.item"
               :title="horizontal ? hourLabel(span) : undefined"
               :label="hourLabel(span)"
-              :time-label="formatTimeRange(span.start, span.end)"
-              :start="toZoned(span.track, span.start)"
-              :end="toZoned(span.track, span.end)"
+              :time-label="formatTimeRange((span.whole ?? span).start, (span.whole ?? span).end)"
+              :start="toZoned(span.track, (span.whole ?? span).start)"
+              :end="toZoned(span.track, (span.whole ?? span).end)"
               :axis
               :compact="horizontal || (span.end - span.start) / 60 * (calendar.hourHeight ?? 48) < 40"
               start-edge
@@ -694,6 +730,22 @@ onBeforeUnmount(() => clearInterval(nowTimer))
                 />
               </template>
             </EventCalendarEvent>
+          </div>
+
+          <div
+            v-for="{ start, end, events, style } in foldsByColumn.get(key)"
+            :key="`crowded-${start.hour}`"
+            data-slot="crowded-hour"
+            :class="theme.crowdedHour({ class: ui?.crowdedHour })"
+            :style
+          >
+            <slot
+              name="crowded-hour"
+              :day
+              :start
+              :end
+              :events
+            />
           </div>
 
           <!-- Now -->

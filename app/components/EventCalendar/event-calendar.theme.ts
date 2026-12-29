@@ -66,6 +66,8 @@ export const eventCalendarTheme = tv({
     ].join(' '),
     // (each event sits in its lane; the inner padding keeps lanes and stacked events apart)
     eventWrap: 'group/span z-[1] p-px data-[dragging]:z-10 data-[resizing]:z-10 data-[drawing]:z-10',
+    // (stands for the events of an hour that has too many of them for the day's width)
+    crowdedHour: 'absolute inset-x-0 z-[1] p-px',
     // (a bar over days, in the all-day lane and the month; its height and top come from its lane)
     barWrap: 'group/span z-[1] px-0.5 data-[dragging]:z-10 data-[resizing]:z-10 data-[drawing]:z-10',
     event: [
