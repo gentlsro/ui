@@ -86,6 +86,8 @@ in filter strings, which reaches every backend that parses `filters` / `qb`.
   and the others still apply. An unclosed group is kept and takes the rest of the string, and a value cut off by the
   end of the string is read as no value.
 - Negated groups whose filters have no value are left out of the filter string (`not_and()`), like `and()` / `or()`.
+- Tab in a `List` inside a dialog (e.g. the column picker) moves the focus instead of closing the dialog; in a menu
+  it still closes the menu. Enter on a focused button or link inside a `List` activates it.
 
 ### Performance
 

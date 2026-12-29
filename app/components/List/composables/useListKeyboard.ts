@@ -113,12 +113,18 @@ export function useListKeyboard(config?: { registerKeyStroke?: boolean }) {
         break
 
       case 'Tab':
-        $hide()
+        // Only the menu the List is in closes, a List in a dialog lets the focus move on
+        $hide({ target: unrefElement(containerEl), type: 'menu' })
 
         return
 
       // Select
       case 'Enter':
+        // A focused button or link keeps its own Enter
+        if (!isCtrl && ev.target instanceof Element && ev.target.closest('button, a[href]')) {
+          return
+        }
+
         ev.preventDefault?.()
 
         if (isCtrl) {
