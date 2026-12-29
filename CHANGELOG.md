@@ -8,6 +8,17 @@ A visual refresh of the Table and QueryBuilder, plus rendering performance work 
 tables. Projects that use `<Table>` through its props, `columns` and cell slots (`#status`,
 `#row-actions`, ...) need no code changes: slot names and slot props are unchanged.
 
+### Breaking since v2.1
+
+Every project moving from v2.1 to 2.3 needs to check these. The first two apply to UI and Utilities, the last to
+Utilities.
+
+| Change | Who is affected | Migration |
+| --- | --- | --- |
+| `ui-config.ts` and `utilities-config.ts` are read from the layer's `app/` folder, no longer from its root. A file left in the root is ignored without a warning, so its settings, custom comparators and data types are missing | Projects and layers with either file | Move `ui-config.ts` to `app/ui-config.ts` and `utilities-config.ts` to `app/utilities-config.ts`, and adjust the relative imports inside them (`./app/utils/x` becomes `./utils/x`). |
+| The generated files are written to `.nuxt/` instead of `generated/` in the project root. `utilsConfig.ts` is now `client-utilsConfig.ts` and `server-utilsConfig.ts`, `components-by-name.ts` is gone, and `$utilsConfig` no longer resolves in server code | Imports by path from `generated/`, own aliases or `tsconfig` paths to it, and server code using `$utilsConfig` | Import from the aliases, which keep their names: `import { uiConfig } from '../generated/uiConfig'` becomes `import { uiConfig } from '$uiConfig'`; the others are `$utilsConfig`, `$comparatorEnum` and `$dataType`. Remove own aliases to `generated/`, then delete the folder and its `.gitignore` entry. |
+| The `NON_VALUE_COMPARATORS`, `BOOLEANISH_COMPARATORS` and `SELECTOR_COMPARATORS` constants are no longer exported; functions that return the array replace them | Code using the constants, auto-imported or imported from `shared/constants/comparators-by-category.const` | Call `getNonValueComparators()`, `getBooleanishComparators()` or `getSelectorComparators()`: `SELECTOR_COMPARATORS.includes(comparator)` becomes `getSelectorComparators().includes(comparator)`. They are auto-imported in the app (not in server code) from Utilities' `app/constants/comparators-by-category.const`, and take an optional array of extra comparators to add. |
+
 ### Breaking
 
 These only affect deeper integrations. None of them are used by the apps in this monorepo, except the `]]` escape
