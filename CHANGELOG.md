@@ -195,6 +195,8 @@ page that handles Archive in `CrudBtns` or `MainBar`: check those before upgradi
 - **`utc` default of DatePicker, DateInput and DateTimeFullInput:** without a configured component default,
   it follows `runtimeConfig.public.useUtc`, the same setting the filters and formatters read. Apps that set
   `useUtc: true` now get UTC pickers and inputs; pass `utc: false` to keep local ones.
+- **PageDrawer:** without a `width` it uses the configured `pageDrawer.props.width` (280 by default); it was always
+  400. Set the width in the config to keep the wider drawer.
 - **Tree search** matches the label as a substring (Fuse extended search token `'`), like List. Before, it
   matched fuzzily. Set `searchConfig.fuseSearchToken` to change it.
 - **Notifications** stay 3000 ms by default (was 2500 ms).

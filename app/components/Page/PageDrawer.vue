@@ -26,7 +26,7 @@ const model = defineModel<boolean>({ default: false })
 const isMini = defineModel<boolean>('mini', { default: false })
 
 // Resizing
-const width = defineModel<number>('width', { default: 400 })
+const width = defineModel<number>('width', { default: getComponentProps('pageDrawer').width })
 
 // The page wrapper positions itself from the store, so it follows the resize
 const drawerWidthRef = computed({
