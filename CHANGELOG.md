@@ -270,6 +270,8 @@ page that handles Archive in `CrudBtns` or `MainBar`: check those before upgradi
   Dialog closes it.
 - Escape or Enter while composing text (IME) no longer closes or applies the Pivot configuration.
 
+- List: Tab in a List inside a Dialog moves the focus instead of closing the Dialog. In a Menu it still closes the
+  Menu, also when that Menu is inside a Dialog.
 - List: a failed `loadData.fnc` call no longer looks like an empty result. Every failure (first page, next page,
   `refresh({ reloadData: true })`, remote search) is caught, emitted as the new `error:load` event and shown with
   Retry: in place of "No data" when there are no rows, below the rows when there are (a failed next page keeps the

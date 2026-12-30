@@ -9,7 +9,7 @@ import { formSubmitKey } from '../../Form/provide/form.provide'
 
 export type IListKeyboardOptions = {
   /**
-   * Tab closes the overlay the List is in (`$hide()`)
+   * Tab closes the menu the List is in
    *
    * @default true
    */
@@ -41,7 +41,7 @@ const STEPS: Record<string, number> = {
  * The List's keyboard, the WAI-ARIA listbox pattern over the highlighted row (`aria-activedescendant`, so the focus
  * stays in the search input or on the listbox): arrows, PageUp/PageDown and (on the listbox) Home/End move it past
  * group headers and disabled rows, wrapping at the ends; Enter (and Space on the listbox) selects it; Ctrl/Cmd+Enter
- * submits; Tab closes the floating element the List is in. Typing on the listbox jumps to the next row whose label
+ * submits; Tab closes the menu the List is in. Typing on the listbox jumps to the next row whose label
  * starts with the typed text (typeahead); in the search input it filters instead
  */
 export function useListKeyboard(config: { onSubmit: () => void }) {
@@ -53,6 +53,7 @@ export function useListKeyboard(config: { onSubmit: () => void }) {
 
   // Store
   const {
+    containerEl,
     listEl,
     listItems,
     itemFocused,
@@ -146,9 +147,10 @@ export function useListKeyboard(config: { onSubmit: () => void }) {
 
     switch (ev.key) {
       case 'Tab':
-        // A combobox closes as the focus leaves its input
+        // Only the menu the List is in closes: in a dialog, the focus moves on. A combobox closes as the focus leaves
+        // its input
         if (!combobox && keyboardOptions.hideOnTab !== false) {
-          $hide()
+          $hide({ target: containerEl.value, type: 'menu' })
         }
 
         return
