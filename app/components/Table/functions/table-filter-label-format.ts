@@ -5,27 +5,32 @@ import type { TableColumn } from '../models/table-column.model'
 type IFormat = NonNullable<IFormatValueOptions['format']>
 
 /**
- * The format of a filter's value in its labels: the filter's or column's own label format, else the column's `format`.
- * That one is written for cells and a filter has no row, so one that needs the row and throws shows the value by its
- * data type instead of breaking the table.
+ * The format of a filter's value in its labels: the column's `filterLabelFormat`, else the filter's or column's
+ * `format`. That one is written for cells and a filter has no row, so one that needs the row (it throws or returns
+ * nothing) shows the value by its data type.
  */
 export function tableFilterLabelFormat(
   column?: Pick<TableColumn, 'format' | 'filterLabelFormat'>,
   filterFormat?: IFormat,
 ): IFormat | undefined {
-  const labelFormat = column?.filterLabelFormat ?? filterFormat
+  // Filters made from a column carry its `format`
+  const format: IFormat | undefined = filterFormat ?? column?.format
 
-  if (labelFormat || !column?.format) {
-    return labelFormat
+  if (column?.filterLabelFormat || !format) {
+    return column?.filterLabelFormat
   }
-
-  const format: IFormat = column.format
 
   return (row, value, options) => {
     try {
-      return format(row, value, options)
+      const label = format(row, value, options)
+
+      if (!isNil(label)) {
+        return label
+      }
     } catch {
-      return formatValue(value, undefined, { ...options, format: undefined })
+      // Shown by its data type, below
     }
+
+    return formatValue(value, undefined, { ...options, format: undefined })
   }
 }

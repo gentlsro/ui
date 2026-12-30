@@ -7,7 +7,8 @@ import { useTableStore } from './stores/table.store'
 import TableFilterChip from './TableFilterChip.vue'
 
 async function mountChip(column: Record<string, unknown>, value: unknown) {
-  const filter = new FilterItem({ field: 'status', value, comparator: ComparatorEnum.EQUAL } as any)
+  // Filters made in the header carry the column's `format`
+  const filter = new FilterItem({ field: 'status', format: column.format, value, comparator: ComparatorEnum.EQUAL } as any)
   const wrapper = await mountSuspended(defineComponent({
     setup() {
       useTableStore({ tableProps: { rows: [], columns: [{ field: 'status', label: 'Status', ...column }] } as any })
@@ -22,6 +23,7 @@ async function mountChip(column: Record<string, unknown>, value: unknown) {
 
 it('shows the value of a filter whose column formats its cells from the row', async () => {
   expect(await mountChip({ format: (row: any) => row.status.name.toUpperCase() }, 'open')).toContain('open')
+  expect(await mountChip({ format: (row: any) => row.status?.name }, 'open')).toContain('open')
 })
 
 it('formats the value with a column format that needs the value only', async () => {
