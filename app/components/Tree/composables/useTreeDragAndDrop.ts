@@ -90,6 +90,31 @@ export function useTreeDragAndDrop<T extends IItem>(config: IConfig<T>) {
     return !!treeEl.value && elements.includes(treeEl.value)
   }
 
+  /**
+   * The node of the nearest row, for a point between two rows or in the indent beside one. Undefined outside the
+   * rows: the empty area below them is a drop at the root
+   */
+  function findNearestNode({ x, y }: IDragPoint) {
+    const scroller = scrollerEl.value?.element
+    const bounds = scroller?.getBoundingClientRect()
+
+    if (!scroller || !bounds || x < bounds.left || x > bounds.right || y < bounds.top || y > bounds.bottom) {
+      return
+    }
+
+    const rows = [...scroller.querySelectorAll<HTMLElement>('.content-row')]
+      .map(el => ({ node: el.querySelector<HTMLElement>('.tree-node'), rect: el.getBoundingClientRect() }))
+      .filter(row => row.node)
+
+    if (!rows.some(({ rect }) => rect.top <= y) || !rows.some(({ rect }) => rect.bottom >= y)) {
+      return
+    }
+
+    const getDistance = ({ rect }: typeof rows[number]) => Math.max(rect.top - y, y - rect.bottom, 0)
+
+    return rows.reduce((nearest, row) => getDistance(row) < getDistance(nearest) ? row : nearest).node ?? undefined
+  }
+
   function reportDragOutside(elements: Element[], position: { x: number, y: number }) {
     const onDragOutside = dndConfig.value?.onDragOutside
     if (!onDragOutside || !draggedNode.value) {
@@ -123,7 +148,7 @@ export function useTreeDragAndDrop<T extends IItem>(config: IConfig<T>) {
 
     const draggedOverItem = elements.find((el): el is HTMLElement => {
       return el instanceof HTMLElement && !!treeEl.value?.contains(el) && el.classList.contains('tree-node')
-    })
+    }) ?? findNearestNode(ev)
     const draggedOverContentRow = draggedOverItem?.closest<HTMLElement>('.content-row')
 
     const draggedOverItemId = draggedOverItem?.dataset.id
