@@ -91,7 +91,12 @@ export function useForm(props: IFormProps) {
       && !isInputWithCustomEnterHandler
     ) {
       ev.preventDefault()
-    } else if (isCtrlKey && !props.submitDisabled) {
+    } else if (
+      isCtrlKey
+      && !props.submitDisabled
+      // The key of a form nested in this one saves that form alone
+      && (ev.target as HTMLElement).closest('form') === formEl.value
+    ) {
       activeElement.value?.blur?.()
       handleSubmit()
     }
