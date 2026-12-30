@@ -9,8 +9,9 @@ order: 3
 # Upgrading to 3.0
 
 This page lists every breaking change between `2.3` and `3.0` of `@gentl/ui` and `@gentl/utilities`, with
-the steps to migrate. Changes that already landed on `2.3` are in the [CHANGELOG](../../CHANGELOG.md); check those
-too if you come from an older 2.x.
+the steps to migrate. Changes that already landed on `2.3` are in the CHANGELOG. If you come from v2.1, do
+[those steps](../../CHANGELOG.md#coming-from-v21) first; the rest is under
+[Already on 2.3](../../CHANGELOG.md#already-on-23).
 
 Two pages go deeper: [Popups and overlays](./popups.md) describes each overlay component, and the
 [Temporal reference](../../../Utilities/docs/date-migration.md) maps every dayjs call to Temporal (the Utilities
