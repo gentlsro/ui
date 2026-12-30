@@ -1,6 +1,9 @@
 export const formSubmitKey: InjectionKey<(isConfirmed?: boolean, payload?: any) => void> = Symbol('__formSubmit')
 
-/** Resolves with nothing, or with a message that stops the submit; `undefined` when there is nothing to wait for */
+/**
+ * Resolves with nothing, or with a message that stops the submit. It is asked again after every wait, so it must
+ * return `undefined` once there is nothing left to wait for
+ */
 export type IFormSubmitCheck = () => Promise<string | undefined> | undefined
 
 /**

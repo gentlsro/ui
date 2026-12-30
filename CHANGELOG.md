@@ -218,8 +218,9 @@ page that handles Archive in `CrudBtns` or `MainBar`: check those before upgradi
   keep their selection (they were dropped), and the checkbox shows the state of the loaded rows. `onSelectAll` gets the
   same rows as before.
 - Table: exported columns that share a label are all exported (`Name`, `Name (2)`). Only the last one was.
-- Table and QueryBuilder: a column `format` that reads the row no longer breaks a filter's label. The label shows the
-  value by its data type; `filterLabelFormat` still sets a custom one.
+- Table and QueryBuilder: a column `format` that needs the row no longer breaks a filter's label or leaves it blank. When
+  it throws or returns nothing without a row, the label shows the value by its data type; `filterLabelFormat` still sets
+  a custom one.
 - Tree: a drop between two rows or in the indent beside one goes to the nearest row. It moved the node to the root. The
   empty area below the rows is still a drop at the root.
 - NumberInput: pasting a text without a digit does nothing (it set 0), a readonly or disabled field ignores a paste, and
@@ -227,6 +228,7 @@ page that handles Archive in `CrudBtns` or `MainBar`: check those before upgradi
 - Form: a submit before hydration no longer reloads the page with the fields in the URL (`method="dialog"`).
 - Form: content can hold a submit until its work is done, through `formBeforeSubmitKey`. ExtendedUI's Wysiwyg uses it to
   wait for uploading images; the submit button is busy meanwhile and a failure shows in the form's errors.
+  Ctrl+E ends the wait too, also without edit controls.
 - List highlights the first enabled result on a new search and ignores hover events from rows moving under a stationary pointer.
 - Stacked buttons have even vertical padding. Filled Selectors separate the search from the field when attached.
 - Table column selection in a Dialog: Escape closes only the drawer, `/` and Ctrl/⌘+Enter work, Tab in its

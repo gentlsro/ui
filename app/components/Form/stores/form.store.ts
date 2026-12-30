@@ -73,6 +73,10 @@ function createStore(injectionKey?: string) {
       }
     }
 
+    function startChecks() {
+      return [...submitChecks].map(check => check()).filter(check => check !== undefined)
+    }
+
     /** Whether the submit goes on: not after a failed check, nor when it was cancelled meanwhile */
     async function settleChecks(checks: Array<Promise<string | undefined>>) {
       isWaiting.value = true
@@ -113,9 +117,14 @@ function createStore(injectionKey?: string) {
           blurFocusedInput()
         }
 
-        const checks = [...submitChecks].map(check => check()).filter(check => check !== undefined)
-        if (checks.length && !await settleChecks(checks)) {
-          return
+        // Asked again after a wait: an image may have been added to another editor meanwhile
+        let checks = startChecks()
+        while (checks.length) {
+          if (!await settleChecks(checks)) {
+            return
+          }
+
+          checks = startChecks()
         }
       }
 
@@ -179,6 +188,8 @@ function createStore(injectionKey?: string) {
       // Methods
       handleSubmit,
       beforeSubmit,
+      /** Ends the wait of a submit without sending it */
+      stopWaiting: () => stopWaiting(),
       throttledSubmit,
       cancel,
 

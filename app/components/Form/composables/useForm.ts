@@ -63,6 +63,7 @@ export function useForm(props: IFormProps) {
     isSubmitPrevented,
     emits,
     handleSubmit,
+    stopWaiting,
     cancel,
   } = useFormStore()
 
@@ -170,6 +171,7 @@ export function useForm(props: IFormProps) {
         props.reset()
       }
 
+      stopWaiting()
       confirmationEl.value?.hide()
       emits.value.cancel()
 
