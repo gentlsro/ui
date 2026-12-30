@@ -191,12 +191,19 @@ function handleToggleClick(ev: MouseEvent) {
         />
       </button>
 
-      <span
-        data-slot="group-name"
-        :class="classes.groupName"
+      <!-- In place of the name, e.g. a person with their avatar -->
+      <slot
+        name="label"
+        :group
+        mode="card"
       >
-        {{ group.label }}
-      </span>
+        <span
+          data-slot="group-name"
+          :class="classes.groupName"
+        >
+          {{ group.label }}
+        </span>
+      </slot>
 
       <span
         v-if="showCount"
@@ -295,12 +302,19 @@ function handleToggleClick(ev: MouseEvent) {
           />
         </button>
 
-        <span
-          data-slot="group-name"
-          :class="classes.groupName"
+        <!-- In place of the name, e.g. a person with their avatar -->
+        <slot
+          name="label"
+          :group
+          mode="row"
         >
-          {{ group.label }}
-        </span>
+          <span
+            data-slot="group-name"
+            :class="classes.groupName"
+          >
+            {{ group.label }}
+          </span>
+        </slot>
 
         <span
           v-if="showCount"

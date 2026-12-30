@@ -251,7 +251,17 @@ useTableSelectionRange(tableStore)
         :group="getItemGroup(slotProps.row)!"
         :index="slotProps.index"
         :style="slotProps.style"
-      />
+      >
+        <template
+          v-if="$slots['group-label']"
+          #label="labelProps"
+        >
+          <slot
+            name="group-label"
+            v-bind="labelProps"
+          />
+        </template>
+      </TableGroupRow>
 
       <!-- Server grouping: loading, Retry or Load more under an open group -->
       <TableGroupMoreRow

@@ -7,6 +7,7 @@ import type { ITableProps } from './types/table-props.type'
 import type { ITableEmits } from './types/table-emits.type'
 import type {
   ITableCellSlotProps,
+  ITableGroupLabelSlotProps,
   ITableRowActionsSlotProps,
   ITableRowDetailErrorSlotProps,
   ITableRowDetailLoadingSlotProps,
@@ -462,6 +463,17 @@ onMounted(() => {
           <slot
             :name="col.field"
             v-bind="cellProps as ITableCellSlotProps<T>"
+          />
+        </template>
+
+        <!-- Group label slot -->
+        <template
+          v-if="$slots['group-label']"
+          #group-label="labelProps"
+        >
+          <slot
+            name="group-label"
+            v-bind="labelProps as ITableGroupLabelSlotProps<T>"
           />
         </template>
 
