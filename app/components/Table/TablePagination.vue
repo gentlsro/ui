@@ -102,6 +102,7 @@ const pages = computed(() => {
     <Btn
       :disabled="isLastPage"
       size="xm"
+      disable-style="flat"
       icon="i-lucide:chevron-right"
       class="pagination-el"
       @click="currentPage++"
