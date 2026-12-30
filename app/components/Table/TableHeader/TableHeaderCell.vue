@@ -91,18 +91,16 @@ const selectableRowKeys = computed(() => {
   return selectableRows.value.map(row => getListItemKey(row, selectionKey.value))
 })
 
+// Only the loaded rows count: rows selected on another page do not show here
 const selectionState = computed(() => {
-  if (!selection.value || isEmpty(selection.value)) {
+  const isAnySelected = rows.value.some(row => selectionByKey.value[getListItemKey(row, selectionKey.value)])
+
+  if (!isAnySelected) {
     return false
   }
 
-  if (!selectableRowKeys.value.length) {
-    return null
-  }
-
-  const isAllSelected = selectableRowKeys.value.every(key => {
-    return selectionByKey.value[key]
-  })
+  const isAllSelected = !!selectableRowKeys.value.length
+    && selectableRowKeys.value.every(key => selectionByKey.value[key])
 
   return isAllSelected ? true : null
 })
@@ -112,10 +110,15 @@ function handleSelect() {
     return
   }
 
-  // All selectable rows selected → deselect all
+  // The rows of other pages, and disabled ones, keep their selection. Compared as strings, like `selectionByKey`
+  const loadedKeys = new Set(selectableRowKeys.value.map(String))
+  const model = Array.isArray(selection.value) ? selection.value : isNil(selection.value) ? [] : [selection.value]
+  const kept = model.filter(item => !loadedKeys.has(String(getListItemKey(item, selectionKey.value))))
+
+  // All selectable rows selected → deselect them
   if (selectionState.value === true) {
     selectionConfig.value?.onSelectAll?.([])
-    selection.value = selectionConfig.value?.multi ? [] : undefined
+    selection.value = kept
 
     return
   }
@@ -126,7 +129,7 @@ function handleSelect() {
   })
 
   selectionConfig.value?.onSelectAll?.(toSelect)
-  selection.value = toSelect
+  selection.value = [...kept, ...toSelect]
 }
 </script>
 

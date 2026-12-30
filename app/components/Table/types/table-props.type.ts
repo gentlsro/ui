@@ -586,9 +586,10 @@ export type ITableProps<
     disabled?: ((row: NoInfer<ITableLooseRow<T>>) => boolean)
 
     /**
-     * Function that gets called when all rows are selected/deselected via the
-     * header checkbox. Receives rows (or their keys when emitKey is enabled),
-     * or an empty array when deselecting all.
+     * Function that gets called when the loaded rows are selected/deselected
+     * via the header checkbox. Receives those rows (or their keys when emitKey
+     * is enabled), or an empty array when deselecting them. Rows selected on
+     * other pages stay selected and are not passed.
      */
     onSelectAll?: (rows: any[]) => void
 

@@ -7,6 +7,9 @@ import type { TableColumn } from '../models/table-column.model'
 // Store
 import { useTableStore } from '../stores/table.store'
 
+// Functions
+import { tableFilterLabelFormat } from '../functions/table-filter-label-format'
+
 type IProps = {
   column: TableColumn
 
@@ -68,7 +71,7 @@ const wrapperClass = 'flex gap-1 rounded-custom px-2 py-1'
             :value="filter.value"
             :data-type="column.dataType"
             :empty-value
-            :format="column.filterLabelFormat ?? column.format"
+            :format="tableFilterLabelFormat(column)"
             :comparator="filter.comparator"
             :empty-value-string="$t('general.empty')"
             class="text-sm"

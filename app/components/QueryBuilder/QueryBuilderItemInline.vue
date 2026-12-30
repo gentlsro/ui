@@ -4,6 +4,7 @@ import type { IQueryBuilderItem, IQueryBuilderItemProps } from './types/query-bu
 import type { IQueryBuilderGroup } from './types/query-builder-group-props.type'
 
 import { isFilterValueValid, provideQueryValidation } from './functions/query-builder-validation'
+import { tableFilterLabelFormat } from '../Table/functions/table-filter-label-format'
 
 // Store
 import { getQueryBuilderLevelColor, QUERY_BUILDER_HIGHLIGHT_COLOR_KEY, useQueryBuilderStore } from './query-builder.store'
@@ -151,7 +152,7 @@ const validation = provideQueryValidation()
       v-if="!isNonValueComparator"
       :value="item.value"
       :data-type="colSelected?.dataType"
-      :format="colSelected?.filterLabelFormat ?? colSelected?.format"
+      :format="tableFilterLabelFormat(colSelected)"
       :comparator="item.comparator"
       :source="{ type: 'component', name: 'QueryBuilderItemInline' }"
       data-slot="value"
