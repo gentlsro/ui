@@ -118,6 +118,9 @@ export const useUIStore = defineStore('__ui', () => {
 
   const isAnyFloatingUIOpen = ref(false)
 
+  // A focus the UI gives on its own (a dialog that opens): the field takes it without opening its picker
+  const isFocusingQuietly = ref(false)
+
   // Active element
   const activeElement = useActiveElement()
 
@@ -134,6 +137,7 @@ export const useUIStore = defineStore('__ui', () => {
     // State
     uiState,
     hasUserLeftPage,
+    isFocusingQuietly,
     lastKeydownEvent,
     lastPointerDownEvent,
     lastPointerDownEl,
