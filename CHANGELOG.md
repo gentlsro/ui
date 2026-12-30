@@ -221,6 +221,7 @@ page that handles Archive in `CrudBtns` or `MainBar`: check those before upgradi
 - Local sorting: rows without a value (`null`, `undefined`, an empty text) come last in both directions.
 - Table: saved filters replace the default ones as a whole. A default filter the user removed or changed no longer comes
   back or joins the saved one after a reload; default filters the user cannot remove stay.
+- Table: a default sort the user cleared stays cleared after a reload. The saved column has `sort: null` then.
 - Table: a `loadData.fnc` result without `totalRows` no longer ends the table at the first page. The next page stays
   available until a page comes back short, the total shows as `50+`, and a total sent only with the first page is kept
   until the query changes.
@@ -231,6 +232,7 @@ page that handles Archive in `CrudBtns` or `MainBar`: check those before upgradi
   name keeps its structure, and files go into their own folder when several share a name.
 - TreeDms: a failed create, rename, move, delete or drop calls the new `onError` (`{ action, item, error }`), or is logged
   when there is none. They failed silently. A dropped item that fails is skipped with everything in it, and the rest goes on.
+- TreeDms: `modifiers.onItemDelete` gets the `parent` its type promised (`undefined` at the root).
 - Banner: it is announced (`role="alert"` for errors and warnings, otherwise `status`), closes with a named button that the
   keyboard reaches, and a click on a link or button inside no longer closes it. The dismiss icon is now inside a
   `<button data-slot="dismiss">`; check CSS and a custom `dismissClass` written for the old element.

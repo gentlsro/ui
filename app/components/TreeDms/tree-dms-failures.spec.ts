@@ -145,11 +145,14 @@ describe('failed changes in TreeDms', () => {
     await vi.waitFor(() => expect(errors).toEqual([{ action: 'rename', item: expect.objectContaining({ name: 'b.txt' }), error }]))
   })
 
-  it('reports a failed delete and keeps the node', async () => {
+  it('gives a delete its folder, reports a failed one and keeps the node', async () => {
+    const folder = { id: 2, name: 'docs', type: 'folder', children: [item] }
+    const onItemDelete = vi.fn(fail)
     const { wrapper, errors, names } = await mountTree({
-      modelValue: [item],
+      modelValue: [folder],
+      treeProps: { labelKey: 'name', collapseConfig: { expandedLevelOnInit: 1 } },
       contextMenuConfig: { enabled: true, deleteConfirmation: 'on-request' },
-      modifiers: { onItemDelete: fail },
+      modifiers: { onItemDelete },
     })
     const name = await vi.waitFor(() => wrapper.get('.file__name'))
     // (the search field takes the focus on mount, which hides any open menu)
@@ -164,7 +167,8 @@ describe('failed changes in TreeDms', () => {
     button.click()
 
     await vi.waitFor(() => expect(errors).toEqual([{ action: 'delete', item: expect.objectContaining({ id: 1 }), error }]))
-    expect(names()).toEqual(['a.txt'])
+    expect(names()).toEqual([{ docs: ['a.txt'] }])
+    expect(onItemDelete).toHaveBeenCalledWith({ item: expect.objectContaining({ id: 1 }), parent: expect.objectContaining({ id: 2 }) })
   })
 
   it('logs the error when nobody handles it', async () => {

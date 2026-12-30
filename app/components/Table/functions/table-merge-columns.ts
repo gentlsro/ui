@@ -87,6 +87,12 @@ export function tableMergeColumns(payload: {
 
     // Merge the column objects, with given priority: state > props > api
     const col = mergeDeepWith({}, [apiCol, propsCol, stateCol], customizeMerge) as TableColumn<any>
+    // A saved sort decides the position too, also when the user cleared it
+    if (stateCol && 'sort' in stateCol) {
+      col.sort = stateCol.sort ?? undefined
+      col.sortOrder = stateCol.sortOrder ?? undefined
+    }
+
     // (a column given as a `TableColumn` always has the list)
     const defaultFilters = propsCol?.filters?.length ? propsCol.filters : apiCol?.filters
 

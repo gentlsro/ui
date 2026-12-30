@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { isProxy, markRaw, reactive } from 'vue'
 import { ComparatorEnum } from '$comparatorEnum'
 
+import type { ITableStateColumn } from '../types/table-state-column.type'
 import { TableColumn } from '../models/table-column.model'
 import { getStateColumnData } from './get-state-column-data'
 import { tableMergeColumns } from './table-merge-columns'
@@ -29,6 +30,32 @@ describe('table merge columns', () => {
     const store = reactive([column])
     expect(isProxy(store[0]?.editComponent?.component)).toBe(false)
     expect(isProxy(store[0]?.displayComponent?.component)).toBe(false)
+  })
+
+  describe('saved sort', () => {
+    const column = (sort: Partial<TableColumn>) => new TableColumn({ field: 'name', ...sort })
+
+    function merge(defaults: Partial<TableColumn>, saved: ITableStateColumn) {
+      const [merged] = tableMergeColumns({
+        propsColumns: [column(defaults)],
+        // (as read from the storage)
+        stateColumns: [JSON.parse(JSON.stringify(saved))],
+      })
+
+      return [merged!.sort, merged!.sortOrder]
+    }
+
+    it('keeps a default sort cleared', () => {
+      expect(merge({ sort: 'asc', sortOrder: 1 }, getStateColumnData(column({})))).toEqual([undefined, undefined])
+    })
+
+    it('replaces the default sort', () => {
+      expect(merge({ sort: 'asc', sortOrder: 1 }, getStateColumnData(column({ sort: 'desc', sortOrder: 2 })))).toEqual(['desc', 2])
+    })
+
+    it('leaves the default sort when the saved column has none', () => {
+      expect(merge({ sort: 'asc', sortOrder: 1 }, { field: 'name', width: '100px' } as ITableStateColumn)).toEqual(['asc', 1])
+    })
   })
 
   describe('saved filters', () => {
