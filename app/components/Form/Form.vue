@@ -15,7 +15,7 @@ import { useFormUtils } from './composables/useFormUtils'
 import { FORM_ID_KEY, useFormStore } from './stores/form.store'
 
 // Provide / Inject
-import { formSubmitKey } from './provide/form.provide'
+import { formBeforeSubmitKey, formSubmitKey } from './provide/form.provide'
 
 const props = withDefaults(defineProps<IFormProps>(), {
   ...getComponentProps('form'),
@@ -53,6 +53,7 @@ const {
   errors,
   emits: storeEmits,
   handleSubmit,
+  beforeSubmit,
 } = useFormStore({ formProps: props })
 
 // Set emits
@@ -127,6 +128,7 @@ onMounted(() => {
 
 // We provide the form submit key
 provide(formSubmitKey, handleSubmit)
+provide(formBeforeSubmitKey, beforeSubmit)
 
 // Controls at the bottom stay above the on-screen keyboard (iOS keeps a sticky bar under it)
 const controlsEl = useTemplateRef<HTMLElement>('controlsEl')
@@ -158,8 +160,10 @@ defineExpose({
 
 <template>
   <!-- An `aria-label` or `aria-labelledby` on the Form reaches the <form> and makes it a form landmark -->
+  <!-- `dialog`: a submit before hydration must not reload the page with the fields in the URL -->
   <form
     ref="formEl"
+    method="dialog"
     data-slot="form"
     :data-editing="isEditing || undefined"
     :data-label-forced-visible="labelForcedVisibility || undefined"

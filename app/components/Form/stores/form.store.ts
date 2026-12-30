@@ -1,5 +1,6 @@
 // Types
 import type { IFormProps } from '../types/form-props.type'
+import type { IFormSubmitCheck } from '../provide/form.provide'
 
 // Functions
 import { formHasConfirmation } from '../functions/form-has-confirmation'
@@ -37,7 +38,9 @@ function createStore(injectionKey?: string) {
       defaultValue: false,
     }) as Ref<boolean>
 
-    const isLoading = computed(() => formProps?.loading === undefined ? false : formProps.loading)
+    // Waiting for the submit checks, see `formBeforeSubmitKey`
+    const isWaiting = ref(false)
+    const isLoading = computed(() => isWaiting.value || !!formProps?.loading)
 
     const isSubmitDisabled = computed(() => formProps?.submitDisabled === undefined ? false : formProps.submitDisabled)
 
@@ -57,10 +60,63 @@ function createStore(injectionKey?: string) {
       defaultValue: [],
     }) as Ref<IFormProps['errors']>
 
+    // Submit checks
+    const submitChecks = new Set<IFormSubmitCheck>()
+    let checkErrors: string[] = []
+    let stopWaiting = () => {}
+
+    function beforeSubmit(check: IFormSubmitCheck) {
+      submitChecks.add(check)
+
+      return () => {
+        submitChecks.delete(check)
+      }
+    }
+
+    /** Whether the submit goes on: not after a failed check, nor when it was cancelled meanwhile */
+    async function settleChecks(checks: Array<Promise<string | undefined>>) {
+      isWaiting.value = true
+
+      const stopped = new Promise<undefined>(resolve => stopWaiting = () => resolve(undefined))
+      const results = await Promise.race([Promise.all(checks), stopped])
+      isWaiting.value = false
+
+      if (!results) {
+        return false
+      }
+
+      checkErrors = [...new Set(results.filter(message => message !== undefined))]
+      if (checkErrors.length) {
+        errors.value = [...(errors.value ?? []), ...checkErrors]
+      }
+
+      return !checkErrors.length && isEditing.value
+    }
+
+    onScopeDispose(() => stopWaiting())
+
     // Methods
     async function handleSubmit(isConfirmed?: boolean, payload?: any) {
-      if (!isEditing.value) {
+      if (!isEditing.value || isWaiting.value) {
         return
+      }
+
+      // A submit that goes nowhere has nothing to wait for
+      if (submitChecks.size && !isLoading.value && !isSubmitDisabled.value && !isSubmitPrevented.value) {
+        if (checkErrors.length) {
+          errors.value = errors.value?.filter(error => !checkErrors.includes(error))
+          checkErrors = []
+        }
+
+        // The focused field commits its text first
+        if (!isConfirmed) {
+          blurFocusedInput()
+        }
+
+        const checks = [...submitChecks].map(check => check()).filter(check => check !== undefined)
+        if (checks.length && !await settleChecks(checks)) {
+          return
+        }
       }
 
       if (!isConfirmed) {
@@ -92,6 +148,7 @@ function createStore(injectionKey?: string) {
     // Ends editing from the Cancel button or its shortcut. A parent that turns
     // `isEditing` off (for example after a save) keeps the model as it is.
     function cancel() {
+      stopWaiting()
       isEditing.value = false
       confirmationEl.value?.hide()
       formProps?.reset?.()
@@ -121,6 +178,7 @@ function createStore(injectionKey?: string) {
 
       // Methods
       handleSubmit,
+      beforeSubmit,
       throttledSubmit,
       cancel,
 
