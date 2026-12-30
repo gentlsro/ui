@@ -2,6 +2,12 @@
 import type { ITreeProps } from '../../Tree/types/tree-props.type'
 import type { ITreeDmsUi } from '../tree-dms.theme'
 
+/** What a failed callback reports through `onError` */
+export type ITreeDmsError<T extends IItem = IItem>
+  = | { action: 'create' | 'rename' | 'delete' | 'move', item: T, error: unknown }
+  // (without `item` when the dropped files could not be read)
+    | { action: 'drop', item?: ProcessedItem, error: unknown }
+
 export type ITreeDmsProps<T extends IItem = IItem> = {
   /**
    * The items
@@ -124,6 +130,12 @@ export type ITreeDmsProps<T extends IItem = IItem> = {
   }
 
   /**
+   * Called when a callback (`modifiers`, `dropZoneConfig.fnc`) throws: the change was not made, so tell the user why.
+   * Without it, the error is logged to the console
+   */
+  onError?: (error: ITreeDmsError<T>) => void
+
+  /**
    * Whether to hide the icons for the nodes
    */
   noNodeIcon?: boolean | { file?: boolean, folder?: boolean }
@@ -133,12 +145,14 @@ export type ITreeDmsProps<T extends IItem = IItem> = {
    */
   dropZoneConfig?: {
     /**
-     * Whether the drop is allowed / enabled
+     * Whether files can be dropped on the tree
+     *
+     * @default true
      */
     enabled?: boolean
 
     /**
-     * The key to use for the file items
+     * Creates the item for a dropped file or folder. Throw an error to skip it (a folder with everything in it)
      */
     fnc?: (payload: {
       item: ProcessedItem

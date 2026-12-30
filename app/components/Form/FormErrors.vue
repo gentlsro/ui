@@ -35,9 +35,11 @@ const { errorsExtended, handleDismissError } = useFormErrors(
     data-slot="form-errors"
     :ui="{ content: 'flex flex-col gap-1.5', ...errorsSectionProps?.ui }"
   >
+    <!-- (without its own role: the summary around it is the alert) -->
     <Banner
       v-for="error in errorsExtended"
       :key="error.errorText"
+      :role="null"
       variant="error"
       dismissable
       icon-center

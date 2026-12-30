@@ -8,6 +8,9 @@ import { queryBuilderInitializeItems } from '../QueryBuilder/functions/query-bui
 // Store
 import { useTableStore } from './stores/table.store'
 
+// Composables
+import { useTableClearFiltersShortcut } from './composables/useTableClearFiltersShortcut'
+
 type IProps = {
   featuresEnabledByName: Record<TableFeature, boolean>
 }
@@ -18,7 +21,6 @@ defineOptions({ inheritAttrs: false })
 defineProps<IProps>()
 
 // Store
-const uiStore = useUIStore()
 const { queryBuilder, internalColumns, state } = useTableStore()
 
 function handleClearFilters(filterType: 'queryBuilder' | 'columns' | 'all' = 'all') {
@@ -50,16 +52,12 @@ const hasAnyFilters = computed(() => {
 })
 
 // Keyboard shortcuts
-onKeyStroke(['d', 'D'], (ev: KeyboardEvent) => {
-  const isCtrlKey = ev.ctrlKey || ev.metaKey
-  const isFocusedInInput = uiStore.isActiveElementInput()
+const menuId = useId()
 
-  if (isFocusedInInput || !isCtrlKey) {
-    return
-  }
-
-  ev.preventDefault()
-  handleClearFilters('all')
+useTableClearFiltersShortcut({
+  menuId,
+  hasFilters: hasAnyFilters,
+  clear: () => handleClearFilters('all'),
 })
 </script>
 
@@ -111,6 +109,7 @@ onKeyStroke(['d', 'D'], (ev: KeyboardEvent) => {
       no-uppercase
       class="text-danger-ink"
       data-cy="remove-all-filters"
+      :data-clears-table="menuId"
       @click="handleClearFilters('all')"
     >
       <KeyboardShortcut

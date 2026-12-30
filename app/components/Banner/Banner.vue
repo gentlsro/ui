@@ -41,6 +41,21 @@ const classes = computed(() => {
   ]
 })
 
+// Warnings and errors interrupt a screen reader, the rest waits for its turn. A `role` attribute wins
+const role = computed(() => props.variant === 'error' || props.variant === 'warning' ? 'alert' : 'status')
+
+const INTERACTIVE_SELECTOR = 'a, button, input, select, textarea, label, summary, [role="button"], [contenteditable], [tabindex]'
+
+// A link or control inside the banner does its own thing
+function handleClick(ev: MouseEvent) {
+  const control = (ev.target as Element).closest(INTERACTIVE_SELECTOR)
+  const isInside = control !== ev.currentTarget && (ev.currentTarget as Element).contains(control)
+
+  if (!control || !isInside) {
+    dismiss()
+  }
+}
+
 function dismiss() {
   if (props.dismissable) {
     model.value = false
@@ -141,14 +156,16 @@ const dismissStyle = computed(() => {
   >
     <div
       v-if="model"
+      :role
       v-bind="$attrs"
       class="banner group/banner"
       :class="[classes, containerClass]"
       :style="containerStyle"
-      @click="dismiss"
+      @click="handleClick"
     >
       <!-- Icon -->
       <div
+        aria-hidden="true"
         :class="iconClass"
         :style="iconStyle"
       />
@@ -175,11 +192,20 @@ const dismissStyle = computed(() => {
       />
 
       <!-- Dismiss -->
-      <div
+      <button
         v-if="dismissable"
+        type="button"
+        data-slot="dismiss"
+        :aria-label="$t('general.close')"
         :class="dismissClass"
         :style="dismissStyle"
-      />
+        @click.stop="dismiss"
+      >
+        <span
+          class="i-lucide:x size-4"
+          aria-hidden="true"
+        />
+      </button>
     </div>
   </Transition>
 </template>

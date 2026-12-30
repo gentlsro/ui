@@ -35,6 +35,7 @@ const {
   isCurrentlyAddingItem,
   contextMenuConfig,
   classes,
+  reportError,
 } = useTreeDmsStore()
 
 // Layout
@@ -198,7 +199,9 @@ async function handleDelete(confirmed?: boolean) {
 
         return
       }
-    } catch {
+    } catch (error) {
+      reportError({ action: 'delete', item: node.ref, error })
+
       return
     }
   }

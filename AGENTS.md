@@ -140,5 +140,5 @@ This layer has 274 components (including internal files) and 75 callable or cons
 - `bun run catalog --recipe ui/validated-form` — Validate text, a selection and a file together with Zod and focus the first invalid field.
 - `bun run catalog --recipe ui/ark-form` — Validate nested address fields with ArkType and a named form scope.
 
-<!-- API digest 590ace8eae0a9e986926ab07a0fe3e183d533c9eb2c1132f095f8619fd3fadf5 -->
+<!-- API digest 0727c6e2b82d7801d68f05f76fc0db2f8acdfaa1f3765e01dde1a304b53eeb31 -->
 <!-- gentl-catalog:end -->

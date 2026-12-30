@@ -10,7 +10,7 @@ export type IBannerProps = {
   counter?: number
 
   /**
-   * Whether the `Banner` should be dismissed on click
+   * Whether the `Banner` can be dismissed, with its button or a click anywhere but on a link or control
    */
   dismissable?: boolean
 
@@ -99,14 +99,14 @@ export type IBannerProps = {
     iconStyle?: () => CSSProperties
 
     /**
-     * Class for the dismiss indicator (shown when `dismissable`)
+     * Class for the dismiss button (shown when `dismissable`)
      */
     dismissClass?: (payload: {
       defaults: ReturnType<typeof BANNER_DEFAULT_PROPS['ui']['dismissClass']>
     }) => ClassType
 
     /**
-     * Style for the dismiss indicator
+     * Style for the dismiss button
      */
     dismissStyle?: () => CSSProperties
   }

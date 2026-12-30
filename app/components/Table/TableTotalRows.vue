@@ -14,6 +14,7 @@ const {
   currentPage,
   rows,
   totalRows,
+  isTotalUnknown,
   classes,
 } = useTableStore()
 
@@ -42,7 +43,7 @@ const pageRange = computed(() => {
 
     {{ $t('general.outOf') }}
 
-    <span :class="classes.totalRowsValue">{{ formatNumber(totalRows) }}</span>
+    <span :class="classes.totalRowsValue">{{ formatNumber(totalRows) }}{{ isTotalUnknown ? '+' : '' }}</span>
 
     {{ $t('general.row', totalRows || 0) }}
   </div>
@@ -66,7 +67,7 @@ const pageRange = computed(() => {
       :class="classes.totalRowsValue"
       data-cy="total-rows"
     >
-      {{ formatNumber(totalRows) }}
+      {{ formatNumber(totalRows) }}{{ isTotalUnknown ? '+' : '' }}
     </span>
 
     {{ $t('general.row', totalRows || 0) }}

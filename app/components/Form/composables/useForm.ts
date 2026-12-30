@@ -1,6 +1,9 @@
 // Types
 import type { IFormProps } from '../types/form-props.type'
 
+// Constants
+import { LAYER_SELECTOR } from '../../../constants/layer-selector.constant'
+
 // Functions
 import { useFormStore } from '../stores/form.store'
 import { formHasKeyboardShortcuts } from '../functions/form-has-keyboard-shortcuts'
@@ -11,10 +14,6 @@ type IShortcutForm = {
   formEl: HTMLFormElement
   canUseControl: (control: IShortcutControl) => boolean
 }
-
-// Popup layers (Dialog, Menu and native ones): with the focus in one, only a
-// form inside that layer takes E
-const LAYER_SELECTOR = '.floating-element, .floating-overlay, dialog, [popover], [role="dialog"], [role="alertdialog"]'
 
 // Browser-only: mounted forms in mount order, so that E and Ctrl/Cmd+E reach one
 // form instead of every form on the page

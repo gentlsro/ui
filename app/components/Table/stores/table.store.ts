@@ -226,6 +226,7 @@ const [
 
       // Pagination
       totalRows,
+      isTotalUnknown,
       filtersSerialized,
       queryBuilderSerialized,
       currentPage,
@@ -547,6 +548,8 @@ const [
   // SECTION Rows
   const rows = ref<any[]>(tableProps?.rows ?? [])
   const totalRows = ref(tableProps?.rows?.length ?? 0)
+  // The total the table set last: another one was set by the host (e.g. in `onFetch`), as a count of its own
+  let ownTotal = totalRows.value
   const rowsLimit = ref(tableProps?.rowsLimit ?? 0)
   const hasMore = ref(false)
   const isFetchMore = ref(false)
@@ -628,8 +631,17 @@ const [
   // SECTION Pagination
   const currentPage = ref(1)
 
+  // Whether the rows are not counted: the response had no count and the last page came full, so there may be more. The
+  // total is then the rows known so far
+  const isTotalUnknown = ref(false)
+
   const totalPages = computed(() => {
     const pageSize = paginationConfig.value?.pageSize ?? 10
+
+    // Uncounted rows offer the next page only
+    if (isTotalUnknown.value) {
+      return currentPage.value + 1
+    }
 
     return Math.ceil(totalRows.value / pageSize)
   })
@@ -1410,6 +1422,26 @@ const [
     }
   }
 
+  // The search and filters of the last response with a count
+  let countedQuery: string | undefined
+
+  /** Sets a page of a source that does not count its rows: a full page may have another one after it */
+  function setUncountedRows(rowsFetched: IItem[], page: { skip: number, take: number }) {
+    let rowsNew = rowsFetched
+
+    // A source that ignores `skip` sends the same rows again
+    if (isFetchMore.value) {
+      const keys = new Set(rows.value.map(row => get(row, rowKey.value)))
+      rowsNew = rowsFetched.filter(row => !keys.has(get(row, rowKey.value)))
+    }
+
+    rows.value = isFetchMore.value ? [...rows.value, ...rowsNew] : rowsFetched
+    // More rows than asked for: the source does not page, these are all it has
+    isTotalUnknown.value = rowsFetched.length === page.take && rowsNew.length > 0
+    totalRows.value = page.skip + rowsNew.length
+    hasMore.value = isTotalUnknown.value
+  }
+
   async function fetchAndSetData(payload?: {
     isFetchMore?: boolean
     force?: boolean
@@ -1448,6 +1480,7 @@ const [
     // (the query it asked for: until the columns are merged, the query may read differently in between)
     const queryAsked = queryParams.value.toString()
     const fetchPayload = getFetchPayload()
+    const pageAsked = { skip: isFetchMore.value ? rows.value.length : skip.value, take: paginationConfig.value?.pageSize ?? 10 }
     const requestId = ++latestDataRequestId
     const isLatestRequest = () => requestId === latestDataRequestId
 
@@ -1528,15 +1561,23 @@ const [
     const countFetched = get(resModified, countKey)
     const hadNoRows = rows.value.length === 0
 
-    if (!isNil(countFetched)) {
-      totalRows.value = countFetched
-    } else if (!totalRows.value) {
-      totalRows.value = rowsFetched.length
+    const query = `${search.value} ${filtersSerialized.value} ${queryBuilderSerialized.value}`
+
+    if (!isNil(countFetched) || totalRows.value !== ownTotal) {
+      totalRows.value = countFetched ?? totalRows.value
+      countedQuery = query
     }
 
-    rows.value = isFetchMore.value ? [...rows.value, ...rowsFetched] : rowsFetched
-    // totalRows.value = isFetchMore.value ? totalRows.value : countFetched
-    hasMore.value = rows.value.length < totalRows.value
+    // (a source may count only the first page of a query)
+    if (countedQuery === query) {
+      isTotalUnknown.value = false
+      rows.value = isFetchMore.value ? [...rows.value, ...rowsFetched] : rowsFetched
+      hasMore.value = rows.value.length < totalRows.value
+    } else {
+      setUncountedRows(rowsFetched, pageAsked)
+    }
+
+    ownTotal = totalRows.value
 
     // Fewer rows than before (a narrower source, a deleted row): its page is gone, so it loads the last one there is
     if (paginationConfig.value?.enabled && !rowsFetched.length && totalPages.value && currentPage.value > totalPages.value) {
@@ -1855,6 +1896,8 @@ const [
 
     rows.value = loaded.loaded.rows
     totalRows.value = loaded.tree.roots.reduce((sum, result) => sum + (Number(result.count) || 0), 0)
+    ownTotal = totalRows.value
+    isTotalUnknown.value = false
     hasMore.value = false
   })
 
@@ -2106,6 +2149,10 @@ const [
       return isComplete ? (hasHeaderRow.value ? 1 : 0) + bodyItems.value.length + (hasTotalsRow.value ? 1 : 0) : -1
     }
 
+    if (isTotalUnknown.value) {
+      return -1
+    }
+
     const bodyRows = Math.max(totalRows.value, gridFirstRowIndex.value - 1 + rows.value.length - (hasHeaderRow.value ? 1 : 0))
 
     return (hasHeaderRow.value ? 1 : 0) + bodyRows + (hasTotalsRow.value ? 1 : 0)
@@ -2256,6 +2303,7 @@ const [
 
     // Pagination
     totalRows,
+    isTotalUnknown,
     filtersSerialized,
     queryBuilderSerialized,
     currentPage,

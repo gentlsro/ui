@@ -51,6 +51,7 @@ const {
   folderKey,
   ui,
   classes,
+  reportError,
 } = treeDmsStore
 
 // Layout
@@ -103,17 +104,24 @@ watch(() => treeEl.value?.store()?.treeEl.value, (el, _previous, onCleanup) => {
 }, { flush: 'post' })
 
 // Move event handling
-const handleItemMove: NonUndefined<ITreeProps<T>['dndConfig']>['onBeforeMove'] = payload => {
+const handleItemMove: NonUndefined<ITreeProps<T>['dndConfig']>['onBeforeMove'] = async payload => {
   const { node, targetParent } = payload
 
   if (!modifiers.value?.onItemMove) {
     return node.ref
   }
 
-  return modifiers.value?.onItemMove?.({
-    item: node.ref,
-    parent: targetParent?.ref,
-  })
+  try {
+    return await modifiers.value.onItemMove({
+      item: node.ref,
+      parent: targetParent?.ref,
+    })
+  } catch (error) {
+    reportError({ action: 'move', item: node.ref, error })
+
+    // (the Tree keeps the node where it was)
+    throw error
+  }
 }
 
 // Resolving parent

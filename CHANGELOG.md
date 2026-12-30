@@ -215,6 +215,29 @@ page that handles Archive in `CrudBtns` or `MainBar`: check those before upgradi
 
 ### Fixed
 
+- Local filters (Table, List and `useFiltering` data): `LIKE` and `NOT_LIKE` match `%` and `_` as patterns (`\` escapes
+  them), and text of any script is compared, not only Latin letters and digits. A filter made of punctuation alone
+  matches that punctuation instead of every row.
+- Local sorting: rows without a value (`null`, `undefined`, an empty text) come last in both directions.
+- Table: saved filters replace the default ones as a whole. A default filter the user removed or changed no longer comes
+  back or joins the saved one after a reload; default filters the user cannot remove stay.
+- Table: a `loadData.fnc` result without `totalRows` no longer ends the table at the first page. The next page stays
+  available until a page comes back short, the total shows as `50+`, and a total sent only with the first page is kept
+  until the query changes.
+- Table: Ctrl/⌘+D clears the filters of one table: the one with the focus, else the last mounted one that is shown and
+  has filters. It cleared every table at once, and took the browser's shortcut when there was nothing to clear.
+- Pivot: a change taken back while its transform runs no longer shows the result of the change.
+- TreeDms: `dropZoneConfig.enabled: false` turns the drop zone off. A dropped folder that contains a folder of the same
+  name keeps its structure, and files go into their own folder when several share a name.
+- TreeDms: a failed create, rename, move, delete or drop calls the new `onError` (`{ action, item, error }`), or is logged
+  when there is none. They failed silently. A dropped item that fails is skipped with everything in it, and the rest goes on.
+- Banner: it is announced (`role="alert"` for errors and warnings, otherwise `status`), closes with a named button that the
+  keyboard reaches, and a click on a link or button inside no longer closes it. The dismiss icon is now inside a
+  `<button data-slot="dismiss">`; check CSS and a custom `dismissClass` written for the old element.
+- FileInput: files that were not added (a wrong type, more than one in a single input) are named in the field's errors and
+  emitted as `filesRejected`. A removal moves the focus to the next file, then to the field. `downloadUrl` reaches the chips
+  of the simple input, and a file that is not uploaded yet has no download button.
+  New strings: `file.wrongType`, `file.onlyOne`.
 - Table: the header checkbox selects and clears the loaded rows only. Rows selected on another page, and disabled ones,
   keep their selection (they were dropped), and the checkbox shows the state of the loaded rows. `onSelectAll` gets the
   same rows as before.

@@ -52,6 +52,7 @@ function handleClick() {
       :class="ui?.chipClass"
       :style="ui?.chipStyle"
       :no-download-button
+      :download-url
       @remove="fileRemoveFnc(idx)"
     />
   </HorizontalScroller>
@@ -73,6 +74,7 @@ function handleClick() {
       :class="ui?.chipClass"
       :style="ui?.chipStyle"
       :no-download-button
+      :download-url
       @remove="fileRemoveFnc(idx)"
     />
   </ScrollArea>

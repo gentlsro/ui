@@ -26,6 +26,7 @@ const model = defineModel<IFileInputProps['modelValue']>({ default: () => [] })
 const {
   controlAttrs,
   validationResult,
+  errors,
   focus,
   blur,
   clear,
@@ -55,6 +56,7 @@ defineExpose({ focus, blur, clear, getInputElement, isTouched })
     ref="fileFieldEl"
     v-bind="mergeProps(fieldProps, $attrs)"
     :validation="validationResult"
+    :errors
     :ui="mergedProps.ui"
     :model-value="model"
     :control-attrs
@@ -124,7 +126,8 @@ defineExpose({ focus, blur, clear, getInputElement, isTouched })
       :open-file-dialog
       :is-over-drop-zone
     >
-      <FileInputEmpty v-if="!multi && !model?.length" />
+      <!-- (custom content shows its own prompt) -->
+      <FileInputEmpty v-if="!multi && !model?.length && !$slots.default" />
     </slot>
 
     <input

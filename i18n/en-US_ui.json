@@ -16,6 +16,8 @@
     "uploading": "Uploading file",
     "uploaded": "File successfully uploaded",
     "uploadFailed": "File upload failed",
+    "wrongType": "This file type cannot be added: {files}",
+    "onlyOne": "Only one file can be added, left out: {files}",
     "fileName": "File name",
     "folderName": "Folder name"
   },

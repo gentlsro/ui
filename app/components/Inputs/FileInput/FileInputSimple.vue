@@ -42,6 +42,7 @@ const model = defineModel<IFileInputProps['modelValue']>({ default: () => [] })
 const {
   controlAttrs,
   validationResult,
+  errors,
   focus,
   blur,
   clear,
@@ -74,6 +75,7 @@ const appendClass = computed(() => inputAddonClass(mergedProps.value.ui))
     ref="fileFieldEl"
     v-bind="mergeProps(fieldProps, $attrs)"
     :validation="validationResult"
+    :errors
     :ui="mergedProps.ui"
     :model-value="model"
     :control-attrs

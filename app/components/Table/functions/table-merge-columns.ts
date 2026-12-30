@@ -16,6 +16,40 @@ function keepComponentRaw(_value: unknown, source: unknown, key: string) {
   }
 }
 
+type ITableStateFilters = NonNullable<ITableStateColumn['filters']>
+
+// Filters are replaced as a whole by the source that has them, never mixed by index (see `getColumnFilters`)
+function customizeMerge(value: unknown, source: unknown, key: string) {
+  return key === 'filters' && Array.isArray(source) ? [...source] : keepComponentRaw(value, source, key)
+}
+
+/**
+ * The saved filters as they are, also when there are none (the user removed them); else the filters of the column's
+ * definition. A saved filter holds only data, so its functions come from the definition's filter it was made of.
+ */
+function getColumnFilters(defaults: FilterItem<any>[], saved?: ITableStateFilters) {
+  if (!saved) {
+    return defaults
+  }
+
+  const rest = [...defaults]
+  const takeDefault = (isMatch: (filter: FilterItem<any>) => boolean) => {
+    const index = rest.findIndex(isMatch)
+
+    return index === -1 ? undefined : rest.splice(index, 1)[0]
+  }
+
+  const filters = saved.map(filter => {
+    const base = takeDefault(item => item.id === filter.id)
+      ?? takeDefault(item => item.comparator === filter.comparator)
+
+    return { ...base, ...filter } as FilterItem<any>
+  })
+
+  // The user cannot remove a non-interactive filter, so one the saved state does not know is new in the definition
+  return [...rest.filter(filter => filter.nonInteractive), ...filters]
+}
+
 export function tableMergeColumns(payload: {
   propsColumns?: TableColumn<any>[]
   apiColumns?: Partial<TableColumn<any>>[]
@@ -52,7 +86,9 @@ export function tableMergeColumns(payload: {
     }
 
     // Merge the column objects, with given priority: state > props > api
-    const col = mergeDeepWith({}, [apiCol, propsCol, stateCol], keepComponentRaw) as TableColumn<any>
+    const col = mergeDeepWith({}, [apiCol, propsCol, stateCol], customizeMerge) as TableColumn<any>
+    // (a column given as a `TableColumn` always has the list)
+    const defaultFilters = propsCol?.filters?.length ? propsCol.filters : apiCol?.filters
 
     col.misc = {
       ...col.misc,
@@ -61,7 +97,7 @@ export function tableMergeColumns(payload: {
       isPropsCol: !!propsCol,
     }
 
-    const filters = col.filters?.map(f => new FilterItem({ format: col.format, filterFormat: col.filterFormat, customDbQueryFnc: col.customDbQueryFnc, ...f })) ?? []
+    const filters = getColumnFilters(defaultFilters ?? [], stateCol?.filters).map(f => new FilterItem({ format: col.format, filterFormat: col.filterFormat, customDbQueryFnc: col.customDbQueryFnc, ...f }))
 
     return new TableColumn({ ...col, filters })
   }).filter(Boolean) as TableColumn<any>[]
