@@ -108,6 +108,8 @@ in filter strings, which reaches every backend that parses `filters` / `qb`.
   it still closes the menu. Enter on a focused button or link inside a `List` activates it.
 - `PageDrawer` without a `width` uses the configured `pageDrawer.props.width` (280 by default); it was always 400.
   Set the width in the config to keep the wider drawer.
+- `Selector` with an `initialMap` shows the labels of the selected keys once the options load; it kept showing the
+  keys. It also no longer writes the options into the given `initialMap`.
 
 ### Performance
 
