@@ -1,4 +1,5 @@
 // Types
+import type { ITableGroup } from './table-group.type'
 import type { ITableRowDetailContext } from './table-row-detail.type'
 
 // Models
@@ -11,6 +12,12 @@ export type ITableCellSlotProps<T extends IItem = IItem> = {
   value: any
   index: number
   customData: IItem
+}
+
+/** What the `group-label` slot gets: a group row's name (its toggle and count stay beside it) */
+export type ITableGroupLabelSlotProps<T extends IItem = IItem> = {
+  group: ITableGroup<T>
+  mode: 'card' | 'row'
 }
 
 /** What the `row` slot gets */
