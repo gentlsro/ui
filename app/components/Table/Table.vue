@@ -565,6 +565,9 @@ onMounted(() => {
       </slot>
     </div>
 
+    <!-- Copy button of the hovered cell -->
+    <TableCopyBtn v-if="showCopyBtn" />
+
     <!-- Bottom -->
     <slot name="bottom">
       <TableBottom>
