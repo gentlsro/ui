@@ -116,6 +116,7 @@ page that handles Archive in `CrudBtns` or `MainBar`: check those before upgradi
 - **`listKeyboardOptionsKey`** (from `List/composables/useListKeyboard`): `provide` it with
   `{ hideOnTab: false }` so Tab in the Lists below only moves the focus instead of closing the overlay they are in,
   or with `{ submitForm: false }` so Ctrl/Cmd+Enter does not submit the enclosing Form.
+- Table: a `group-label` slot draws a group row's name; its toggle and count stay beside it.
 
 ### Changed
 
