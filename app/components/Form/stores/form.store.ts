@@ -105,13 +105,16 @@ function createStore(injectionKey?: string) {
         return
       }
 
-      // A submit that goes nowhere has nothing to wait for
-      if (submitChecks.size && !isLoading.value && !isSubmitDisabled.value && !isSubmitPrevented.value) {
-        if (checkErrors.length) {
-          errors.value = errors.value?.filter(error => !checkErrors.includes(error))
-          checkErrors = []
-        }
+      const isSendable = !isLoading.value && !isSubmitDisabled.value && !isSubmitPrevented.value
 
+      // Also when the field that failed is gone, and its check with it
+      if (isSendable && checkErrors.length) {
+        errors.value = errors.value?.filter(error => !checkErrors.includes(error))
+        checkErrors = []
+      }
+
+      // A submit that goes nowhere has nothing to wait for
+      if (isSendable && submitChecks.size) {
         // The focused field commits its text first
         if (!isConfirmed) {
           blurFocusedInput()
