@@ -80,7 +80,7 @@ async function mountStore(options: { performance?: { outputRowWarningThreshold: 
 
   await store.initialization
 
-  return { wrapper, store, updates, data }
+  return { wrapper, store, updates, data, items }
 }
 
 function draftWithChannel() {
@@ -225,6 +225,37 @@ describe('pivot store configuration preview', () => {
       expect(await restore).toBe(false)
       expect(store.hasTransformResult.value).toBe(false)
       expect(store.appliedItems.value.filter(item => item.usage.row)).toHaveLength(2)
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('drops a transform whose change is taken back while it runs', async () => {
+    const { wrapper, store, items } = await mountStore()
+
+    try {
+      const shown = store.data.value
+      const before = items.value
+
+      // An over-budget transform waits for a decision, as one in the worker waits for its result
+      store.performance.value = ALWAYS_WARN
+      items.value = createItems(['region', 'channel'])
+      await vi.waitFor(() => expect(store.performanceWarning.value).toBeDefined())
+
+      items.value = before
+      await vi.waitFor(() => expect(store.isTransforming.value).toBe(false))
+      expect(store.performanceWarning.value).toBeUndefined()
+
+      // Its result does not land any more
+      store.continueTransform()
+      await nextTick()
+      expect(store.data.value).toBe(shown)
+
+      // What is shown still counts as rendered: Cancel restores it without asking
+      store.performance.value = undefined
+      await store.previewConfiguration(draftWithChannel())
+      store.performance.value = ALWAYS_WARN
+      expect(await store.discardPreview()).toBe(true)
     } finally {
       wrapper.unmount()
     }

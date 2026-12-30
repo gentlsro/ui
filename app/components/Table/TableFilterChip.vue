@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { isFilterValueValid } from '../QueryBuilder/functions/query-builder-validation'
+import { tableFilterLabelFormat } from './functions/table-filter-label-format'
 
 // Functions
 import { useTableStore } from './stores/table.store'
@@ -30,16 +31,12 @@ const {
 } = useRefReset(() => props.filter, { modifyFnc: val => new FilterItem(val) })
 
 const formattedValue = computed(() => {
-  const format = column.value?.filterLabelFormat
-    ?? props.filter.format
-    ?? column.value?.format
-
   return formatValue(
     props.filter.value,
     undefined,
     {
       dataType: props.filter.dataType,
-      format,
+      format: tableFilterLabelFormat(column.value, props.filter.format),
       localeIso: currentLocaleCode.value,
       source: { type: 'component', name: 'TableFilterChip' },
       timeZone: displayTimeZone.value,

@@ -17,7 +17,7 @@ export async function handleItemBlur<T extends IItem>(payload: {
   getTreeDmsStore: () => ReturnType<typeof useTreeDmsStore>
 }) {
   const { inputEl, node, select, getTreeStore, getTreeDmsStore } = payload
-  const { isLoadingByNodeId, modifiers, nodeEditing, isCurrentlyAddingItem, isActive } = getTreeDmsStore()
+  const { isLoadingByNodeId, modifiers, nodeEditing, isCurrentlyAddingItem, isActive, reportError } = getTreeDmsStore()
   const editedNode = node.value
 
   const treeStore = getTreeStore()
@@ -86,8 +86,9 @@ export async function handleItemBlur<T extends IItem>(payload: {
           childrenKey: childrenKey.value,
         })?.ref,
       })
-    } catch {
+    } catch (error) {
       shouldProceed = false
+      reportError({ action: isNew ? 'create' : 'rename', item, error })
     } finally {
       isLoadingByNodeId.value[node.value.id] = false
     }

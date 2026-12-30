@@ -41,6 +41,25 @@ steps and the order to do them in; the table below is the summary.
 | Action buttons default to `sm` (32px, was `xm` 28px): Form submit / cancel / edit, CrudBtns, CrudEditBtn, CrudBtnCancel, the MenuConfirmation confirm button, Confirmation's close; the Pivot configuration drops its undo toast and the "Up to date" badge | Layouts sized around the old button height | None, or pass `size: 'xm'` through `submitBtnProps`, `cancelBtnProps`, `editBtnProps`, `btnProps` or `confirmBtnProps` (prop or app config). See [Other components](docs/en-US/migration-3.0.md#other-components). |
 | Removed dependencies: `dayjs`, `lodash-es`, `@floating-ui/vue`, `@tanstack/vue-virtual`, `xlsx`, `sortablejs`, `dragdoll`, `eventti`, `tikki`, `mezr`, `uuid`, `invert-color`, `focus-trap` | Apps importing them through the layers | Add them to the app's own `package.json`. |
 
+#### Coming from v2.1
+
+These landed between v2.1 and 2.3, in UI and the Utilities version it loads. Apps already on 2.3 can skip them. The
+migration column gives the 3.0 form.
+
+| Change | Who is affected | Migration |
+| --- | --- | --- |
+| `ui-config.ts` and `utilities-config.ts` are read from the layer's `app/` folder, no longer from its root. A file left in the root is ignored without a warning, so its settings, custom comparators and data types are missing | Projects and layers with either file | Move `ui-config.ts` to `app/ui-config.ts` and `utilities-config.ts` to `app/utilities-config.ts`, and adjust the relative imports inside them (`./app/utils/x` becomes `./utils/x`). |
+| The generated files are written to `.nuxt/` instead of `generated/` in the project root. `utilsConfig.ts` is now `client-utilsConfig.ts` and `server-utilsConfig.ts`, `components-by-name.ts` is gone, and `$utilsConfig` no longer resolves in server code | Imports by path from `generated/`, own aliases or `tsconfig` paths to it, and server code using `$utilsConfig` | Import from the aliases, which keep their names: `import { uiConfig } from '../generated/uiConfig'` becomes `import { uiConfig } from '$uiConfig'`; the others are `$utilsConfig`, `$comparatorEnum` and `$dataType`. Remove own aliases to `generated/`, then delete the folder and its `.gitignore` entry. |
+| The `NON_VALUE_COMPARATORS`, `BOOLEANISH_COMPARATORS` and `SELECTOR_COMPARATORS` constants are no longer exported; functions that return the array replace them | Code using the constants, auto-imported or imported from `shared/constants/comparators-by-category.const` | Call `getNonValueComparators()`, `getBooleanishComparators()` or `getSelectorComparators()`: `SELECTOR_COMPARATORS.includes(comparator)` becomes `getSelectorComparators().includes(comparator)`. They are auto-imported in the app (not in server code) and take an optional array of extra comparators to add. |
+| `NUMBER_COMPARATORS` is removed | Code using the constant | Call `getComparatorsByDataType('number')`, which returns the same list unless the project overrides it in `comparatorsByDataType`. |
+| The `general` group of `utilities-config.ts` is no longer read. `transliterate`, `useUtc` and `domain` are in `runtimeConfig.public`, and **`transliterate` is now on by default** (it was off). Client-side search and filters then also match Cyrillic with Latin (`beograd` finds `Београд`). Letters with diacritics match their base letter either way | Projects that set `general`, and every project that searches or filters on the client | Move the values to `runtimeConfig: { public: { transliterate: false, useUtc: true, domain: '...' } }` in `nuxt.config.ts`; `transliterate: false` keeps the v2.1 matching. |
+| The date helpers do not follow the `useUtc` setting (v2.1's `$date()` did) | Projects that had `general.useUtc: true` | Pass it where a day or time must be in UTC: `toZonedDateTime(value, { utc: true })`, `today('UTC')`. `DatePicker` and the date inputs, the filters and the formatters follow `runtimeConfig.public.useUtc`. |
+| Most of Utilities' and all of UI's `shared/` moved to `app/`: `composables`, `constants`, `enums`, `i18n`, most `functions`, `models`, `types` and `utils`. The small checks (`is-numeric`, `is-url`, `is-booleanish`, `is-valid-date`, `safely-evaluate`, `traverse-children`, `replace-non-alphanumeric`) moved from `shared/functions` to `shared/utils`, and `transliterate` to `app/utils` | Direct imports such as `#layers/utilities/shared/...` or `#layers/ui/shared/...` | Change `shared/` to `app/` in the path (`#layers/utilities/shared/utils/custom-defu` becomes `#layers/utilities/app/utils/custom-defu`), or drop the import in app code, where these are auto-imported. |
+| Server code no longer auto-imports most Utilities helpers. What is left is `z`, `$t`, `generateUUID`, the `Temporal` date helpers, the object helpers that replaced lodash (`get`, `set`, `pick`, `isNil`, `merge`, …) and the `Datetime`, `IItem` and `ObjectKey` types | Server routes and plugins using other helpers without an import | Import them, e.g. from `#layers/utilities/shared/utils/is-numeric`. On Nuxt 5 even these need `experimental: { nitroAutoImports: true }`; see [Runtime](docs/en-US/migration-3.0.md#runtime). |
+| `VirtualScrollerGrid.vue` and `BtnOrNuxtLinkResolver.vue` are removed | Anyone rendering them | Use `<VirtualScroller virtualize-columns>` with `rows` and `columns` instead of the first, and `<Btn :to="...">` for a button that is a link. |
+
+#### Already on 2.3
+
 The rows below already landed on 2.3. Most of them only affect deeper integrations. The `archive` event affects every
 page that handles Archive in `CrudBtns` or `MainBar`: check those before upgrading.
 
@@ -195,6 +214,8 @@ page that handles Archive in `CrudBtns` or `MainBar`: check those before upgradi
 - **`utc` default of DatePicker, DateInput and DateTimeFullInput:** without a configured component default,
   it follows `runtimeConfig.public.useUtc`, the same setting the filters and formatters read. Apps that set
   `useUtc: true` now get UTC pickers and inputs; pass `utc: false` to keep local ones.
+- **PageDrawer:** without a `width` it uses the configured `pageDrawer.props.width` (280 by default); it was always
+  400. Set the width in the config to keep the wider drawer.
 - **Tree search** matches the label as a substring (Fuse extended search token `'`), like List. Before, it
   matched fuzzily. Set `searchConfig.fuseSearchToken` to change it.
 - **Notifications** stay 3000 ms by default (was 2500 ms).
@@ -215,6 +236,46 @@ page that handles Archive in `CrudBtns` or `MainBar`: check those before upgradi
 
 ### Fixed
 
+- Local filters (Table, List and `useFiltering` data): `LIKE` and `NOT_LIKE` match `%` and `_` as patterns (`\` escapes
+  them), and text of any script is compared, not only Latin letters and digits. A filter made of punctuation alone
+  matches that punctuation instead of every row.
+- Local sorting: rows without a value (`null`, `undefined`, an empty text) come last in both directions.
+- Table: saved filters replace the default ones as a whole. A default filter the user removed or changed no longer comes
+  back or joins the saved one after a reload; default filters the user cannot remove stay.
+- Table: a default sort the user cleared stays cleared after a reload. The saved column has `sort: null` then.
+- Table: a `loadData.fnc` result without `totalRows` no longer ends the table at the first page. The next page stays
+  available until a page comes back short, the total shows as `50+`, and a total sent only with the first page is kept
+  until the query changes.
+- Table: Ctrl/⌘+D clears the filters of one table: the one with the focus, else the last mounted one that is shown and
+  has filters. It cleared every table at once, and took the browser's shortcut when there was nothing to clear.
+- Pivot: a change taken back while its transform runs no longer shows the result of the change.
+- TreeDms: `dropZoneConfig.enabled: false` turns the drop zone off. A dropped folder that contains a folder of the same
+  name keeps its structure, and files go into their own folder when several share a name.
+- TreeDms: a failed create, rename, move, delete or drop calls the new `onError` (`{ action, item, error }`), or is logged
+  when there is none. They failed silently. A dropped item that fails is skipped with everything in it, and the rest goes on.
+- TreeDms: `modifiers.onItemDelete` gets the `parent` its type promised (`undefined` at the root).
+- Banner: it is announced (`role="alert"` for errors and warnings, otherwise `status`), closes with a named button that the
+  keyboard reaches, and a click on a link or button inside no longer closes it. The dismiss icon is now inside a
+  `<button data-slot="dismiss">`; check CSS and a custom `dismissClass` written for the old element.
+- FileInput: files that were not added (a wrong type, more than one in a single input) are named in the field's errors and
+  emitted as `filesRejected`. A removal moves the focus to the next file, then to the field. `downloadUrl` reaches the chips
+  of the simple input, and a file that is not uploaded yet has no download button.
+  New strings: `file.wrongType`, `file.onlyOne`.
+- Table: the header checkbox selects and clears the loaded rows only. Rows selected on another page, and disabled ones,
+  keep their selection (they were dropped), and the checkbox shows the state of the loaded rows. `onSelectAll` gets the
+  same rows as before.
+- Table: exported columns that share a label are all exported (`Name`, `Name (2)`). Only the last one was.
+- Table and QueryBuilder: a column `format` that needs the row no longer breaks a filter's label or leaves it blank. When
+  it throws or returns nothing without a row, the label shows the value by its data type; `filterLabelFormat` still sets
+  a custom one.
+- Tree: a drop between two rows or in the indent beside one goes to the nearest row. It moved the node to the root. The
+  empty area below the rows is still a drop at the root.
+- NumberInput: pasting a text without a digit does nothing (it set 0), a readonly or disabled field ignores a paste, and
+  the on-screen keyboard has a decimal separator unless `fractionDigits` is 0.
+- Form: a submit before hydration no longer reloads the page with the fields in the URL (`method="dialog"`).
+- Form: content can hold a submit until its work is done, through `formBeforeSubmitKey`. ExtendedUI's Wysiwyg uses it to
+  wait for uploading images; the submit button is busy meanwhile and a failure shows in the form's errors.
+  Ctrl+E ends the wait too, also without edit controls.
 - List highlights the first enabled result on a new search and ignores hover events from rows moving under a stationary pointer.
 - Stacked buttons have even vertical padding. Filled Selectors separate the search from the field when attached.
 - Table column selection in a Dialog: Escape closes only the drawer, `/` and Ctrl/⌘+Enter work, Tab in its
@@ -228,6 +289,8 @@ page that handles Archive in `CrudBtns` or `MainBar`: check those before upgradi
   Dialog closes it.
 - Escape or Enter while composing text (IME) no longer closes or applies the Pivot configuration.
 
+- List: Tab in a List inside a Dialog moves the focus instead of closing the Dialog. In a Menu it still closes the
+  Menu, also when that Menu is inside a Dialog.
 - List: a failed `loadData.fnc` call no longer looks like an empty result. Every failure (first page, next page,
   `refresh({ reloadData: true })`, remote search) is caught, emitted as the new `error:load` event and shown with
   Retry: in place of "No data" when there are no rows, below the rows when there are (a failed next page keeps the
@@ -353,6 +416,8 @@ page that handles Archive in `CrudBtns` or `MainBar`: check those before upgradi
 
 ### Performance
 
+- With `showCopyBtn`, the Table has one copy button that moves to the hovered cell, instead of a hidden one in every
+  cell. Tests that look for `.copy-btn` in a cell have to hover it first.
 - Mounted rows only re-render when their own data changes. Previously every virtual scroll
   update, and every re-render of the Table, re-rendered all mounted rows (forwarded dynamic
   slots). Scrolling ~10 rows went from 1,334 row renders to 10.

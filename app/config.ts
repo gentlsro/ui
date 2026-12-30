@@ -1527,6 +1527,7 @@ export const defaultComponentsConfig = {
         enabled: undefined,
         fnc: undefined,
       },
+      onError: undefined,
       ui: {},
     },
     merge: ['treeProps', 'contextMenuConfig', 'modifiers', 'dropZoneConfig', 'ui'],

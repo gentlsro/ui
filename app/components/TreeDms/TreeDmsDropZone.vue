@@ -12,6 +12,7 @@ import { getDirectParent } from '../Tree/functions/get-direct-parent'
 
 // Store
 import { useTreeStore } from '../Tree/stores/tree.store'
+import { useTreeDmsStore } from './stores/tree-dms.store'
 
 type IProps = Pick<ITreeDmsProps<T>, 'modelValue' | 'fileKey' | 'folderKey' | 'treeProps' | 'dropZoneConfig'>
 
@@ -30,9 +31,10 @@ const {
   expandNode,
   isNodeCollapsed,
 } = useTreeStore<T>()
+const { reportError } = useTreeDmsStore()
 
 // Utils
-const { fnc = handleItemDrop } = props.dropZoneConfig ?? {}
+const isEnabled = () => props.dropZoneConfig?.enabled ?? true
 
 const childrenKeyVal = props.treeProps?.childrenKey ?? 'children'
 
@@ -252,9 +254,17 @@ const { isOverDropZone: _isOverDropZone } = useDropZone(
   treeEl,
   {
     multiple: true,
+    checkValidity: isEnabled,
+    // The browser would open a file dropped on a disabled zone
+    preventDefaultForUnhandled: true,
     onOver: (_, event) => handleExternalDragOver(event),
     onLeave: (_, event) => handleExternalDragLeave(event),
     onDrop: async (_, e) => {
+      // (Safari reports rejected drops as well)
+      if (!isEnabled()) {
+        return
+      }
+
       dragFrame.cancel()
       // Resolve from the release coordinates before clearing feedback or starting async file reads.
       updateExternalDragTarget(e)
@@ -272,49 +282,44 @@ const { isOverDropZone: _isOverDropZone } = useDropZone(
 
       const items = (e.dataTransfer?.items ?? []) as DataTransferItemList
 
-      const createdParentByName: Record<string, T> = {}
+      const fnc = props.dropZoneConfig?.fnc ?? handleItemDrop
+      // By the dropped directory itself: folders in different places can share a name
+      const createdByDirectory = new Map<ProcessedItem, T>()
 
-      processDroppedItems(items, async (item, parentItem, file) => {
-        if (disposed) {
-          return
-        }
+      async function createItem(item: ProcessedItem, parentItem?: ProcessedItem, file?: File) {
         const isFile = 'type' in item
 
-        // Resolve parent: use treeParent for top-level drops;
-        // nested files/dirs inside dropped directories use createdParentByName
-        const resolvedParent = createdParentByName[parentItem?.name ?? '']
-          ?? (parentItem ? undefined : treeParent)
+        // A folder that was not created takes everything in it with it
+        if (disposed || (isFile && !file) || (parentItem && !createdByDirectory.has(parentItem))) {
+          return
+        }
 
-        // File
-        if (isFile) {
-          if (!file) {
-            return
+        const parent = parentItem ? createdByDirectory.get(parentItem) : treeParent
+
+        try {
+          const res = await fnc({
+            item,
+            ...(isFile && { file }),
+            parent,
+            fileKey: props.fileKey,
+            folderKey: props.folderKey,
+          }) as T
+
+          if (!isFile) {
+            createdByDirectory.set(item, res)
           }
 
-          const res = await fnc({
-            item,
-            file,
-            parent: resolvedParent,
-            fileKey: props.fileKey,
-            folderKey: props.folderKey,
-          }) as T
-
-          handleStructureItemCreated({ item: res, parentItem: resolvedParent })
+          handleStructureItemCreated({ item: res, parentItem: parent })
+        } catch (error) {
+          reportError({ action: 'drop', item, error })
         }
+      }
 
-        // Directory
-        else {
-          const res = await fnc({
-            item,
-            parent: resolvedParent,
-            fileKey: props.fileKey,
-            folderKey: props.folderKey,
-          }) as T
-
-          createdParentByName[item.name] = res
-          handleStructureItemCreated({ item: res, parentItem: resolvedParent })
-        }
-      })
+      try {
+        await processDroppedItems(items, createItem)
+      } catch (error) {
+        reportError({ action: 'drop', error })
+      }
     },
   },
 )

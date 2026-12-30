@@ -141,7 +141,7 @@ export const BANNER_DEFAULT_PROPS = {
     },
 
     dismissClass() {
-      const base = 'i-lucide:x absolute right-3 top-3.5 h-4 w-4 text-neutral-400 transition-colors'
+      const base = 'absolute right-2 top-2.5 inline-flex size-6 cursor-pointer items-center justify-center rounded text-neutral-400 transition-colors focus-visible:focus-ring'
       const hover = 'group-hover/banner:text-neutral-700 dark:group-hover/banner:text-neutral-200'
       const centered = '[.banner.is-icon-center_&]:top-1/2 [.banner.is-icon-center_&]:-translate-y-1/2'
 

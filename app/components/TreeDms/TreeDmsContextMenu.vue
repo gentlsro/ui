@@ -6,6 +6,7 @@ import type { ITreeNode } from '../Tree/types/tree-node.type'
 // Store
 import { useTreeDmsStore } from './stores/tree-dms.store'
 import { useTreeStore } from '../Tree/stores/tree.store'
+import { getDirectParent } from '../Tree/functions/get-direct-parent'
 import { isNodeSelected } from '../Tree/functions/is-node-selected'
 
 type IBtnContextMenuOption = IBtnProps
@@ -16,6 +17,7 @@ type IBtnContextMenuOption = IBtnProps
 const {
   selection,
   nodeById,
+  nodeMetaById,
   idKey,
   labelKey,
   childrenKey,
@@ -35,6 +37,7 @@ const {
   isCurrentlyAddingItem,
   contextMenuConfig,
   classes,
+  reportError,
 } = useTreeDmsStore()
 
 // Layout
@@ -187,7 +190,13 @@ async function handleDelete(confirmed?: boolean) {
 
   if (modifiers.value?.onItemDelete) {
     try {
-      const answer = await modifiers.value.onItemDelete({ item: node.ref, ...(confirmed && { confirmed }) })
+      const parent = getDirectParent({
+        node,
+        nodeById: nodeById.value,
+        nodeMetaById: nodeMetaById.value,
+        childrenKey: childrenKey.value,
+      })?.ref
+      const answer = await modifiers.value.onItemDelete({ item: node.ref, parent, ...(confirmed && { confirmed }) })
 
       // The host asks first (`deleteConfirmation: 'on-request'`)
       if (answer?.confirm) {
@@ -198,7 +207,9 @@ async function handleDelete(confirmed?: boolean) {
 
         return
       }
-    } catch {
+    } catch (error) {
+      reportError({ action: 'delete', item: node.ref, error })
+
       return
     }
   }

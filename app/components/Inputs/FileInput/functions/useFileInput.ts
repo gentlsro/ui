@@ -65,6 +65,20 @@ export function useFileInput(payload: {
   // VueUse's own `dataTypes`/`multiple` checks, so those belong here too.
   const isEditable = () => !props.readonly && !props.disabled
 
+  // Files of the last pick or drop that were not added, with the reason; shown until the files change
+  const rejected = ref<Array<{ name: string, reason: 'type' | 'single' }>>([])
+  const errors = computed(() => {
+    const messages = (['type', 'single'] as const).flatMap(reason => {
+      const names = rejected.value.filter(file => file.reason === reason).map(file => file.name)
+
+      return names.length
+        ? $t(reason === 'type' ? 'file.wrongType' : 'file.onlyOne', { files: names.join(', ') })
+        : []
+    })
+
+    return [...props.errors ?? [], ...messages]
+  })
+
   const touched = ref(false)
   const controlAttrs = computed(() => ({
     'role': 'group',
@@ -98,6 +112,7 @@ export function useFileInput(payload: {
 
   function clear(restoreFocus = false) {
     model.value = []
+    rejected.value = []
     reset()
     emit('clear')
     if (restoreFocus) {
@@ -138,8 +153,17 @@ export function useFileInput(payload: {
 
     // Filter against `accept` (for drag-and-drop as well as file picker) and keep
     // only the first file in single-file mode.
-    const matching = Array.from(files).filter(file => matchesAccept(file, props.accept))
+    const all = Array.from(files)
+    const matching = all.filter(file => matchesAccept(file, props.accept))
     const accepted = props.multi ? matching : matching.slice(0, 1)
+    const refused = all.filter(file => !accepted.includes(file))
+
+    touched.value = true
+    rejected.value = refused.map(file => ({ name: file.name, reason: matching.includes(file) ? 'single' : 'type' }))
+
+    if (refused.length) {
+      emit('filesRejected', refused)
+    }
 
     if (!accepted.length) {
       reset()
@@ -147,7 +171,6 @@ export function useFileInput(payload: {
       return
     }
 
-    touched.value = true
     const filesArray = accepted.map(file => new FileModel({ file }))
 
     if (props.multi) {
@@ -169,6 +192,20 @@ export function useFileInput(payload: {
     touched.value = true
     emit('filesRemoved', [model.value[Number(idx)]])
     model.value = model.value.toSpliced(idx, 1)
+    rejected.value = []
+
+    // The file's button had the focus and is gone with it: to the next file's button, else the field
+    nextTick(() => {
+      const active = document.activeElement
+
+      if (active && active !== document.body) {
+        return
+      }
+
+      const buttons = getInputElement()?.querySelectorAll<HTMLElement>('.file-preview__remove') ?? []
+      const next = buttons[Math.min(Number(idx), buttons.length - 1)] ?? getInputElement()
+      next?.focus({ preventScroll: true })
+    })
   }
 
   onChange(handleAddFile)
@@ -176,6 +213,7 @@ export function useFileInput(payload: {
   return {
     controlAttrs,
     validationResult,
+    errors,
     focus,
     blur: () => getInputElement()?.blur(),
     clear,

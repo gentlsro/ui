@@ -500,6 +500,9 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
     let renderedAppliedKey: string | undefined
     // Whether the latest transform restores the applied models (signature changes wait for it, see `recomputeIfStale`)
     let isRestoring = false
+    // The transform of the current items in flight, with what `renderedAppliedKey` was before it. The other modes show
+    // items of their own
+    let currentTransform: { key: string, renderedAppliedKey?: string } | undefined
     // The owner's scope stopped and took the transform worker with it: nothing transforms any more
     let isDisposed = false
 
@@ -572,6 +575,7 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
       let isRestoreAsked = false
 
       isRestoring = mode === 'restore'
+      currentTransform = mode ? undefined : { key: transformKey, renderedAppliedKey }
       isTransforming.value = true
       performanceWarning.value = undefined
       transformError.value = undefined
@@ -678,6 +682,7 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
         if (generation === recomputeGeneration) {
           isTransforming.value = false
           isRestoring = false
+          currentTransform = undefined
         }
       }
     }
@@ -689,6 +694,11 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
     function recomputeIfStale() {
       if (getTransformKey(aggregationSignature.value, projectionSignature.value) !== lastCompletedTransformKey) {
         void recomputeData()
+      } else if (currentTransform && currentTransform.key !== lastCompletedTransformKey) {
+        // Changed back to what is shown: the result in flight, or its performance warning, is for the change before
+        renderedAppliedKey = currentTransform.renderedAppliedKey
+        performanceWarning.value = undefined
+        stopTransform('Pivot transform was superseded.')
       }
     }
 
@@ -696,6 +706,7 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
     function stopTransform(message: string) {
       recomputeGeneration++
       isRestoring = false
+      currentTransform = undefined
       cancelPendingTransform(message)
       isTransforming.value = false
     }

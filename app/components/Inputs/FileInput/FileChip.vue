@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { handleDownloadFile } from '#imports'
+import { FileModel, handleDownloadFile } from '#imports'
 
 // Types
 import type { IFileInputProps } from './types/file-input-props.type'
@@ -17,6 +17,8 @@ defineEmits<{
 }>()
 
 const { formatBytes } = useNumber()
+// A picked file that is not uploaded yet has nothing to download
+const isDownloadable = computed(() => props.chip instanceof FileModel ? !!props.chip.path : 'path' in props.chip)
 const label = computed(() => getFileLabel(props.chip, formatBytes))
 </script>
 
@@ -30,12 +32,12 @@ const label = computed(() => getFileLabel(props.chip, formatBytes))
   >
     <!-- Download btn -->
     <Btn
-      v-if="!noDownloadButton && 'path' in chip"
+      v-if="!noDownloadButton && isDownloadable"
       size="auto"
       class="w-5 h-5 bg-primary text-on-primary self-center"
       icon="i-material-symbols:download"
       :aria-label="$t('file.download')"
-      @click.stop.prevent="handleDownloadFile(chip, { url: downloadUrl })"
+      @click.stop.prevent="handleDownloadFile(chip as IFile, { url: downloadUrl })"
       @mousedown.stop.prevent
     />
 

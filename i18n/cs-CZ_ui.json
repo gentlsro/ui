@@ -16,6 +16,8 @@
     "uploading": "Nahrávání souboru",
     "uploaded": "Soubor úspěšně nahrán",
     "uploadFailed": "Nahrání souboru se nezdařilo",
+    "wrongType": "Tento typ souboru nelze přidat: {files}",
+    "onlyOne": "Lze přidat jen jeden soubor, vynecháno: {files}",
     "fileName": "Název souboru",
     "folderName": "Název složky"
   },

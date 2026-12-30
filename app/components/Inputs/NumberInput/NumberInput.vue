@@ -148,6 +148,12 @@ const addonClass = computed(() => cn(inputAddonClass(mergedProps.value.ui), hasS
 
 function handlePaste(ev: ClipboardEvent) {
   const pastedText = ev.clipboardData?.getData('text')
+
+  // Text without a digit is not a number: `parseNumber` would read it as 0
+  if (props.readonly || props.disabled || !pastedText || !/\d/.test(pastedText)) {
+    return
+  }
+
   const parsedValue = props.exact ? parseExactNumber(pastedText) : parseNumber(pastedText)
 
   if (!isNil(parsedValue)) {
@@ -210,7 +216,7 @@ defineExpose({
         :id="inputId"
         ref="el"
         :value="masked"
-        :inputmode="exact ? 'decimal' : 'numeric'"
+        :inputmode="exact || fractionDigits !== 0 ? 'decimal' : 'numeric'"
         :placeholder="placeholder"
         :readonly="readonly"
         :disabled="disabled"

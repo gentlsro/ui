@@ -1,5 +1,5 @@
 // Types
-import type { ITreeDmsProps } from '../types/tree-dms-props.type'
+import type { ITreeDmsError, ITreeDmsProps } from '../types/tree-dms-props.type'
 import type { ITreeNode } from '../../Tree/types/tree-node.type'
 import type { ITreeDmsUi } from '../tree-dms.theme'
 
@@ -58,8 +58,17 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
       }
     })
 
+    function reportError(error: ITreeDmsError<T>) {
+      if (props?.onError) {
+        props.onError(error)
+      } else {
+        console.error(`[TreeDms] The ${error.action} failed`, error.error)
+      }
+    }
+
     const returnedData = {
       isActive: () => !disposed,
+      reportError,
       // Utils
       fileKey,
       folderKey,

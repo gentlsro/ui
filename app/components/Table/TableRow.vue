@@ -44,19 +44,6 @@ const TableDetailPanel = defineAsyncComponent(() => import('./TableDetailPanel.v
 // Utils
 const { currentLocaleCode } = useLocale()
 
-// Helpers
-function handleCopyBtnFormat(value: any) {
-  if (typeof value === 'object') {
-    try {
-      return JSON.stringify(value, null, 2)
-    } catch {
-      return value
-    }
-  } else {
-    return value
-  }
-}
-
 // Store
 const tableStore = useTableStore()
 const {
@@ -68,6 +55,7 @@ const {
   rowsColumnCount,
   isCardView,
   cellEdit,
+  copyCell,
   isSavingRow,
   rowSaveError,
   isEditingCell,
@@ -262,6 +250,37 @@ const rowTargets = computed(() => rowDataArray.value.map(row => props.to?.(row.r
 
 function getRowLinkLabel(row: typeof rowDataArray.value[number]) {
   return row.columns.map(column => column.valueFormatted).filter(value => !isNil(value) && value !== '').join(' ') || String(row.rowKey)
+}
+
+function handleRowHover(ev: MouseEvent) {
+  handleCellHover(ev)
+  handleCopyCell(ev)
+}
+
+/** The table's copy button moves to the hovered cell; read on render, so it goes away while the cell is edited */
+function getCopyValue(field: string) {
+  const { row, columns } = rowDataArray.value[0] ?? {}
+  const column = columns?.find(item => item.column.field === field)
+
+  const isCopyable = props.showCopyBtn && column && !column.column.noCopyBtn && !column.column.isHelperCol
+    && !isEditingRow(row) && !getCellEdit(row, field)
+
+  return isCopyable ? { value: column.valueFormatted } : undefined
+}
+
+function handleCopyCell(ev: MouseEvent) {
+  if (!props.showCopyBtn) {
+    return
+  }
+
+  // The cell of this row, not one of a table inside it
+  const cells = Array.from((ev.currentTarget as HTMLElement).children) as HTMLElement[]
+  const el = cells.find(cell => cell.contains(ev.target as Node))
+  const field = el?.dataset.field
+
+  if (el && field && el !== copyCell.value?.el) {
+    copyCell.value = { el, getCopyValue: () => getCopyValue(field) }
+  }
 }
 
 // A value cut off by its column shows in full on hover
@@ -647,7 +666,7 @@ function handleDetailRowClick(row: IItem, ev?: MouseEvent) {
     :aria-selected="isGrid && selectionConfig?.enabled ? (isRowSelected(rowDataArray[0].row) ? 'true' : 'false') : undefined"
     @click="handleRowClick({ row: rowDataArray[0].row, ev: $event })"
     @keydown="handleRowEditKeydown(rowDataArray[0].row, $event)"
-    @mouseover="handleCellHover"
+    @mouseover="handleRowHover"
   >
     <!-- Regular view -->
     <UILink
@@ -752,18 +771,6 @@ function handleDetailRowClick(row: IItem, ev?: MouseEvent) {
           {{ column.valueFormatted }}
         </span>
       </slot>
-
-      <CopyBtn
-        v-if="showCopyBtn && !column.column.noCopyBtn && !column.column.isHelperCol
-          && !isEditingRow(rowDataArray[0].row) && !getCellEdit(rowDataArray[0].row, column.column.field)"
-        size="sm"
-        class="copy-btn"
-        :ui="{ base: classes.copyBtn }"
-        :model-value="column.valueFormatted"
-        no-text
-        :transform="handleCopyBtnFormat"
-        @click.stop.prevent
-      />
     </div>
 
     <template
@@ -944,12 +951,6 @@ function handleDetailRowClick(row: IItem, ev?: MouseEvent) {
 
 [data-view='row'] .active-edit-cell[data-slot='checkbox']:focus-visible {
   box-shadow: none;
-}
-
-// A hairline instead of the copy button's dotted outline (the copied state keeps its own)
-.copy-btn.\!outline-dotted {
-  outline-style: solid !important;
-  outline-color: color-mix(in srgb, var(--color-line) 60%, transparent) !important;
 }
 
 // Whole-row links paint under the cells without changing their pointer layering
