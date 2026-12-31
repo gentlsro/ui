@@ -52,9 +52,11 @@ export function menuUplift(payload: {
   } = payload
 
   const { getLastFloatingUIZindex } = useFloatingUIUtils()
-  zIndex.value = getLastFloatingUIZindex() + 1
-
   const _referenceEl = referenceEl.value
+  // A dialog opened from a menu that was still closing sits above that menu, and the menus inside it above the dialog
+  const dialogEl = import.meta.client && _referenceEl instanceof HTMLElement ? _referenceEl.closest('dialog') : null
+  const dialogZIndex = dialogEl ? Number.parseFloat(getComputedStyle(dialogEl).getPropertyValue('--zIndex')) || 0 : 0
+  zIndex.value = Math.max(getLastFloatingUIZindex(), dialogZIndex) + 1
 
   // A menu open at the first render runs this on the server, where `HTMLElement` does not exist
   if (!import.meta.client || !(_referenceEl instanceof HTMLElement)) {
