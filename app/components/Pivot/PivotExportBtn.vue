@@ -9,6 +9,9 @@ import { PIVOT_MEASURE_ROW_FIELD } from './constants/pivot-measure-row.constant'
 const {
   sourceData,
   displayRowFields,
+  columns,
+  displayTimeZone,
+  groupKeyTypes,
   rows,
   visibleData,
   visibleValueColumns,
@@ -32,6 +35,8 @@ async function handleExport(format: PivotExportFormat) {
       ? undefined
       : buildPivotCurrentViewExport({
           displayRowFields: displayRowFields.value,
+          columnFields: columns.value,
+          groupKeys: groupKeyTypes,
           rows: rows.value,
           visibleData: visibleData.value,
           visibleValueColumns: visibleValueColumns.value,
@@ -46,6 +51,7 @@ async function handleExport(format: PivotExportFormat) {
               dataType,
               format,
               localeIso,
+              timeZone: displayTimeZone.value,
               source: { type: 'component', name: 'PivotExportBtn' },
             })
           },
@@ -74,8 +80,9 @@ async function handleExport(format: PivotExportFormat) {
   <Menu>
     <template #trigger="{ props }">
       <Btn
-        icon="i-material-symbols:download"
-        class="text-ca"
+        icon="i-lucide:download"
+        class="rounded-lg px-2! font-medium text-muted hover:bg-hover hover:text-ink aria-expanded:bg-hover aria-expanded:text-ink"
+        no-dim
         no-uppercase
         size="sm"
         :label="$t('table.export', 1)"
@@ -83,7 +90,7 @@ async function handleExport(format: PivotExportFormat) {
         v-bind="props"
       >
         <div
-          class="i-lucide:chevron-right rotate-90"
+          class="i-lucide:chevron-down size-3.5 opacity-60"
           aria-hidden="true"
         />
       </Btn>

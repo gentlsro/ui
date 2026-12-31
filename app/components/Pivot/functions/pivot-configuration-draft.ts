@@ -78,6 +78,18 @@ export function isPivotConfigurationItemUsed<T extends IItem>(item: PivotItem<T>
   )
 }
 
+/** A field keeps one entry while unused: its other entries go with their last use */
+function dropUnusedCopies<T extends IItem>(items: PivotItem<T>[]) {
+  for (let index = items.length - 1; index >= 0; index--) {
+    const item = items[index]!
+    const hasOtherEntry = items.some(other => other !== item && other.field === item.field)
+
+    if (hasOtherEntry && !isPivotConfigurationItemUsed(item)) {
+      items.splice(index, 1)
+    }
+  }
+}
+
 export function clearPivotConfigurationItemUsage<T extends IItem>(item: PivotItem<T>) {
   delete item.usage.row
   delete item.usage.column
@@ -198,6 +210,7 @@ export function removePivotConfigurationRole<T extends IItem>(payload: {
 
     setPivotConfigurationValueOrder(items, entries)
     normalizePivotConfigurationUsage(items)
+    dropUnusedCopies(items)
 
     return
   }
@@ -210,15 +223,19 @@ export function removePivotConfigurationRole<T extends IItem>(payload: {
 
   setPivotConfigurationRoleOrder(items, role, ordered.filter(entry => entry !== item))
   normalizePivotConfigurationUsage(items)
+  dropUnusedCopies(items)
 }
 
 export function togglePivotConfigurationItem<T extends IItem>(payload: {
   items: PivotItem<T>[]
   item: PivotItem<T>
 }) {
-  if (isPivotConfigurationItemUsed(payload.item)) {
-    clearPivotConfigurationItemUsage(payload.item)
+  const entries = payload.items.filter(entry => entry.field === payload.item.field)
+
+  if (entries.some(isPivotConfigurationItemUsed)) {
+    entries.forEach(clearPivotConfigurationItemUsage)
     normalizePivotConfigurationUsage(payload.items)
+    dropUnusedCopies(payload.items)
 
     return
   }

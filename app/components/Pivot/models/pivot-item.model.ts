@@ -4,6 +4,10 @@ import type { Required } from 'utility-types'
 // Models
 import type { ComparatorEnum } from '$comparatorEnum'
 import type { TableColumn } from '../../Table/models/table-column.model'
+import type { ITableGroupBy } from '../../Table/types/table-group.type'
+
+// Functions
+import { getPivotItemKey } from '../functions/pivot-grouping'
 
 export type IPivotValueUsageSlot<T = IItem> = {
   id?: string
@@ -16,6 +20,12 @@ export class PivotItem<T = IItem> {
   field: ObjectKey<T>
   label?: string | ((value: PivotItem<T>) => string)
   dataType: ExtendedDataType
+
+  /**
+   * How a row or column groups the field's values, as the Table's levels (`'month'`, `'band:100'`, `'firstLetter'`).
+   * Default: dates by day, other values as they are. Two items with one field and different groupings are two levels
+   */
+  by?: ITableGroupBy
   minWidth: number = 100
   resizable = true
 
@@ -92,7 +102,7 @@ export class PivotItem<T = IItem> {
       return 0
     }
 
-    const el = scope.querySelector(`[data-pivot-row="${String(this.field)}"]`)
+    const el = scope.querySelector(`[data-pivot-row="${getPivotItemKey(this)}"]`)
 
     if (!el) {
       return 0
@@ -156,6 +166,7 @@ export class PivotItem<T = IItem> {
     this.field = obj.field
     this.label = obj.label
     this.dataType = obj.dataType ?? 'string'
+    this.by = obj.by
     this.format = obj.format
     this.getDistinctData = obj.getDistinctData
     this.comparator = obj.comparator

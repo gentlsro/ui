@@ -36,6 +36,7 @@ import {
 } from '../functions/pivot-filter-usage'
 import { hasPivotActiveDateFilter } from '../functions/pivot-filter-items'
 import { createPivotValueLayout } from '../functions/pivot-resolve-value-item'
+import { getPivotItemKey } from '../functions/pivot-grouping'
 import { resolvePivotGroupKeyTypes } from '../functions/pivot-group-key-types'
 import { isPivotDateDataType } from '../functions/pivot-group-key'
 
@@ -141,6 +142,7 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
     const transformError = shallowRef<Error>()
     const minimumColumnWidth = toRef(props ?? {}, 'minimumColumnWidth', 80)
     const hoveredIdx = ref<number | undefined>()
+    const noFilters = computed(() => props?.noFilters ?? false)
     const rowClickable = computed(() => props?.rowClickable ?? false)
     const cellClickable = computed(() => props?.cellClickable ?? false)
 
@@ -282,8 +284,8 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
       const columnFields = getPivotItemsBySingleUsage(candidateItems, 'column')
 
       return JSON.stringify({
-        rows: rowFields.map(row => String(row.field)),
-        columns: columnFields.map(column => String(column.field)),
+        rows: rowFields.map(getPivotItemKey),
+        columns: columnFields.map(getPivotItemKey),
         // Date group ids hold day starts in this zone, and date filters keep other rows in another
         // zone, so ids collapsed in one zone may match no group in the other
         timeZone: getPivotDateTimeZone(candidateItems),
@@ -307,7 +309,7 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
     const displayRowFieldCount = computed(() => displayRowFields.value.length)
 
     function getRowLayoutWidth(row: PivotItem<T>) {
-      return rowLayoutWidths.value[String(row.field)] ?? row.widthResolved
+      return rowLayoutWidths.value[getPivotItemKey(row)] ?? row.widthResolved
     }
 
     function getRowFieldWidthPx(row: PivotItem<T>) {
@@ -457,8 +459,8 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
         locale: currentLocale.value.code,
         // Date groups and filters read days in this zone, so the switch to the browser zone after hydration recomputes
         timeZone: getPivotDateTimeZone(candidateItems),
-        rows: getPivotItemsBySingleUsage(candidateItems, 'row').map(item => String(item.field)),
-        columns: getPivotItemsBySingleUsage(candidateItems, 'column').map(item => String(item.field)),
+        rows: getPivotItemsBySingleUsage(candidateItems, 'row').map(getPivotItemKey),
+        columns: getPivotItemsBySingleUsage(candidateItems, 'column').map(getPivotItemKey),
         values: resolvePivotValueFields(candidateItems).map(value => ({
           id: value.measureId,
           field: String(value.field),
@@ -926,6 +928,7 @@ function createStore<T extends IItem = IItem>(injectionKey?: string) {
       getRowLayoutWidth,
       hoveredIdx,
       collapseBtnFocus,
+      noFilters,
       rowClickable,
       cellClickable,
       classes,

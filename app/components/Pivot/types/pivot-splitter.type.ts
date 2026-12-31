@@ -2,7 +2,6 @@
 import type { PivotItem } from '../models/pivot-item.model'
 
 export type IPivotSplitter<T = IItem> = {
-  field: PivotItem<T>['field']
   left: number
   row: PivotItem<T>
 }

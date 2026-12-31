@@ -5,6 +5,9 @@ import { usePivotStore } from './stores/pivot.store'
 // Composables
 import { usePivotRowResizing } from './composables/usePivotRowResizing'
 
+// Functions
+import { getPivotItemKey } from './functions/pivot-grouping'
+
 import { PIVOT_MEASURE_ROW_FIELD } from './constants/pivot-measure-row.constant'
 
 const {
@@ -45,8 +48,8 @@ onMounted(() => {
   >
     <PivotRowHeaderCell
       v-for="row in displayRowFields"
-      :key="String(row.field)"
-      :row="row"
+      :key="getPivotItemKey(row)"
+      :row
       :width="getRowLayoutWidth(row)"
       :is-measure-column="showMeasureColumn && row.field === PIVOT_MEASURE_ROW_FIELD"
     />
@@ -70,7 +73,7 @@ onMounted(() => {
     <template v-else>
       <div
         v-for="splitter in rowSplitters"
-        :key="String(splitter.field)"
+        :key="getPivotItemKey(splitter.row)"
         class="splitter"
         :class="classes.splitter"
         aria-hidden="true"

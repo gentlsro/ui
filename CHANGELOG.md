@@ -78,6 +78,13 @@ page that handles Archive in `CrudBtns` or `MainBar`: check those before upgradi
 
 ### Added
 
+- **Pivot groupings**: a row or column field groups by a part of its value (`by` on `PivotItem`: a date by year, quarter,
+  month or week, a number by bands, text by its first letter), and one field can be used several times with different
+  groupings. The configuration offers them; a date added there starts by quarter. An app that copies items field by
+  field has to copy `by` too.
+- **Pivot**: `noFilters` hides its filters; `PivotTop` takes `labelled` and an `append` slot.
+- **TableLayoutSelector**: `activeId` names the open layout, `getIcon` gives each layout an icon and `customSave` can
+  take over saving.
 - **npm package**: the layer can be installed as `@gentl/nuxt-ui`, which brings Utilities and all dependencies. See
   [Install from npm](README.md#install-from-npm).
 - **`EventCalendar`**: a planner for events, built on `@ui-sdk/core`'s `createSpans` and `stackSpans`. `view`
@@ -276,6 +283,8 @@ page that handles Archive in `CrudBtns` or `MainBar`: check those before upgradi
 - Form: content can hold a submit until its work is done, through `formBeforeSubmitKey`. ExtendedUI's Wysiwyg uses it to
   wait for uploading images; the submit button is busy meanwhile and a failure shows in the form's errors.
   Ctrl+E ends the wait too, also without edit controls.
+- Table: a default layout that holds only a search opens with it.
+- Pivot: in a browser without native `Temporal`, large data groups dates on the main thread instead of failing.
 - List highlights the first enabled result on a new search and ignores hover events from rows moving under a stationary pointer.
 - Stacked buttons have even vertical padding. Filled Selectors separate the search from the field when attached.
 - Table column selection in a Dialog: Escape closes only the drawer, `/` and Ctrl/⌘+Enter work, Tab in its

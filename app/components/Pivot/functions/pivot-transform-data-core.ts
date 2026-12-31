@@ -19,6 +19,7 @@ import {
 import type { IPivotAggregationIndex, IPivotPathNode } from './pivot-aggregate-values'
 import type { IPivotColumnTreeNode } from './pivot-column-collapse'
 import type { IPivotGroupKeyOptions } from './pivot-group-key'
+import { getPivotItemKey } from './pivot-grouping'
 import { getPivotPathId } from './pivot-path-id'
 import { applyPivotSerializedFilters } from './pivot-filter-serialized-data'
 import type { IPivotTransformWorkerFilter } from './pivot-transform-worker-payload'
@@ -28,12 +29,12 @@ import type { PivotItem } from '../models/pivot-item.model'
 
 export type IPivotTransformRowField<T extends IItem = IItem> = Pick<
   PivotItem<T>,
-  'field' | 'dataType' | 'minWidth' | 'width' | 'widthResolved' | 'resizable'
+  'field' | 'by' | 'dataType' | 'minWidth' | 'width' | 'widthResolved' | 'resizable'
 >
 
 export type IPivotTransformColumnField<T extends IItem = IItem> = Pick<
   PivotItem<T>,
-  'field'
+  'field' | 'by'
 > & {
   dataType?: PivotItem<T>['dataType']
 }
@@ -673,7 +674,7 @@ export function rehydratePivotTransformResult<T extends IItem>(
     values: IPivotTransformValueField<T>[]
   },
 ): IPivotTransformResult<T> {
-  const rowByField = new Map(payload.rows.map(row => [String(row.field), row]))
+  const rowByKey = new Map(payload.rows.map(row => [getPivotItemKey(row), row]))
   const valueByMeasureId = new Map(payload.values.map(value => [value.measureId, value.item]))
 
   const rehydrateValueField = (measureId: string, field: ObjectKey<T>) => {
@@ -682,10 +683,10 @@ export function rehydratePivotTransformResult<T extends IItem>(
 
   const rehydrateRowField = (field?: ObjectKey<T> | PivotItem<T>) => {
     const key = typeof field === 'object' && field !== null && 'field' in field
-      ? String(field.field)
+      ? getPivotItemKey(field)
       : String(field)
 
-    return rowByField.get(key) ?? field
+    return rowByKey.get(key) ?? field
   }
 
   for (const column of result.valueColumns) {

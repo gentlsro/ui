@@ -4,6 +4,7 @@ import type { IPivotRowItemCell } from '../types/pivot-row-item-cell.type'
 import type { PivotItem } from '../models/pivot-item.model'
 import { isRowItemCellCollapsible } from './is-row-item-cell-collapsible'
 import { isPivotRowCellHiddenByCollapsedAncestor } from './pivot-group-collapse'
+import { getPivotGroupLabel } from './pivot-grouping'
 import { PIVOT_DEFAULT_LABELS } from '../constants/pivot-labels.constant'
 import type { IPivotLabels } from '../constants/pivot-labels.constant'
 
@@ -53,10 +54,18 @@ export function resolvePivotRowItemCell<T extends IItem>(payload: {
     collapsedGroupIds,
   )
 
+  // A field with a grouping of its own shows the group ("October"), not the source row's value
+  const isGroupLabel = isPromoted || !['valueLabel', 'empty', 'grandTotal'].includes(item.kind ?? '')
+  const groupLabel = isGroupLabel && level !== undefined
+    ? getPivotGroupLabel({ fields: rows, level, key: groupPath[level] ?? '', locale: localeIso })
+    : undefined
+
   let value: unknown
 
   if (item.kind === 'valueLabel') {
     value = item.label ?? ''
+  } else if (groupLabel !== undefined) {
+    value = groupLabel
   } else if (isPromoted && level !== undefined) {
     // Same source as the group's own label; the group key is not a display value (dates are keyed by timestamp)
     value = item.row ? get(item.ref, item.row.field as ObjectKey<T>) : groupPath[level] ?? ''
@@ -71,7 +80,7 @@ export function resolvePivotRowItemCell<T extends IItem>(payload: {
   const dataType = !isPromoted && ['empty', 'grandTotal', 'valueLabel'].includes(item.kind ?? '')
     ? undefined
     : item.row?.dataType
-  const formattedValue = formatCellValue({
+  const formattedValue = groupLabel ?? formatCellValue({
     value,
     row: item.ref,
     dataType,

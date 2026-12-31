@@ -3,6 +3,9 @@ import { disableDocumentSelection } from '../../ElementMovement/functions/disabl
 
 import { klona } from 'klona/full'
 
+// Functions
+import { getPivotItemKey } from '../functions/pivot-grouping'
+
 // Types
 import type { IActivePivotSplitter, IPivotSplitter } from '../types/pivot-splitter.type'
 
@@ -57,7 +60,6 @@ export function usePivotRowResizing<T extends IItem = IItem>() {
       }
 
       splitters.push({
-        field: row.field,
         left: lastLeftPosition,
         row,
       })
@@ -86,7 +88,7 @@ export function usePivotRowResizing<T extends IItem = IItem>() {
     splitter: IPivotSplitter<T>,
     ev: PointerEvent,
   ) {
-    const row = displayRowFields.value.find(r => r.field === splitter.field)
+    const row = displayRowFields.value.find(r => getPivotItemKey(r) === getPivotItemKey(splitter.row))
 
     if (!row) {
       return
@@ -203,7 +205,7 @@ export function usePivotRowResizing<T extends IItem = IItem>() {
     row.setResizedWidth(adjustedWidth)
     rowLayoutWidths.value = {
       ...rowLayoutWidths.value,
-      [String(row.field)]: row.widthResolved,
+      [getPivotItemKey(row)]: row.widthResolved,
     }
 
     nextTick(() => {

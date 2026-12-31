@@ -6,6 +6,7 @@ import type { IPivotValueHeaderCell } from './types/pivot-value-column-item.type
 import { isPivotColumnHeaderHidden } from './functions/pivot-column-collapse'
 import { isValueHeaderCellCollapsible } from './functions/is-value-header-cell-collapsible'
 import { getPivotGroupKeyValue } from './functions/pivot-group-key'
+import { getPivotGroupLabel } from './functions/pivot-grouping'
 
 // Store
 import { usePivotStore } from './stores/pivot.store'
@@ -48,6 +49,17 @@ const formattedLabel = computed(() => {
 
   if (!field) {
     return props.cell.label
+  }
+
+  const groupLabel = getPivotGroupLabel({
+    fields: columns.value,
+    level: props.cell.columnFieldIndex!,
+    key: props.cell.label,
+    locale: currentLocaleCode.value,
+  })
+
+  if (groupLabel !== undefined) {
+    return groupLabel
   }
 
   // Group keys are raw (dates are day timestamps); format via the column field for Table-like display,

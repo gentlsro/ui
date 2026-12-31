@@ -4,6 +4,13 @@ import PivotExportBtn from './PivotExportBtn.vue'
 // Store
 import { usePivotStore } from './stores/pivot.store'
 
+type IProps = {
+  /** The configuration button shows its name, for a top without a title */
+  labelled?: boolean
+}
+
+defineProps<IProps>()
+
 const {
   title,
   columns,
@@ -11,6 +18,7 @@ const {
   classes,
   resolvedLeftPanelWidth,
   isConfigurationOpen,
+  noFilters,
   performanceWarning,
 } = usePivotStore()
 
@@ -33,8 +41,10 @@ const titleStyle = computed(() => {
 })
 
 const hasTopFilters = computed(() => {
-  return columns.value.length > 0
+  return !noFilters.value && (
+    columns.value.length > 0
     || filters.value.some(filter => !filter.usage.row && !filter.usage.column)
+  )
 })
 
 watch(isConfigurationOpen, open => {
@@ -60,9 +70,11 @@ watch(isConfigurationOpen, open => {
         size="sm"
         icon="i-material-symbols:tune-rounded size-5!"
         class="shrink-0"
+        no-uppercase
+        :label="labelled ? $t('general.configuration') : undefined"
         :aria-label="$t('general.configuration')"
         :aria-expanded="isConfigurationOpen"
-        :tooltip="{ label: $t('general.configuration') }"
+        :tooltip="labelled ? undefined : { label: $t('general.configuration') }"
         :data-pivot-config-trigger="triggerId"
         :class="isConfigurationOpen ? 'bg-primary/12 text-primary' : undefined"
         @click="isConfigurationOpen = !isConfigurationOpen"
@@ -72,7 +84,7 @@ watch(isConfigurationOpen, open => {
       <h4
         v-if="title"
         class="pivot-top__title min-w-0 max-w-80 truncate"
-        :title="title"
+        :title
       >
         {{ title }}
       </h4>
@@ -87,7 +99,7 @@ watch(isConfigurationOpen, open => {
       full-height
       close-on-click-outside
       :resizable-config="{ enabled: true }"
-      :ignore-click-outside="ignoreClickOutside"
+      :ignore-click-outside
       :ui="{
         containerClass: ({ defaults }) => `${defaults.all} gap-0! overflow-hidden`,
       }"
@@ -116,8 +128,11 @@ watch(isConfigurationOpen, open => {
     </slot>
 
     <!-- Actions -->
-    <div class="ml-auto shrink-0">
+    <div class="ml-auto flex shrink-0 items-center gap-1">
       <PivotExportBtn />
+
+      <!-- At the end of the row, after the export -->
+      <slot name="append" />
     </div>
   </div>
 </template>

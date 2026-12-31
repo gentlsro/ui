@@ -18,6 +18,11 @@ export type IPivotProps<T = IItem> = {
   cellClickable?: boolean
 
   /**
+   * Hides the Pivot's own filters, for an app that filters the data itself
+   */
+  noFilters?: boolean
+
+  /**
    * The title of the pivot
    */
   title?: string | (() => string)

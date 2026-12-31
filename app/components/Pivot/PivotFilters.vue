@@ -1,4 +1,7 @@
 <script setup lang="ts">
+// Functions
+import { getPivotItemKey } from './functions/pivot-grouping'
+
 // Store
 import { usePivotStore } from './stores/pivot.store'
 
@@ -18,7 +21,7 @@ const customFilters = computed(() => {
   >
     <PivotFilterBtn
       v-for="filter in customFilters"
-      :key="filter.field"
+      :key="getPivotItemKey(filter)"
       :item="filter"
       show-label
     />

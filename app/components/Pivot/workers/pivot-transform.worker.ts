@@ -23,6 +23,12 @@ import {
 
 declare const self: DedicatedWorkerGlobalScope
 
+// The Temporal polyfill loads with the app, not here, and dates cannot group without it. A worker that fails while it
+// loads leaves the work to the main thread.
+if (typeof Temporal === 'undefined') {
+  throw new TypeError('Temporal is not available in this worker.')
+}
+
 let sourceData: IItem[] = []
 let dataVersion = 0
 let preparedAggregation: {

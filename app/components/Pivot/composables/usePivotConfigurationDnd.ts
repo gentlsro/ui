@@ -3,7 +3,7 @@ import { attachPointerDrag } from '../../../functions/pointer-drag'
 
 import type { IPivotConfigurationRole } from '../functions/pivot-configuration-draft'
 
-/** The entry being dragged: its list (`all` = the field list, which only hands out copies), field and measure. */
+/** The entry being dragged: its list (`all` = the field list, which only hands out copies), entry key and measure. */
 export type IPivotConfigurationDragSource = {
   list: IPivotConfigurationRole | 'all'
   field: string

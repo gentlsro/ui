@@ -1,4 +1,7 @@
 <script setup lang="ts">
+// Functions
+import { getPivotItemKey } from './functions/pivot-grouping'
+
 // Store
 import { usePivotStore } from './stores/pivot.store'
 
@@ -14,7 +17,7 @@ const { columns, classes } = usePivotStore()
   >
     <PivotFilterBtn
       v-for="column in columns"
-      :key="column.field"
+      :key="getPivotItemKey(column)"
       :item="column"
       show-label
     />

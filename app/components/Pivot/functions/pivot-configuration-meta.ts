@@ -11,6 +11,7 @@ import {
 } from './pivot-item-usage'
 import { getPivotConfigurationValueEntries } from './pivot-configuration-draft'
 import type { IPivotConfigurationRole } from './pivot-configuration-draft'
+import { getPivotItemKey } from './pivot-grouping'
 
 export type IPivotDataTypeCategory = IDataTypeCategory
 export type IPivotDataTypeMeta = IDataTypeMeta
@@ -84,7 +85,7 @@ function getOrderedRoleFields<T extends IItem>(
       ? getPivotItemsBySingleUsage(items, 'column')
       : getPivotFilterItems(items)
 
-  return list.map(item => String(item.field))
+  return list.map(getPivotItemKey)
 }
 
 function countOrderedDiff(appliedKeys: string[], draftKeys: string[]) {
