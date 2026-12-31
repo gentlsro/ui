@@ -53,7 +53,8 @@ function toPickerHour(hh: string) {
   return toDisplayHourValue(hh, is12h.value)
 }
 
-function toStoredHour(pickerHour: string, am = isAm.value) {
+// (until AM or PM is chosen, a typed hour is a morning one and 12 is noon)
+function toStoredHour(pickerHour: string, am = isPeriodChosen.value ? isAm.value : pickerHour !== '12') {
   return toStoredHourValue(pickerHour, is12h.value, am)
 }
 
@@ -151,7 +152,8 @@ const maskFullTime = computed<FactoryOpts>(() => {
 })
 
 // Layout
-const isAm = ref(+delocalizedTimeParts.value.hh < 12)
+const isPeriodChosen = ref(!!parseTimeParts(props.modelValue))
+const isAm = ref(!isPeriodChosen.value || +delocalizedTimeParts.value.hh < 12)
 
 const modelValueLocalized = computed(() => localizeTime(props.modelValue))
 
@@ -197,7 +199,13 @@ const ignoredEls = computed(() => [
 ])
 
 function setAmPm(nextIsAm: boolean) {
-  if (!is12h.value || isAm.value === nextIsAm) {
+  if (!is12h.value) {
+    return
+  }
+
+  isPeriodChosen.value = true
+
+  if (isAm.value === nextIsAm) {
     return
   }
 
@@ -284,10 +292,27 @@ watch(model, () => {
   timeInputPickerEl.value?.sync()
 })
 
-watch(() => props.modelValue, val => {
+watch([() => props.modelValue, isBlurred], ([val, blurred], [previous]) => {
   const parts = parseTimeParts(val)
 
-  if (!parts || !is12h.value) {
+  if (!is12h.value) {
+    return
+  }
+
+  if (!parts) {
+    // Emptied: the next time typed starts over
+    if (val !== previous) {
+      isPeriodChosen.value = false
+      preventNextIsAmChange.value = !isAm.value
+      isAm.value = true
+    }
+
+    return
+  }
+
+  isPeriodChosen.value ||= blurred
+
+  if (val === previous) {
     return
   }
 
@@ -317,7 +342,7 @@ defineExpose({
     :data-focused="!isBlurred || undefined"
     :has-content
     :ui="mergedProps.ui"
-    .focus="focus"
+    .focus
     @mousedown="handleMouseDown"
     @click="handleClick"
   >
@@ -339,8 +364,8 @@ defineExpose({
     >
       <slot
         name="prepend"
-        :clear="clear"
-        :focus="focus"
+        :clear
+        :focus
       />
     </template>
 
@@ -351,9 +376,9 @@ defineExpose({
         :value="masked"
         type="text"
         inputmode="decimal"
-        :placeholder="placeholder"
-        :readonly="readonly"
-        :disabled="disabled"
+        :placeholder
+        :readonly
+        :disabled
         :name="name || path || label || placeholder"
         class="flex-1 tabular-nums"
         :class="inputClass"
@@ -386,8 +411,8 @@ defineExpose({
       >
         <slot
           name="append"
-          :clear="clear"
-          :focus="focus"
+          :clear
+          :focus
         />
 
         <template v-if="!readonly && !disabled">
@@ -426,13 +451,14 @@ defineExpose({
       <TimeInputPicker
         ref="timeInputPickerEl"
         v-model="model"
-        v-model:is-am="isAm"
         v-model:prevent-next-is-am-change="preventNextIsAmChange"
+        :is-am
         :reference-target="el"
         :ignore-click-outside="ignoredEls"
-        :is12h="is12h"
-        :model-value-localized="modelValueLocalized"
-        :shortcuts="shortcuts"
+        :is12h
+        :model-value-localized
+        :shortcuts
+        @update:is-am="isPeriodChosen = true; isAm = $event"
         @hide="handlePickerHide"
       >
         <template

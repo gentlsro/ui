@@ -224,3 +224,19 @@ useDrawerLayer({
   }
 }
 </style>
+
+<style lang="scss">
+/* An absolute drawer waits beside its container. A container that only hides it can still be scrolled there by the
+   browser, when a field of the drawer takes the focus during the slide; a clipped one cannot be scrolled at all */
+:not(body):has(> .drawer.is-absolute) {
+  overflow: clip;
+}
+
+/* (unlike a hidden one, a clipped flex item would not shrink below its content) */
+@layer base {
+  :has(> .drawer.is-absolute) {
+    min-width: 0;
+    min-height: 0;
+  }
+}
+</style>
