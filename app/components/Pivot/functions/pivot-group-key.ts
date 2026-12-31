@@ -1,7 +1,10 @@
 import { get } from '#layers/utilities/shared/utils/object-path'
 import type { ExtendedDataType } from '$dataType'
+import type { ITableGroupBy } from '../../Table/types/table-group.type'
 import { toZonedDateTime } from '#layers/utilities/shared/utils/date'
 import { isSerializedInstant } from '#layers/utilities/shared/utils/is-wall-clock-date'
+import { tableGroupValueKind, tableToGroupValue } from '../../Table/functions/table-group-value'
+import { isPivotNumericGrouping, resolvePivotGrouping } from './pivot-grouping'
 
 const PIVOT_DATE_DATA_TYPE_RE = /^(?:date|datetime|timestamp|fullDateTime|yearMonth)(?:Simple)?$/
 const PIVOT_NUMBER_DATA_TYPE_RE = /^number(?:Simple)?$/
@@ -26,7 +29,12 @@ export type IPivotGroupKeyOptions = {
   timeZone?: string
 }
 
-/** Whether the field groups by day */
+type IPivotFieldGroupKeyOptions = IPivotGroupKeyOptions & {
+  /** The field's own grouping (`PivotItem.by`) */
+  by?: ITableGroupBy
+}
+
+/** Whether the field is a date: without a grouping of its own it groups by day */
 export function isPivotDateDataType(dataType?: ExtendedDataType, options?: IPivotGroupKeyOptions) {
   if (!dataType) {
     return false
@@ -80,7 +88,7 @@ export function createPivotFieldReader<T>(field: ObjectKey<T> | PropertyKey) {
 }
 
 /**
- * Resolves the group key of a row/column field; dates group by day timestamp
+ * Resolves the group key of a row/column field: by its grouping (`by`), else dates group by day timestamp
  *
  * Every consumer (aggregation, row tree, column tree) must use the same resolver,
  * otherwise group paths and aggregated values stop matching.
@@ -88,10 +96,18 @@ export function createPivotFieldReader<T>(field: ObjectKey<T> | PropertyKey) {
 export function createPivotGroupKeyResolver<T>(
   field: ObjectKey<T> | PropertyKey,
   dataType?: ExtendedDataType,
-  options?: IPivotGroupKeyOptions,
+  options?: IPivotFieldGroupKeyOptions,
 ): IPivotGroupKeyResolver<T> {
   const read = createPivotFieldReader<T>(field)
   const timeZone = options?.timeZone
+  const grouping = resolvePivotGrouping({ by: options?.by, dataType })
+
+  if (grouping) {
+    const kind = tableGroupValueKind({ dataType })
+    const zone = timeZone ?? Temporal.Now.timeZoneId()
+
+    return item => String(grouping.key(tableToGroupValue(read(item), kind, zone), item as IItem) ?? '')
+  }
 
   if (!isPivotDateDataType(dataType, options)) {
     return item => {
@@ -186,8 +202,14 @@ function createLocaleComparator(locale: string): IPivotGroupKeyComparator {
 export function getPivotGroupKeyComparator(
   dataType?: ExtendedDataType,
   locale?: string,
-  options?: IPivotGroupKeyOptions,
+  options?: IPivotFieldGroupKeyOptions,
 ): IPivotGroupKeyComparator {
+  const grouping = resolvePivotGrouping({ by: options?.by, dataType })
+
+  if (grouping?.compare) {
+    return isPivotNumericGrouping(grouping) ? compareNumericKeys : compareStrings
+  }
+
   if (isPivotDateDataType(dataType, options) || isPivotNumberDataType(dataType, options)) {
     return compareNumericKeys
   }

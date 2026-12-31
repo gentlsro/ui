@@ -21,7 +21,7 @@ import {
   getPivotGroupKeyComparator,
 } from './pivot-group-key'
 
-type IPivotGroupField<T extends IItem> = Pick<IPivotTransformColumnField<T>, 'field' | 'dataType'>
+type IPivotGroupField<T extends IItem> = Pick<IPivotTransformColumnField<T>, 'field' | 'by' | 'dataType'>
 
 /**
  * One distinct group path; the root node (id 0, empty path) is the grand total
@@ -86,8 +86,16 @@ function createPathTrie<T extends IItem>(
     root: createPathNode({ id: 0, depth: 0, key: '', path: [], ref: undefined }),
     nodeCount: 1,
     nodeCountByDepth: fields.map(() => 0),
-    keyResolvers: fields.map(field => createPivotGroupKeyResolver<T>(field.field, field.dataType, groupKeys)),
-    comparators: fields.map(field => getPivotGroupKeyComparator(field.dataType, locale, groupKeys)),
+    keyResolvers: fields.map(field => createPivotGroupKeyResolver<T>(
+      field.field,
+      field.dataType,
+      { ...groupKeys, by: field.by },
+    )),
+    comparators: fields.map(field => getPivotGroupKeyComparator(
+      field.dataType,
+      locale,
+      { ...groupKeys, by: field.by },
+    )),
   }
 }
 

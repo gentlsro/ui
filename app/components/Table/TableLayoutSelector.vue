@@ -13,6 +13,20 @@ import { useTableStore } from './stores/table.store'
 
 // The class and data attributes belong to the trigger (the popup would put them on its panel)
 defineOptions({ inheritAttrs: false })
+
+const props = defineProps<IProps>()
+
+type IProps = {
+  /** The layout in use: the button shows its name, the list marks it */
+  activeId?: ITableLayout['id']
+
+  /** An icon before each layout's name, for an app with several kinds of layouts */
+  getIcon?: (layout: ITableLayout) => string
+
+  /** The app's own save dialog, for a new layout or an existing one. Answers whether it took over */
+  customSave?: (layout?: ITableLayout) => boolean
+}
+
 // Utils
 const { isLoading, fn } = useFn({
   source: { type: 'component', name: 'TableLayoutSelector' },
@@ -39,9 +53,17 @@ const isOptionsDialogOpen = ref(false)
 const isLayoutSaveDialogOpen = ref(false)
 const layoutSelected = ref<ITableLayout>()
 const search = ref('')
+const activeLayout = computed(() => isNil(props.activeId)
+  ? undefined
+  : state.value.layouts.find(layout => layout.id === props.activeId))
 
-function handleLayoutEdit(layout: any) {
+function openSave(layout?: ITableLayout) {
   $hide()
+
+  if (props.customSave?.(layout)) {
+    return
+  }
+
   layoutSelected.value = layout
   isLayoutSaveDialogOpen.value = true
 }
@@ -79,7 +101,7 @@ const actionClass = 'rounded-md font-medium text-muted hover:bg-hover hover:text
     <template #trigger="{ props: props2 }">
       <Btn
         icon="i-lucide:layout-template"
-        :aria-label="$t('table.useLayout')"
+        :aria-label="activeLayout ? `${$t('table.useLayout')}: ${activeLayout.name}` : $t('table.useLayout')"
         size="sm"
         class="table-toolbar-btn px-2!"
         :class="[classes.toolbarBtn]"
@@ -88,8 +110,8 @@ const actionClass = 'rounded-md font-medium text-muted hover:bg-hover hover:text
       >
         <!-- Label -->
         <div class="hidden items-center gap-1 @2xl:flex">
-          <span class="text-xs">
-            {{ $t('table.useLayout') }}
+          <span class="max-w-48 truncate text-xs">
+            {{ activeLayout?.name ?? $t('table.useLayout') }}
           </span>
         </div>
 
@@ -129,7 +151,7 @@ const actionClass = 'rounded-md font-medium text-muted hover:bg-hover hover:text
             no-uppercase
             :label="$t('general.save')"
             data-cy="settings"
-            @click="[$hide(), isLayoutSaveDialogOpen = true]"
+            @click="openSave()"
           />
 
           <div class="flex gap-2">
@@ -165,8 +187,19 @@ const actionClass = 'rounded-md font-medium text-muted hover:bg-hover hover:text
       </template>
 
       <template #item="{ row }">
-        <span class="grow">
+        <span class="flex grow items-center gap-1.5">
+          <span
+            v-if="getIcon"
+            class="size-3.5 shrink-0 text-subtle"
+            :class="getIcon(row.ref as ITableLayout)"
+            aria-hidden="true"
+          />
           {{ row.label }}
+          <span
+            v-if="activeLayout && row.ref === activeLayout"
+            class="i-lucide:check size-3.5 shrink-0 text-primary-ink"
+            aria-hidden="true"
+          />
         </span>
 
         <!-- Actions -->
@@ -176,7 +209,7 @@ const actionClass = 'rounded-md font-medium text-muted hover:bg-hover hover:text
             preset="EDIT"
             :aria-label="$t('general.edit')"
             :loading="isLoading"
-            @click.stop.prevent="handleLayoutEdit(row.ref)"
+            @click.stop.prevent="openSave(row.ref as ITableLayout)"
           />
 
           <!-- Keep the press from also applying the layout. -->

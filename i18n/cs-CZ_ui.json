@@ -339,7 +339,8 @@
     "toggleInColumns": "Přepnout ve sloupcích",
     "addAsValue": "Přidat jako hodnotu",
     "toggleInFilters": "Přepnout ve filtrech",
-    "aggregationFor": "Agregace pro {field}"
+    "aggregationFor": "Agregace pro {field}",
+    "groupingFor": "Seskupení pole {field}"
   },
   "miniCard": {
     "valueChanged": "Hodnota změněna",

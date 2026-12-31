@@ -4,11 +4,16 @@ import type { IPivotValueColumnItem, IPivotValueHeaderCell } from '../types/pivo
 import type { PivotItem } from '../models/pivot-item.model'
 import { resolvePivotRowItemCell } from './pivot-resolve-row-item-cell'
 import { resolvePivotDisplayedValueCells } from './pivot-resolve-value-item'
+import { getPivotGroupKeyValue } from './pivot-group-key'
+import type { IPivotGroupKeyOptions } from './pivot-group-key'
+import { getPivotGroupLabel } from './pivot-grouping'
+import { getPivotItemGroupedLabel } from './pivot-configuration-grouping'
 import type { IPivotValueLayout } from './pivot-resolve-value-item'
 import type { IPivotLabels } from '../constants/pivot-labels.constant'
 
 export function buildPivotCurrentViewExport<T extends IItem>(payload: {
   displayRowFields: PivotItem<T>[]
+  columnFields?: PivotItem<T>[]
   rows: PivotItem<T>[]
   visibleData: IPivotDataItem<T>[]
   visibleValueColumns: IPivotValueColumnItem<T>[]
@@ -19,9 +24,11 @@ export function buildPivotCurrentViewExport<T extends IItem>(payload: {
   localeIso: string
   formatCellValue: Parameters<typeof resolvePivotRowItemCell<T>>[0]['formatCellValue']
   labels?: IPivotLabels
+  groupKeys?: IPivotGroupKeyOptions
 }): IPivotCurrentViewExport {
   const {
     displayRowFields,
+    columnFields = [],
     rows,
     visibleData,
     visibleValueColumns,
@@ -32,21 +39,52 @@ export function buildPivotCurrentViewExport<T extends IItem>(payload: {
     localeIso,
     formatCellValue,
     labels,
+    groupKeys,
   } = payload
+
+  // A column group's key as its header shows it
+  function formatColumnKey(key: string, level: number) {
+    const field = columnFields[level]
+
+    if (!field) {
+      return key
+    }
+
+    const label = getPivotGroupLabel({ fields: columnFields, level, key, locale: localeIso })
+      ?? formatCellValue({
+        value: getPivotGroupKeyValue(key, field.dataType, groupKeys),
+        row: undefined as unknown as T,
+        dataType: field.dataType,
+        format: field.format,
+        localeIso,
+      })
+
+    return String(label ?? '')
+  }
+
+  function getColumnLabel(column: IPivotValueColumnItem<T>) {
+    const keys = column.columnPath.join(' / ')
+
+    return column.isGrandTotal || !column.columnPath.length
+      ? column.label
+      : column.columnPath.map(formatColumnKey).join(' / ') + column.label.slice(keys.length)
+  }
 
   return {
     rowHeaders: displayRowFields.map(row => ({
       field: String(row.field),
-      label: row._label,
+      label: getPivotItemGroupedLabel(row, localeIso),
     })),
     valueHeaders: visibleValueHeaderRows.map(headerRow => headerRow.map(cell => ({
-      label: cell.label,
+      label: cell.columnFieldIndex === undefined
+        ? cell.label
+        : formatColumnKey(cell.label, cell.columnFieldIndex),
       colspan: cell.colspan,
       rowspan: cell.rowspan,
       level: cell.level,
     }))),
     columns: visibleValueColumns.map(column => ({
-      label: column.label,
+      label: getColumnLabel(column),
       columnPath: column.columnPath,
       measureId: column.measureId,
       valueField: String(column.valueField),

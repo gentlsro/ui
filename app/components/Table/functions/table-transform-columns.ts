@@ -44,7 +44,8 @@ function getUsedProperties(payload: {
       || defaultSchemaResult.sort.length
       || defaultSchemaResult.groupBy !== null
       || defaultSchemaResult.queryBuilder.length
-      || defaultSchemaResult.visibleColumns.length)
+      || defaultSchemaResult.visibleColumns.length
+      || defaultSchemaResult.search !== null)
 
   const isUrlResultUsed = isUrlUsed && (modifiers?.useUrl || forceUrlUsage)
   const result = isUrlResultUsed

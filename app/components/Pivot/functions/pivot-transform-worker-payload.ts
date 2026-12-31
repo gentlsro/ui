@@ -73,6 +73,7 @@ function serializePivotRow<T extends IItem>(row: IPivotTransformRowField<T>): IP
 
   return {
     field: raw.field,
+    by: raw.by,
     dataType: raw.dataType,
     minWidth: raw.minWidth,
     width: raw.width,
@@ -86,6 +87,7 @@ function serializePivotColumn<T extends IItem>(column: IPivotTransformColumnFiel
 
   return {
     field: raw.field,
+    by: raw.by,
     dataType: raw.dataType,
     minWidth: raw.minWidth,
     width: raw.width,

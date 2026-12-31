@@ -339,7 +339,8 @@
     "toggleInColumns": "Toggle in Columns",
     "addAsValue": "Add as value",
     "toggleInFilters": "Toggle in Filters",
-    "aggregationFor": "Aggregation for {field}"
+    "aggregationFor": "Aggregation for {field}",
+    "groupingFor": "Grouping of {field}"
   },
   "miniCard": {
     "valueChanged": "Value changed",
